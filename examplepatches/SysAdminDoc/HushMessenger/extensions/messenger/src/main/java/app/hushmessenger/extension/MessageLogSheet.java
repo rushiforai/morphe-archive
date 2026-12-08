@@ -17,6 +17,7 @@ import android.view.Gravity;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -29,6 +30,7 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
@@ -99,6 +101,10 @@ final class MessageLogSheet {
     private Button messageLogSaveText, messageLogSaveCsv;
     /** The format of the file picker that's open, 0 when none is. */
     private int messageLogSaving;
+    /** The kept photo or clip a Save picker is open for, empty when none is (#289). */
+    private String messageLogSavingMedia = "";
+    /** The last photo or clip deleted while the log is open, which its card can put back, or null. */
+    private MessageLog.DroppedMedia messageLogDropped;
     /** The open log's colors, taken from Messenger's chats when it opens, and the layout drawn in them. */
     private MessageLogLook messageLogLook;
     private SettingsUi messageLogUi;
@@ -120,6 +126,7 @@ final class MessageLogSheet {
     void restoreState(Bundle state) {
         messageLogClearFailed = state.getBoolean("message_log_clear_failed");
         messageLogSaving = state.getInt("message_log_saving");
+        messageLogSavingMedia = state.getString("message_log_saving_media", "");
         messageLogQuery = state.getString("message_log_query", "");
         messageLogThread = state.getString("message_log_thread");
         messageLogUnsentOnly = state.getBoolean("message_log_unsent");
@@ -132,6 +139,7 @@ final class MessageLogSheet {
         state.putBoolean("message_log_clear_failed", messageLogClearFailed);
         // A picker's result can land on a new page, and it saves what this page was showing.
         state.putInt("message_log_saving", messageLogSaving);
+        state.putString("message_log_saving_media", messageLogSavingMedia);
         state.putString("message_log_query", messageLogQuery);
         state.putString("message_log_thread", messageLogThread);
         state.putBoolean("message_log_unsent", messageLogUnsentOnly);
@@ -250,6 +258,7 @@ final class MessageLogSheet {
             MessageLogClip.stop();
             if (messageLogDialog == dismissed) {
                 forgetMessageLogFaces();
+                messageLogDropped = null;
                 messageLogDialog = null;
                 messageLogList = null;
                 messageLogScroll = null;
@@ -456,17 +465,15 @@ final class MessageLogSheet {
             showMessageLogResults();
         });
         chips.addView(byChat, chipParams(ui, true));
-        // Only a log with unsent messages in it gets the filter.
-        if (index.hasUnsent) {
-            Button filter = messageLogChip(text.get(messageLogUnsentOnly ? "message_log_show_all" : "message_log_unsent_only"), false);
-            filter.setTag("message_log_unsent_only");
-            filter.setOnClickListener(view -> {
-                messageLogUnsentOnly = !messageLogUnsentOnly;
-                filter.setText(text.get(messageLogUnsentOnly ? "message_log_show_all" : "message_log_unsent_only"));
-                showMessageLogResults();
-            });
-            chips.addView(filter, chipParams(ui, true));
-        }
+        // Shown even before anything's been unsent, so people can find it (#272); the results then say there's none yet.
+        Button filter = messageLogChip(text.get(messageLogUnsentOnly ? "message_log_show_all" : "message_log_unsent_only"), false);
+        filter.setTag("message_log_unsent_only");
+        filter.setOnClickListener(view -> {
+            messageLogUnsentOnly = !messageLogUnsentOnly;
+            filter.setText(text.get(messageLogUnsentOnly ? "message_log_show_all" : "message_log_unsent_only"));
+            showMessageLogResults();
+        });
+        chips.addView(filter, chipParams(ui, true));
         HorizontalScrollView chipScroll = new HorizontalScrollView(page);
         chipScroll.setHorizontalScrollBarEnabled(false);
         chipScroll.setFillViewport(true);
@@ -555,7 +562,7 @@ final class MessageLogSheet {
         View hint = results.getRootView().findViewWithTag("dialog_hint");
         if (hint instanceof TextView) ((TextView) hint).setText(text.get(messageLogHint()));
         results.removeAllViews();
-        List<MessageLog.Entry> found = index.find(messageLogQuery, messageLogThread, messageLogUnsentOnly && index.hasUnsent, messageLogKind);
+        List<MessageLog.Entry> found = index.find(messageLogQuery, messageLogThread, messageLogUnsentOnly, messageLogKind);
         messageLogSaveText.setEnabled(!found.isEmpty());
         messageLogSaveCsv.setEnabled(!found.isEmpty());
         if (messageLogThread != null) {
@@ -576,8 +583,9 @@ final class MessageLogSheet {
             }
         }
         if (found.isEmpty()) {
-            TextView none = ui.text(text.get("message_log_no_match"), 14, ui.muted, false);
-            none.setTag("message_log_no_match");
+            boolean noneUnsent = messageLogUnsentOnly && !index.hasUnsent;
+            TextView none = ui.text(text.get(noneUnsent ? "message_log_no_unsent" : "message_log_no_match"), 14, ui.muted, false);
+            none.setTag(noneUnsent ? "message_log_no_unsent" : "message_log_no_match");
             none.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             ui.add(results, none, 12);
         } else if (messageLogByChat && messageLogThread == null) {
@@ -797,11 +805,146 @@ final class MessageLogSheet {
             ui.add(bubbles, missing, 4);
             showMessageLogPicture(picture, missing, entry.media);
         }
+        if (!entry.media.isEmpty()) messageLogMediaActions(card, bubbles, entry);
+        else if (droppedFrom(entry)) messageLogMediaUndo(card, bubbles, entry);
         ui.add(card, row, 2);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = ui.dp(12);
         card.setLayoutParams(params);
         return card;
+    }
+
+    /** Whether [entry] is a message whose picture or clip was just deleted, so its card can put it back. */
+    private boolean droppedFrom(MessageLog.Entry entry) {
+        MessageLog.DroppedMedia dropped = messageLogDropped;
+        if (dropped == null) return false;
+        for (String[] owner : dropped.owners) {
+            if (owner[0].equals(entry.thread) && owner[1].equals(entry.id) && owner[2].equals(String.valueOf(entry.time))) return true;
+        }
+        return false;
+    }
+
+    /** Save and Delete under a kept photo, voice message or video (#289). */
+    private void messageLogMediaActions(View card, LinearLayout bubbles, MessageLog.Entry entry) {
+        SettingsUi ui = ui();
+        SettingsText text = page.text;
+        LinearLayout actions = ui.row();
+        actions.setTag("message_log_media_actions");
+        Button save = messageLogPlay(text.get("message_log_media_save"));
+        save.setTag("message_log_media_save");
+        save.setOnClickListener(clicked -> pickMediaSaveFile(entry.media, entry.mediaType, entry.time));
+        actions.addView(save, new LinearLayout.LayoutParams(-2, -2));
+        Button delete = messageLogPlay(text.get("message_log_media_delete"));
+        delete.setTag("message_log_media_delete");
+        delete.setOnClickListener(clicked -> deleteMessageLogMedia(card, entry, delete));
+        actions.addView(delete, chipParams(ui, true));
+        bubbles.addView(actions, messageLogPlayParams(ui));
+    }
+
+    /** In place of a deleted picture or clip: a line saying so and Undo, until another is deleted or the log closes. */
+    private void messageLogMediaUndo(View card, LinearLayout bubbles, MessageLog.Entry entry) {
+        SettingsUi ui = ui();
+        SettingsText text = page.text;
+        LinearLayout gone = ui.row();
+        gone.setGravity(Gravity.CENTER_VERTICAL);
+        gone.setTag("message_log_media_gone");
+        TextView said = ui.text(text.get("message_log_media_deleted"), 13, look().muted, false);
+        said.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        gone.addView(said, new LinearLayout.LayoutParams(-2, -2));
+        Button undo = messageLogPlay(text.get("undo"));
+        undo.setTag("message_log_media_undo");
+        undo.setOnClickListener(clicked -> restoreMessageLogMedia(card, entry, undo));
+        gone.addView(undo, chipParams(ui, true));
+        bubbles.addView(gone, messageLogPlayParams(ui));
+    }
+
+    /** Deletes the card's picture or clip off the main thread, then draws the card again without it. */
+    private void deleteMessageLogMedia(View card, MessageLog.Entry entry, Button delete) {
+        if (MessageLogClip.playing(entry.media)) MessageLogClip.stop();
+        delete.setEnabled(false);
+        Context context = page.getApplicationContext();
+        LinearLayout results = messageLogResults;
+        MESSAGE_LOG_WORK.execute(() -> {
+            MessageLog.DroppedMedia dropped = MessageLog.dropMedia(context, entry.media);
+            page.runOnUiThread(() -> {
+                if (page.isFinishing() || page.isDestroyed()) return;
+                if (dropped == null) {
+                    delete.setEnabled(true);
+                    page.feedback(page.text.get("message_log_media_delete_failed"), Toast.LENGTH_LONG);
+                    return;
+                }
+                if (messageLogIndex != null) messageLogIndex.dropped(dropped);
+                // Undo needs the file's contents, and only the latest delete keeps them.
+                messageLogDropped = dropped.bytes == null ? null : dropped;
+                if (messageLogResults == results) redrawMessageLogCard(card, entry.withMedia("", ""));
+            });
+        });
+    }
+
+    /** Undo for a deleted picture or clip: seals it again off the main thread and draws its card with it. */
+    private void restoreMessageLogMedia(View card, MessageLog.Entry entry, Button undo) {
+        MessageLog.DroppedMedia dropped = messageLogDropped;
+        if (dropped == null) return;
+        undo.setEnabled(false);
+        Context context = page.getApplicationContext();
+        LinearLayout results = messageLogResults;
+        MESSAGE_LOG_WORK.execute(() -> {
+            boolean restored = MessageLog.restoreMedia(context, dropped);
+            page.runOnUiThread(() -> {
+                if (page.isFinishing() || page.isDestroyed()) return;
+                if (!restored) {
+                    undo.setEnabled(true);
+                    page.feedback(page.text.get("message_log_media_restore_failed"), Toast.LENGTH_LONG);
+                    return;
+                }
+                if (messageLogDropped == dropped) messageLogDropped = null;
+                if (messageLogIndex != null) messageLogIndex.restored(dropped);
+                if (messageLogResults == results) redrawMessageLogCard(card, entry.withMedia(dropped.name, dropped.kind));
+            });
+        });
+    }
+
+    /** Swaps [card] for one drawn from [entry], in the same place, so the list doesn't jump. */
+    private void redrawMessageLogCard(View card, MessageLog.Entry entry) {
+        ViewGroup parent = (ViewGroup) card.getParent();
+        if (parent == null) return;
+        int at = parent.indexOfChild(card);
+        View fresh = messageLogEntry(entry);
+        parent.removeViewAt(at);
+        parent.addView(fresh, at);
+    }
+
+    /** Opens the phone's picker to save the kept file [name] as a photo, voice message or video, decrypted. */
+    private void pickMediaSaveFile(String name, String kind, long time) {
+        if (messageLogSaving != 0 || !messageLogSavingMedia.isEmpty()) return;
+        messageLogSavingMedia = name;
+        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(MessageLogExport.mediaMime(kind)).putExtra(Intent.EXTRA_TITLE, MessageLogExport.mediaFileName(kind, time));
+        try { page.startActivityForResult(picker, SettingsActivity.SAVE_MESSAGE_LOG_MEDIA); }
+        catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            messageLogSavingMedia = "";
+            page.feedback(page.text.get("message_log_media_save_failed"), Toast.LENGTH_LONG);
+        }
+    }
+
+    /** The picker's answer for a kept photo or clip: writes the file out, decrypted, off the main thread. */
+    void saveMediaResult(int result, Intent data) {
+        String name = messageLogSavingMedia;
+        messageLogSavingMedia = "";
+        if (result != Activity.RESULT_OK || name.isEmpty() || data == null || data.getData() == null) return;
+        Uri document = data.getData();
+        if (!"content".equals(document.getScheme())) {
+            page.feedback(page.text.get("message_log_media_save_failed"), Toast.LENGTH_LONG);
+            return;
+        }
+        Context context = page.getApplicationContext();
+        MESSAGE_LOG_WORK.execute(() -> {
+            boolean saved = MessageLogExport.saveMedia(context, document, name);
+            page.runOnUiThread(() -> {
+                if (page.isFinishing() || page.isDestroyed()) return;
+                page.feedback(page.text.get(saved ? "message_log_media_saved" : "message_log_media_save_failed"), Toast.LENGTH_LONG);
+            });
+        });
     }
 
     /**
@@ -836,6 +979,9 @@ final class MessageLogSheet {
         missing.setTag("message_log_clip_missing");
         missing.setVisibility(View.GONE);
         ui.add(card, missing, 4);
+        SeekBar bar = messageLogSeekBar(name);
+        card.addView(bar, new LinearLayout.LayoutParams(-1, ui.dp(40)));
+        if (MessageLogClip.playing(name)) followMessageLogClip(bar, name);
         Context context = page.getApplicationContext();
         LinearLayout results = messageLogResults;
         play.setOnClickListener(clicked -> {
@@ -848,15 +994,50 @@ final class MessageLogSheet {
                 boolean started = MessageLogClip.play(context, name, () -> page.runOnUiThread(() -> {
                     if (messageLogResults != results || page.isFinishing() || page.isDestroyed()) return;
                     play.setText(text.get("message_log_clip_play"));
+                    bar.setVisibility(View.GONE);
                 }));
                 page.runOnUiThread(() -> {
                     if (messageLogResults != results || page.isFinishing() || page.isDestroyed()) return;
                     play.setEnabled(true);
                     play.setText(text.get(started ? "message_log_clip_stop" : "message_log_clip_play"));
                     if (!started) missing.setVisibility(View.VISIBLE);
+                    else followMessageLogClip(bar, name);
                 });
             });
         });
+    }
+
+    /**
+     * #289: the bar under a playing voice message or video. It follows the clip and moves it when dragged, and shows
+     * only while the clip kept under [name] plays.
+     */
+    private SeekBar messageLogSeekBar(String name) {
+        SeekBar bar = new SeekBar(page);
+        bar.setTag("message_log_seek");
+        bar.setContentDescription(page.text.get("message_log_seek"));
+        bar.setVisibility(View.GONE);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                if (fromUser) MessageLogClip.seek(name, progress);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) {}
+            @Override public void onStopTrackingTouch(SeekBar seek) {}
+        });
+        return bar;
+    }
+
+    /** Moves [bar] with the clip four times a second while [name] plays, then hides it. */
+    private void followMessageLogClip(SeekBar bar, String name) {
+        int[] now = MessageLogClip.progress(name);
+        if (now == null || page.isFinishing() || page.isDestroyed()) {
+            bar.setVisibility(View.GONE);
+            return;
+        }
+        if (now[1] > 0 && bar.getMax() != now[1]) bar.setMax(now[1]);
+        // A finger on the bar decides where it sits until it lets go.
+        if (!bar.isPressed()) bar.setProgress(now[0]);
+        bar.setVisibility(View.VISIBLE);
+        bar.postDelayed(() -> followMessageLogClip(bar, name), 250);
     }
 
     /** The Play button on a video message's card. The video plays over the log, in a window of its own. */
@@ -901,6 +1082,10 @@ final class MessageLogSheet {
         SurfaceView screen = new SurfaceView(page);
         screen.setTag("message_log_video_screen");
         sheet.body.addView(screen, new LinearLayout.LayoutParams(-1, ui.dp(220)));
+        SeekBar bar = messageLogSeekBar(name);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, ui.dp(40));
+        barParams.topMargin = ui.dp(4);
+        sheet.body.addView(bar, barParams);
         TextView missing = ui.text(text.get("message_log_video_missing"), 13, ui.muted, false);
         missing.setTag("message_log_video_missing");
         missing.setVisibility(View.GONE);
@@ -915,7 +1100,7 @@ final class MessageLogSheet {
         sheet.action(close);
         screen.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override public void surfaceCreated(SurfaceHolder holder) {
-                playMessageLogVideo(name, holder.getSurface(), screen, missing, dialog);
+                playMessageLogVideo(name, holder.getSurface(), screen, bar, missing, dialog);
             }
             @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {}
             @Override public void surfaceDestroyed(SurfaceHolder holder) {
@@ -926,7 +1111,8 @@ final class MessageLogSheet {
     }
 
     /** Opens the video off the main thread and plays it onto [surface]. One that can't be played says so in its place. */
-    private void playMessageLogVideo(String name, android.view.Surface surface, SurfaceView screen, TextView missing, Dialog dialog) {
+    private void playMessageLogVideo(String name, android.view.Surface surface, SurfaceView screen, SeekBar bar, TextView missing,
+                                     Dialog dialog) {
         Context context = page.getApplicationContext();
         MESSAGE_LOG_PICTURES.execute(() -> {
             boolean started = MessageLogClip.play(context, name, surface,
@@ -934,7 +1120,12 @@ final class MessageLogSheet {
                 () -> page.runOnUiThread(() -> {
                     if (messageLogVideoDialog == dialog) dialog.dismiss();
                 }));
-            if (started) return;
+            if (started) {
+                page.runOnUiThread(() -> {
+                    if (messageLogVideoDialog == dialog) followMessageLogClip(bar, name);
+                });
+                return;
+            }
             page.runOnUiThread(() -> {
                 if (page.isFinishing() || page.isDestroyed() || messageLogVideoDialog != dialog) return;
                 screen.setVisibility(View.GONE);

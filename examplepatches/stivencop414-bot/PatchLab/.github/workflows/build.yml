@@ -35,8 +35,10 @@ jobs:
         with:
           node-version: 'lts/*'
 
-      - name: Build Obsidian native DEX and TypeScript runtime
-        run: bash extensions/obsidian/build_extensions.sh
+      - name: Build native Android DEX extensions
+        run: |
+          bash extensions/obsidian/build_extensions.sh
+          bash extensions/ai-dj/build_extensions.sh
 
       - name: Build patches
         env:

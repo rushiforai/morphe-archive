@@ -92,7 +92,14 @@
       "model": "Xiaomi 12T Pro (22081212G)",
       "android": "15 (API 35)",
       "abi": "arm64-v8a",
-      "wave_note": "Wave 2 live ARM64 E2E passed (pid 22741/24776, 0 fatals); Wave 4 ARM64 clone (63/63) verified statically via 4-layer Morphe/dexdump/d8/apksigner pipeline",
+      "fifo_job_id": "threads-wave4-arm64-23429dbccf",
+      "apk_sha256": "927f9412ae17cc92fb5d88450f48af7bccd9bc7851d15a8b6af3a16ab87b39d1",
+      "install_sec": 16.31,
+      "art_dex2oat_ok": true,
+      "cold_pid": 8751,
+      "pss_mb": 334.1,
+      "logcat_fatal": 0,
+      "wave_note": "Wave 4 ARM64 clone (63/63) live FIFO E2E passed on physical Android 15 (pid 8751, VI Hub rendered, 334.1 MB PSS, 0 fatals, stock Threads untouched)",
       "user_threads_untouched": true,
       "status": "PASSED"
     }

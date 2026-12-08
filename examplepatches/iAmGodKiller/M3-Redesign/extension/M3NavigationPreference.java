@@ -403,6 +403,13 @@ public class M3NavigationPreference extends Preference {
                 "Max navigation bar width",
                 280, 640, "dp"));
 
+        Preference barRoundnessPref = addCornerRoundnessPreference(context, sizeCat, uiSyncCallbacks,
+                M3NavigationFilter.BAR_OUTER_ROUNDNESS_PCT,
+                M3NavigationFilter.BAR_INNER_ROUNDNESS_PCT,
+                "Navigation bar corner roundness",
+                false);
+        m3DependentPrefs.add(barRoundnessPref);
+
         Preference barOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.BAR_OPACITY_PCT,
                 M3NavigationFilter.BLUR_RADIUS_DP,
@@ -1077,6 +1084,156 @@ public class M3NavigationPreference extends Preference {
                 .setNeutralButton("Reset", () -> {
                     opacitySeekBar.setProgress(Math.max(0, Math.min(opacityMax - opacityMin, defaultOpacity - opacityMin)));
                     blurSeekBar.setProgress(Math.max(0, Math.min(blurMax - blurMin, defaultBlur - blurMin)));
+                })
+                .keepOpenOnNeutralClick()
+                .show();
+    }
+
+    private interface CornerRoundnessCallback {
+        void onValuesSelected(int outerPct, int innerPct);
+    }
+
+    private static String formatCornerRoundnessSummary(int outerPct, int innerPct) {
+        return String.format(Locale.US, "Outer: %d%% · Inner: %d%%", outerPct, innerPct);
+    }
+
+    private static Preference addCornerRoundnessPreference(
+            final Context context,
+            PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
+            final IntegerSetting outerSetting,
+            final IntegerSetting innerSetting,
+            final String title,
+            final boolean requireRestart
+    ) {
+        final Preference pref = new Preference(context);
+        pref.setKey(outerSetting.key);
+        pref.setPersistent(false);
+        pref.setTitle(title);
+        pref.setSummary(formatCornerRoundnessSummary(outerSetting.get(), innerSetting.get()));
+
+        pref.setOnPreferenceClickListener(p -> {
+            showCornerRoundnessDialog(
+                    context,
+                    title,
+                    outerSetting.get(),
+                    outerSetting.defaultValue,
+                    innerSetting.get(),
+                    innerSetting.defaultValue,
+                    (newOuter, newInner) -> {
+                        outerSetting.save(newOuter);
+                        innerSetting.save(newInner);
+                        pref.setSummary(formatCornerRoundnessSummary(newOuter, newInner));
+                        M3NavigationFilter.syncFromSettings(context);
+                        if (requireRestart) {
+                            M3NavigationFilter.promptRestart(context);
+                        }
+                    }
+            );
+            return true;
+        });
+        parent.addPreference(pref);
+        uiSyncCallbacks.add(() -> pref.setSummary(formatCornerRoundnessSummary(outerSetting.get(), innerSetting.get())));
+        return pref;
+    }
+
+    private static void showCornerRoundnessDialog(
+            Context context,
+            String title,
+            int currentOuter,
+            final int defaultOuter,
+            int currentInner,
+            final int defaultInner,
+            final CornerRoundnessCallback callback
+    ) {
+        TypedValue accent = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true);
+        final int accentColor = accent.data;
+        final int fgColor = ThemeUtils.getAppForegroundColor();
+
+        final int[] pendingOuter = {Math.max(0, Math.min(100, currentOuter))};
+        final int[] pendingInner = {Math.max(0, Math.min(100, currentInner))};
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, Dim.dp8, 0, Dim.dp8);
+
+        // 1. Outer corners slider (Home left & Library right edges)
+        final TextView[] outerValueHolder = {null};
+        LinearLayout outerHeader = createSliderHeaderRow(
+                context,
+                "Outer corners (Home & Library)",
+                String.format(Locale.US, "%d%%", pendingOuter[0]),
+                fgColor,
+                accentColor,
+                outerValueHolder
+        );
+        content.addView(outerHeader, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final SeekBar outerSeekBar = new SeekBar(context);
+        outerSeekBar.setMax(100);
+        outerSeekBar.setProgress(pendingOuter[0]);
+        outerSeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
+        outerSeekBar.setThumbTintList(ColorStateList.valueOf(accentColor));
+        outerSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                pendingOuter[0] = progress;
+                outerValueHolder[0].setText(String.format(Locale.US, "%d%%", pendingOuter[0]));
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams outerSbParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        outerSbParams.topMargin = Dim.dp8;
+        content.addView(outerSeekBar, outerSbParams);
+
+        // 2. Inner corners slider (inner button edges & miniplayer capsule)
+        final TextView[] innerValueHolder = {null};
+        LinearLayout innerHeader = createSliderHeaderRow(
+                context,
+                "Inner corners (buttons & miniplayer)",
+                String.format(Locale.US, "%d%%", pendingInner[0]),
+                fgColor,
+                accentColor,
+                innerValueHolder
+        );
+        LinearLayout.LayoutParams innerHeaderParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        innerHeaderParams.topMargin = Dim.dp(18);
+        content.addView(innerHeader, innerHeaderParams);
+
+        final SeekBar innerSeekBar = new SeekBar(context);
+        innerSeekBar.setMax(100);
+        innerSeekBar.setProgress(pendingInner[0]);
+        innerSeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
+        innerSeekBar.setThumbTintList(ColorStateList.valueOf(accentColor));
+        innerSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                pendingInner[0] = progress;
+                innerValueHolder[0].setText(String.format(Locale.US, "%d%%", pendingInner[0]));
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams innerSbParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        innerSbParams.topMargin = Dim.dp8;
+        content.addView(innerSeekBar, innerSbParams);
+
+        new CustomDialog.Builder(context)
+                .setTitle(title)
+                .addContent(content)
+                .setOkButton(() -> callback.onValuesSelected(pendingOuter[0], pendingInner[0]))
+                .setCancelButton()
+                .setNeutralButton("Reset", () -> {
+                    outerSeekBar.setProgress(Math.max(0, Math.min(100, defaultOuter)));
+                    innerSeekBar.setProgress(Math.max(0, Math.min(100, defaultInner)));
                 })
                 .keepOpenOnNeutralClick()
                 .show();

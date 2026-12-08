@@ -34,6 +34,12 @@ internal object AdBucketDataSourceFingerprint : Fingerprint(
     strings = listOf("uninsertedMainAdsQueue"),
 )
 
+/** 589+ CachingAdDataSource, when uninsertedMainAdsQueue moved into a List helper. */
+internal object CachingAdBucketDataSourceFingerprint : Fingerprint(
+    returnType = IMMUTABLE_LIST,
+    strings = listOf("FBStoriesAdsCachingAdDataSource"),
+)
+
 /** AdPaginatingBucketStaticInsertionDataSource, which drains pending ad buckets as you paginate. */
 internal object AdPaginatingBucketInserterFingerprint : Fingerprint(
     returnType = IMMUTABLE_LIST,
@@ -55,13 +61,14 @@ val hideSponsoredStoriesPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_FACEBOOK)
 
     execute {
+        val mainDataSource = AdBucketDataSourceFingerprint.methodOrNull
+            ?: CachingAdBucketDataSourceFingerprint.method
         listOf(
-            InorganicClashResolverFingerprint,
-            AdBucketDataSourceFingerprint,
-            AdPaginatingBucketInserterFingerprint,
-            StoryViewerMidCardFingerprint,
-        ).forEach { fingerprint ->
-            val method = fingerprint.method
+            InorganicClashResolverFingerprint.method,
+            mainDataSource,
+            AdPaginatingBucketInserterFingerprint.method,
+            StoryViewerMidCardFingerprint.method,
+        ).forEach { method ->
             val listParameter = method.parameterTypes.indexOfLast { it.toString() == IMMUTABLE_LIST }
             if (listParameter < 0) {
                 throw PatchException(

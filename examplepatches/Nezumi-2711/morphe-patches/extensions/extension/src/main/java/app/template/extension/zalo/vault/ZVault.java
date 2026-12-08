@@ -1,6 +1,7 @@
 package app.template.extension.zalo.vault;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.Toast;
 
@@ -110,6 +111,59 @@ public final class ZVault {
         return media;
     }
 
+    // ==================== hook health ====================
+
+    /** Last time a hook failed to link in this process; 0 when none did. */
+    private static volatile long lastHookFailure;
+    /** {@link VaultConfig#HOOK_FAILING_SINCE} is known to be set: skips the preference read on hot paths. */
+    private static volatile boolean hookFailureSaved;
+    /** The bridge failed to link this session (e.g. the system verifier rejected ZVaultBridge). */
+    private static volatile boolean bridgeBroken;
+
+    /**
+     * Every hook's catch: logs the failure once. A {@link LinkageError} (e.g. the system verifier
+     * rejected ZVaultBridge) breaks every hook, so it also records when hooks started failing: media
+     * is only queued from these hooks, so a later start backfills what arrived meanwhile
+     * ({@link VaultBackfill}). Any other failure is one odd message and is only logged.
+     */
+    private static void hookFailed(String message, Throwable failure) {
+        NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, message, failure);
+        if (!(failure instanceof LinkageError)) return;
+        bridgeBroken = true;
+        long now = System.currentTimeMillis();
+        lastHookFailure = now;
+        if (hookFailureSaved) return;
+        try {
+            Context context = VaultServices.context();
+            if (context == null) return;
+            SharedPreferences prefs = VaultConfig.prefs(context);
+            if (prefs.getLong(VaultConfig.HOOK_FAILING_SINCE, 0) == 0) {
+                prefs.edit().putLong(VaultConfig.HOOK_FAILING_SINCE, now).apply();
+            }
+            hookFailureSaved = true;
+        } catch (RuntimeException ignored) {
+            // Called from a failing hook: nothing more to do.
+        }
+    }
+
+    static long lastHookFailure() {
+        return lastHookFailure;
+    }
+
+    static boolean bridgeBroken() {
+        return bridgeBroken;
+    }
+
+    /** A bridge call outside the hooks failed to link (the backfill); shown in the status line. */
+    static void bridgeFailed() {
+        bridgeBroken = true;
+    }
+
+    /** The backfill cleared {@link VaultConfig#HOOK_FAILING_SINCE}: the next failure records it again. */
+    static void hookFailureCleared() {
+        hookFailureSaved = false;
+    }
+
     // ==================== startup ====================
 
     /** {@code MainApplication.attachBaseContext}, after the super call. */
@@ -118,7 +172,7 @@ public final class ZVault {
             VaultServices.install(context);
             if (VaultServices.isMainProcess()) VaultWorker.scheduleStart();
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "install failed", failure);
+            hookFailed("install failed", failure);
         }
     }
 
@@ -134,7 +188,7 @@ public final class ZVault {
             if (self != null && self.equals(media.sender)) return;
             VaultWorker.enqueue(media);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "incoming message hook failed", failure);
+            hookFailed("incoming message hook failed", failure);
         }
     }
 
@@ -154,7 +208,7 @@ public final class ZVault {
             String saved = ZVaultBridge.savedPath(message);
             VaultWorker.onDownloaded(media, saved);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "media event hook failed", failure);
+            hookFailed("media event hook failed", failure);
         }
     }
 
@@ -173,7 +227,7 @@ public final class ZVault {
             VaultServices.RESTORED_SEEN.put(VaultServices.key(parts[2], parts[1]), System.currentTimeMillis());
             return true;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "rolled hook failed", failure);
+            hookFailed("rolled hook failed", failure);
             return false;
         }
     }
@@ -201,7 +255,7 @@ public final class ZVault {
         try {
             return ZVaultBridge.rolledByAge(message);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "rolled test unavailable", failure);
+            hookFailed("rolled test unavailable", failure);
             return false;
         } finally {
             raw[0] = previous;
@@ -227,7 +281,7 @@ public final class ZVault {
             VaultRestore.lookUpLater(media);
             return false;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "server rolled hook failed", failure);
+            hookFailed("server rolled hook failed", failure);
             return false;
         }
     }
@@ -244,7 +298,7 @@ public final class ZVault {
             VaultServices.SERVER_LOST.add(media.key());
             return true;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "mark rolled hook failed", failure);
+            hookFailed("mark rolled hook failed", failure);
             return false;
         }
     }
@@ -285,7 +339,7 @@ public final class ZVault {
             });
             return true;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "download hook failed", failure);
+            hookFailed("download hook failed", failure);
             return false;
         }
     }
@@ -327,7 +381,7 @@ public final class ZVault {
             });
             return true;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "video download hook failed", failure);
+            hookFailed("video download hook failed", failure);
             return false;
         }
     }
@@ -385,7 +439,7 @@ public final class ZVault {
             });
             return true;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "video open hook failed", failure);
+            hookFailed("video open hook failed", failure);
             return false;
         }
     }
@@ -401,7 +455,7 @@ public final class ZVault {
             if (view instanceof View) VIEWER_VIEWS.put((View) view, Boolean.TRUE);
             rememberVideo(ZVaultBridge.pageMessageId(page), ZVaultBridge.pageMessage(page), "viewer");
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "viewer page hook failed", failure);
+            hookFailed("viewer page hook failed", failure);
         }
     }
 
@@ -442,7 +496,7 @@ public final class ZVault {
             }
             return skip;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "video open hook failed", failure);
+            hookFailed("video open hook failed", failure);
             return false;
         }
     }
@@ -600,11 +654,11 @@ public final class ZVault {
                         }
                         ZVaultBridge.openVideo(view, 0);
                     } catch (RuntimeException | LinkageError failure) {
-                        NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "video reopen failed", failure);
+                        hookFailed("video reopen failed", failure);
                     }
                 }, REOPEN_DELAY_MS);
             } catch (RuntimeException | LinkageError failure) {
-                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "video reopen failed", failure);
+                hookFailed("video reopen failed", failure);
             }
         }
     }
@@ -645,7 +699,7 @@ public final class ZVault {
             restoreVideo(media, message, target, outcome -> { });
             return source;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "inline video hook failed", failure);
+            hookFailed("inline video hook failed", failure);
             return source;
         }
     }

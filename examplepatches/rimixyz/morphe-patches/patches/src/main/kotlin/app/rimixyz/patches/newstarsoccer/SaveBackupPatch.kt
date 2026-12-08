@@ -19,7 +19,7 @@ private const val SAVESLOT_UIS_ANCHOR =
  * Adiciona backup e restauração do save completo (dados globais + 3 slots de carreira)
  * diretamente na tela de Carreira (Save Slots), tanto no visual moderno quanto no clássico.
  *
- * Arquitetura confirmada no DEX (New Star Soccer 4.34 / versionCode 142):
+ * Arquitetura confirmada no DEX (New Star Soccer 4.35 / versionCode 143):
  *  - Todo o save do jogo é uma única string texto-puro em Activity.getPreferences(0) sob a
  *    chave ".monkeystate" (fallback legado "gxtkAppState"), gravada por BBAndroidGame.SaveState.
  *  - Na barra inferior da tela de Carreira há um espaço vazio entre Tutorial e Google Play:

@@ -867,7 +867,7 @@
     },
     {
       "name": "Clean up Reels",
-      "description": "Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the count under any of the buttons beside a reel, the pause icon on a paused reel, the author's photo, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. Show view counts on reels adds how many times a reel was played under its comment count. Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels.",
+      "description": "Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the count under any of the buttons beside a reel, the pause icon on a paused reel, the author's photo, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. Show view counts on reels adds how many times a reel was played under its comment count. Start Reels on Following opens the Reels tab on Following. Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels and Start Reels on Following.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -984,7 +984,7 @@
     },
     {
       "name": "Control the reel above comments",
-      "description": "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it at 2x, and the comments stay open. The sound button can sit on the reel's corner, and the comments can move up to a landscape reel. Likes, Share and the More menu can open part way up too, with the reel playing above them. All start off. Turn them on in HushGram settings > Reels.",
+      "description": "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it at 2x, and the comments stay open. The sound button can sit on the reel's corner, and the comments can move up to a landscape reel. Likes, Share and the More menu can open part way up too, with the reel above them. All start off. Turn them on in HushGram settings > Reels.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -3407,7 +3407,7 @@
     },
     {
       "name": "Hide the Explore grid",
-      "description": "Empties the grid of posts and reels on the Search tab. Search, recent searches and results stay. Two more switches hide the suggested accounts that show when you tap the search bar and the You may also like posts below search results. Another keeps the grid but leaves out its tall reels, and another keeps only the search results posted between two days you pick. Starts off. Turn it on in HushGram settings > Explore.",
+      "description": "Empties the grid of posts and reels on the Search tab. Search, recent searches and results stay. Two more switches hide the suggested accounts that show when you tap the search bar and the You may also like posts below search results. Another keeps the grid but leaves out its tall reels, and another keeps only the search results posted between two days you pick. One more opens search results on Accounts. Starts off. Turn it on in HushGram settings > Explore.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -3758,7 +3758,7 @@
     },
     {
       "name": "Hide the notes row",
-      "description": "Takes the row of notes, and the Map bubble in it, off the top of your messages. Your chats stay. A second switch takes only the Map bubble. Both start off. Turn them on in HushGram settings > Messages.",
+      "description": "Takes the row of notes, and the Map bubble in it, off the top of your messages. Your chats stay. A second switch takes only the Map bubble, and a third skips Instagram's introduction to the map. All three start off. Turn them on in HushGram settings > Messages.",
       "category": "Messages",
       "use": true,
       "dependencies": [
@@ -8199,7 +8199,7 @@
     },
     {
       "name": "Use the highest refresh rate",
-      "description": "Asks Android to run Instagram at your screen's fastest refresh rate, at the same resolution, so scrolling looks smoother on a 90 or 120 Hz phone. Some phones keep their own limit for apps. On Android 15 and up, a second switch tells Android a playing video's frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. Both start off. Turn them on in HushGram settings > Layout.",
+      "description": "Asks Android to run Instagram at your screen's fastest refresh rate, at the same resolution, so scrolling looks smoother on a 90 or 120 Hz phone. Some phones keep their own limit for apps. On Android 15 and up, a second switch tells Android a playing video's frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. A third, Smoother video playback, plays reels and feed videos on a layer the screen times itself. All three start off. Turn them on in HushGram settings > Layout.",
       "category": "Fixes",
       "use": true,
       "dependencies": [

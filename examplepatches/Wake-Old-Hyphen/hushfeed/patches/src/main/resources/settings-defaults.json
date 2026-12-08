@@ -182,6 +182,7 @@
       "hide_comment_like_count",
       "hide_comment_dislike",
       "hide_comment_avatars",
+      "hide_comment_like_button",
       "comment_search",
       "comment_export",
       "comment_search_folded",
@@ -195,6 +196,7 @@
       "hide_comment_reply_previews",
       "hide_comment_surveys",
       "hide_comment_box_buttons",
+      "hide_comment_bar",
       "show_poll_results",
       "caption_opens_comments",
       "caption_above_comments",
@@ -458,6 +460,9 @@
     "Hide CAPTCHA popups": [
       "hide_browsing_captcha_popups"
     ],
+    "Hide TikTok's sticker sets": [
+      "hide_tiktok_sticker_sets"
+    ],
     "Hide already seen videos": [
       "hide_seen_videos",
       "seen_video_retention_days",
@@ -515,6 +520,7 @@
       "inbox_loaded_search",
       "hide_inbox_activity_status",
       "hide_inbox_group_chat_banner",
+      "hide_inbox_email_banner",
       "hide_chat_call_buttons",
       "hide_chat_sticker_banner",
       "turn_off_chat_double_tap",
@@ -646,7 +652,11 @@
       "auto_streak_minute",
       "auto_streak_random",
       "auto_streak_latest_minute",
-      "auto_streak_message"
+      "auto_streak_random_each",
+      "auto_streak_message",
+      "auto_streak_mix",
+      "auto_streak_built_in",
+      "auto_streak_spark"
     ],
     "Keep playing in the background": [
       "background_play",
@@ -658,7 +668,8 @@
     ],
     "Keep the Favorites tab": [
       "keep_favorites_tab",
-      "dark_quick_favorites"
+      "dark_quick_favorites",
+      "collection_sheet_search"
     ],
     "Keep the app language": [
       "keep_app_language"
@@ -715,6 +726,7 @@
       "live_auto_tap",
       "live_auto_tap_rate",
       "live_buttons_in_menu",
+      "live_share_menu",
       "live_window_share",
       "live_window_share_opens",
       "live_button_size",
@@ -905,6 +917,7 @@
     ],
     "Share sheet tools": [
       "hide_share_channels",
+      "keep_share_repost",
       "hide_share_actions",
       "hide_share_not_interested",
       "share_block_author",
@@ -1297,6 +1310,12 @@
       "type": "boolean",
       "default": false
     },
+    "auto_streak_built_in": {
+      "field": "AUTO_STREAK_BUILT_IN",
+      "key": "auto_streak_built_in",
+      "type": "boolean",
+      "default": false
+    },
     "auto_streak_latest_minute": {
       "field": "AUTO_STREAK_LATEST_MINUTE",
       "key": "auto_streak_latest_minute",
@@ -1319,9 +1338,21 @@
       "minimum": 0,
       "maximum": 1439
     },
+    "auto_streak_mix": {
+      "field": "AUTO_STREAK_MIX",
+      "key": "auto_streak_mix",
+      "type": "boolean",
+      "default": false
+    },
     "auto_streak_random": {
       "field": "AUTO_STREAK_RANDOM",
       "key": "auto_streak_random",
+      "type": "boolean",
+      "default": false
+    },
+    "auto_streak_random_each": {
+      "field": "AUTO_STREAK_RANDOM_EACH",
+      "key": "auto_streak_random_each",
       "type": "boolean",
       "default": false
     },
@@ -1330,6 +1361,12 @@
       "key": "auto_streak_recipient",
       "type": "string",
       "default": ""
+    },
+    "auto_streak_spark": {
+      "field": "AUTO_STREAK_SPARK",
+      "key": "auto_streak_spark",
+      "type": "boolean",
+      "default": false
     },
     "automatic_clear_display": {
       "field": "AUTOMATIC_CLEAR_DISPLAY",
@@ -1684,6 +1721,12 @@
       "key": "collection_grid_sort",
       "type": "string",
       "default": "favorites"
+    },
+    "collection_sheet_search": {
+      "field": "COLLECTION_SHEET_SEARCH",
+      "key": "collection_sheet_search",
+      "type": "boolean",
+      "default": false
     },
     "color_commenter_names": {
       "field": "COLOR_COMMENTER_NAMES",
@@ -2819,6 +2862,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_comment_bar": {
+      "field": "HIDE_COMMENT_BAR",
+      "key": "hide_comment_bar",
+      "type": "boolean",
+      "default": false
+    },
     "hide_comment_box_buttons": {
       "field": "HIDE_COMMENT_BOX_BUTTONS",
       "key": "hide_comment_box_buttons",
@@ -2846,6 +2895,12 @@
     "hide_comment_expand_button": {
       "field": "HIDE_COMMENT_EXPAND_BUTTON",
       "key": "hide_comment_expand_button",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_comment_like_button": {
+      "field": "HIDE_COMMENT_LIKE_BUTTON",
+      "key": "hide_comment_like_button",
       "type": "boolean",
       "default": false
     },
@@ -3064,6 +3119,12 @@
       "key": "hide_inbox_custom_titles",
       "type": "string",
       "default": ""
+    },
+    "hide_inbox_email_banner": {
+      "field": "HIDE_INBOX_EMAIL_BANNER",
+      "key": "hide_inbox_email_banner",
+      "type": "boolean",
+      "default": false
     },
     "hide_inbox_group_chat_banner": {
       "field": "HIDE_INBOX_GROUP_CHAT_BANNER",
@@ -3641,6 +3702,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_tiktok_sticker_sets": {
+      "field": "HIDE_TIKTOK_STICKER_SETS",
+      "key": "hide_tiktok_sticker_sets",
+      "type": "boolean",
+      "default": false
+    },
     "hide_unpersonalized_for_you": {
       "field": "HIDE_UNPERSONALIZED_FOR_YOU",
       "key": "hide_unpersonalized_for_you",
@@ -3897,6 +3964,12 @@
       "type": "boolean",
       "default": false
     },
+    "keep_share_repost": {
+      "field": "KEEP_SHARE_REPOST",
+      "key": "keep_share_repost",
+      "type": "boolean",
+      "default": false
+    },
     "keep_unsent_messages": {
       "field": "KEEP_UNSENT_MESSAGES",
       "key": "keep_unsent_messages",
@@ -4128,6 +4201,12 @@
     "live_running_time": {
       "field": "LIVE_RUNNING_TIME",
       "key": "live_running_time",
+      "type": "boolean",
+      "default": false
+    },
+    "live_share_menu": {
+      "field": "LIVE_SHARE_MENU",
+      "key": "live_share_menu",
       "type": "boolean",
       "default": false
     },

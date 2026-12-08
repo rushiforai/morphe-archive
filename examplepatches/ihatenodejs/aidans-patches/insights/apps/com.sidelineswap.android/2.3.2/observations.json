@@ -1,0 +1,402 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 146,
+            "start": 144
+          },
+          "note": "Documentation lists Firebase Analytics and AppMeasurement.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-001",
+      "implementationId": "firebase-analytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-11-27T08:39:10Z",
+      "scopeFingerprint": "eb3e1c1336947004d5f009848ae8f2dfbe4b8c2ee2c937d8bce2fac64dea3701",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 147,
+            "start": 147
+          },
+          "note": "Crashlytics wrapper and handler.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 58,
+            "start": 58
+          },
+          "note": "Diagnostics row lists Firebase Crashlytics.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-002",
+      "implementationId": "firebase-crashlytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "17a75f638a4dcad3fe673fc78a842510a7ac464959e460e4e4d2dc3d042bb9c8",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 145,
+            "start": 145
+          },
+          "note": "Amplitude wrapper and Compose auto-capture.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 59,
+            "start": 59
+          },
+          "note": "Analytics row lists Amplitude.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-003",
+      "implementationId": "amplitude",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "7bfe60dd704f02f77c58692375559d9ad00c7451c906f25ccdd947a46a0e2b6a",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "marketing",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 148,
+            "start": 148
+          },
+          "note": "Iterable wrapper, SDK and push services.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-004",
+      "implementationId": "iterable",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "2b46bc6e469697413e02ccaf6ee65fd8f79b7d1a049796510edce87a28ee1706",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 149,
+            "start": 149
+          },
+          "note": "Braintree FPTI analytics workers.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-005",
+      "implementationId": "braintree",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "1115e058889e61ac3642487a540665c49472bf7fb4ee9b6086934c1d90b11ab5",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "identifiers",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 150,
+            "start": 150
+          },
+          "note": "Renamed AdvertisingIdClient and callers.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-006",
+      "implementationId": "google-advertising-id",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "2a03e526bd69a1ddafd4678a0914360d799b892585a4e969e886ff7bfb7065ba",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "attribution",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 151,
+            "start": 151
+          },
+          "note": "Google Play install referrer path.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-007",
+      "implementationId": "google-install-referrer",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "5733cb71a842798d385f79d315e4cda5210d43d916e6a51c2968489c9a14f74c",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 138,
+            "start": 138
+          },
+          "note": "First-party analytics endpoint path.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 144,
+            "start": 144
+          },
+          "note": "First-party client posting to the SidelineSwap analytics endpoint.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 59,
+            "start": 59
+          },
+          "note": "Analytics row lists the first-party tracker fan-out.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-2.3.2-008",
+      "implementationId": "sidelineswap-analytics",
+      "observedAt": null,
+      "party": "first-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "6b4e700375d6339b638aba16520e8af17fdde764f602bae925f2d3301bc89649",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.sidelineswap.android",
+  "schemaVersion": 1,
+  "versionCode": 1251,
+  "versionName": "2.3.2"
+}

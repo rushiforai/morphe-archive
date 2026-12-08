@@ -647,8 +647,32 @@ public class Settings extends BaseSettings {
                             AUTO_STREAK_RANDOM.savedValue() ? AUTO_STREAK : AUTO_STREAK_RANDOM);
                 }
             }).withRange(0, 24 * 60 - 1);
+    /**
+     * With Random time each day on, each chat gets a time of its own in the window, so the
+     * messages don't all go out in the same minute (#637). Off by default.
+     */
+    public static final BooleanSetting AUTO_STREAK_RANDOM_EACH = new BooleanSetting(
+            "auto_streak_random_each", FALSE, false, streakAnd(AUTO_STREAK_RANDOM));
     public static final StringSetting AUTO_STREAK_MESSAGE = new StringSetting(
             "auto_streak_message", "🔥", false, Setting.parent(AUTO_STREAK));
+    /**
+     * Picks one message a day for each chat from the lines of {@link #AUTO_STREAK_MESSAGE}, so
+     * every chat doesn't get the same words every day (#637). Off by default.
+     */
+    public static final BooleanSetting AUTO_STREAK_MIX = new BooleanSetting(
+            "auto_streak_mix", FALSE, false, Setting.parent(AUTO_STREAK));
+    /** Adds the short emoji messages Hushfeed comes with to the ones the mix picks from (#637). */
+    public static final BooleanSetting AUTO_STREAK_BUILT_IN = new BooleanSetting(
+            "auto_streak_built_in", FALSE, false, streakAnd(AUTO_STREAK_MIX));
+    /** Sends TikTok's own spark, the streak button's send in a chat, in place of the message (#626). */
+    public static final BooleanSetting AUTO_STREAK_SPARK = new BooleanSetting(
+            "auto_streak_spark", FALSE, false, Setting.parent(AUTO_STREAK));
+    /**
+     * The streak's tries that didn't go through, newest first, for its Missed messages row (#637).
+     * Kept out of backups like the state below: it is one phone's history.
+     */
+    public static final StringSetting AUTO_STREAK_MISSED =
+            new StringSetting("auto_streak_missed", "", false, false);
     /**
      * Per-account recipient dispatch reservations and retries. Kept out
      * of backups: it describes one phone's sends, and a restore that carried it could stop
@@ -656,6 +680,22 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting AUTO_STREAK_STATE =
             new StringSetting("auto_streak_state", "", false, false);
+
+    /**
+     * A streak row that waits on Keep a streak going and on {@code second}, and names whichever
+     * of the two is still off, the way Latest time does.
+     */
+    private static Setting.Availability streakAnd(BooleanSetting second) {
+        return new Setting.Availability() {
+            @Override public boolean isAvailable() {
+                return AUTO_STREAK.savedValue() && second.savedValue();
+            }
+
+            @Override public java.util.List<Setting<?>> getParentSettings() {
+                return java.util.Collections.singletonList(second.savedValue() ? AUTO_STREAK : second);
+            }
+        };
+    }
         // Zero is meaningful, and the dialog takes it: it turns edge seeking off on its own.
     public static final IntegerSetting EDGE_SEEK_SECONDS =
             new IntegerSetting("edge_seek_seconds", 5, false, Setting.parent(EDGE_SEEK)).withRange(0, 60);
@@ -713,6 +753,9 @@ public class Settings extends BaseSettings {
     /** Each batch the Following feed loads plays newest first (#226). Read once per run of the app. */
     public static final BooleanSetting FOLLOWING_LATEST_FIRST = new BooleanSetting("following_latest_first", FALSE, true);
     public static final BooleanSetting HIDE_SHARE_CHANNELS = new BooleanSetting("hide_share_channels", FALSE);
+    /** With the Share via row hidden, its Repost stays in it (#622). */
+    public static final BooleanSetting KEEP_SHARE_REPOST =
+            new BooleanSetting("keep_share_repost", FALSE, false, Setting.parent(HIDE_SHARE_CHANNELS));
     public static final BooleanSetting HIDE_SHARE_ACTIONS = new BooleanSetting("hide_share_actions", FALSE);
     /** TikTok's Not interested action (key dislike) leaves the share sheet's actions row (#580). */
     public static final BooleanSetting HIDE_SHARE_NOT_INTERESTED = new BooleanSetting("hide_share_not_interested", FALSE);
@@ -1147,6 +1190,12 @@ public class Settings extends BaseSettings {
      * of a LIVE (#359). Read as a room's buttons are drawn and as the menu opens, so no restart.
      */
     public static final BooleanSetting LIVE_BUTTONS_IN_MENU = new BooleanSetting("live_buttons_in_menu", FALSE);
+    /**
+     * A Hushfeed menu row on the panel a full-screen LIVE's share button (or holding the middle of
+     * the room) opens, which shows the small window's menu over the room (#554). The LIVE controls
+     * patch. Read as the panel opens, so no restart.
+     */
+    public static final BooleanSetting LIVE_SHARE_MENU = new BooleanSetting("live_share_menu", FALSE);
     /**
      * A button in TikTok's small window for a LIVE (#554, #413): it opens Hushfeed's menu for the
      * LIVE, or Android's share sheet with the room's link, while the LIVE keeps playing there (see
@@ -1889,6 +1938,9 @@ public class Settings extends BaseSettings {
     /** The banner at the top of the Inbox that invites you to start a group chat. */
     public static final BooleanSetting HIDE_INBOX_GROUP_CHAT_BANNER =
             new BooleanSetting("hide_inbox_group_chat_banner", FALSE);
+    /** The banner at the top of the Inbox that asks you to subscribe to emails about your account. */
+    public static final BooleanSetting HIDE_INBOX_EMAIL_BANNER =
+            new BooleanSetting("hide_inbox_email_banner", FALSE);
     /**
      * TikTok's Main, Requests, Unread and Starred tabs above the chat list, which it otherwise
      * gives only creator and business accounts. Read when the Inbox is built. See InboxFilterTabs.
@@ -2139,13 +2191,18 @@ public class Settings extends BaseSettings {
             new BooleanSetting("keep_favorites_tab", TRUE, true);
     /** The collections popup from holding the bookmark, dark when TikTok is (issue #142). */
     public static final BooleanSetting DARK_QUICK_FAVORITES = new BooleanSetting("dark_quick_favorites", TRUE);
+    /** A search field at the top of the Add to collection sheet (#623). */
+    public static final BooleanSetting COLLECTION_SHEET_SEARCH = new BooleanSetting("collection_sheet_search", FALSE);
     /** The Following and For You names above the feed; the pager under them keeps swiping (issue #32). */
     public static final BooleanSetting HIDE_FEED_TAB_STRIP = new BooleanSetting("hide_feed_tab_strip", FALSE);
     public static final BooleanSetting HIDE_FEED_SEARCH_BUTTON =
             new BooleanSetting("hide_feed_search_button", FALSE, true);
-    /** The search box at the top of an opened video, with the feed's search button (#158). Read on each layout. */
+    /**
+     * The search box at the top of an opened video (#158), its own switch since #456: it sat
+     * under the feed's search button, a restart switch that hides that button too. Read on each layout.
+     */
     public static final BooleanSetting HIDE_OPENED_VIDEO_SEARCH = new BooleanSetting(
-            "hide_opened_video_search", FALSE, false, Setting.parent(HIDE_FEED_SEARCH_BUTTON));
+            "hide_opened_video_search", FALSE, false);
     /** The Back button beside that box, with it (#251). Read on each layout. */
     public static final BooleanSetting HIDE_OPENED_VIDEO_BACK = new BooleanSetting(
             "hide_opened_video_back", FALSE, false, Setting.parent(HIDE_OPENED_VIDEO_SEARCH));
@@ -2218,6 +2275,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_COMMENT_DISLIKE = new BooleanSetting("hide_comment_dislike", FALSE, true);
     /** Takes the commenter's picture off each comment and reply, the name and text moving into its place (#352). */
     public static final BooleanSetting HIDE_COMMENT_AVATARS = new BooleanSetting("hide_comment_avatars", FALSE, true);
+    /** Takes the heart, and the count beside it, off each comment and reply (#622). The thumbs down stays. */
+    public static final BooleanSetting HIDE_COMMENT_LIKE_BUTTON = new BooleanSetting("hide_comment_like_button", FALSE, true);
     public static final BooleanSetting COMMENT_SEARCH = new BooleanSetting("comment_search", FALSE);
     /** Adds Export CSV and Export JSON under the comment search box. */
     public static final BooleanSetting COMMENT_EXPORT = new BooleanSetting("comment_export", FALSE);
@@ -2243,6 +2302,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_COMMENT_SURVEYS = new BooleanSetting("hide_comment_surveys", FALSE);
     /** Keeps the photo, @ and gift buttons in the comment box gone. Emoji and sending stay. */
     public static final BooleanSetting HIDE_COMMENT_BOX_BUTTONS = new BooleanSetting("hide_comment_box_buttons", FALSE);
+    /** Keeps the "Add comment..." bar at the foot of the comment sheet gone, so the list takes its place (#622). */
+    public static final BooleanSetting HIDE_COMMENT_BAR = new BooleanSetting("hide_comment_bar", FALSE);
     /** Draws a comment poll's results before the reader votes, from the counts TikTok already sends. */
     public static final BooleanSetting SHOW_POLL_RESULTS = new BooleanSetting("show_poll_results", FALSE);
     /** Shares or sends a comment TikTok marks as not shareable, by answering its share block with 0 (#481). */
@@ -2285,6 +2346,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LARGER_COMMENT_LIKE_TARGET =
             new BooleanSetting("larger_comment_like_target", FALSE, true);
     public static final BooleanSetting HIDE_COMMENT_EGGS = new BooleanSetting("hide_comment_eggs", FALSE);
+    /** TikTok's own sets in the sticker panel of comments and chats, the ones it doesn't let you remove (#640). */
+    public static final BooleanSetting HIDE_TIKTOK_STICKER_SETS =
+            new BooleanSetting("hide_tiktok_sticker_sets", FALSE);
     public static final BooleanSetting COMMENT_SORT_CONTROLS = new BooleanSetting("comment_sort_controls", FALSE);
     public static final BooleanSetting COMMENTS_FULL_HEIGHT = new BooleanSetting("comments_full_height", FALSE);
     // Share sheet tools.
@@ -2479,7 +2543,8 @@ public class Settings extends BaseSettings {
                 LOCAL_HIDE_BUTTON_POSITION, BLOCK_SOUND_BUTTON_POSITION, NOT_INTERESTED_BUTTON_POSITION,
                 FEED_MUTE_BUTTON_POSITION, DOWNLOAD_BUTTON_POSITION, COMMENT_TRANSLATE_BUTTON_TURNED_ON,
                 SHARE_ACTION_CATALOG, PROFILE_SHORTCUT_CATALOG, POPUP_LABEL_CATALOG, SEARCH_TAB_CATALOG,
-                SETTINGS_ROW_CATALOG, DIAGNOSTIC_REPORT_SALT, AUTO_STREAK_STATE, AMOLED_SWITCH_BUILT_IN,
+                SETTINGS_ROW_CATALOG, DIAGNOSTIC_REPORT_SALT, AUTO_STREAK_STATE, AUTO_STREAK_MISSED,
+                AMOLED_SWITCH_BUILT_IN,
                 // The settings screen still searches while paused. Answering the empty default
                 // hid the recent searches, and the next search saved itself over all of them.
                 RECENT_SETTINGS_SEARCHES,

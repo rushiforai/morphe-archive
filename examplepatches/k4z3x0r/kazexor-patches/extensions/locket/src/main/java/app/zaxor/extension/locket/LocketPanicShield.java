@@ -68,8 +68,8 @@ public final class LocketPanicShield {
     private static WeakReference<Activity> resumedActivityRef = new WeakReference<>(null);
     private static WeakReference<Activity> shieldedActivityRef = new WeakReference<>(null);
     private static WeakReference<View> shieldViewRef = new WeakReference<>(null);
-    private static Object activeBackInvokedCallback;
-    private static WeakReference<Activity> backCallbackActivityRef = new WeakReference<>(null);
+    private static final java.util.Map<Activity, Object> BACK_INVOKED_CALLBACKS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     private static volatile boolean shieldActive;
     private static volatile boolean addedFlagSecure;
@@ -80,9 +80,8 @@ public final class LocketPanicShield {
     }
 
     public static boolean isFeatureActive() {
-        return !LocketPatchesSettings.isPaused()
-                && LocketPatchesSettings.isApplied(LocketPatchFeature.PANIC_PRIVACY_SHIELD)
-                && LocketPatchesSettings.isActive(LocketPatchFeature.PANIC_PRIVACY_SHIELD);
+        return LocketPatchesSettings.isApplied(LocketPatchFeature.PANIC_PRIVACY_SHIELD)
+                && LocketPatchesSettings.isEnabled(LocketPatchFeature.PANIC_PRIVACY_SHIELD);
     }
 
     public static boolean isShieldActive() {
@@ -159,6 +158,7 @@ public final class LocketPanicShield {
     }
 
     public static void onActivityDestroyed(Activity activity) {
+        unregisterPredictiveBackGuard(activity);
         unregisterSensor();
         Activity shielded = shieldedActivityRef.get();
         if (shielded != null && shielded == activity) {
@@ -329,7 +329,8 @@ public final class LocketPanicShield {
 
     private static void removeShieldOnUi(Activity activity) {
         shieldActive = false;
-        unregisterPredictiveBackGuard();
+        Activity target = activity != null ? activity : shieldedActivityRef.get();
+        unregisterPredictiveBackGuard(target);
         View shield = shieldViewRef.get();
         if (shield != null && shield.getParent() instanceof ViewGroup) {
             ((ViewGroup) shield.getParent()).removeView(shield);
@@ -362,7 +363,9 @@ public final class LocketPanicShield {
         if (Build.VERSION.SDK_INT < 33 || activity == null) {
             return;
         }
-        unregisterPredictiveBackGuard();
+        if (BACK_INVOKED_CALLBACKS.containsKey(activity)) {
+            return;
+        }
         try {
             Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
             Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
@@ -372,29 +375,34 @@ public final class LocketPanicShield {
             Object callback = Proxy.newProxyInstance(
                     cbClass.getClassLoader(),
                     new Class<?>[]{cbClass},
-                    (proxy, method, args) -> null
+                    (proxy, method, args) -> {
+                        String name = method.getName();
+                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                        if ("toString".equals(name)) return "LocketPanicBackGuard";
+                        return null;
+                    }
             );
             Method reg = dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass);
             // PRIORITY_OVERLAY (1000000) keeps predictive back from dismissing the veil on API 33-35.
             reg.invoke(dispatcher, 1000000, callback);
-            activeBackInvokedCallback = callback;
-            backCallbackActivityRef = new WeakReference<>(activity);
+            BACK_INVOKED_CALLBACKS.put(activity, callback);
         } catch (Throwable ignored) {
             // Fall back to OnKeyListener on older/custom ROMs.
         }
     }
 
-    private static void unregisterPredictiveBackGuard() {
-        Object cb = activeBackInvokedCallback;
-        Activity act = backCallbackActivityRef.get();
-        activeBackInvokedCallback = null;
-        backCallbackActivityRef = new WeakReference<>(null);
-        if (cb == null || act == null || Build.VERSION.SDK_INT < 33) {
+    private static void unregisterPredictiveBackGuard(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
+        if (cb == null) {
             return;
         }
         try {
             Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(act);
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
             if (dispatcher != null) {
                 Method unreg = dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass);
                 unreg.invoke(dispatcher, cb);

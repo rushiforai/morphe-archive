@@ -20,16 +20,21 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import dev.materialtidal.patches.shared.COMPATIBILITY_TIDAL
+import dev.materialtidal.patches.shared.EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS
+import dev.materialtidal.patches.shared.EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS
 import dev.materialtidal.patches.shared.EXPRESSIVE_HOME_BRIDGE_CLASS
+import dev.materialtidal.patches.shared.EXPRESSIVE_HOME_TOP_BLUR_DRAW_ADAPTER_CLASS
 import dev.materialtidal.patches.shared.EXTENSION_PATH
 import dev.materialtidal.patches.shared.MATERIAL_YOU_CONFIG_CLASS
 import dev.materialtidal.patches.shared.MATERIAL_YOU_ENGINE_CLASS
@@ -149,6 +154,367 @@ private fun isRegOverwrittenWithConstBeforeRead(
         }
     }
     return false
+}
+
+private fun isRegDeadAfter(
+    method: MutableMethod,
+    startIndex: Int,
+    reg: Int,
+): Boolean {
+    val impl = method.implementation ?: return false
+    if (impl.tryBlocks.isNotEmpty()) return false
+
+    val insns = method.instructions
+    if (startIndex !in insns.indices) return false
+
+    val offsets = IntArray(insns.size)
+    val offsetToIdx = HashMap<Int, Int>(insns.size)
+    var pc = 0
+    for (i in insns.indices) {
+        offsets[i] = pc
+        offsetToIdx[pc] = i
+        pc += insns[i].codeUnits
+    }
+
+    fun isWideDestOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.MOVE_WIDE,
+        Opcode.MOVE_WIDE_FROM16,
+        Opcode.MOVE_WIDE_16,
+        Opcode.MOVE_RESULT_WIDE,
+        Opcode.CONST_WIDE_16,
+        Opcode.CONST_WIDE_32,
+        Opcode.CONST_WIDE,
+        Opcode.CONST_WIDE_HIGH16,
+        Opcode.IGET_WIDE,
+        Opcode.SGET_WIDE,
+        Opcode.AGET_WIDE,
+        Opcode.NEG_LONG,
+        Opcode.NOT_LONG,
+        Opcode.NEG_DOUBLE,
+        Opcode.INT_TO_LONG,
+        Opcode.INT_TO_DOUBLE,
+        Opcode.FLOAT_TO_LONG,
+        Opcode.FLOAT_TO_DOUBLE,
+        Opcode.LONG_TO_DOUBLE,
+        Opcode.DOUBLE_TO_LONG,
+        Opcode.ADD_LONG,
+        Opcode.SUB_LONG,
+        Opcode.MUL_LONG,
+        Opcode.DIV_LONG,
+        Opcode.REM_LONG,
+        Opcode.AND_LONG,
+        Opcode.OR_LONG,
+        Opcode.XOR_LONG,
+        Opcode.SHL_LONG,
+        Opcode.SHR_LONG,
+        Opcode.USHR_LONG,
+        Opcode.ADD_DOUBLE,
+        Opcode.SUB_DOUBLE,
+        Opcode.MUL_DOUBLE,
+        Opcode.DIV_DOUBLE,
+        Opcode.REM_DOUBLE,
+        Opcode.ADD_LONG_2ADDR,
+        Opcode.SUB_LONG_2ADDR,
+        Opcode.MUL_LONG_2ADDR,
+        Opcode.DIV_LONG_2ADDR,
+        Opcode.REM_LONG_2ADDR,
+        Opcode.AND_LONG_2ADDR,
+        Opcode.OR_LONG_2ADDR,
+        Opcode.XOR_LONG_2ADDR,
+        Opcode.SHL_LONG_2ADDR,
+        Opcode.SHR_LONG_2ADDR,
+        Opcode.USHR_LONG_2ADDR,
+        Opcode.ADD_DOUBLE_2ADDR,
+        Opcode.SUB_DOUBLE_2ADDR,
+        Opcode.MUL_DOUBLE_2ADDR,
+        Opcode.DIV_DOUBLE_2ADDR,
+        Opcode.REM_DOUBLE_2ADDR -> true
+        else -> false
+    }
+
+    fun isWideSrcOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.MOVE_WIDE,
+        Opcode.MOVE_WIDE_FROM16,
+        Opcode.MOVE_WIDE_16,
+        Opcode.RETURN_WIDE,
+        Opcode.IPUT_WIDE,
+        Opcode.SPUT_WIDE,
+        Opcode.APUT_WIDE,
+        Opcode.CMP_LONG,
+        Opcode.CMPL_DOUBLE,
+        Opcode.CMPG_DOUBLE,
+        Opcode.NEG_LONG,
+        Opcode.NOT_LONG,
+        Opcode.NEG_DOUBLE,
+        Opcode.LONG_TO_INT,
+        Opcode.LONG_TO_FLOAT,
+        Opcode.LONG_TO_DOUBLE,
+        Opcode.DOUBLE_TO_INT,
+        Opcode.DOUBLE_TO_LONG,
+        Opcode.DOUBLE_TO_FLOAT,
+        Opcode.ADD_LONG,
+        Opcode.SUB_LONG,
+        Opcode.MUL_LONG,
+        Opcode.DIV_LONG,
+        Opcode.REM_LONG,
+        Opcode.AND_LONG,
+        Opcode.OR_LONG,
+        Opcode.XOR_LONG,
+        Opcode.SHL_LONG,
+        Opcode.SHR_LONG,
+        Opcode.USHR_LONG,
+        Opcode.ADD_DOUBLE,
+        Opcode.SUB_DOUBLE,
+        Opcode.MUL_DOUBLE,
+        Opcode.DIV_DOUBLE,
+        Opcode.REM_DOUBLE,
+        Opcode.ADD_LONG_2ADDR,
+        Opcode.SUB_LONG_2ADDR,
+        Opcode.MUL_LONG_2ADDR,
+        Opcode.DIV_LONG_2ADDR,
+        Opcode.REM_LONG_2ADDR,
+        Opcode.AND_LONG_2ADDR,
+        Opcode.OR_LONG_2ADDR,
+        Opcode.XOR_LONG_2ADDR,
+        Opcode.SHL_LONG_2ADDR,
+        Opcode.SHR_LONG_2ADDR,
+        Opcode.USHR_LONG_2ADDR,
+        Opcode.ADD_DOUBLE_2ADDR,
+        Opcode.SUB_DOUBLE_2ADDR,
+        Opcode.MUL_DOUBLE_2ADDR,
+        Opcode.DIV_DOUBLE_2ADDR,
+        Opcode.REM_DOUBLE_2ADDR -> true
+        else -> false
+    }
+
+    fun isShiftLongOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.SHL_LONG,
+        Opcode.SHR_LONG,
+        Opcode.USHR_LONG,
+        Opcode.SHL_LONG_2ADDR,
+        Opcode.SHR_LONG_2ADDR,
+        Opcode.USHR_LONG_2ADDR -> true
+        else -> false
+    }
+
+    fun is2AddrOp(opcode: Opcode): Boolean = opcode.name.endsWith("_2ADDR")
+
+    fun isIfTwoRegOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.IF_EQ,
+        Opcode.IF_NE,
+        Opcode.IF_LT,
+        Opcode.IF_GE,
+        Opcode.IF_GT,
+        Opcode.IF_LE -> true
+        else -> false
+    }
+
+    fun isIputOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.IPUT,
+        Opcode.IPUT_WIDE,
+        Opcode.IPUT_OBJECT,
+        Opcode.IPUT_BOOLEAN,
+        Opcode.IPUT_BYTE,
+        Opcode.IPUT_CHAR,
+        Opcode.IPUT_SHORT -> true
+        else -> false
+    }
+
+    fun isAputOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.APUT,
+        Opcode.APUT_WIDE,
+        Opcode.APUT_OBJECT,
+        Opcode.APUT_BOOLEAN,
+        Opcode.APUT_BYTE,
+        Opcode.APUT_CHAR,
+        Opcode.APUT_SHORT -> true
+        else -> false
+    }
+
+    fun isOneRegWriteOnlyOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.CONST_4,
+        Opcode.CONST_16,
+        Opcode.CONST,
+        Opcode.CONST_HIGH16,
+        Opcode.CONST_WIDE_16,
+        Opcode.CONST_WIDE_32,
+        Opcode.CONST_WIDE,
+        Opcode.CONST_WIDE_HIGH16,
+        Opcode.CONST_STRING,
+        Opcode.CONST_STRING_JUMBO,
+        Opcode.CONST_CLASS,
+        Opcode.CONST_METHOD_HANDLE,
+        Opcode.CONST_METHOD_TYPE,
+        Opcode.NEW_INSTANCE,
+        Opcode.SGET,
+        Opcode.SGET_WIDE,
+        Opcode.SGET_OBJECT,
+        Opcode.SGET_BOOLEAN,
+        Opcode.SGET_BYTE,
+        Opcode.SGET_CHAR,
+        Opcode.SGET_SHORT,
+        Opcode.MOVE_RESULT,
+        Opcode.MOVE_RESULT_WIDE,
+        Opcode.MOVE_RESULT_OBJECT,
+        Opcode.MOVE_EXCEPTION -> true
+        else -> false
+    }
+
+    fun isOneRegReadOnlyOp(opcode: Opcode): Boolean = when (opcode) {
+        Opcode.CHECK_CAST,
+        Opcode.IF_EQZ,
+        Opcode.IF_NEZ,
+        Opcode.IF_LTZ,
+        Opcode.IF_GEZ,
+        Opcode.IF_GTZ,
+        Opcode.IF_LEZ,
+        Opcode.RETURN,
+        Opcode.RETURN_WIDE,
+        Opcode.RETURN_OBJECT,
+        Opcode.THROW,
+        Opcode.MONITOR_ENTER,
+        Opcode.MONITOR_EXIT,
+        Opcode.SPUT,
+        Opcode.SPUT_WIDE,
+        Opcode.SPUT_OBJECT,
+        Opcode.SPUT_BOOLEAN,
+        Opcode.SPUT_BYTE,
+        Opcode.SPUT_CHAR,
+        Opcode.SPUT_SHORT,
+        Opcode.PACKED_SWITCH,
+        Opcode.SPARSE_SWITCH,
+        Opcode.FILL_ARRAY_DATA -> true
+        else -> false
+    }
+
+    fun addReg(target: MutableSet<Int>, r: Int, wide: Boolean) {
+        target.add(r)
+        if (wide) target.add(r + 1)
+    }
+
+    val visited = BooleanArray(insns.size)
+    val worklist = ArrayDeque<Int>()
+    worklist.add(startIndex)
+    visited[startIndex] = true
+
+    while (worklist.isNotEmpty()) {
+        val idx = worklist.removeFirst()
+        val insn = insns[idx]
+        val op = insn.opcode
+
+        val reads = HashSet<Int>()
+        val writes = HashSet<Int>()
+
+        when (insn) {
+            is FiveRegisterInstruction -> {
+                val args = intArrayOf(
+                    insn.registerC,
+                    insn.registerD,
+                    insn.registerE,
+                    insn.registerF,
+                    insn.registerG,
+                )
+                for (i in 0 until minOf(insn.registerCount, 5)) {
+                    reads.add(args[i])
+                }
+            }
+            is RegisterRangeInstruction -> {
+                for (r in insn.startRegister until (insn.startRegister + insn.registerCount)) {
+                    reads.add(r)
+                }
+            }
+            is ThreeRegisterInstruction -> {
+                val wideDest = isWideDestOp(op)
+                val wideSrc = isWideSrcOp(op)
+                if (isAputOp(op)) {
+                    addReg(reads, insn.registerA, op == Opcode.APUT_WIDE)
+                    reads.add(insn.registerB)
+                    reads.add(insn.registerC)
+                } else {
+                    addReg(writes, insn.registerA, wideDest)
+                    addReg(reads, insn.registerB, wideSrc)
+                    addReg(reads, insn.registerC, wideSrc && !isShiftLongOp(op))
+                }
+            }
+            is TwoRegisterInstruction -> {
+                val wideDest = isWideDestOp(op)
+                val wideSrc = isWideSrcOp(op)
+                when {
+                    isIfTwoRegOp(op) -> {
+                        reads.add(insn.registerA)
+                        reads.add(insn.registerB)
+                    }
+                    isIputOp(op) -> {
+                        addReg(reads, insn.registerA, op == Opcode.IPUT_WIDE)
+                        reads.add(insn.registerB)
+                    }
+                    is2AddrOp(op) -> {
+                        addReg(reads, insn.registerA, wideDest)
+                        addReg(reads, insn.registerB, wideSrc && !isShiftLongOp(op))
+                        addReg(writes, insn.registerA, wideDest)
+                    }
+                    else -> {
+                        addReg(reads, insn.registerB, wideSrc)
+                        addReg(writes, insn.registerA, wideDest)
+                    }
+                }
+            }
+            is OneRegisterInstruction -> {
+                when {
+                    isOneRegWriteOnlyOp(op) -> addReg(writes, insn.registerA, isWideDestOp(op))
+                    isOneRegReadOnlyOp(op) -> addReg(reads, insn.registerA, isWideSrcOp(op))
+                    else -> return false
+                }
+            }
+            else -> {
+                when (op) {
+                    Opcode.NOP,
+                    Opcode.RETURN_VOID,
+                    Opcode.GOTO,
+                    Opcode.GOTO_16,
+                    Opcode.GOTO_32 -> Unit
+                    else -> return false
+                }
+            }
+        }
+
+        if (reg in reads) return false
+        if (reg in writes) continue
+
+        when (op) {
+            Opcode.RETURN_VOID,
+            Opcode.RETURN,
+            Opcode.RETURN_WIDE,
+            Opcode.RETURN_OBJECT,
+            Opcode.THROW -> Unit
+            Opcode.PACKED_SWITCH,
+            Opcode.SPARSE_SWITCH -> return false
+            else -> {
+                if (insn is OffsetInstruction) {
+                    val targetIdx = offsetToIdx[offsets[idx] + insn.codeOffset] ?: return false
+                    if (!visited[targetIdx]) {
+                        visited[targetIdx] = true
+                        worklist.add(targetIdx)
+                    }
+                    if (op != Opcode.GOTO && op != Opcode.GOTO_16 && op != Opcode.GOTO_32) {
+                        val nextIdx = idx + 1
+                        if (nextIdx < insns.size && !visited[nextIdx]) {
+                            visited[nextIdx] = true
+                            worklist.add(nextIdx)
+                        }
+                    }
+                } else {
+                    val nextIdx = idx + 1
+                    if (nextIdx < insns.size && !visited[nextIdx]) {
+                        visited[nextIdx] = true
+                        worklist.add(nextIdx)
+                    }
+                }
+            }
+        }
+    }
+
+    return true
 }
 
 private fun MutableMethod.addEarlyHideGuard(bridgeBooleanGetter: String) {
@@ -315,12 +681,39 @@ val expressiveHomePatch = patch(
         // 2. Populate ExpressiveHomeBridge Compose helper methods (keeping tidal.mpe 100% pure Android SDK).
         val homeBridgeClass = mutableClassDefBy(EXPRESSIVE_HOME_BRIDGE_CLASS)
 
+        // Resolve Compose Function1 interface & Kotlin Unit singleton dynamically across TIDAL versions.
+        val drawModifierClass = mutableClassDefBy("Landroidx/compose/ui/draw/DrawModifierKt;")
+        val drawWithContentMethod = drawModifierClass.methods.singleOrNull {
+            it.name == "drawWithContent" && it.parameterTypes.size == 2
+        } ?: throw PatchException("Missing DrawModifierKt.drawWithContent")
+        val function1Type = drawWithContentMethod.parameterTypes[1].toString()
+
+        val titleLambdaMethod = HomeAppBarTitleLambdaFingerprint.matchSingle().method
+        val unitSgetField = titleLambdaMethod.instructions
+            .asReversed()
+            .firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.SGET_OBJECT) {
+                    ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf {
+                        it.definingClass == it.type
+                    }
+                } else {
+                    null
+                }
+            } ?: throw PatchException("Could not resolve Kotlin Unit singleton field from AppBar title lambda")
+        val unitType = unitSgetField.definingClass
+        val unitFieldName = unitSgetField.name
+
         replaceHomeBridgeMethod(
             homeBridgeClass,
             "applyHomeRootBackground",
-            registerCount = 8,
+            registerCount = 9,
             """
                 check-cast p0, Landroidx/compose/ui/Modifier;
+                invoke-static { p1 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getOrCreateTopBlurDrawAdapter(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                check-cast v0, $function1Type
+                invoke-static { p0, v0 }, Landroidx/compose/ui/draw/DrawModifierKt;->drawWithContent(Landroidx/compose/ui/Modifier;$function1Type)Landroidx/compose/ui/Modifier;
+                move-result-object p0
                 invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->isHomeAmbientGlowEnabled()Z
                 move-result v0
                 if-eqz v0, :mt_solid_bg
@@ -369,6 +762,123 @@ val expressiveHomePatch = patch(
 
         replaceHomeBridgeMethod(
             homeBridgeClass,
+            "readLazyListFirstVisibleIndex",
+            registerCount = 2,
+            """
+                instance-of v0, p0, Landroidx/compose/foundation/lazy/LazyListState;
+                if-eqz v0, :mt_zero
+                check-cast p0, Landroidx/compose/foundation/lazy/LazyListState;
+                invoke-virtual { p0 }, Landroidx/compose/foundation/lazy/LazyListState;->getFirstVisibleItemIndex()I
+                move-result v0
+                return v0
+                :mt_zero
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "readLazyListFirstVisibleOffset",
+            registerCount = 2,
+            """
+                instance-of v0, p0, Landroidx/compose/foundation/lazy/LazyListState;
+                if-eqz v0, :mt_zero
+                check-cast p0, Landroidx/compose/foundation/lazy/LazyListState;
+                invoke-virtual { p0 }, Landroidx/compose/foundation/lazy/LazyListState;->getFirstVisibleItemScrollOffset()I
+                move-result v0
+                return v0
+                :mt_zero
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "readTopBarHeightOffset",
+            registerCount = 2,
+            """
+                instance-of v0, p0, Landroidx/compose/material3/TopAppBarScrollBehavior;
+                if-eqz v0, :mt_zero
+                check-cast p0, Landroidx/compose/material3/TopAppBarScrollBehavior;
+                invoke-interface { p0 }, Landroidx/compose/material3/TopAppBarScrollBehavior;->getState()Landroidx/compose/material3/TopAppBarState;
+                move-result-object v0
+                if-eqz v0, :mt_zero
+                invoke-virtual { v0 }, Landroidx/compose/material3/TopAppBarState;->getHeightOffset()F
+                move-result v0
+                return v0
+                :mt_zero
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "readTopBarHeightOffsetLimit",
+            registerCount = 2,
+            """
+                instance-of v0, p0, Landroidx/compose/material3/TopAppBarScrollBehavior;
+                if-eqz v0, :mt_zero
+                check-cast p0, Landroidx/compose/material3/TopAppBarScrollBehavior;
+                invoke-interface { p0 }, Landroidx/compose/material3/TopAppBarScrollBehavior;->getState()Landroidx/compose/material3/TopAppBarState;
+                move-result-object v0
+                if-eqz v0, :mt_zero
+                invoke-virtual { v0 }, Landroidx/compose/material3/TopAppBarState;->getHeightOffsetLimit()F
+                move-result v0
+                return v0
+                :mt_zero
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        // Wire ExpressiveHomeTopBlurDrawAdapter -> Function1<ContentDrawScope, Unit>
+        val topBlurDrawAdapterClass = mutableClassDefBy(EXPRESSIVE_HOME_TOP_BLUR_DRAW_ADAPTER_CLASS)
+        if (!topBlurDrawAdapterClass.interfaces.contains(function1Type)) {
+            topBlurDrawAdapterClass.interfaces.add(function1Type)
+        }
+        replaceHomeBridgeMethod(
+            topBlurDrawAdapterClass,
+            "invoke",
+            registerCount = 14,
+            """
+                check-cast p1, Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;
+                invoke-interface { p1 }, Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;->drawContent()V
+                move-object v5, p1
+                check-cast v5, Landroidx/compose/ui/graphics/drawscope/DrawScope;
+                invoke-interface { v5 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                move-result-wide v2
+                move-object v0, v5
+                check-cast v0, Landroidx/compose/ui/unit/Density;
+                invoke-interface { v0 }, Landroidx/compose/ui/unit/Density;->getDensity()F
+                move-result v4
+                invoke-interface { v5 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                move-result-object v6
+                invoke-interface { v6 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                move-result-object v7
+                invoke-static { v7 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                move-result-object v1
+                move-object v0, p0
+                invoke-virtual/range { v0 .. v4 }, $EXPRESSIVE_HOME_TOP_BLUR_DRAW_ADAPTER_CLASS->beginTopBlurCapture(Landroid/graphics/Canvas;JF)Landroid/graphics/RecordingCanvas;
+                move-result-object v8
+                if-eqz v8, :mt_skip_top_blur
+                invoke-static { v8 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->Canvas(Landroid/graphics/Canvas;)Landroidx/compose/ui/graphics/Canvas;
+                move-result-object v9
+                invoke-interface { v6, v9 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->setCanvas(Landroidx/compose/ui/graphics/Canvas;)V
+                invoke-interface { p1 }, Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;->drawContent()V
+                invoke-interface { v6, v7 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->setCanvas(Landroidx/compose/ui/graphics/Canvas;)V
+                move-object v0, p0
+                invoke-virtual/range { v0 .. v4 }, $EXPRESSIVE_HOME_TOP_BLUR_DRAW_ADAPTER_CLASS->finishAndDrawTopBlur(Landroid/graphics/Canvas;JF)V
+                :mt_skip_top_blur
+                sget-object v0, $unitType->$unitFieldName:$unitType
+                return-object v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
             "applyHomeAppBarIconOuter",
             registerCount = 9,
             """
@@ -390,12 +900,6 @@ val expressiveHomePatch = patch(
                 invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getHomeAppBarIconBgCompose()J
                 move-result-wide v1
                 invoke-static { v0, v1, v2, v6 }, Landroidx/compose/foundation/BackgroundKt;->background-bw27NRU(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
-                move-result-object v0
-                const/high16 v1, 0x3f800000
-                invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getHomeAppBarIconBorderCompose()J
-                move-result-wide v2
-                move-object v4, v6
-                invoke-static/range { v0 .. v4 }, Landroidx/compose/foundation/BorderKt;->border-xT4_qwU(Landroidx/compose/ui/Modifier;FJLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
                 move-result-object v0
                 return-object v0
                 :mt_fallback
@@ -470,22 +974,9 @@ val expressiveHomePatch = patch(
         replaceHomeBridgeMethod(
             homeBridgeClass,
             "applyVibeChipBorder",
-            registerCount = 8,
+            registerCount = 4,
             """
                 check-cast p0, Landroidx/compose/ui/Modifier;
-                check-cast p1, Landroidx/compose/ui/graphics/Shape;
-                invoke-static { p2 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->shouldDrawVibeChipBorder(Z)Z
-                move-result v0
-                if-eqz v0, :mt_skip
-                move-object v0, p0
-                const/high16 v1, 0x3f800000
-                invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getVibeChipBorderCompose()J
-                move-result-wide v2
-                move-object v4, p1
-                invoke-static/range { v0 .. v4 }, Landroidx/compose/foundation/BorderKt;->border-xT4_qwU(Landroidx/compose/ui/Modifier;FJLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
-                move-result-object v0
-                return-object v0
-                :mt_skip
                 return-object p0
             """,
         )
@@ -585,6 +1076,110 @@ val expressiveHomePatch = patch(
             registerCount = 10,
             """
                 check-cast p0, Landroidx/compose/ui/Modifier;
+                return-object p0
+            """,
+        )
+
+        // Wire ExpressiveComposeCoverDrawAdapter -> Function1<ContentDrawScope, Unit>
+        val coverDrawAdapterClass = mutableClassDefBy(EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS)
+        if (!coverDrawAdapterClass.interfaces.contains(function1Type)) {
+            coverDrawAdapterClass.interfaces.add(function1Type)
+        }
+        replaceHomeBridgeMethod(
+            coverDrawAdapterClass,
+            "invoke",
+            registerCount = 9,
+            """
+                check-cast p1, Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;
+                invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getComposePlayGenState()Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :mt_skip_gen
+                invoke-static { v0 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->readComposeFloatState(Ljava/lang/Object;)F
+                move-result v0
+                :mt_skip_gen
+                iget-object v0, p0, $EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS->imageKey:Ljava/lang/Object;
+                iget-object v6, p0, $EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS->imageLoader:Ljava/lang/Object;
+                invoke-static { v0, v6 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->isComposeCoverPlaying(Ljava/lang/Object;Ljava/lang/Object;)Z
+                move-result v4
+                if-eqz v4, :mt_skip_tick
+                invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getComposeAnimTickState()Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :mt_skip_tick
+                invoke-static { v0 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->readComposeFloatState(Ljava/lang/Object;)F
+                move-result v0
+                :mt_skip_tick
+                move-object v0, p1
+                check-cast v0, Landroidx/compose/ui/graphics/drawscope/DrawScope;
+                invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                move-result-wide v1
+                invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                move-result-object v0
+                invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                move-result-object v0
+                invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                move-result-object v0
+                iget v3, p0, $EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS->shapeSeed:I
+                invoke-static/range { v0 .. v4 }, $EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS->beginComposeDraw(Landroid/graphics/Canvas;JIZ)Z
+                move-result v5
+                invoke-interface { p1 }, Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;->drawContent()V
+                if-eqz v5, :mt_after_draw
+                invoke-static/range { v0 .. v4 }, $EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS->endComposeDraw(Landroid/graphics/Canvas;JIZ)V
+                :mt_after_draw
+                sget-object v0, $unitType->$unitFieldName:$unitType
+                return-object v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "createComposeFloatState",
+            registerCount = 2,
+            """
+                invoke-static { p0 }, Landroidx/compose/runtime/PrimitiveSnapshotStateKt;->mutableFloatStateOf(F)Landroidx/compose/runtime/MutableFloatState;
+                move-result-object v0
+                return-object v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "readComposeFloatState",
+            registerCount = 2,
+            """
+                check-cast p0, Landroidx/compose/runtime/MutableFloatState;
+                invoke-interface { p0 }, Landroidx/compose/runtime/MutableFloatState;->getFloatValue()F
+                move-result v0
+                return v0
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "writeComposeFloatState",
+            registerCount = 3,
+            """
+                check-cast p0, Landroidx/compose/runtime/MutableFloatState;
+                invoke-interface { p0, p1 }, Landroidx/compose/runtime/MutableFloatState;->setFloatValue(F)V
+                return-void
+            """,
+        )
+
+        replaceHomeBridgeMethod(
+            homeBridgeClass,
+            "applyExpressiveSquareArtworkModifier",
+            registerCount = 5,
+            """
+                check-cast p0, Landroidx/compose/ui/Modifier;
+                invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isExpressiveCoverShapesEnabled()Z
+                move-result v0
+                if-eqz v0, :mt_skip_sq
+                new-instance v0, $EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS
+                invoke-direct { v0, p2, p1 }, $EXPRESSIVE_COMPOSE_COVER_DRAW_ADAPTER_CLASS-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+                check-cast v0, $function1Type
+                invoke-static { p0, v0 }, Landroidx/compose/ui/draw/DrawModifierKt;->drawWithContent(Landroidx/compose/ui/Modifier;$function1Type)Landroidx/compose/ui/Modifier;
+                move-result-object v0
+                return-object v0
+                :mt_skip_sq
                 return-object p0
             """,
         )
@@ -716,6 +1311,24 @@ val expressiveHomePatch = patch(
                 invoke-static { v$modReg, v$shapeReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->applyShortcutCardBorder(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v$modReg
                 check-cast v$modReg, Landroidx/compose/ui/Modifier;
+            """.trimIndent()
+
+            val padIdx = (bgCallIdx + 1 until m.instructions.size).firstOrNull { idx ->
+                val insn = m.getInstruction(idx)
+                insn.opcode == Opcode.INVOKE_STATIC &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.definingClass == "Landroidx/compose/foundation/layout/PaddingKt;" &&
+                            it.name == "padding-3ABfNKs" &&
+                            it.parameterTypes == listOf("Landroidx/compose/ui/Modifier;", "F")
+                    } == true
+            } ?: throw PatchException("Could not find PaddingKt.padding-3ABfNKs after background in ShortcutCard")
+            val padReg = (m.getInstruction(padIdx) as FiveRegisterInstruction).registerD
+            if (padReg > 15) {
+                throw PatchException("Register out of 4-bit range in ShortcutCard padding: pad=v$padReg")
+            }
+            edits += padIdx to """
+                invoke-static {}, $EXPRESSIVE_HOME_BRIDGE_CLASS->getShortcutCardInnerPaddingDp()F
+                move-result v$padReg
             """.trimIndent()
 
             for ((idx, smali) in edits.sortedByDescending { it.first }) {
@@ -850,6 +1463,9 @@ val expressiveHomePatch = patch(
             if (itemObjReg > 15 || firstShapeReg > 15 || radiusReg > 15) {
                 throw PatchException("Register out of 4-bit range in VibeCell shape hook")
             }
+            if (firstShapeReg == itemObjReg) {
+                throw PatchException("firstShapeReg v$firstShapeReg aliases itemObjReg in VibeCell")
+            }
             edits += firstRoundIdx to """
                 iget-boolean v$firstShapeReg, v$itemObjReg, ${isSelectedFieldRef.definingClass}->${isSelectedFieldRef.name}:${isSelectedFieldRef.type}
                 invoke-static { v$firstShapeReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->getVibeChipCornerRadiusDp(Z)F
@@ -869,7 +1485,23 @@ val expressiveHomePatch = patch(
             } ?: throw PatchException("Could not find ClipKt.clip after second RoundedCornerShape in VibeCell")
             val clipInsn = m.getInstruction(clipIdx) as FiveRegisterInstruction
             val modReg = clipInsn.registerC
-            val scratchBoolReg = modReg + 2 // v10 (pair v10..v11 from BackgroundKt was just consumed right before secondRoundIdx)
+            val bgBetweenIdx = (firstRoundIdx + 1 until secondRoundIdx).firstOrNull { idx ->
+                val insn = m.getInstruction(idx)
+                insn.opcode == Opcode.INVOKE_STATIC &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.definingClass == "Landroidx/compose/foundation/BackgroundKt;" &&
+                            it.name == "background-bw27NRU"
+                    } == true
+            }
+            val bgBetweenInsn = bgBetweenIdx?.let { m.getInstruction(it) as? FiveRegisterInstruction }
+            val candidates = (listOfNotNull(firstShapeReg, bgBetweenInsn?.registerD, bgBetweenInsn?.registerE) + (0..15))
+                .distinct()
+            val excluded = setOf(modReg, secondShapeReg, itemObjReg)
+            val scratchBoolReg = candidates.firstOrNull { r ->
+                r in 0..15 && r !in excluded && isRegDeadAfter(m, clipIdx + 1, r)
+            } ?: throw PatchException(
+                "No dead 4-bit scratch register found at ClipKt.clip in VibeCell (mod=v$modReg, shape=v$secondShapeReg, item=v$itemObjReg)"
+            )
             if (modReg > 15 || secondShapeReg > 15 || scratchBoolReg > 15) {
                 throw PatchException("Register out of 4-bit range in VibeCell border hook")
             }
@@ -931,6 +1563,11 @@ val expressiveHomePatch = patch(
             for ((idx, smali) in edits.sortedByDescending { it.first }) {
                 m.addInstructions(idx, smali)
             }
+            val p0 = m.p0Register
+            m.addInstructions(
+                0,
+                "invoke-static/range { v$p0 .. v$p0 }, $EXPRESSIVE_HOME_BRIDGE_CLASS->onHomeTopBarComposed(Ljava/lang/Object;)V",
+            )
         }
 
         // Hook F2: Guarantee HomeScreen Scaffold container background uses Monet surfaceBase.
@@ -988,39 +1625,23 @@ val expressiveHomePatch = patch(
             }
 
             val lazyIdx = lazyCalls.single()
-            if (lazyIdx < 4) {
-                throw PatchException("Unexpected LazyColumn index $lazyIdx in ${m.definingClass}.${m.name}")
-            }
             val rangeInsn = m.getInstruction(lazyIdx) as RegisterRangeInstruction
             if (rangeInsn.registerCount != 13) {
                 throw PatchException("Unexpected LazyColumn registerCount=${rangeInsn.registerCount}")
             }
 
             val modReg = rangeInsn.startRegister
+            val stateReg = modReg + 1
             if (modReg > 15) {
                 throw PatchException(
                     "Register out of 4-bit invoke-static range in ${m.definingClass}.${m.name}: mod=v$modReg"
                 )
             }
 
-            for (offset in 0..3) {
-                val insn = m.getInstruction(lazyIdx - 4 + offset)
-                val expectedReg = modReg + 5 + offset
-                val isZeroConst4 = insn.opcode == Opcode.CONST_4 &&
-                    insn is NarrowLiteralInstruction &&
-                    insn.narrowLiteral == 0 &&
-                    (insn as OneRegisterInstruction).registerA == expectedReg
-                if (!isZeroConst4) {
-                    throw PatchException(
-                        "Expected const/4 v$expectedReg, #0 at offset ${lazyIdx - 4 + offset} in ${m.definingClass}.${m.name}, got ${insn.opcode}"
-                    )
-                }
-            }
-
             m.addInstructions(
-                lazyIdx - 4,
+                lazyIdx,
                 """
-                    invoke-static/range { v$modReg .. v$modReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->applyHomeRootBackground(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range { v$modReg .. v$stateReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->applyHomeRootBackground(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$modReg
                     check-cast v$modReg, Landroidx/compose/ui/Modifier;
                     invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->notifyFragmentContentMounted()V
@@ -1371,6 +1992,27 @@ val expressiveHomePatch = patch(
             }
         }
 
+        // Zeroes ShadowKt elevation (e.g. 32dp dark halo on shortcut thumbnails) so no shadow halo is drawn.
+        fun MutableMethod.stripShadowCalls(callerName: String) {
+            val indices = instructions.withIndex()
+                .filter { (_, insn) ->
+                    insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == "Landroidx/compose/ui/draw/ShadowKt;" &&
+                                it.name.startsWith("shadow-")
+                        } == true
+                }
+                .map { it.index }
+            if (indices.isEmpty()) {
+                throw PatchException("Could not find ShadowKt.shadow in $callerName")
+            }
+            for (idx in indices.sortedDescending()) {
+                val rangeInsn = getInstruction(idx) as RegisterRangeInstruction
+                val elevationReg = rangeInsn.startRegister + 1
+                addInstructions(idx, "const v$elevationReg, 0x0")
+            }
+        }
+
         // Hook N: VerticalListCard — replace hardcoded Color.Black with Monet tonal card surface, border & hero radius.
         VerticalListCardFingerprint.matchSingle().method.let { m ->
             val edits = mutableListOf<Pair<Int, String>>()
@@ -1560,8 +2202,48 @@ val expressiveHomePatch = patch(
         }
 
         VideoArtworkBoxFingerprint.matchSingle().method.stripBorderCalls("VideoArtworkBox")
-        ShortcutArtistItemFingerprint.matchSingle().method.stripBorderCalls("ShortcutListContentArtistItem")
-        ShortcutPlayableItemBorderFingerprint.matchSingle().method.stripBorderCalls("ShortcutListPlayableContentItem")
-        ShortcutDeeplinkItemFingerprint.matchSingle().method.stripBorderCalls("ShortcutListDeeplinkContentItem")
+        ShortcutArtistItemFingerprint.matchSingle().method.let { m ->
+            m.stripBorderCalls("ShortcutListContentArtistItem")
+            m.stripShadowCalls("ShortcutListContentArtistItem")
+        }
+        ShortcutPlayableItemBorderFingerprint.matchSingle().method.let { m ->
+            m.stripBorderCalls("ShortcutListPlayableContentItem")
+            m.stripShadowCalls("ShortcutListPlayableContentItem")
+        }
+        ShortcutDeeplinkItemFingerprint.matchSingle().method.let { m ->
+            m.stripBorderCalls("ShortcutListDeeplinkContentItem")
+            m.stripShadowCalls("ShortcutListDeeplinkContentItem")
+        }
+        ListItemCellFingerprint.matchSingle().method.stripBorderCalls("ListItemCell")
+
+        // Hook S: Compose SquareArtwork — clip all song, playlist, album & mix covers to M3 Expressive shapes
+        //         and smoothly spin & morph currently playing covers via DrawModifierKt.drawWithContent.
+        SquareArtworkFingerprint.matchSingle().method.let { m ->
+            val callIdx = m.instructions.indexOfLast { insn ->
+                insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.parameterTypes.size == 11 && it.returnType == "V"
+                    } == true
+            }
+            if (callIdx < 0) {
+                throw PatchException("Could not find TidalImage invoke-static/range in SquareArtwork")
+            }
+            val rangeInsn = m.getInstruction(callIdx) as RegisterRangeInstruction
+            val start = rangeInsn.startRegister
+            val loaderReg = start
+            val modReg = start + 2
+            val keyReg = start + 5
+            if (keyReg > 15) {
+                throw PatchException("SquareArtwork registers out of 4-bit range: start=$start")
+            }
+            m.addInstructions(
+                callIdx,
+                """
+                    invoke-static { v$modReg, v$loaderReg, v$keyReg }, $EXPRESSIVE_HOME_BRIDGE_CLASS->applyExpressiveSquareArtworkModifier(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$modReg
+                    check-cast v$modReg, Landroidx/compose/ui/Modifier;
+                """.trimIndent(),
+            )
+        }
     }
 }

@@ -57,13 +57,12 @@ private const val RETURN_ALL_TRIPS = """
  * Sem PairIP nesta build. Evidência: corpos de `y5/g.i`, `y5/g.h`,
  * `e6/n.a`, `career/d.B`, `classes/o.w`, `fin/g.U`, `fin/g.F`,
  * `yourlife/e.f/d`, `yourlife/b.c` e traces de consumidores sobre o
- * base.apk exato v1.1.3 (REA/JADX + dexdump em
- * YourLifeLifeSimulator-20261206-171119/analysis/).
+ * base.apk exato v1.1.3 (análise estática DEX).
  */
 @Suppress("unused")
 val unlockPremiumInYourLifePatch = patch(
     name = "Unlock premium",
-    description = "Unlocks the paid states the app checks locally: ad-free and rewarded ads (no-ads product and forever pass), double speed forever, and owned fin packs. Do not combine with Remove paid content — choose one profile.",
+    description = "Unlocks ad-free mode (including instant rewards), permanent 2x speed, and paid finance/admin packs. Do not combine with Remove paid content.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_YOURLIFE)

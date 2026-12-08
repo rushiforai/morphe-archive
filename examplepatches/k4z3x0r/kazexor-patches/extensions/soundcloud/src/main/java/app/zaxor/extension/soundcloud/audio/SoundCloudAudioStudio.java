@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import app.zaxor.extension.soundcloud.SoundCloudLogger;
+import app.zaxor.extension.soundcloud.SoundCloudI18n;
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
 import app.zaxor.extension.soundcloud.dsp.EffectParams;
 import app.zaxor.extension.soundcloud.dsp.SoftEffects;
@@ -176,6 +177,6 @@ public final class SoundCloudAudioStudio {
                 }
             }
         }
-        return "Idle (waiting for playback)";
+        return SoundCloudI18n.t("Idle (waiting for playback)", "Đang chờ phát nhạc");
     }
 }

@@ -169,6 +169,10 @@ def patch_manifest():
     content = re.sub(r'platformBuildVersionCode="[^"]*"', 'platformBuildVersionCode="35"', content)
     content = re.sub(r'platformBuildVersionName="[^"]*"', 'platformBuildVersionName="15"', content)
 
+    lut_activity = '        <activity android:exported="false" android:name="com.google.android.patch.cameralooks.TomteLutActivity" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>'
+    if "com.google.android.patch.cameralooks.TomteLutActivity" not in content and "</application>" in content:
+        content = content.replace("</application>", lut_activity + "\n    </application>", 1)
+
     with open(manifest_path, "w", encoding="utf-8") as f:
         f.write(content)
     print("    [+] AndroidManifest.xml successfully patched.")
@@ -2662,7 +2666,7 @@ def build_propatcher():
     out = os.path.join(APKTOOL_DIR, "lib", "arm64-v8a", "libpropatcher.so")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     if os.path.exists(ndk_clang) and os.path.exists(src):
-        cmd = [ndk_clang, "-shared", "-fPIC", "-O3", "-Wall", "-Wextra", "-llog", "-landroid", "-lEGL", "-lGLESv2", "-lm", src, "-o", out]
+        cmd = [ndk_clang, "-shared", "-fPIC", "-O3", "-Wall", "-Wextra", "-llog", "-landroid", "-lEGL", "-lGLESv3", "-lm", src, "-o", out]
         res = subprocess.run(cmd)
         if res.returncode == 0:
             print(f"    [+] Compiled libpropatcher.so -> {out}")
@@ -4216,7 +4220,11 @@ def inject_tomte_init_helper():
     os.makedirs(helper_dst_dir, exist_ok=True)
 
     import glob
-    for smali_file in glob.glob(os.path.join(ROOT_DIR, "smali_patches", "Tomte*.smali")):
+    source_dir = os.path.join(ROOT_DIR, "smali_patches")
+    for old_file in glob.glob(os.path.join(helper_dst_dir, "TomteLut*.smali")):
+        if not os.path.exists(os.path.join(source_dir, os.path.basename(old_file))):
+            os.unlink(old_file)
+    for smali_file in glob.glob(os.path.join(source_dir, "Tomte*.smali")):
         dst = os.path.join(helper_dst_dir, os.path.basename(smali_file))
         shutil.copyfile(smali_file, dst)
         print(f"    [+] Injected {os.path.basename(smali_file)}")
@@ -4258,10 +4266,14 @@ def patch_camera_activity_immersive():
 
         # Hook at onResume entry
         target_resume = ".method protected final onResume()V\n    .locals 3\n\n    iget-object v0, p0, Lcom/google/android/apps/camera/activity/main/CameraActivity;->C:Lrpt;"
-        repl_resume = ".method protected final onResume()V\n    .locals 3\n\n    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->enforceImmersiveFullscreen(Landroid/app/Activity;)V\n\n    iget-object v0, p0, Lcom/google/android/apps/camera/activity/main/CameraActivity;->C:Lrpt;"
+        repl_resume = ".method protected final onResume()V\n    .locals 3\n\n    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->enforceImmersiveFullscreen(Landroid/app/Activity;)V\n\n    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->refreshLooksIfDirty()V\n\n    iget-object v0, p0, Lcom/google/android/apps/camera/activity/main/CameraActivity;->C:Lrpt;"
+        already_resume = ".method protected final onResume()V\n    .locals 3\n\n    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->enforceImmersiveFullscreen(Landroid/app/Activity;)V"
         if target_resume in ca_content:
             ca_content = ca_content.replace(target_resume, repl_resume)
-            print("    [+] CameraActivity.smali: Hooked enforceImmersiveFullscreen at onResume entry.")
+            print("    [+] CameraActivity.smali: Hooked enforceImmersiveFullscreen + refreshLooksIfDirty at onResume entry.")
+        elif already_resume in ca_content and "refreshLooksIfDirty" not in ca_content:
+            ca_content = ca_content.replace(already_resume, already_resume + "\n\n    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->refreshLooksIfDirty()V")
+            print("    [+] CameraActivity.smali: Hooked refreshLooksIfDirty at onResume entry.")
 
         with open(ca_path, "w", encoding="utf-8") as f:
             f.write(ca_content)
@@ -11699,13 +11711,11 @@ def build_and_sign():
     destination = os.path.join(BUILD_DIR, "PixelCamera_signed.apk")
     with tempfile.TemporaryDirectory(prefix=".apk-build-", dir=BUILD_DIR) as staging_dir:
         signed_apk = _build_signed_apk(staging_dir)
-        # A sidecar belongs to one APK and must not survive replacement by itself.
+        # Remove any incremental-install sidecar left by an older build.
         sidecar = destination + ".idsig"
         if os.path.exists(sidecar):
             os.unlink(sidecar)
         os.replace(signed_apk, destination)
-        if os.path.exists(signed_apk + ".idsig"):
-            os.replace(signed_apk + ".idsig", sidecar)
     print(f"    [+] Signed APK ready at {destination}")
     return destination
 
@@ -11741,6 +11751,8 @@ def _build_signed_apk(staging_dir):
         "--v1-signing-enabled", "true",
         "--v2-signing-enabled", "true",
         "--v3-signing-enabled", "true",
+        # Avoid startup timeouts while ART reads DEX from an incremental install.
+        "--v4-signing-enabled", "false",
         "--out", signed_apk,
         aligned_apk
     ]
@@ -11894,7 +11906,7 @@ def install_and_launch(signed_apk):
             print("[!] No physical phone connected yet (only emulators detected). Skipping auto-install.")
             return
     print(f"[*] Installing {signed_apk} on connected device {target_device}...")
-    res = subprocess.run(["adb", "-s", target_device, "install", "-r", "-d", "-g", signed_apk], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    res = subprocess.run(["adb", "-s", target_device, "install", "--no-incremental", "-r", "-d", "-g", signed_apk], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(f"    {res.stdout.strip()}")
     if "Success" in res.stdout:
         # Also copy release APK and Morphe .mpp patch to device Download directory
@@ -11996,6 +12008,156 @@ def patch_looks_fine_tuning_and_grain():
                 with open(xml_path, "w", encoding="utf-8") as f:
                     f.write("\n".join(lines))
                 print(f"    [+] {os.path.basename(xml_path)}: Film Grain toggle removed.")
+
+def patch_user_3d_luts():
+    print("[*] Patching User 3D LUTs (.cube) support across Looks registry, previews, carousel & settings...")
+    helper = "Lcom/google/android/patch/cameralooks/TomteInitHelper;"
+
+    def edit_file_once(rel_path, target, replacement, label):
+        p = Path(APKTOOL_DIR) / rel_path
+        if not p.exists():
+            print(f"    [!] Missing {rel_path}")
+            return
+        text = p.read_text(encoding="utf-8")
+        if replacement in text:
+            return
+        if target not in text:
+            print(f"    [!] Target not found in {rel_path}: {label}")
+            return
+        p.write_text(text.replace(target, replacement, 1), encoding="utf-8")
+        print(f"    [+] {rel_path}: {label}")
+
+    # 1. qtk.smali: custom look ID resolution (leave Lqtk.h Default look list stock)
+    edit_file_once(
+        "smali/qtk.smali",
+        "    new-instance p0, Ljava/lang/IllegalArgumentException;\n\n    invoke-direct {p0}, Ljava/lang/IllegalArgumentException;-><init>()V\n\n    throw p0",
+        f"    invoke-static {{p0}}, {helper}->getOrCreateCustomLook(I)Lqvj;\n\n    move-result-object p0\n\n    return-object p0",
+        "qtk.g() custom LUT lookup",
+    )
+
+    # 2. qxg.smali: register LookManager instance & include user LUTs in slider preset list
+    edit_file_once(
+        "smali_classes2/qxg.smali",
+        "    invoke-virtual {p11, p1}, Luqp;->c(Ljava/lang/Runnable;)V\n\n    return-void",
+        f"    invoke-virtual {{p11, p1}}, Luqp;->c(Ljava/lang/Runnable;)V\n\n    invoke-static {{p0}}, {helper}->registerLookManager(Ljava/lang/Object;)V\n\n    return-void",
+        "qxg.<init>() registerLookManager",
+    )
+    edit_file_once(
+        "smali_classes2/qxg.smali",
+        "    :cond_1\n    iget-object p0, p0, Lqxg;->h:Ljava/util/List;",
+        f"    :cond_1\n    iget-object p0, p0, Lqxg;->h:Ljava/util/List;\n\n    invoke-static {{p0}}, {helper}->appendCustomLooksToList(Ljava/util/List;)Ljava/util/List;\n\n    move-result-object p0",
+        "qxg.d() append user LUTs to slider list",
+    )
+
+    # 3. rfx.smali: Compose titles, safe fallback, Looks preview gallery URI expansion
+    edit_file_once(
+        "smali/rfx.smali",
+        "    :cond_c\n    new-instance p0, Ladnw;\n\n    invoke-direct {p0}, Ladnw;-><init>()V\n\n    throw p0",
+        "    :cond_c\n    const p0, 0x7f130831\n\n    return p0",
+        "rfx.C() safe fallback title resource",
+    )
+    edit_file_once(
+        "smali/rfx.smali",
+        ".method public static final x(Lqvj;Lbya;)Ljava/lang/String;\n    .locals 0\n\n    invoke-static {p0}, Lrfx;->C(Lqvj;)I",
+        f".method public static final x(Lqvj;Lbya;)Ljava/lang/String;\n    .locals 1\n\n    invoke-static {{p0}}, {helper}->getCustomLookDisplayName(Lqvj;)Ljava/lang/String;\n\n    move-result-object v0\n\n    if-eqz v0, :cond_stock_x\n\n    return-object v0\n\n    :cond_stock_x\n    invoke-static {{p0}}, Lrfx;->C(Lqvj;)I",
+        "rfx.x() custom LUT Compose name",
+    )
+    rfx_p = Path(APKTOOL_DIR) / "smali/rfx.smali"
+    if rfx_p.exists():
+        rfx_txt = rfx_p.read_text(encoding="utf-8")
+        if "appendCustomPreviewUris" not in rfx_txt:
+            new_txt = rfx_txt.replace(
+                "    sget-object v7, Lqvo;->a:Lyqc;\n",
+                f"    sget-object v7, Lqvo;->a:Lyqc;\n\n    invoke-static {{v7}}, {helper}->appendCustomPreviewUris(Lyqc;)Lyqc;\n\n    move-result-object v7\n",
+            )
+            if new_txt != rfx_txt:
+                rfx_p.write_text(new_txt, encoding="utf-8")
+                print("    [+] rfx.smali: rfx.I() custom LUT Looks preview URIs")
+
+    # 4. qvw.smali, qvu.smali, qvt.smali, kvs.smali, qwv.smali, qwn.smali: Settings row + preview URIs + display names
+    edit_file_once(
+        "smali_classes2/qvw.smali",
+        "    invoke-virtual {v1, p1}, Landroidx/preference/PreferenceGroup;->ai(Landroidx/preference/Preference;)V\n\n    iput-object p1, p0, Lqvw;->b:Landroidx/preference/Preference;",
+        f"    invoke-virtual {{v1, p1}}, Landroidx/preference/PreferenceGroup;->ai(Landroidx/preference/Preference;)V\n\n    invoke-static {{v1}}, {helper}->addLutManagerPreference(Landroidx/preference/PreferenceCategory;)V\n\n    iput-object p1, p0, Lqvw;->b:Landroidx/preference/Preference;",
+        "qvw.b() Custom 3D LUTs settings row",
+    )
+    edit_file_once(
+        "smali_classes2/qvw.smali",
+        "    sget-object v2, Lqvo;->a:Lyqc;\n\n    invoke-interface {v2}, Ljava/lang/Iterable;->iterator()",
+        f"    sget-object v2, Lqvo;->a:Lyqc;\n\n    invoke-static {{v2}}, {helper}->appendCustomPreviewUris(Lyqc;)Lyqc;\n\n    move-result-object v2\n\n    invoke-interface {{v2}}, Ljava/lang/Iterable;->iterator()",
+        "qvw preload custom LUT preview URIs",
+    )
+    edit_file_once(
+        "smali_classes2/qvu.smali",
+        ".method public final a(Ljava/lang/String;Landroid/os/Bundle;)V\n    .locals 0",
+        ".method public final a(Ljava/lang/String;Landroid/os/Bundle;)V\n    .locals 1",
+        "qvu.a() locals",
+    )
+    edit_file_once(
+        "smali_classes2/qvu.smali",
+        "    invoke-static {p1}, Lrfx;->C(Lqvj;)I\n\n    move-result p1\n\n    invoke-virtual {p0, p1}, Landroidx/preference/Preference;->M(I)V",
+        f"    move-object v0, p1\n\n    invoke-static {{p1}}, Lrfx;->C(Lqvj;)I\n\n    move-result p1\n\n    invoke-static {{p0, v0, p1}}, {helper}->applyLookSummary(Landroidx/preference/Preference;Lqvj;I)V",
+        "qvu.a() custom LUT summary",
+    )
+    edit_file_once(
+        "smali_classes2/qvt.smali",
+        "    invoke-static {v0}, Lrfx;->C(Lqvj;)I\n\n    move-result v0\n\n    invoke-static {v0, v2}, Lddn;->d(ILbya;)Ljava/lang/String;\n\n    move-result-object v0",
+        f"    invoke-static {{v0}}, {helper}->getCustomLookDisplayName(Lqvj;)Ljava/lang/String;\n\n    move-result-object v3\n\n    if-eqz v3, :cond_stock_qvt\n\n    move-object v0, v3\n\n    goto :goto_got_qvt\n\n    :cond_stock_qvt\n    invoke-static {{v0}}, Lrfx;->C(Lqvj;)I\n\n    move-result v0\n\n    invoke-static {{v0, v2}}, Lddn;->d(ILbya;)Ljava/lang/String;\n\n    move-result-object v0\n\n    :goto_got_qvt",
+        "qvt custom LUT button label",
+    )
+    edit_file_once(
+        "smali_classes2/kvs.smali",
+        "    invoke-static {v0}, Lrfx;->C(Lqvj;)I\n\n    move-result v0\n\n    invoke-static {v0, v2}, Lddn;->d(ILbya;)Ljava/lang/String;\n\n    move-result-object v6",
+        f"    invoke-static {{v0}}, {helper}->getCustomLookDisplayName(Lqvj;)Ljava/lang/String;\n\n    move-result-object v6\n\n    if-nez v6, :cond_got_kvs\n\n    invoke-static {{v0}}, Lrfx;->C(Lqvj;)I\n\n    move-result v0\n\n    invoke-static {{v0, v2}}, Lddn;->d(ILbya;)Ljava/lang/String;\n\n    move-result-object v6\n\n    :cond_got_kvs",
+        "kvs custom LUT Compose label",
+    )
+    edit_file_once(
+        "smali/qwv.smali",
+        "    invoke-virtual {p2, p3}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        f"    invoke-static {{p2, p1, p3}}, {helper}->resolveLookDisplayName(Landroid/content/res/Resources;Lqvj;I)Ljava/lang/String;",
+        "qwv slider custom LUT label",
+    )
+    for target_qwn, repl_qwn, lbl in (
+        (
+            "    invoke-static {v10}, Lrfx;->C(Lqvj;)I\n\n    move-result v10\n\n    invoke-virtual {v1, v10}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+            f"    move-object v11, v10\n\n    invoke-static {{v10}}, Lrfx;->C(Lqvj;)I\n\n    move-result v10\n\n    invoke-static {{v1, v11, v10}}, {helper}->resolveLookDisplayName(Landroid/content/res/Resources;Lqvj;I)Ljava/lang/String;",
+            "qwn.1 custom LUT label",
+        ),
+        (
+            "    invoke-static {v8}, Lrfx;->C(Lqvj;)I\n\n    move-result v8\n\n    invoke-virtual {v1, v8}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+            f"    move-object v9, v8\n\n    invoke-static {{v8}}, Lrfx;->C(Lqvj;)I\n\n    move-result v8\n\n    invoke-static {{v1, v9, v8}}, {helper}->resolveLookDisplayName(Landroid/content/res/Resources;Lqvj;I)Ljava/lang/String;",
+            "qwn.2 custom LUT label",
+        ),
+        (
+            "    invoke-static {p1}, Lrfx;->C(Lqvj;)I\n\n    move-result p1\n\n    invoke-virtual {v1, p1}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+            f"    move-object v2, p1\n\n    invoke-static {{p1}}, Lrfx;->C(Lqvj;)I\n\n    move-result p1\n\n    invoke-static {{v1, v2, p1}}, {helper}->resolveLookDisplayName(Landroid/content/res/Resources;Lqvj;I)Ljava/lang/String;",
+            "qwn.G custom LUT label",
+        ),
+        (
+            "    invoke-static {v1}, Lrfx;->C(Lqvj;)I\n\n    move-result v1\n\n    invoke-virtual {v0, v1}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+            f"    move-object v6, v1\n\n    invoke-static {{v1}}, Lrfx;->C(Lqvj;)I\n\n    move-result v1\n\n    invoke-static {{v0, v6, v1}}, {helper}->resolveLookDisplayName(Landroid/content/res/Resources;Lqvj;I)Ljava/lang/String;",
+            "qwn.4 custom LUT label",
+        ),
+    ):
+        edit_file_once("smali/qwn.smali", target_qwn, repl_qwn, lbl)
+
+    for rel_map_file in ("smali_classes2/okp.smali", "smali_classes2/qwh.smali"):
+        map_path = os.path.join(APKTOOL_DIR, rel_map_file)
+        if os.path.exists(map_path):
+            with open(map_path, "r", encoding="utf-8") as f:
+                map_src = f.read()
+            if "->safeLookMapGet(" not in map_src:
+                patched_src, n_sub = re.subn(
+                    r"invoke-interface \{([^}]+)\}, Ljava/util/Map;->get\(Ljava/lang/Object;\)Ljava/lang/Object;",
+                    f"invoke-static {{\\1}}, {helper}->safeLookMapGet(Ljava/util/Map;Ljava/lang/Object;)Ljava/lang/Object;",
+                    map_src,
+                )
+                if n_sub == 0:
+                    raise RuntimeError(f"Expected Map;->get call sites in {map_path}")
+                with open(map_path, "w", encoding="utf-8") as f:
+                    f.write(patched_src)
+                print(f"    [+] {rel_map_file}: safeLookMapGet ({n_sub} sites)")
+
 
 def patch_display_max_brightness():
     print("[*] Patching 100% Display Backlight / Max Screen Brightness toggle...")
@@ -12956,6 +13118,30 @@ def patch_image_quality_preferences():
                 f.write(content)
             print("    [+] rfl.smali: ar() hooked to remove pro preferences on non-pro models.")
 
+        lut_cat_anchor = "    :cond_skip_pro_removal\n    invoke-virtual {p0}, Lrfl;->aw()V"
+        if lut_cat_anchor in content and "pref_category_advanced_settings" not in content:
+            lut_cat_block = """    :cond_skip_pro_removal
+    const-string v0, "pref_category_advanced_settings"
+
+    invoke-virtual {p0, v0}, Lgcm;->a(Ljava/lang/CharSequence;)Landroidx/preference/Preference;
+
+    move-result-object v0
+
+    instance-of v2, v0, Landroidx/preference/PreferenceCategory;
+
+    if-eqz v2, :cond_skip_lut_cat
+
+    check-cast v0, Landroidx/preference/PreferenceCategory;
+
+    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->addLutManagerPreference(Landroidx/preference/PreferenceCategory;)V
+
+    :cond_skip_lut_cat
+    invoke-virtual {p0}, Lrfl;->aw()V"""
+            content = content.replace(lut_cat_anchor, lut_cat_block, 1)
+            with open(rfl_path, "w", encoding="utf-8") as f:
+                f.write(content)
+            print("    [+] rfl.smali: Custom looks added at top of Advanced photo settings.")
+
     # 11. Patch th.smali (CameraPipe CaptureRequest.Builder -> applyVideoIspToBuilder)
     th_path = os.path.join(APKTOOL_DIR, "smali", "th.smali")
     if os.path.exists(th_path):
@@ -13908,6 +14094,7 @@ def main():
     patch_pro_controls_live()
     patch_pro_iso_and_shutter_exposure()
     patch_looks_fine_tuning_and_grain()
+    patch_user_3d_luts()
     patch_display_max_brightness()
     patch_image_quality_preferences()
     patch_photo_timestamp_preferences()

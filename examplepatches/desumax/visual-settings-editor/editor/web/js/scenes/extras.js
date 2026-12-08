@@ -7,7 +7,7 @@ import { SCENES } from "./shared.js";
 import { sheetBackdrop } from "./sheets.js";
 import { DESC } from "./description.js";
 import { EXPLORE, MORE_YT } from "./explore.js";
-import { pickedFiles } from "../list.js";
+import { pickedFiles } from "../list-render.js";
 
 // Extra adapters on existing scenes, for coverage
 def("description", "vis", DESC.map(d => d[0]).join(" ") + " hide_subscribe_button");

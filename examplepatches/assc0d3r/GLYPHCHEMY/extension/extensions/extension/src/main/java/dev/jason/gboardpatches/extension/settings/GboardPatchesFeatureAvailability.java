@@ -115,7 +115,27 @@ public final class GboardPatchesFeatureAvailability {
     public static final String FEATURE_TOOLBAR_HOTKEYS =
             "dev.jason.gboardpatches.feature.toolbar_hotkeys";
 
+    public static final String FEATURE_CUSTOM_STICKERS =
+            "dev.jason.gboardpatches.feature.custom_stickers";
+
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
+
+    public static final String FEATURE_SMART_PAIR = "dev.jason.gboardpatches.feature.smart_pair";
+
+    public static final String FEATURE_LEARNED_WORDS_BACKUP =
+            "dev.jason.gboardpatches.feature.learned_words_backup";
+
+    public static final String FEATURE_MIC_UNBLOCK =
+            "dev.jason.gboardpatches.feature.mic_unblock";
+
+    public static final String FEATURE_DICTATION_CLEANER =
+            "dev.jason.gboardpatches.feature.dictation_cleaner";
+
+    public static final String FEATURE_AMOLED_DARK =
+            "dev.jason.gboardpatches.feature.amoled_dark";
+
+    public static final String FEATURE_PATCH_ADVISOR =
+            "dev.jason.gboardpatches.feature.patch_advisor";
 
     private static final String TAG = "GboardPatches";
 

@@ -1,3 +1,9 @@
+## [1.8.7](https://github.com/RikoDEV/morphed-pl/compare/v1.8.6...v1.8.7) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* stop Yanosik radio player from taking over media controls ([31c010a](https://github.com/RikoDEV/morphed-pl/commit/31c010a0c3c59080272720e0f72a66743d0b74be))
+
 ## [1.8.6](https://github.com/RikoDEV/morphed-pl/compare/v1.8.5...v1.8.6) (2026-12-04)
 
 ### 🐛 Bug Fixes

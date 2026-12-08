@@ -6,7 +6,7 @@
 // entries (choice labels by position). Do not edit by hand.
 import "./env.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-const TEXT = { proposed: false, norm: true }; // norm: the shared form (list.js normSum) for cards with no written words (on: Max reviewed every card it changes, text reviews 1-3, Dec 4)
+const TEXT = { proposed: false, norm: true }; // norm: the shared form (list-words.js normSum) for cards with no written words (on: every card it changes was reviewed)
 const TEXT_PLAN = {
   "morphe_autoplay_control": {"s":1,"summary":"A player button picks what plays next: playlists and queues go on, a Mix stops after a few videos, suggestions never play. Tap for the next mode, hold for the list"},
   "morphe_change_form_factor_car_display": {"s":1,"summary":"YouTube's car layout on car displays, such as Android Auto or DriveDeck"},

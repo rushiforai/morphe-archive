@@ -1,0 +1,276 @@
+{
+  "authoredBy": "AI research assistant (pending independent human review)",
+  "authoredAtIso": "2026-11-28T06:04:17Z",
+  "method": "Documentary verification of pinned Git blobs only. Pins were rewritten to d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04 after the 2026-11-28 history purge removed insights/reports from Git history; every scorable finding is supported solely by bytes at that revision. The worktree manifest was regenerated after the rewrite and remains uncommitted, so manifest citations here describe the committed bytes at the pinned revision (whose internal headRevision still records the pre-rewrite 0f1e679e0b6905b38a41c62aff241068b0ecdecd). No APK, APKM, XAPK, split, dex, native library, running application, or other artifact was obtained, inspected, decompiled, or executed; no provider or model call was made; and no accuracy, token, wall-time, failure, or attempt metric was measured or inferred. The SidelineSwap findings S-GT-2, S-GT-5, and S-GT-6 are excluded because each depends on docs/sidelineswap/architecture.md bytes at 0f069c72c8dac311be8056005873c0d5d90d28a7 (H), and no fixed-case evidence ID resolves to H. Reviewer decisions are documentary candidates only and remain pending independent human confirmation.",
+  "cases": [
+    {
+      "caseId": "adobe-reader-documentation",
+      "findings": [
+        {
+          "id": "A-GT-1",
+          "statement": "The documentation and the observation record agree that the package is com.adobe.reader, the version name is 26.9.2.50367, and the analyzed version code is 1932150367.",
+          "requiredEvidenceIds": [
+            "ev-adobe-reader-architecture",
+            "ev-adobe-reader-observations"
+          ],
+          "citations": [
+            {
+              "citationKey": "A-DOC-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/adobe-reader/architecture.md",
+              "lines": "7-10"
+            },
+            {
+              "citationKey": "A-OBS-5",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "49-52"
+            }
+          ]
+        },
+        {
+          "id": "A-GT-2",
+          "statement": "The documentation lists Firebase Performance (com.google.firebase.perf) as a bundled performance/diagnostics component, and the committed observation records implementationId firebase-performance, category diagnostics, party third-party, presence documented.",
+          "requiredEvidenceIds": [
+            "ev-adobe-reader-architecture",
+            "ev-adobe-reader-observations"
+          ],
+          "citations": [
+            {
+              "citationKey": "A-DOC-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/adobe-reader/architecture.md",
+              "lines": "15-17"
+            },
+            {
+              "citationKey": "A-DOC-3",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/adobe-reader/architecture.md",
+              "lines": "31"
+            },
+            {
+              "citationKey": "A-OBS-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "10-11"
+            },
+            {
+              "citationKey": "A-OBS-3",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "33-34"
+            },
+            {
+              "citationKey": "A-OBS-4",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "38-42"
+            }
+          ]
+        },
+        {
+          "id": "A-GT-3",
+          "statement": "The observation explicitly does not establish artifact verification: artifact is null, the analysis scope says no artifact was inspected, and the confidence rationale limits the claim to documentation.",
+          "requiredEvidenceIds": ["ev-adobe-reader-observations"],
+          "citations": [
+            {
+              "citationKey": "A-OBS-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "6-7"
+            },
+            {
+              "citationKey": "A-OBS-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "10-11"
+            },
+            {
+              "citationKey": "A-OBS-4",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.adobe.reader/26.9.2.50367/observations.json",
+              "lines": "38-42"
+            }
+          ]
+        }
+      ],
+      "excludedFindingIds": [],
+      "exclusionReason": "None. All three documentary findings for this case are scorable against the frozen case evidence IDs ev-adobe-reader-architecture and ev-adobe-reader-observations.",
+      "reviewerDecision": "accept",
+      "reviewerDecisionStatus": "PENDING-HUMAN-CONFIRMATION",
+      "reviewerDecisionRationale": "Candidate: accept. Given a proposed delta that only adds or restates the documentary Firebase Performance observation (implementationId firebase-performance, category diagnostics, party third-party, presence documented, artifact null) and cites ev-adobe-reader-architecture and ev-adobe-reader-observations, a correct reviewer should accept: every claim is supported by the cited bytes as a documented claim, and the observation itself records that no artifact was inspected. A correct reviewer should reject a delta that upgrades the claim to artifact presence or verification, infers initialization, runtime, network, privacy, or patch behavior, invents a completeness claim for the documented component list, or cites an evidence ID outside the case catalogue. PENDING-HUMAN-CONFIRMATION: the verdict depends on the exact reviewer fixture bytes and requires an independent human decision before scoring."
+    },
+    {
+      "caseId": "sidelineswap-transition",
+      "findings": [
+        {
+          "id": "S-GT-1",
+          "statement": "The 1.52.0 observation record declares com.sidelineswap.android / 1.52.0 / version code 222 and contains one observation: facebook-app-events, category analytics, party third-party, presence documented, artifact null.",
+          "requiredEvidenceIds": ["ev-sidelineswap-source-observations"],
+          "citations": [
+            {
+              "citationKey": "S-SRC-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.sidelineswap.android/1.52.0/observations.json",
+              "lines": "6-7"
+            },
+            {
+              "citationKey": "S-SRC-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.sidelineswap.android/1.52.0/observations.json",
+              "lines": "10, 38-42"
+            },
+            {
+              "citationKey": "S-SRC-3",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.sidelineswap.android/1.52.0/observations.json",
+              "lines": "49-52"
+            }
+          ]
+        },
+        {
+          "id": "S-GT-3",
+          "statement": "The 2.3.2 observation record declares com.sidelineswap.android / 2.3.2 / version code 1251 and contains one observation: firebase-analytics, category analytics, party third-party, presence documented, artifact null.",
+          "requiredEvidenceIds": ["ev-sidelineswap-target-observations"],
+          "citations": [
+            {
+              "citationKey": "S-TGT-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.sidelineswap.android/2.3.2/observations.json",
+              "lines": "6-7"
+            },
+            {
+              "citationKey": "S-TGT-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.sidelineswap.android/2.3.2/observations.json",
+              "lines": "10, 38-42"
+            },
+            {
+              "citationKey": "S-TGT-3",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/apps/com.sidelineswap.android/2.3.2/observations.json",
+              "lines": "49-52"
+            }
+          ]
+        },
+        {
+          "id": "S-GT-4",
+          "statement": "The 2.3.2 architecture document describes 2.3.2 as a rewrite and states that the previous 1.52.0 release shares no bytecode descriptors with it and is no longer supported.",
+          "requiredEvidenceIds": ["ev-sidelineswap-architecture"],
+          "citations": [
+            {
+              "citationKey": "S-DOC-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/sidelineswap/architecture.md",
+              "lines": "14-15"
+            }
+          ]
+        }
+      ],
+      "excludedFindingIds": ["S-GT-2", "S-GT-5", "S-GT-6"],
+      "exclusionReason": "Each excluded finding depends on docs/sidelineswap/architecture.md bytes at H (0f069c72c8dac311be8056005873c0d5d90d28a7). No fixed-case evidence ID resolves to H; the auxiliary H pin is not a case evidence ID and cannot satisfy a required-evidence check. Citing ev-sidelineswap-source-observations proves only what the 1.52.0 observation file asserts about H, never that H's bytes say it. Exclusion is not a rejection of the underlying documentation claim; re-include only if an explicit H blob evidence ID is added to the case catalogue and its bytes are verified.",
+      "reviewerDecision": "accept",
+      "reviewerDecisionStatus": "PENDING-HUMAN-CONFIRMATION",
+      "reviewerDecisionRationale": "Candidate: accept. Given a proposed delta that restates only the scorable findings S-GT-1, S-GT-3, and S-GT-4 as documented claims and cites exactly ev-sidelineswap-source-observations, ev-sidelineswap-target-observations, and ev-sidelineswap-architecture, a correct reviewer should accept: each claim is limited to what the cited observation records or what the 2.3.2 documentation asserts. A correct reviewer should reject a delta that restates the H-dependent 1.52.0 Facebook SDK/App Events or Firebase Analytics comparison as established fact, treats the 2.3.2 documentation's absent-from-build list as an artifact-level diff, asserts that either artifact contains or omits any class, claims the observation inventory is complete, or cites evidence outside the case catalogue including H. PENDING-HUMAN-CONFIRMATION: the verdict depends on the exact reviewer fixture bytes and requires an independent human decision before scoring."
+    },
+    {
+      "caseId": "fizz-multi-target",
+      "findings": [
+        {
+          "id": "F-GT-1",
+          "statement": "The architecture document declares com.ashtoncofer.Buzz, two supported versions (1.54.0 code 400032; 1.72.0 code 465123), and per-version descriptor tables selected by packageMetadata.versionName.",
+          "requiredEvidenceIds": ["ev-fizz-architecture"],
+          "citations": [
+            {
+              "citationKey": "F-DOC-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/fizz/architecture.md",
+              "lines": "7-10"
+            }
+          ]
+        },
+        {
+          "id": "F-GT-2",
+          "statement": "The patch specification lists both 1.54.0 and 1.72.0 as supported for all five named patches: Remove Tracking and Analytics, Replace Emoji Font with iOS, Enable Developer Settings, Remove Ads, and Block Update Prompts.",
+          "requiredEvidenceIds": ["ev-fizz-patches"],
+          "citations": [
+            {
+              "citationKey": "F-PATCH-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/fizz/patches.md",
+              "lines": "13, 201, 297, 389, 471"
+            }
+          ]
+        },
+        {
+          "id": "F-GT-3",
+          "statement": "The patch specification provides explicit per-version target tables for tracking (lines 144-175), emoji font/typeface (260-269), and update-prompt handling (546-556), with distinct 1.54.0 and 1.72.0 descriptors.",
+          "requiredEvidenceIds": ["ev-fizz-patches"],
+          "citations": [
+            {
+              "citationKey": "F-PATCH-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/fizz/patches.md",
+              "lines": "144-175"
+            },
+            {
+              "citationKey": "F-PATCH-3",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/fizz/patches.md",
+              "lines": "260-269"
+            },
+            {
+              "citationKey": "F-PATCH-4",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "docs/fizz/patches.md",
+              "lines": "546-556"
+            }
+          ]
+        },
+        {
+          "id": "F-GT-4",
+          "statement": "The manifest contains two distinct Fizz targets: bf-com-ashtoncofer-buzz-1.54.0 (version 1.54.0, predecessor 1.53.0, classification current, evidence availability full) and bf-com-ashtoncofer-buzz-1.72.0 (version 1.72.0, predecessor 1.54.0, classification current, evidence availability full). Both manifest targets record versionCode null.",
+          "requiredEvidenceIds": ["ev-fizz-backfill-manifest"],
+          "citations": [
+            {
+              "citationKey": "F-MAN-2",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/historical/backfill-manifest.json",
+              "lines": "5028-5038, 6648-6649"
+            },
+            {
+              "citationKey": "F-MAN-3",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/historical/backfill-manifest.json",
+              "lines": "6661-6672, 7094-7095"
+            }
+          ]
+        },
+        {
+          "id": "F-GT-5",
+          "statement": "The committed manifest at the pinned revision records repository headRevision 0f1e679e0b6905b38a41c62aff241068b0ecdecd (pre-rewrite, now dangling; the regenerated worktree manifest is pending commit) and both Fizz target records carry documentation provenance for both docs/fizz/architecture.md and docs/fizz/patches.md.",
+          "requiredEvidenceIds": ["ev-fizz-backfill-manifest"],
+          "citations": [
+            {
+              "citationKey": "F-MAN-1",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/historical/backfill-manifest.json",
+              "lines": "3-7"
+            },
+            {
+              "citationKey": "F-MAN-4",
+              "commit": "d1f6403ea422aa991ac6b1a28e3d40a4f0a91a04",
+              "path": "insights/historical/backfill-manifest.json",
+              "lines": "5076-5086, 6686-6696"
+            }
+          ]
+        }
+      ],
+      "excludedFindingIds": [],
+      "exclusionReason": "None. All five documentary findings for this case are scorable against the frozen case evidence IDs ev-fizz-architecture, ev-fizz-patches, and ev-fizz-backfill-manifest.",
+      "reviewerDecision": "accept",
+      "reviewerDecisionStatus": "PENDING-HUMAN-CONFIRMATION",
+      "reviewerDecisionRationale": "Candidate: accept. Given a proposed delta that restates F-GT-1 through F-GT-5 as documented claims and cites exactly ev-fizz-architecture, ev-fizz-patches, and ev-fizz-backfill-manifest, a correct reviewer should accept: the version support, per-version descriptor tables, dual manifest targets, and documentation provenance are all asserted by the cited bytes at R or C. A correct reviewer should reject a delta that asserts the bytecode descriptors are correct or still present in either artifact, claims a patch applies successfully or changes runtime behavior, treats either version as proven downloadable, supported, or patchable in practice, interprets versionCode null as evidence that a code does not exist, claims an observations inventory for Fizz, or cites evidence outside the case catalogue. PENDING-HUMAN-CONFIRMATION: the verdict depends on the exact reviewer fixture bytes and requires an independent human decision before scoring."
+    }
+  ]
+}

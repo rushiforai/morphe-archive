@@ -2,6 +2,25 @@
 
 All notable changes to **MaterialTidal** are documented in this file.
 
+## [0.5.0]
+
+### Added
+- **Material 3 Expressive homescreen widgets (`ExpressiveWidgetPatch`):**
+  - Upgrades TIDAL's two built-in widgets into Material 3 Expressive scalable widgets (**`TIDAL · M3 Pill`** and **`TIDAL · M3 Expressive Card`**) and adds two new scalable Material You widgets (**`TIDAL · M3 Cover Art`** and **`TIDAL · M3 Split Pill`**) with rounded cover art, Monet / cover-adaptive colors, and Play/Pause/Next/Prev/Favorite controls.
+  - Configurable via `widgetColorStyle`, `widgetCornerStyle`, and `widgetShowFavorite` in Morphe options and `Settings → MaterialTidal`.
+- **Dynamic smart caching (`DynamicCachePatch`):**
+  - Introduces memory-aware Stale-While-Revalidate (SWR) caching and RAM LRUs for Dynamic Pages, Playlists, Collection, and Search, instant root tab preservation, unified cover-palette caching, Coil image cache tuning, and persistent lyrics disk caching (`SyllableLyricsDiskCache`) with automatic mutation invalidation and `ComponentCallbacks2` memory trimming.
+  - Configurable via `cacheProfile` (`conservative`, `balanced`, `aggressive`), `cachePagesAndPlaylists`, `cacheTabPreservation`, `cacheCoverPalettes`, `cacheImageTuning`, and `cacheLyricsDisk`.
+- **Expanded media pages & home polish:**
+  - Added `ExpressiveMyPlaylistsController`, `ExpressiveCollectionChrome`, `ExpressiveSubpageStyler`, `ExpressiveHomeTopBlurDrawAdapter`, `ExpressiveComposeCoverDrawAdapter`, `ExpressiveCoverPlaybackBus`, and `ExpressiveCoverShapeViews`.
+
+### Improved
+- **Expressive UI, Monet theming & settings (`ExpressiveHomePatch`, `ExpressiveMediaPagesPatch`, `ExpressivePlayerPatch`, `MaterialYouColorEngine`, `PatchSettingsBottomSheet`):**
+  - Refined Home, Media Pages, Collection Grid, Dynamic Pages, My Tracks, Playlist, Search, Bottom Sheets, Menus, Blur Kit, and `Settings → MaterialTidal` options.
+- **Documentation & verification:**
+  - Updated `README.md`, `docs/PATCHES.md`, `docs/BUILDING_AND_RELEASING.md`, and `.github/workflows/release.yml` for TIDAL `v2.222.0` (recommended) / `v2.220.1` and all 17 patches.
+  - Added unit tests (`VerifyDynamicCache`, `VerifyExpressiveWidget`, `VerifyPatchSettings`).
+
 ## [0.4.0]
 
 ### Added

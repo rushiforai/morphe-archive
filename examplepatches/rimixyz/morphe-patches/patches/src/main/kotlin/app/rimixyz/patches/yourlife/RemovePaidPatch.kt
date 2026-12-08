@@ -42,7 +42,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 @Suppress("unused")
 val removePaidContentInYourLifePatch = patch(
     name = "Remove paid content",
-    description = "Raw game: empties the store, disables Play and diamond purchases, and stops rewarded ads. Paid content stays locked instead of being granted. Do not combine with Unlock premium or Free store.",
+    description = "Empties the store, disables purchases, and stops rewarded ads so paid content stays locked. Do not combine with Unlock premium, Free store, or Unlock all trips.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_YOURLIFE)

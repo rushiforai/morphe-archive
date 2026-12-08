@@ -9,6 +9,8 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.czyeru.patches.shared.compat.AppCompatibilities
 import app.czyeru.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.czyeru.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
+import app.czyeru.patches.tiktok.shared.readsLazyAb
+import app.czyeru.patches.tiktok.shared.resolveLazyAbGate
 import app.czyeru.util.getReference
 import app.czyeru.util.indexOfFirstInstructionOrThrow
 import app.czyeru.util.indexOfFirstStringInstructionOrThrow
@@ -54,9 +56,17 @@ val commentSortControlsPatch = bytecodePatch(
         }
 
         val eligibilityClass = CommentSortOptionStyleFingerprint.method.implementation!!.instructions
-            .first { it.opcode == Opcode.SGET_OBJECT }
-            .getReference<FieldReference>()!!.definingClass
-        mutableClassDefBy(eligibilityClass).methods.single(::isCommentSortEligibilityMethod).apply {
+            .firstOrNull { it.opcode == Opcode.SGET_OBJECT }
+            ?.getReference<FieldReference>()?.definingClass
+        val eligibility = if (eligibilityClass != null) {
+            mutableClassDefBy(eligibilityClass).methods.single(::isCommentSortEligibilityMethod)
+        } else {
+            // 48.1.3 dropped the try/catch whose handler named the owner, so find the check by its lazy AB read (Hushfeed).
+            resolveLazyAbGate("Comment sort controls", "comment_sort_opt_style") { method, owner ->
+                isCommentSortEligibilityMethod(method) && method.readsLazyAb(owner)
+            }
+        }
+        eligibility.apply {
             addInstructionsWithLabels(
                 0,
                 """

@@ -22,7 +22,6 @@ import app.hushmessenger.patches.controls.withLifecycleExtension
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
-import app.morphe.patcher.dex.BytecodeMode
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
@@ -705,7 +704,7 @@ class CloneInstallPatchTest {
             val owner = if (name == "on") COPY else "com.facebook.orca"
             val apk = lifecycleApk(temporary.resolve("input-$name"), lifecycleClasses(), permissions, components)
             withLifecycleExtension(extension) { _ ->
-                Patcher(PatcherConfig(apk, temporary.resolve("patcher-$name").toFile(), useBytecodeMode = BytecodeMode.STRIP_FAST)).use { patcher ->
+                Patcher(PatcherConfig(apk, temporary.resolve("patcher-$name").toFile())).use { patcher ->
                     patcher += selection
                     val results = collectLifecycle(patcher)
                     assertEquals(selection, results.map { it.patch }.toSet(), name)

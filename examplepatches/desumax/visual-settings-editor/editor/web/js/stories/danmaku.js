@@ -10,11 +10,11 @@ import { pageRows, cmt7, toast7 } from "../demos/more.js";
 import { ico7, row7, feed7 } from "./kit-more.js";
 
 // ---------- Flying comments (Niconico comments), the settings under it that change when or how comments fly.
-// Read from NiconicoCommentsController / YouTubeChatSource / NiconicoCommentsOverlayView (Max, Nov 24: each of
+// Read from NiconicoCommentsController / YouTubeChatSource / NiconicoCommentsOverlayView (each of
 // these gets its own animation; the others under it, such as Max refresh rate, can't be drawn and don't flash).
 const NICO7 = ["8888888", "the stove!!", "cosy", "wow", "need this cabin", "lol", "草"];
-// The size, pace, area and opacity every flying-comment story draws with, read from the settings (Max, Nov 25:
-// the stories ignored the Display area slider). NiconicoCommentsController: in portrait, with "Separate
+// The size, pace, area and opacity every flying-comment story draws with, read from the settings
+// (the stories ignored the Display area slider). NiconicoCommentsController: in portrait, with "Separate
 // settings for portrait" on, the portrait font size, travel duration and display area are used instead.
 // 20 sp is 6 px in a story phone and a 7 s flight is 2.4 s, the pace the stories were drawn at.
 function nicoCfg(portrait, over = {}, force) {
@@ -42,7 +42,7 @@ function nico7(area, text, lane, o = {}) {
   if (o.elapsed) a.currentTime = o.elapsed; // a comment already on its way (nicoFlow: a slider moved)
   return e;
 }
-// The stream of a slider's story, kept going while the slider moves (Max, Dec 1: Max comment length and the three
+// The stream of a slider's story, kept going while the slider moves (Max comment length and the three
 // portrait sliders started their comments over at every step). Comment i starts `gap` ms after the one before, on
 // one clock per side that a slider step keeps: a redraw puts the comments already on their way back where they
 // are now (at the new size, pace and area) and only starts the ones still to come. each(e, text, i) dresses one.
@@ -53,7 +53,7 @@ function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each
   const t0 = nicoFlows[id].t0, area = () => dev.querySelector(".na7"), fly = Number(area()?.dataset.ms) || 2400, period = list.length * gap + fly;
   list.forEach((t, i) => {
     // the stream goes round while the slider is used: a comment whose flight is over comes again on its next round,
-    // so a wheel taken again later still has comments flying (Max, Dec 1: once they had all gone, the next turn of
+    // so a wheel taken again later still has comments flying (once they had all gone, the next turn of
     // the wheel had nothing to change)
     let start = t0 + i * gap; if (scLive && now - start >= fly) start += Math.ceil((now - start - fly) / period) * period;
     const wait = start - now, go = elapsed => { const a = area(); if (!a) return; const ms = Number(a.dataset.ms) || 2400; if (elapsed >= ms) return; const e = nico7(a, t, i % lanes, { elapsed }); if (e && each) each(e, t, i, elapsed); };
@@ -64,9 +64,9 @@ function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each
 function nicoRun(dev, list, { from = 250, gap = 330, lanes = 3, fs, ms, k, area = ".na7" } = {}) {
   list.forEach((t, i) => at(from + i * gap, () => nico7(dev.querySelector(area), t, i % lanes, { fs, ms, k })));
 }
-// the video's corner badge, readable on any picture: a near-opaque fill, a thin light rim and a shadow (Max, Dec 2: On
+// the video's corner badge, readable on any picture: a near-opaque fill, a thin light rim and a shadow (On
 // Premieres and On ended Premieres, the badge was hard to see on the evening sky)
-// (readable: Max, round 7.5, "make also the Premiered 2 days ago larger. remember readability is important for users";
+// (readable: "make also the Premiered 2 days ago larger. remember readability is important for users";
 // the flying comments are the showcase, the badge is what a user reads)
 const badge7n = (t, bg) => `<span class="nb7" style="position:absolute;left:6px;top:6px;z-index:2;padding:2.5px 6px;border-radius:4px;background:${bg};box-shadow:0 0 0 .6px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.6);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.2px">${t}</span>`;
 // YouTubeChatSource: a video's kind decides whether its chat flies (live stream, Premiere playing, ended Premiere)
@@ -85,7 +85,7 @@ for (const [key, badge, bg, on1, off1] of [
 // drawn over the lane whose comment has moved the farthest (Off), or not drawn at all (On). Every comment crosses
 // in the same time, so a long one moves faster and runs into the short one ahead of it in its lane: the lanes fill
 // with short comments, then two long ones come while all are taken; Off, they are drawn over the short ones and the
-// two texts cross; On, they never appear (Max, Dec 1: drawn large, no faint ghosts; Dec 2: refined so the overlap
+// two texts cross; On, they never appear (drawn large, no faint ghosts; Dec 2: refined so the overlap
 // itself is seen, and the message sits under the phone).
 scen("danmaku", "niconico_comments_hide_crowded", (box, on) => {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${naLayer()}`);
@@ -118,7 +118,7 @@ scen("danmaku", "niconico_comments_pip", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats") + row7(5, "Aurora timelapse"))) + `<div style="position:absolute;right:4px;bottom:22px;width:52px;height:30px;border-radius:3px;overflow:hidden;background:${ART[3]};box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:3">${naLayer()}</div>`);
   const dev = box.querySelector(".dev");
   if (on) nicoRun(dev, NICO7.slice(0, 5), { k: .6, lanes: 4 }); else at(400, () => toast7(dev, "No comments", "40%")); // (the small window: two words fit its pill)
-  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
+  return ""; // no sentences under a redrawn animation (permanent)
 });
 // NiconicoCommentsController.shouldShow: in portrait only with "Show in portrait"; in landscape always
 scen("danmaku", "niconico_comments_portrait", (box, on) => {
@@ -132,7 +132,7 @@ scen("danmaku", "niconico_comments_portrait", (box, on) => {
 });
 // NiconicoCommentsController.usesPortraitSettings: portrait uses its own font size, travel duration and
 // display area (the "in portrait" settings) instead of the landscape ones. The turn is 20% quicker than the
-// others (Max, Nov 25).
+// others.
 scen("danmaku", "niconico_comments_separate_portrait", (box, on) => {
   box.innerHTML = device("land", playerArea(3, naLayer()));
   const dev = box.querySelector(".dev"), L = nicoCfg(false), P0 = nicoCfg(true, {}, true);
@@ -143,10 +143,10 @@ scen("danmaku", "niconico_comments_separate_portrait", (box, on) => {
   // the landscape size in the small portrait player reads as big; its own size fits it
   nicoRun(dev, NICO7.slice(3), { from: 1900, gap: 320, lanes: 2 });
   at(2200, () => toast7(dev, on ? `Own ${sp(P)} sp` : `Same ${sp(L)} sp`, "78%"));
-  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
+  return ""; // no sentences under a redrawn animation (permanent)
 });
 SCN_HOLD.morphe_niconico_comments_portrait = SCN_HOLD.morphe_niconico_comments_separate_portrait = 3800;
-// The three "in portrait" sliders (Max, Nov 25: they did nothing): the upright player with comments flying at
+// The three "in portrait" sliders (they did nothing): the upright player with comments flying at
 // the slider's value, the other portrait values as set
 for (const [k, other, unit] of [["portrait_font_size", 12, " sp"], ["portrait_travel_duration", 4, " s"], ["portrait_display_area", 50, "%"]]) {
   const key = "morphe_niconico_comments_" + k;
@@ -158,7 +158,7 @@ for (const [k, other, unit] of [["portrait_font_size", 12, " sp"], ["portrait_tr
   });
 }
 // YouTubeChatSource: on a video without a chat, top comments with a time in them (1:23) fly at that time. Several
-// timed comments, each flying as the clock reaches its time (Max's review, Dec 2: one comment flying was hardly
+// timed comments, each flying as the clock reaches its time (the review, Dec 2: one comment flying was hardly
 // different from the Off side)
 const TIMED7 = [[21, "the roof goes on"], [22, "so cosy"], [23, "the stove is lit!"]];
 scen("danmaku", "niconico_comments_timed_comments", (box, on) => {
@@ -171,7 +171,7 @@ scen("danmaku", "niconico_comments_timed_comments", (box, on) => {
   }));
   at(1800, () => { const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:24"; });
   if (!on) at(1350, () => toast7(dev, "Nothing flies", "22%"));
-  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
+  return ""; // no sentences under a redrawn animation (permanent)
 });
 // YouTubeChatSource: on replays of live streams and Premieres, the timed comments are added to the chat replay
 scen("danmaku", "niconico_comments_timed_comments_with_replay", (box, on) => {
@@ -185,7 +185,7 @@ scen("danmaku", "niconico_comments_timed_comments_with_replay", (box, on) => {
 
 // The like and dislike pill under a video in the stories. Its labels get room to spare on both sides of the
 // divider: tiny text in the scaled phone is measured at its small size but drawn larger, and on some phones
-// (other font metrics) it came out wider than measured and ran into the divider (Max, Nov 25: "Hidden by
+// (other font metrics) it came out wider than measured and ran into the divider ("Hidden by
 // owner" clipped). Nothing in it may shrink, so the pill grows instead of cutting a label.
 const likePill7 = (like, dislike) => `<div class="lkp7" style="display:flex;width:max-content;border-radius:8px;background:#272727;font-size:5.5px;align-items:center;white-space:nowrap"><span style="display:flex;flex:none;gap:2px;align-items:center;padding:2px 3px;border-right:1px solid #444">${ico7("like", 6)}<span style="padding-right:1.5px">${like}</span></span><span style="display:flex;flex:none;gap:2px;align-items:center;padding:2px 4px 2px 3px">${ico7("dislike", 6)}${dislike}</span></div>`;
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

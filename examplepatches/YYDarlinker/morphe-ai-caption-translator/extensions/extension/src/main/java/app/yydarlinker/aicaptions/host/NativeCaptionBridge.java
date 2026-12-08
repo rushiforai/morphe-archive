@@ -2,16 +2,22 @@ package app.yydarlinker.aicaptions.host;
 
 import app.yydarlinker.aicaptions.CaptionUrls;
 import app.yydarlinker.aicaptions.TargetLanguage;
+import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
 
 import androidx.annotation.Nullable;
 
+import android.net.Uri;
+import android.os.Build;
 import android.view.View;
+import android.view.ViewTreeObserver;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.WeakHashMap;
 
 /** One committed selection per visit and a bounded handoff for an early native model. */
@@ -20,9 +26,10 @@ public final class NativeCaptionBridge {
     private static final String DISABLE = "DISABLE_CAPTIONS_OPTION";
     private static final String AUTO_TRANSLATE = "AUTO_TRANSLATE_CAPTIONS_OPTION";
     private static final LinkedHashMap<String, Selection> pending = new LinkedHashMap<>();
-    private static final WeakHashMap<View, Boolean> renderers = new WeakHashMap<>();
+    private static final WeakHashMap<View, RendererMask> renderers = new WeakHashMap<>();
     private static volatile Selection current;
     private static volatile int ccState = UNKNOWN;
+    private static volatile boolean overlayOwnsDraw, communityOwnsDisplay;
     private static String foreground = "";
     private static long revision;
     private static boolean readingCatalog;
@@ -30,15 +37,18 @@ public final class NativeCaptionBridge {
     private NativeCaptionBridge() {}
 
     static final class Selection {
-        final String url, target;
+        final String url, target, trackId;
+        final TrackRequest request;
         final boolean translated, off, explicit;
         final long revision;
         final WeakReference<Object> manager;
 
-        Selection(Object owner, String url, TargetLanguage target, boolean translated,
+        Selection(Object owner, String url, TargetLanguage target, String trackId, TrackRequest request, boolean translated,
                 boolean off, boolean explicit, long revision) {
             manager = new WeakReference<>(owner);
             this.url = url;
+            this.trackId = trackId;
+            this.request = request;
             this.target = target == null ? "" : target.code;
             this.translated = translated;
             this.off = off;
@@ -56,6 +66,7 @@ public final class NativeCaptionBridge {
     }
 
     static void clearVisit() {
+        setOverlayOwnsDraw(false);
         foreground = "";
         current = null;
         ccState = UNKNOWN;
@@ -64,6 +75,7 @@ public final class NativeCaptionBridge {
 
     static void onVideo(String video) {
         if (foreground.equals(video)) return;
+        setOverlayOwnsDraw(false);
         foreground = video;
         current = null;
         ccState = UNKNOWN;
@@ -76,19 +88,165 @@ public final class NativeCaptionBridge {
         if (AiCaptionHook.enabled()) refreshCatalog();
     }
 
-    /** Suppress paint at the exact renderer, leaving its track and view state intact. */
+    /** Gate the public draw path. The view mask also covers ViewGroup's fast path. */
     public static boolean suppressNativeDraw() {
-        return AiCaptionHook.enabled();
+        return AiCaptionHook.enabled() && overlayOwnsDraw;
     }
 
-    /** Register the native window once it attaches so a switch also invalidates its display list. */
+    public static boolean communityOwnsDisplay() { return communityOwnsDisplay; }
+
+    public static void onCommunityCaptionOwnership(boolean active) {
+        AiCaptionHook.dispatchGlobal("community caption ownership", () -> {
+            if (communityOwnsDisplay == active) return;
+            communityOwnsDisplay = active;
+            syncDrawOwnership();
+            CaptionOverlay.onCommunityCaptionOwnership(active);
+        });
+    }
+
+    static void syncDrawOwnership() {
+        setOverlayOwnsDraw(CaptionSession.displayAllowed() && CaptionPlayer.displayPermitted()
+                && !communityOwnsDisplay && CaptionRuntimePorts.sessionOwnsDisplay());
+    }
+
+    static void setOverlayOwnsDraw(boolean ownsDraw) {
+        if (overlayOwnsDraw == ownsDraw) return;
+        overlayOwnsDraw = ownsDraw;
+        renderers.forEach((view, mask) -> {
+            if (view != null && view.isAttachedToWindow()) mask.update(view, ownsDraw);
+        });
+    }
+
+    /** The existing attach hook masks a replacement window before its first traversal. */
     public static void onNativeRendererAttached(View view) {
-        if (AiCaptionHook.installed()) AiCaptionHook.dispatch("onNativeRendererAttached", () -> renderers.put(view, true));
+        if (!AiCaptionHook.installed()) return;
+        AiCaptionHook.dispatch("onNativeRendererAttached", () -> {
+            if (!view.isAttachedToWindow()) return;
+            RendererMask mask = renderers.get(view);
+            if (mask == null) {
+                mask = new RendererMask(view);
+                renderers.put(view, mask);
+                view.addOnAttachStateChangeListener(mask);
+            }
+            mask.update(view, suppressNativeDraw());
+        });
     }
 
-    static void invalidateRenderers() {
-        for (View view : renderers.keySet())
-            if (view != null && view.isAttachedToWindow()) view.invalidate();
+    /**
+     * Compositing alpha masks the complete window, including children and its ViewGroupOverlay.
+     * Keep visibility, layout, caption data and the official overlay's update hooks live.
+     */
+    private static final class RendererMask implements View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<View> viewRef;
+        private boolean masked;
+        private float restoreAlpha;
+
+        RendererMask(View view) { viewRef = new WeakReference<>(view); }
+
+        private static float alpha(View view) {
+            return Build.VERSION.SDK_INT >= 29 ? view.getTransitionAlpha() : view.getAlpha();
+        }
+
+        private static void alpha(View view, float value) {
+            if (Build.VERSION.SDK_INT >= 29) view.setTransitionAlpha(value);
+            else view.setAlpha(value);
+        }
+
+        void update(View view, boolean mask) {
+            if (mask) {
+                if (!masked) {
+                    restoreAlpha = alpha(view);
+                    masked = true;
+                    view.getViewTreeObserver().addOnPreDrawListener(this);
+                }
+                float current = alpha(view);
+                if (current != 0f) {
+                    restoreAlpha = current;
+                    alpha(view, 0f);
+                }
+            } else if (masked) {
+                masked = false;
+                view.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (alpha(view) == 0f) alpha(view, restoreAlpha);
+                view.invalidate();
+            }
+        }
+
+        @Override public boolean onPreDraw() {
+            View view = viewRef.get();
+            if (view != null) update(view, suppressNativeDraw());
+            return true;
+        }
+
+        @Override public void onViewAttachedToWindow(View view) { update(view, suppressNativeDraw()); }
+
+        @Override public void onViewDetachedFromWindow(View view) { update(view, false); }
+    }
+
+    /** Track identity shared by signed URLs, Cronet requests and official selection replays. */
+    record TrackRequest(String video, String id, String language, String kind, String name, String target) {
+        static TrackRequest from(String url) {
+            if (!CaptionUrls.isTimedText(url)) return null;
+            try {
+                Uri uri = Uri.parse(url);
+                String video = field(uri, "v"), language = field(uri, "lang");
+                if (video.isEmpty() || language.isEmpty()) return null;
+                String id = field(uri, "id"), track = field(uri, "track_id");
+                if (!id.isEmpty() && !track.isEmpty() && !id.equals(track)) return null;
+                return new TrackRequest(video, id.isEmpty() ? track : id, language,
+                        field(uri, "kind"), field(uri, "name"), field(uri, "tlang"));
+            } catch (IllegalArgumentException malformed) {
+                return null;
+            }
+        }
+
+        private static String field(Uri uri, String key) {
+            List<String> values = uri.getQueryParameters(key);
+            if (values.size() > 1) throw new IllegalArgumentException(key);
+            return values.isEmpty() ? "" : values.get(0);
+        }
+    }
+
+    /** Morphe Dual can commit a source carrier while retaining a different logical primary. */
+    private static final class OfficialPrimary {
+        private record Methods(Method primary, Method dualEnabled, Class<?> carrierType) {}
+
+        private static final Methods METHODS = find();
+
+        private static Methods find() {
+            for (String pkg : List.of("app.morphe.extension.youtube.patches.captions.",
+                    "app.morphe.extension.youtube.patches.")) {
+                try {
+                    Class<?> input = Class.forName(pkg + "PreferredCaptionLanguagePatch$CaptionTrackInterface");
+                    Class<?> tracks = Class.forName(pkg + "CaptionTracks");
+                    Method primary = tracks.getDeclaredMethod("primaryTrack", input);
+                    Method dualEnabled = tracks.getDeclaredMethod("dualCaptionEnabled");
+                    primary.setAccessible(true);
+                    dualEnabled.setAccessible(true);
+                    return new Methods(primary, dualEnabled, input);
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+                    // Captions is optional. The native committed track is the fallback.
+                }
+            }
+            return null;
+        }
+
+        static Object resolve(Object carrier) {
+            if (METHODS != null && METHODS.carrierType.isInstance(carrier)) {
+                try {
+                    TrackRequest request = TrackRequest.from(url(carrier));
+                    if (request != null && request.target().isEmpty()
+                            && Boolean.TRUE.equals(METHODS.dualEnabled.invoke(null))) {
+                        Object primary = METHODS.primary.invoke(null, carrier);
+                        if (primary != null) return primary;
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+                    // Use the committed carrier if the optional bridge is unavailable.
+                }
+            }
+            return carrier;
+        }
     }
 
     public static void onOriginalTrackList(@Nullable List<?> tracks) {
@@ -107,32 +265,45 @@ public final class NativeCaptionBridge {
     public static void onNativeAppliedEvent(@Nullable Object manager, @Nullable Object committed, @Nullable Object requested,
             @Nullable Object origin, int reason, @Nullable String modelOwner) {
         if (!AiCaptionHook.installed() || modelOwner == null || modelOwner.isEmpty()) return;
+        // Resolve Dual's logical primary before a later native event can change it.
         // A committed forced track must never override a requested Off.
-        AiCaptionHook.dispatch("onNativeAppliedEvent", () -> commit(manager, committed, requested, origin, reason, modelOwner));
+        Object primary = OfficialPrimary.resolve(committed);
+        AiCaptionHook.dispatch("onNativeAppliedEvent",
+                () -> commit(manager, primary, off(requested) || off(committed), origin, reason, modelOwner));
     }
 
     private static boolean off(@Nullable Object track) {
         return track == null || DISABLE.equals(language(track));
     }
 
-    private static void commit(Object manager, Object committed, Object requested,
+    private static void commit(Object manager, Object primary, boolean off,
             Object origin, int reason, String owner) {
         if (manager != null && !owner.equals(nativeModelVideo(manager))) return;
-        boolean off = off(requested) || off(committed);
-        String selectedUrl = off ? "" : url(committed);
-        if (!off && (!AiCaptionHook.isYouTubeTimedTextUrl(selectedUrl)
-                || !owner.equals(CaptionUrls.videoId(selectedUrl)))) return;
-        String language = off ? "" : language(committed);
+        String selectedUrl = off ? "" : url(primary);
+        String language = off ? "" : language(primary);
         if (AUTO_TRANSLATE.equals(language)) return;
-        TargetLanguage target = TargetLanguage.fromUrl(selectedUrl);
+        TrackRequest request = off ? null : TrackRequest.from(selectedUrl);
+        TargetLanguage target = request == null ? null : TargetLanguage.fromCode(request.target());
         boolean translated = target != null;
-        if (!translated) target = TargetLanguage.fromCode(language);
+        if (!off && request != null && request.target().isEmpty()) target = TargetLanguage.fromCode(language);
+        if (!off && (request == null || !owner.equals(request.video()) || target == null)) {
+            if (owner.equals(foreground)) {
+                current = null;
+                setOverlayOwnsDraw(false);
+                if (AiCaptionHook.enabled()) CaptionActions.deactivateAfterNativeReset();
+            }
+            return;
+        }
+        String targetCode = target == null ? "" : target.code;
+        String trackId = off ? "" : vss(primary);
         boolean explicit = reason == 1 || origin instanceof Enum<?>
                 && "PREFERRED_TRACK".equals(((Enum<?>) origin).name());
         Selection previous = current;
-        boolean same = owner.equals(foreground) && previous != null && previous.url.equals(selectedUrl)
-                && previous.off == off && previous.target.equals(target == null ? "" : target.code);
-        Selection next = new Selection(manager, selectedUrl, target, translated, off, explicit,
+        boolean same = owner.equals(foreground) && previous != null && previous.off == off
+                && previous.target.equals(targetCode)
+                && Objects.equals(previous.trackId, trackId)
+                && Objects.equals(previous.request, request);
+        Selection next = new Selection(manager, selectedUrl, target, trackId, request, translated, off, explicit,
                 same ? previous.revision : ++revision);
         if (!owner.equals(foreground)) {
             pending.remove(owner);
@@ -141,6 +312,12 @@ public final class NativeCaptionBridge {
             return;
         }
         current = next;
+        if (same) {
+            // A replay may follow CC being enabled by an explicit selection.
+            if (explicit && ccState != (off ? OFF : ON)) CaptionSession.onNativeSelection(off, true);
+            return;
+        }
+        if (off || !translated) setOverlayOwnsDraw(false);
         if (AiCaptionHook.enabled()) refreshCatalog();
         CaptionSession.onNativeSelection(off, explicit);
     }

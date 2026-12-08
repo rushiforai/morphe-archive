@@ -13,7 +13,12 @@ import javax.xml.parsers.DocumentBuilderFactory
 /** Real decode -> bundled resource patch -> compile -> decode contracts, without a YouTube fixture. */
 object CaptionSettingsResourceTest {
     private const val NETWORK = "android:networkSecurityConfig"
-    private const val SCREEN = "morphe_vot_screen__ai_captions"
+    private const val SCREEN = "ai_caption_settings_screen"
+    private const val DECLARATION = "morphe_addon_prefs.xml"
+    private const val ANDROID = "http://schemas.android.com/apk/res/android"
+    private const val TARGET = """key="morphe_captions_screen" after="morphe_captions_presentation""""
+    private const val PEER = """<Preference android:key="third_party_caption" android:title="Other captions"/>"""
+    private const val OTHER = """<screen key="other_screen"><Preference android:key="third_party_other"/></screen>"""
 
     private fun canonical(node: Node): String = when (node.nodeType) {
         Node.ELEMENT_NODE -> {
@@ -45,10 +50,45 @@ object CaptionSettingsResourceTest {
         bindings(doc.documentElement)
     }
 
+    private fun checkScreen(screen: Element) {
+        check(screen.tagName == "PreferenceScreen")
+        check(screen.getAttribute("android:title") == "@string/cap_ai_title")
+        check(screen.getAttribute("android:summary") == "@string/cap_ai_summary")
+        check(screen.getAttribute("android:singleLineTitle") == "false")
+        check(screen.getAttribute("android:iconSpaceReserved") == "false")
+        (0 until screen.childNodes.length).mapNotNull { screen.childNodes.item(it) as? Element }
+            .forEach { check(it.getAttribute("android:iconSpaceReserved") == "false") }
+        val actual = bindings(screen)
+        check(actual == inflatedFixture) {
+            "Patched XML differs from the JVM inflation fixture: ${actual.entries - inflatedFixture.entries} / ${inflatedFixture.entries - actual.entries}"
+        }
+    }
+
+    private fun checkDeclaration(output: File, seeded: Boolean) {
+        val file = resourceFile(DECLARATION)
+        file.copyTo(output.resolve(DECLARATION))
+        val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+        check(root.tagName == "morphe-add-on-preferences")
+        val nodes = root.getElementsByTagName("*")
+        val elements = (0 until nodes.length).map { nodes.item(it) as Element }
+        val screen = elements.single { it.getAttribute("android:key") == SCREEN }
+        val target = screen.parentNode as Element
+        check(target.parentNode == root && target.tagName == "screen")
+        check(target.getAttribute("key") == "morphe_captions_screen")
+        check(target.getAttribute("after") == "morphe_captions_presentation")
+        checkScreen(screen)
+        if (seeded) {
+            val peer = elements.single { it.getAttribute("android:key") == "third_party_caption" }
+            check(peer.parentNode == target && peer.getAttribute("android:title") == "Other captions")
+            val other = elements.single { it.getAttribute("android:key") == "third_party_other" }
+            check((other.parentNode as Element).getAttribute("key") == "other_screen")
+        }
+    }
+
     private data class Snapshot(val manifest: String, val network: String?, val reference: String, val rows: Int,
                                 val hostPages: Map<String, String>)
 
-    private fun snapshot(output: File): Snapshot {
+    private fun snapshot(output: File, composed: Boolean): Snapshot {
         output.mkdirs()
         var reference = ""
         val manifest = document("AndroidManifest.xml").use { doc ->
@@ -74,27 +114,22 @@ object CaptionSettingsResourceTest {
                 val nodes = doc.getElementsByTagName("*")
                 val elements = (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
                 val screens = elements.filter { it.getAttribute("android:key") == SCREEN }
+                if (composed && path.startsWith("res/xml/morphe_prefs")) check(screens.size == 1)
                 if (screens.isNotEmpty()) {
                     check(screens.size == 1)
                     val screen = screens.single()
-                    check(screen.getAttribute("android:title") == "@string/cap_ai_title")
-                    check(screen.getAttribute("android:summary") == "@string/cap_ai_summary")
-                    check(screen.getAttribute("android:singleLineTitle") == "false")
-                    (0 until screen.childNodes.length).mapNotNull { screen.childNodes.item(it) as? Element }
-                        .forEach { check(it.getAttribute("android:iconSpaceReserved") == "false") }
-                    val keys = elements.map { it.getAttribute("android:key") }
-                    check(keys.count { it == "ai_caption_enabled" } == 1)
-                    check(keys.containsAll(listOf("ai_caption_profiles", "ai_caption_api_key",
-                        "ai_caption_text_size", "ai_caption_diagnostics", "ai_caption_shorts_flyout_menu")))
-                    if (path.contains("morphe_prefs")) {
-                        check((screen.parentNode as Element).getAttribute("android:key").startsWith("morphe_settings_screen_12_video"))
-                        var previous = screen.previousSibling
-                        while (previous != null && previous !is Element) previous = previous.previousSibling
-                        check((previous as Element).getAttribute("android:key") == "morphe_vot_screen")
-                    }
-                    val actual = bindings(screen)
-                    check(actual == inflatedFixture) {
-                        "Patched XML differs from the JVM inflation fixture: ${(actual.entries - inflatedFixture.entries)} / ${(inflatedFixture.entries - actual.entries)}"
+                    checkScreen(screen)
+                    if (composed) {
+                        check(path.startsWith("res/xml/morphe_prefs"))
+                        val parent = screen.parentNode as Element
+                        check(parent.getAttribute("android:key") == "morphe_captions_screen")
+                        val previous = generateSequence(screen.previousSibling) { it.previousSibling }
+                            .filterIsInstance<Element>().first()
+                        check(previous.getAttribute("android:key") == "morphe_captions_presentation")
+                        check(!screen.hasAttribute("android:icon"))
+                    } else {
+                        check(path.startsWith("res/xml/settings_fragment"))
+                        check(screen.parentNode == doc.documentElement)
                     }
                     rows++
                 }
@@ -110,10 +145,11 @@ object CaptionSettingsResourceTest {
         return Snapshot(manifest, network, reference, rows, hostPages)
     }
 
-    private fun read(apk: File, output: File): Snapshot {
+    private fun read(apk: File, output: File, composed: Boolean = false): Snapshot {
         var result: Snapshot? = null
-        val probe = patch { execute { result = snapshot(output.resolve("decoded")) } }
-        Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = output.resolve("session"))).use { patcher ->
+        val probe = patch { execute { result = snapshot(output.resolve("decoded"), composed) } }
+        Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = output.resolve("session"),
+            targetPatcherVersion = "2.8.2")).use { patcher ->
             patcher += setOf(probe)
             runBlocking { patcher().collect { check(it.exception == null) { it.exception.toString() } } }
         }
@@ -123,15 +159,23 @@ object CaptionSettingsResourceTest {
     @JvmStatic fun main(args: Array<String>) {
         val values = args.toList().chunked(2).associate { it[0].removePrefix("--") to it[1] }
         val input = File(values.getValue("input")).canonicalFile
-        val addon = File(values.getValue("addon")).canonicalFile
         val output = File(values.getValue("output")).canonicalFile
         check(!output.exists()) { "Preserve prior evidence" }; output.mkdirs()
-        val before = read(input, output.resolve("before"))
+        val composed = values.getValue("expect") == "composed"
+        val before = read(input, output.resolve("before"), composed)
+        if (composed) {
+            check(before.rows == 3)
+            ZipFile(input).use { check(it.getEntry(DECLARATION) == null) }
+            output.resolve("result.txt").writeText("PASS\nsettings_pages=${before.rows}\n")
+            println("CAPTION_SETTINGS_COMPOSITION_PASS ${input.name} pages=${before.rows}")
+            return
+        }
         if (values.getValue("expect") == "snapshot") {
             output.resolve("result.txt").writeText("SNAPSHOT\nnetwork=${before.reference}\nsettings_pages=${before.rows}\n")
             println("CAPTION_RESOURCE_SNAPSHOT ${input.name} network=${before.reference} pages=${before.rows}")
             return
         }
+        val addon = File(values.getValue("addon")).canonicalFile
         val patches = loadPatchesFromJar(setOf(addon)).byPatchesFile.getValue(addon)
         val all = patches.toMutableSet()
         val pending = ArrayDeque(patches)
@@ -139,14 +183,33 @@ object CaptionSettingsResourceTest {
             pending.removeFirst().dependencies.forEach { if (all.add(it)) pending.add(it) }
         }
         val settings = all.single { it.description == "Adds the AI caption screen to the settings of Morphe." }
+        val seeded = before.hostPages.containsKey("res/xml/morphe_prefs.xml")
+        val peer = patch {
+            execute {
+                if (seeded) {
+                    resourceFile(DECLARATION).writeText(
+                        """<morphe-add-on-preferences xmlns:android="$ANDROID">
+                            <screen $TARGET>$PEER<PreferenceScreen android:key="$SCREEN"/></screen>
+                            $OTHER
+                            <screen key="stale"><PreferenceScreen android:key="$SCREEN"/></screen>
+                            </morphe-add-on-preferences>""".trimIndent(),
+                    )
+                }
+            }
+        }
+        val inspect = patch {
+            dependsOn(peer, settings)
+            execute { checkDeclaration(output, seeded) }
+        }
         val patched = output.resolve("patched-unsigned.apk")
         Patcher(PatcherConfig(apkFile = input, temporaryFilesPath = output.resolve("patch-session"))).use { patcher ->
-            patcher += setOf(settings)
+            patcher += setOf(inspect)
             runBlocking { patcher().collect { check(it.exception == null) { it.exception.toString() } } }
             patcher.writeApk(patched)
         }
         val after = read(patched, output.resolve("after"))
-        check(before.rows == 0 && after.rows > 0) { "Settings screen not added" }
+        val expectedRows = if (seeded) 0 else before.hostPages.keys.count { it.startsWith("res/xml/settings_fragment") }
+        check(before.rows == 0 && after.rows == expectedRows) { "Incorrect stock fallback: ${after.rows}, expected $expectedRows" }
         check(before.hostPages == after.hostPages) { "Existing settings rows changed" }
         ZipFile(input).use { original -> ZipFile(patched).use { result ->
             original.entries().asSequence().filter { it.name.startsWith("res/raw/") }.forEach { entry ->

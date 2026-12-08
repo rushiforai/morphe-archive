@@ -28,6 +28,8 @@ import java.lang.reflect.Method;
  */
 public final class SBrowserXSupportDialog {
     public static final String BOOSTY_URL = "https://boosty.to/vortexnode/donate";
+    public static final String GITHUB_URL = "https://github.com/vortexnode/SBrowserX";
+    public static final String TELEGRAM_URL = "https://t.me/vortex_node";
     public static final String USDT_TRC20 = "TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW";
     public static final String USDT_TON = "UQBy-hdr5yjVBPV8W4cz-stesuYvvHRghALfqltCEyagM-8N";
     public static final String BTC_ADDR = "17tzAY6JXuy6KzfZcDmb22DiHsxDKiNpx1";
@@ -58,6 +60,10 @@ public final class SBrowserXSupportDialog {
             boolean uk = "uk".equals(lang);
             String boostySub = ru ? "Visa / Mastercard / СБП • Разовый донат"
                     : (uk ? "Visa / Mastercard • Разовий донат" : "Visa / Mastercard • One-time donation");
+            String ghSub = ru ? "Исходный код, релизы и issues"
+                    : (uk ? "Вихідний код, релізи та issues" : "Source code, releases & issues");
+            String tgSub = ru ? "Новости, анонсы и скорая обратная связь"
+                    : (uk ? "Новини, анонси та швидкий зворотний зв'язок" : "News, announcements & upcoming feedback");
             String tapToCopy = ru ? "Нажмите, чтобы скопировать"
                     : (uk ? "Натисніть, щоб скопіювати" : "Tap to copy");
 
@@ -127,6 +133,38 @@ public final class SBrowserXSupportDialog {
             // 4. Bitcoin (BTC)
             list.addView(buildCryptoCard(act, d, cardBg, cardBorder, night ? 0xFFFBBF24 : 0xFFD97706,
                     textPrimary, textSecondary, "Bitcoin (BTC)", BTC_ADDR, tapToCopy));
+
+            // 5. GitHub repository
+            list.addView(buildActionCard(act, d, night ? 0x308B5CF6 : 0x166D28D9,
+                    night ? 0x88A78BFA : 0x666D28D9, night ? 0xFFA78BFA : 0xFF6D28D9,
+                    textPrimary, textSecondary, "GitHub (vortexnode/SBrowserX)", ghSub, "→", v -> {
+                        try {
+                            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL));
+                            i.setPackage(act.getPackageName());
+                            act.startActivity(i);
+                        } catch (Throwable t) {
+                            try {
+                                act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)));
+                            } catch (Throwable ignored) {}
+                        }
+                        dlg.dismiss();
+                    }));
+
+            // 6. Telegram channel
+            list.addView(buildActionCard(act, d, night ? 0x2E26A5E4 : 0x1626A5E4,
+                    night ? 0x8838BDF8 : 0x660284C7, night ? 0xFF38BDF8 : 0xFF0284C7,
+                    textPrimary, textSecondary, "Telegram (@vortex_node)", tgSub, "→", v -> {
+                        try {
+                            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM_URL));
+                            i.setPackage(act.getPackageName());
+                            act.startActivity(i);
+                        } catch (Throwable t) {
+                            try {
+                                act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM_URL)));
+                            } catch (Throwable ignored) {}
+                        }
+                        dlg.dismiss();
+                    }));
 
             sv.addView(list);
             root.addView(sv, new LinearLayout.LayoutParams(

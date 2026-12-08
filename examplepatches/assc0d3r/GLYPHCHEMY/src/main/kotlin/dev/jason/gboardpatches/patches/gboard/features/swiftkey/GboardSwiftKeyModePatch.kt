@@ -12,7 +12,7 @@ import dev.abotmaker.ramblerenhancements.patches.RamblerPatchStateStore
 import dev.abotmaker.ramblerenhancements.patches.ramblerSharedExtensionPatch
 import dev.abotmaker.ramblerenhancements.patches.ramblerSharedSettingsResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeatureMarker
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
@@ -193,7 +193,7 @@ private fun ClassDef.isInputMethodHost(): Boolean =
 internal val gboardSwiftKeyModeBytecodePatch = bytecodePatch(
     description = "Observe Gboard's soft-key events and touch stream for SwiftKey Mode.",
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
 
     execute {
         val targets = resolveSwiftKeyTargets()
@@ -213,7 +213,7 @@ val gboardSwiftKeyModePatch = bytecodePatch(
         "selected for you. Ported from Rambler Bangla (MIT).",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
     // The strip pipeline lives in the Rambler Enhancements runtime, and its at-mention feature is
     // what supplies (and later applies) the re-cased candidates. Depend on the unnamed carriers so
     // selecting SwiftKey Mode alone still ships a strip it can drive.
@@ -229,4 +229,5 @@ val gboardSwiftKeyModePatch = bytecodePatch(
         RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.AT_MENTION_SUGGESTIONS)
     }
 }
+
 

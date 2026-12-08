@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.text.TextUtils;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import app.spicetify.extension.spotify.extensions.Extensions;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,6 +34,8 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     public static final String PAGE_MARKETPLACE = "marketplace";
     /** The Marketplace, opened on its Extensions tab. */
     public static final String PAGE_EXTENSIONS = "extensions";
+    /** The extensions that are on, and the way to the Marketplace. */
+    public static final String PAGE_INSTALLED = "installed";
     private static final String OPEN_PAGES = "app.spicetify.extension.spotify.settings.pages";
     private static final List<SpicetifySettingsScreen> shown = new ArrayList<>();
     private static Application tracked;
@@ -81,6 +84,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_SERVER.equals(page)) {
             title = "Server files";
             buildServer(content);
+        } else if (PAGE_INSTALLED.equals(page)) {
+            title = "Extensions";
+            ExtensionSettings.build(this, content);
         } else if (PAGE_MARKETPLACE.equals(page) || PAGE_EXTENSIONS.equals(page)) {
             title = "Spicetify Marketplace";
             buildMarketplace(content);
@@ -144,13 +150,16 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
 
     /**
      * The restart bar, on Appearance the theme in use, which the Marketplace above it can change, and
-     * on the root page the extensions that are on, which the Marketplace and their sheets can change.
+     * on the root and Extensions pages the extensions that are on, which the Marketplace and their sheets can change.
      */
     void refresh() {
         refreshRestartBar();
         if (PAGE_APPEARANCE.equals(page)) {
             content.removeAllViews();
             buildAppearance(content);
+        } else if (PAGE_INSTALLED.equals(page)) {
+            content.removeAllViews();
+            ExtensionSettings.build(this, content);
         } else if (root) {
             content.removeAllViews();
             buildRoot(content);
@@ -180,8 +189,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         any |= category(content, "encore_icon_folder_24", "Server files",
                 InstalledPatches.serverFiles() ? List.of("WebDAV", "Jellyfin") : List.of(), PAGE_SERVER);
         if (InstalledPatches.extensions()) {
-            any = true;
-            ExtensionSettings.build(this, content);
+            int on = Extensions.enabled(this).size();
+            any |= category(content, "encore_icon_plus_alt_24", "Extensions",
+                    List.of(on == 0 ? "Turn them on in the Marketplace" : on + " on"), PAGE_INSTALLED);
         }
         if (!any) {
             TextView empty = SpotifyStyle.body(this, "No configurable Spicetify patches are installed.");

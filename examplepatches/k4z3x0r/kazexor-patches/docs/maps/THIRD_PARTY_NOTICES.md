@@ -19,11 +19,11 @@ Portions of `extensions/maps/`, `extensions/maps-car/`, `patches/src/main/kotlin
 2. **Bearinmind (`bearinmindcat/morphe-patches`)** — GPL-3.0  
    Ungoogled Maps v2.10.4 refinements including `ScrollRow`, `MediaPanel`, `ReviewCounts`, `AppLanguage`, `ScreenCapture`, `SearchAds`, `BlackTheme`, `LightMap`, `MapRegion`, `RectangleShapes`, `BluePin`, `LegacyIcon`, `BetterOfflineMaps`, `HideScreenshotShare`, `NavigationReviewCounts`, `AnyMediaApp`, `MediaPanelClosable`, and `FollowPlayingMedia`.
 3. **v1rtu0s (`v1rtu0s/morphe-googlemaps-blitzer`)** — GPL-3.0  
-   Blitzer.de / Atudo live mobile speed camera & radar alert integration.
+   Blitzer.de / Atudo live mobile speed camera & radar alert integration, plus Directions Route Preview speed camera support (`3cddd98`, Dec 2026).
 4. **Fangkampanat (`fangkampanat/google-maps-automotive-patches` & `fangkampanat/gmaps-patches`)** — GPL-3.0  
    BYD EV battery & range navigation card integration (`byd-open-remote`) and ElevenLabs AI navigation voice synthesis UI & bridge (`ElevenLabsActivity`, `MapsBridge`).
 5. **ShindouAris (`ShindouAris/morphe-patches`)** — GPL-3.0  
-   Elevate right navigation buttons, Morphe/ReVanced YouTube Music mini-player support, Picture-in-Picture toggle, and Live Update notification toggle.
+   Elevate right navigation buttons, Morphe/ReVanced YouTube Music mini-player support, Picture-in-Picture toggle, Live Update notification toggle, and non-root `AppWidgetHost` VIETMAP LIVE alert widget reader concept (`c1c222e`, Dec 2026).
 6. **Dan1elTheMan1el (`Dan1elTheMan1el/Morphe-Patches`)** — GPL-3.0  
    Show all map icons while navigating, navigation 3D vehicle in all travel modes, Find Hub people pins on Android Auto, Ditto 3D navigation vehicle, and Pokémon GO auto-catcher stats card.
 7. **Selim Durmus (`selim-durmus/ungoogled-maps-local-enhancements`)** — GPL-3.0  

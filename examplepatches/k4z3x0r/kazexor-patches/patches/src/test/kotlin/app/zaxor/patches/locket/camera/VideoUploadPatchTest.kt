@@ -5,6 +5,7 @@ package app.zaxor.patches.locket.camera
 
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.gold.unlockGoldPatch
+import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants
 import app.zaxor.patches.locket.shared.HbcTestFixtures
 import app.zaxor.patches.locket.shared.SyntheticFunction
@@ -28,9 +29,10 @@ class VideoUploadPatchTest {
         assertEquals(Constants.CATEGORY_CAMERA_MEDIA, videoUploadPatch.category)
         assertEquals(1, videoUploadPatch.compatibility?.size)
         assertEquals("com.locket.Locket", videoUploadPatch.compatibility?.single()?.packageName)
-        assertEquals(2, videoUploadPatch.dependencies.size)
+        assertEquals(3, videoUploadPatch.dependencies.size)
         assertTrue(spoofFirebaseCertPatch in videoUploadPatch.dependencies)
         assertTrue(unlockGoldPatch in videoUploadPatch.dependencies)
+        assertTrue(locketSettingsMenuPatch in videoUploadPatch.dependencies)
         val sizeOption = videoUploadPatch.options["maxVideoSizeMiB"]
         assertEquals(512, sizeOption.default)
         assertTrue(sizeOption.required)

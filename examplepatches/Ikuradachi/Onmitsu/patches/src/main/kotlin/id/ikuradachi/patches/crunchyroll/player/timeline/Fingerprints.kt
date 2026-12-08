@@ -1,8 +1,9 @@
 package id.ikuradachi.patches.crunchyroll.player.timeline
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import com.android.tools.smali.dexlib2.AccessFlags
 
 object PlayerTimelineLayoutInitFingerprint : Fingerprint(
@@ -11,9 +12,9 @@ object PlayerTimelineLayoutInitFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;", "I"),
     filters = listOf(
-        literal(0x7f0e035b),
-        literal(0x7f0b02fd),
-        literal(0x7f0b0b8a),
+        resourceLiteral(ResourceType.LAYOUT, "layout_player_timeline"),
+        resourceLiteral(ResourceType.ID, "current_time"),
+        resourceLiteral(ResourceType.ID, "video_duration"),
     ),
 )
 
@@ -22,7 +23,7 @@ object PlayerTimelineUpdateTimeFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("I"),
     filters = listOf(
-        literal(0x7f140340),
+        resourceLiteral(ResourceType.STRING, "desc_player_time_progress"),
         methodCall(
             definingClass = "Landroid/content/Context;",
             name = "getString",

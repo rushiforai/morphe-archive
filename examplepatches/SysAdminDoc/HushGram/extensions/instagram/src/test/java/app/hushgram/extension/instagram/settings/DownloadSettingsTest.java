@@ -102,6 +102,9 @@ public class DownloadSettingsTest {
         Settings.REEL_DOWNLOAD_BUTTON_ASKS.resetToDefault();
         Settings.REEL_DOWNLOAD_BUTTON.resetToDefault();
         Settings.REEL_NOT_INTERESTED_BUTTON.resetToDefault();
+        Settings.REEL_INTERESTED_BUTTON.resetToDefault();
+        Settings.REEL_DONT_SUGGEST.resetToDefault();
+        PatchFamily.reelDontSuggestForTests = null;
         Settings.REEL_BLOCK_BUTTON.resetToDefault();
         Settings.HIDE_SOUND_REELS.resetToDefault();
         Settings.HIDE_SOUND_HOME.resetToDefault();
@@ -203,8 +206,79 @@ public class DownloadSettingsTest {
     }
 
     /**
-     * Block button on reels (#191) sits right after the Not interested one under Reels. It starts off,
-     * has its own switch and goes in a settings file. A build without the reel download has none.
+     * Interested button on reels (#1002) sits right after the Not interested one under Reels. It starts
+     * off, has its own switch and goes in a settings file. A build without the reel download has none.
+     */
+    @Test
+    public void theInterestedButtonSitsAfterNotInterestedWithItsOwnSwitch() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            PreferenceGroup reels = section(page.getPreferenceScreen(), "Reels");
+            Preference row = reels.findPreference(Settings.REEL_INTERESTED_BUTTON.key);
+            assertTrue("the Interested button isn't under Reels", row instanceof SwitchPreference);
+            assertEquals("Interested button on reels", String.valueOf(row.getTitle()));
+            assertTrue(String.valueOf(row.getSummary()).contains("Interested in its menu"));
+            assertFalse("it starts off", ((SwitchPreference) row).isChecked());
+            assertFalse(Settings.REEL_INTERESTED_BUTTON.defaultValue);
+            assertTrue("it has its own switch", Settings.REEL_INTERESTED_BUTTON.getParentSettings().isEmpty());
+            List<Preference> rows = rowsOf(page);
+            assertEquals(indexOfKey(rows, Settings.REEL_NOT_INTERESTED_BUTTON.key) + 1, indexOfKey(rows, Settings.REEL_INTERESTED_BUTTON.key));
+            ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertTrue("it doesn't wait for Download on reels", row.isEnabled());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_INTERESTED_BUTTON.key));
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VIDEO_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals(-1, indexOfKey(rowsOf(pageIn(controller)), Settings.REEL_INTERESTED_BUTTON.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_INTERESTED_BUTTON.key));
+        }
+    }
+
+    /**
+     * Don't suggest in the reel menu (#1077) sits right after Whole reel in the reel menu under Reels.
+     * It starts off, has its own switch and goes in a settings file. A build whose sheet after Not
+     * interested moved, or without the reel download, has none.
+     */
+    @Test
+    public void dontSuggestSitsAfterWholeReelWithItsOwnSwitch() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            PreferenceGroup reels = section(page.getPreferenceScreen(), "Reels");
+            Preference row = reels.findPreference(Settings.REEL_DONT_SUGGEST.key);
+            assertTrue("Don't suggest isn't under Reels", row instanceof SwitchPreference);
+            assertEquals("Don't suggest in the reel menu", String.valueOf(row.getTitle()));
+            assertTrue(String.valueOf(row.getSummary()).contains("above Not interested"));
+            assertFalse("it starts off", ((SwitchPreference) row).isChecked());
+            assertFalse(Settings.REEL_DONT_SUGGEST.defaultValue);
+            assertTrue("it has its own switch", Settings.REEL_DONT_SUGGEST.getParentSettings().isEmpty());
+            List<Preference> rows = rowsOf(page);
+            assertEquals(indexOfKey(rows, Settings.WHOLE_REEL_IN_REEL_MENU.key) + 1, indexOfKey(rows, Settings.REEL_DONT_SUGGEST.key));
+            ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertTrue("it doesn't wait for Download on reels", row.isEnabled());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_DONT_SUGGEST.key));
+        }
+        PatchFamily.reelDontSuggestForTests = false;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals("the sheet moved", -1, indexOfKey(rowsOf(pageIn(controller)), Settings.REEL_DONT_SUGGEST.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_DONT_SUGGEST.key));
+            assertTrue("the rest of the reel download stays", indexOfKey(rowsOf(pageIn(controller)), Settings.WHOLE_REEL_IN_REEL_MENU.key) >= 0);
+        }
+        PatchFamily.reelDontSuggestForTests = null;
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VIDEO_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals(-1, indexOfKey(rowsOf(pageIn(controller)), Settings.REEL_DONT_SUGGEST.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_DONT_SUGGEST.key));
+        }
+    }
+
+    /**
+     * Block button on reels (#191) sits right after the Interested one (#1002), which follows Not
+     * interested, under Reels. It starts off, has its own switch and goes in a settings file. A build
+     * without the reel download has none.
      */
     @Test
     public void theBlockButtonSitsAfterNotInterestedWithItsOwnSwitch() {
@@ -218,7 +292,7 @@ public class DownloadSettingsTest {
             assertTrue(String.valueOf(row.getSummary()).contains("confirm"));
             assertFalse("it starts off", ((SwitchPreference) row).isChecked());
             List<Preference> rows = rowsOf(page);
-            assertEquals(indexOfKey(rows, Settings.REEL_NOT_INTERESTED_BUTTON.key) + 1, indexOfKey(rows, Settings.REEL_BLOCK_BUTTON.key));
+            assertEquals(indexOfKey(rows, Settings.REEL_INTERESTED_BUTTON.key) + 1, indexOfKey(rows, Settings.REEL_BLOCK_BUTTON.key));
             ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
             ShadowLooper.idleMainLooper();
             assertTrue("it doesn't wait for Download on reels", row.isEnabled());

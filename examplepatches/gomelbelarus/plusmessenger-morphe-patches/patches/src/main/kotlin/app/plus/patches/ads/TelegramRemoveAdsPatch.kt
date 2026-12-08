@@ -22,7 +22,7 @@ import app.plus.patches.shared.GetPromoDataFingerprint
  */
 @Suppress("unused")
 val telegramRemoveAdsPatch = bytecodePatch(
-    name = "12 Remove ads",
+    name = "09 Remove ads",
     description = "Отключает загрузку промо-данных: getPromoData (Lco8.W) переписывается в return-void, спонсорские сообщения не запрашиваются.",
     default = true,
 ) {

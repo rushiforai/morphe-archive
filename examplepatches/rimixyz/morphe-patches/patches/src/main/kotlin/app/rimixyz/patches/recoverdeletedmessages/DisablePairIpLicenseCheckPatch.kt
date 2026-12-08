@@ -25,7 +25,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val disablePairIpLicenseCheckInRecoverDeletedMessagesPatch = patch(
     name = "Disable PairIP license check",
-    description = "Neutralizes the PairIP license check so the re-signed APK can start, without removing its components.",
+    description = "Bypasses the PairIP license check so the patched APK can launch normally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_RECOVER_DELETED_MESSAGES)

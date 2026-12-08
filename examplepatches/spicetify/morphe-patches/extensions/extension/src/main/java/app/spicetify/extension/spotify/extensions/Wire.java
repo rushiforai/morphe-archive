@@ -2,6 +2,8 @@ package app.spicetify.extension.spotify.extensions;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -102,6 +104,14 @@ final class Wire {
 
         long varint() throws IOException {
             return readVarint();
+        }
+
+        /** A {@code double}: 8 little-endian bytes. */
+        double float64() throws IOException {
+            require(8);
+            double value = ByteBuffer.wrap(data, pos, 8).order(ByteOrder.LITTLE_ENDIAN).getDouble();
+            pos += 8;
+            return value;
         }
 
         String string() throws IOException {

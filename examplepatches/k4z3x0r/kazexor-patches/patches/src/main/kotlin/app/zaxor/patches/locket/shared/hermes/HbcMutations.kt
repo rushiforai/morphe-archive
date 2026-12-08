@@ -338,6 +338,11 @@ sealed interface HermesMutation {
             get() = "InjectExtraCaptionPresets"
     }
 
+    data object KeepReactionAnimations : HermesMutation {
+        override val label: String
+            get() = "KeepReactionAnimations"
+    }
+
     data class InjectVietnameseCaptionPresets(
         val configKey: String = "overlay_items",
         val payloadValueKey: String = "Invalid JSON in overlay_items",
@@ -697,7 +702,7 @@ object HermesPatcher {
                         add(stringIds.getValue("?anon_0_"))
                     }
                     is HermesMutation.CopyText -> {
-                        add(stringIds.getValue("DynamicAnimatedText"))
+                        add(stringIds.getValue("BasicCaptionOverlayWrapperForSentOverlayItem"))
                         add(stringIds.getValue("getBodyText"))
                     }
                     is HermesMutation.FullResAvatarSave -> {
@@ -714,6 +719,7 @@ object HermesPatcher {
                     }
                     is HermesMutation.ShowUsernamesInFriendLists -> Unit
                     is HermesMutation.InjectExtraCaptionPresets -> Unit
+                    is HermesMutation.KeepReactionAnimations -> Unit
                     is HermesMutation.InjectVietnameseCaptionPresets -> add(stringIds.getValue("overlayItems"))
                     is HermesMutation.UnlockMonthlyRewind247 ->
                         add(stringIds.getValue("androidWidgetRewindMonthlySchedule"))
@@ -775,7 +781,7 @@ object HermesPatcher {
                     }
                     is HermesMutation.SpoofMusicCaption -> {
                         add(stringIds.getValue("MusicCaptionOverlayWritePath"))
-                        add(stringIds.getValue("t4"))
+                        add(stringIds.getValue("isValidMusicUrl"))
                     }
                     is HermesMutation.SpoofStarSignSeason -> {
                         add(stringIds.getValue("getStarSignSeason"))
@@ -902,6 +908,8 @@ object HermesPatcher {
                         appliedSites.add(CommunityEnhancementsRewriter.applyShowUsernamesInFriendLists(doc, m))
                     is HermesMutation.InjectExtraCaptionPresets ->
                         appliedSites.add(CommunityEnhancementsRewriter.applyInjectExtraCaptionPresets(doc, m))
+                    is HermesMutation.KeepReactionAnimations ->
+                        appliedSites.add(CommunityEnhancementsRewriter.applyKeepReactionAnimations(doc, stringIds, m))
                     is HermesMutation.InjectVietnameseCaptionPresets ->
                         appliedSites.addAll(
                             CommunityEnhancementsRewriter.applyInjectVietnameseCaptionPresets(doc, stringIds, m).sites,
@@ -1286,10 +1294,11 @@ object HermesPatcher {
                     add("getConstants"); add(m.configKey)
                 }
                 is HermesMutation.CopyText -> {
-                    add("DynamicAnimatedText"); add("getBodyText")
-                    add("isAnimated"); add("children"); add("Text"); add("FadeIn"); add("FadeOut")
+                    add("BasicCaptionOverlayWrapperForSentOverlayItem"); add("getBodyText")
+                    add("Caption"); add("View"); add("style"); add("children"); add("props")
                     add("type"); add("text"); add("content"); add("moment"); add("caption"); add("")
-                    add("string"); add("onLongPress"); add("locket"); add(":"); add("copy")
+                    add("string"); add("onTouchStart"); add("onTouchEnd"); add("onTouchCancel")
+                    add("locket"); add(":"); add("copy")
                     add("VolumeKeyModule"); add("addListener"); add("apply"); add("bind")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
@@ -1338,6 +1347,9 @@ object HermesPatcher {
                 }
                 is HermesMutation.ShowUsernamesInFriendLists -> Unit
                 is HermesMutation.InjectExtraCaptionPresets -> Unit
+                is HermesMutation.KeepReactionAnimations -> {
+                    add("Easing"); add("quad"); add("easing"); add("reduceMotion")
+                }
                 is HermesMutation.InjectVietnameseCaptionPresets -> {
                     add("overlayItems"); add(m.configKey); add(m.payloadValueKey)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
@@ -1508,11 +1520,15 @@ object HermesPatcher {
                 }
                 is HermesMutation.SpoofMusicCaption -> {
                     add("MusicCaptionOverlayWritePath"); add("setMusicCaptionData")
-                    add("t4"); add("logMusicCaptionPickSongTapped"); add("apple"); add("apple_music")
-                    add("JSON"); add("parse")
-                    add(m.configKey); add(m.payloadKey)
-                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
-                    add("getConstants")
+                    add("currentMusicProvider"); add("setIsChooseMusicProviderSheetOpen")
+                    add("logMusicCaptionPickSongTapped"); add("apple"); add("apple_music")
+                    add("RNFBFunctionsModule"); add("httpsCallable"); add("apply"); add("bind"); add("then")
+                    add("request_type"); add("music"); add("provider"); add("source"); add("tap"); add("auto"); add("Object"); add("data")
+                    add("DEFAULT"); add("us-central1"); add("getMomentOverlayData")
+                    add("isValidMusicUrl"); add("URL"); add("protocol"); add("hostname"); add("https:")
+                    add("spotify.com"); add(".spotify.com"); add("music.apple.com"); add(".music.apple.com")
+                    add("endsWith"); add("slice"); add("."); add("youtube"); add("soundcloud")
+                    add("__turboModuleProxy"); add("nativeModuleProxy")
                 }
                 is HermesMutation.SpoofStarSignSeason -> {
                     add("getStarSignSeason"); add("getMonth"); add("getDate"); add("starSignCaptionImageUrl")

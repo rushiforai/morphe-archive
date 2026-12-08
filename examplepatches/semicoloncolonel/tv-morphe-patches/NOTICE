@@ -1,51 +1,117 @@
-This project is derived from open-source work.
+TV Morphe Patches builds on the work of many people. Each patch that uses
+someone else's idea or code credits them in its header comment, and every
+project is listed below. If you find work of yours here that is not
+credited, or credited wrong, please open an issue and I will fix it.
+
+This project is GPL-3.0 with additional terms under section 7 (see the end
+of LICENSE): copies and forks must keep this NOTICE and the credits in the
+source, and must be marked as changed.
 
 Credits:
 
 - morphe-androidtv-patches (ajstrick81/morphe-androidtv-patches), GPL-3.0
   Author: ajstrick81 (github.com/ajstrick81)
-  Some of the patches in this project are ports of ajstrick81's Android TV
-  patches to the phone versions of the same apps. For those, the hook
-  design, the Fox IMA
-  fingerprints, the Rainmaker error-result technique, the analytics
-  blocklist (TrackerBlocker), the Pluto TV ad-period detection, resume
-  mapping and live ad-break mask, the Paramount+ shouldPlayAd gate and live
-  slate rewrite, the HBO Max ad-origin filter, the
-  Disable auto-updates version bump, the Peacock Sky SDK
-  SSAI switches, the Prime Video Minerva metrics hook, the ESPN
-  isAdDisabled hook, the Fox One IMA/DAI
-  and Yospace hooks (from ajstrick81's unreleased, in-development Fox One
-  patch), the YouTube TV analysis that found the player core's DAI switch,
-  and the build setup are ajstrick81's work. This
-  project re-targets them at the phone apps.
+  Many of the patches in this project are ports of ajstrick81's Android TV
+  patches. For those, the hook design and the analysis behind it are
+  ajstrick81's work: the Disney+ ad-insertion hooks, the Fox One IMA/DAI
+  and Yospace hooks, the HBO Max ad-origin filter and Nowtilus switch, the
+  Peacock Sky SDK SSAI switches, the Pluto TV ad-period detection, resume
+  mapping and live ad-break mask, the Tubi ad hooks (including the
+  Rainmaker error-result technique) and its analytics study, the analytics
+  blocklist (TrackerBlocker), the MLB At Bat live ad-break mask and
+  manifest rewrite, the Disable auto-updates version bump, and the build
+  setup. Tubi's live ad mask is modeled on the Pluto TV one.
+  Source: https://github.com/ajstrick81/morphe-androidtv-patches
+
+- native-adstrip-toolkit (ajstrick81/morphe-androidtv-patches), GPL-3.0
+  Author: ajstrick81 (github.com/ajstrick81)
+  The Hulu (Android TV) native ad strip and tracker block follow ajstrick81's
+  native-adstrip-toolkit: the in-process inflate/SSL_read interception
+  methodology, the bundle/load native hook patch scaffolding, and the
+  manifest-filter + reassembly design. The DASH period-stripping rules
+  follow HuluMpdFilter, itself after ajstrick81's PlutoDashManifestProbe.
+  The Prime Video (Android TV) ad strip (libpvhook.so) is ajstrick81's
+  primevideo-libignite-native hook: the libignite memcpy/memmove GOT import
+  hook, the intraTitlePlaylist remote-strip, and the regolith getVideoAds
+  empty. It is their source, built here for arm64-v8a (which the original
+  never shipped) and armeabi-v7a, with one change: the v7a-only
+  chapteringAdBreak inline patch reports "not applicable" on arm64 rather
+  than logging every tick.
   Source: https://github.com/ajstrick81/morphe-androidtv-patches
 
 - RookieEnough
   Disney+ ad-insertion fingerprint logic, which ajstrick81's Disney+ patch
-  was forked from and which this project's Disney+ patch carries forward.
+  was forked from and which this project's Disney+ patch (and the ESPN
+  patch that reuses it) carries forward.
   Source:
   https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/disneyplus/ads/Fingerprints.kt
 
-- ReVanced Project
-  https://github.com/ReVanced
+- farotv-patches (jair1c/farotv-patches), GPL-3.0
+  Author: Gabriel Jair (github.com/jair1c)
+  The YouTube TV (Android TV) script injection (TvScripts, the Cobalt
+  StartupGuardNavigationObserver hook reaching
+  WebContents.evaluateJavaScript), the script-bundle generator, and the
+  ad-strip rules are ported from FaroTV. This project re-targets them at
+  the YouTube TV living-room web app.
+  Source: https://github.com/jair1c/farotv-patches
+
+- morphe-patches (ysamjo/morphe-patches), GPL-3.0
+  Author: ysamjo (github.com/ysamjo)
+  The Cobalt start-URL change, the script-injection approach
+  (CobaltScriptInjector), and the script-bundle generator idea, which
+  FaroTV builds on.
+  Source: https://github.com/ysamjo/morphe-patches
+
+- utv-runtime (DylanDuff/utv-runtime), MIT
+  Author: Dylan Duff
+  The injection runtime's JSON.parse InnerTube response hook and the ad-key
+  list in ads.js, by way of FaroTV.
+  Source: https://github.com/DylanDuff/utv-runtime
+
+    MIT License
+
+    Copyright (c) 2026 Dylan Duff
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- hoo-dles (hoo-dles/morphe-patches), GPL-3.0
+  The approach of this project's "Disable Pairip license check" patch comes
+  from hoo-dles' universal patch of the same name.
+  Source: https://github.com/hoo-dles/morphe-patches
 
 - Morphe (MorpheApp/morphe-patches)
   The patcher and the patch framework these patches are built on.
   Source: https://github.com/MorpheApp/morphe-patches
 
-- Morphe, "Video ads", GPL-3.0
-  The fingerprints that this project's YouTube TV "Skip ads" patch uses to
-  stop overlay, pause, and squeezeback ads come from Morphe's YouTube "Video
-  ads" patch.
-  Source: https://github.com/MorpheApp/morphe-patches/blob/main/patches/src/main/kotlin/app/morphe/patches/youtube/ad/Fingerprints.kt
+- ReVanced Project
+  The project Morphe's patcher and many of its patches were forked from.
+  Source: https://github.com/ReVanced
 
 - Morphe and ReVanced, "GmsCore support", GPL-3.0
-  This project's YouTube TV "GmsCore support" patch and its GmsCoreSupport
-  extension class are ports of Morphe's GmsCore support patch, its
-  extension, and the package rename from its "Clone app" patch. Morphe
-  hard forked that code from ReVanced. The design, the Google Play services
-  fingerprints, and the lists of GmsCore permissions, intent actions, and
-  provider authorities are Morphe's and ReVanced's work.
+  This project's GmsCore support patch (used by JustWatch) and its
+  GmsCoreSupport extension class are ports of Morphe's GmsCore support
+  patch, its extension, and the package rename from its "Clone app" patch.
+  Morphe hard forked that code from ReVanced. The design, the Google Play
+  services fingerprints, and the lists of GmsCore permissions, intent
+  actions, and provider authorities are Morphe's and ReVanced's work. The
+  YouTube TV rename patch uses the same manifest-rename approach.
   Source: https://github.com/MorpheApp/morphe-patches/tree/main/patches/src/main/kotlin/app/morphe/patches/shared/misc/gms
   Original: https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
 
@@ -73,47 +139,161 @@ Credits:
     to use the name "Morphe" or any of the Program's trade names, trademarks,
     service marks, or logos.
 
-- hoo-dles (hoo-dles/morphe-patches), GPL-3.0
-  The approach of this project's "Disable Pairip license check" patch for
-  Fox One comes from hoo-dles' universal patch of the same name.
-  Source: https://github.com/hoo-dles/morphe-patches
+- MicroG and ReVanced GmsCore
+  The GmsCore support patch depends on MicroG RE, the ReVanced fork of
+  MicroG, for Google sign-in in a re-signed app.
+  Source: https://github.com/ReVanced/GmsCore
 
-All original authors retain credit for their contributions.
-
-- farotv-patches (jair1c/farotv-patches), GPL-3.0
-  Author: Gabriel Jair (github.com/jair1c)
-  The YouTube TV (Android TV) shell patch's script injection (TvScripts, the
-  Cobalt StartupGuardNavigationObserver hook reaching
-  WebContents.evaluateJavaScript) and the ad-strip rules are ported from
-  FaroTV. This project re-targets them at the YouTube TV living-room web app.
-
-- morphe-patches (ysamjo/morphe-patches), GPL-3.0
-  Author: ysamjo (github.com/ysamjo)
-  The Cobalt start-URL change and the script-injection approach (CobaltScriptInjector).
-
-- utv-runtime (DylanDuff/utv-runtime), MIT
-  Author: Dylan Duff
-  The injection runtime's JSON.parse InnerTube response hook and the adblock rules.
-
-- native-adstrip-toolkit (ajstrick81/morphe-androidtv-patches), GPL-3.0
-  Author: ajstrick81 (github.com/ajstrick81)
-  The Hulu (Android TV) native ad-strip follows ajstrick81's native-adstrip-toolkit:
-  the in-process inflate/SSL_read interception methodology, the bundle/load native
-  hook patch scaffolding, and the manifest-filter + reassembly design. The DASH
-  period-stripping rules follow HuluMpdFilter, itself after ajstrick81's
-  PlutoDashManifestProbe.
-  The Prime Video (Android TV) ad strip (libpvhook.so) is ajstrick81's
-  primevideo-libignite-native hook: the libignite memcpy/memmove GOT import
-  hook, the intraTitlePlaylist remote-strip, and the regolith getVideoAds
-  empty. It is their source, built here for arm64-v8a (which the original never
-  shipped) and armeabi-v7a, with one change: the v7a-only chapteringAdBreak
-  inline patch reports "not applicable" on arm64 rather than logging every tick.
-  Source: https://github.com/ajstrick81/morphe-androidtv-patches
+- Morphe patches template (MorpheApp/morphe-patches-template), GPL-3.0
+  The generator that writes patches-list.json.
+  Source: https://github.com/MorpheApp/morphe-patches-template
 
 - ShadowHook (bytedance/android-inline-hook), MIT
-  The Hulu (Android TV) native hook uses ShadowHook as its ARM inline-hook engine.
+  The Hulu (Android TV) native libraries (libhuluhook.so, libhulutrack.so)
+  use ShadowHook 1.1.1 as their ARM inline-hook engine. libshadowhook.so
+  and libshadowhook_nothing.so are bundled unchanged.
   Source: https://github.com/bytedance/android-inline-hook
 
+    MIT License
+
+    Copyright (c) 2021-2024 ByteDance Inc.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+  ShadowHook itself contains the following, whose notices also apply to
+  libshadowhook.so:
+
+  xDL (github.com/hexhacking/xDL), MIT
+    Copyright (c) 2020-2024 HexHacking Team
+    Same MIT License text as above.
+
+  queue.h, BSD 3-Clause
+
+    Copyright (c) 1991, 1993
+         The Regents of the University of California.  All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions
+    are met:
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+    3. Neither the name of the University nor the names of its contributors
+       may be used to endorse or promote products derived from this software
+       without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+    FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+    DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+    OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+    HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+    LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+    OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+    SUCH DAMAGE.
+
+  tree.h, BSD 2-Clause
+
+    Copyright 2002 Niels Provos <provos@citi.umich.edu>
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions
+    are met:
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+    IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+    OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+    INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+    NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+    DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+    THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+    THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+  linux-syscall-support (chromium.googlesource.com/linux-syscall-support),
+  BSD 3-Clause. Author: Markus Gutschke.
+
+    Copyright (c) 2005-2011, Google Inc.
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are
+    met:
+
+        * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+        * Redistributions in binary form must reproduce the above
+    copyright notice, this list of conditions and the following disclaimer
+    in the documentation and/or other materials provided with the
+    distribution.
+        * Neither the name of Google Inc. nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+    A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+    OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+    SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+    LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+    DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+    THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 - TinyXML-2 (leethomason/tinyxml2), zlib
-  The Hulu (Android TV) native ad-strip parses the DASH manifest with TinyXML-2.
+  Original code by Lee Thomason (www.grinninglizard.com).
+  libhuluhook.so, the Hulu (Android TV) native ad strip, parses the DASH
+  manifest with TinyXML-2, compiled in.
   Source: https://github.com/leethomason/tinyxml2
+
+    This software is provided 'as-is', without any express or implied
+    warranty. In no event will the authors be held liable for any
+    damages arising from the use of this software.
+
+    Permission is granted to anyone to use this software for any
+    purpose, including commercial applications, and to alter it and
+    redistribute it freely, subject to the following restrictions:
+
+    1. The origin of this software must not be misrepresented; you must
+    not claim that you wrote the original software. If you use this
+    software in a product, an acknowledgment in the product documentation
+    would be appreciated but is not required.
+
+    2. Altered source versions must be plainly marked as such, and
+    must not be misrepresented as being the original software.
+
+    3. This notice may not be removed or altered from any source
+    distribution.
+
+All original authors keep credit for their contributions. Thank you to
+everyone above, and to everyone who reports a broken patch or sends a fix.

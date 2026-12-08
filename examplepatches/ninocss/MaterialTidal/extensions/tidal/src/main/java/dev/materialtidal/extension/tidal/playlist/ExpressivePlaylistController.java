@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -28,6 +29,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverPlaybackBus;
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ExpressivePalette;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.PaletteTransitionController;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ToolbarScrimDrawable;
@@ -281,12 +284,16 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
                         if (destroyed || child == null) {
                             return;
                         }
-                        if (MaterialYouConfig.isPlaylistTrackRowPolishEnabled()
-                                && !Boolean.TRUE.equals(ROUNDED_ROW_ARTWORK.get(child))) {
+                        if (MaterialYouConfig.isPlaylistTrackRowPolishEnabled()) {
                             View rowArt = findView(child, idArtwork);
                             if (rowArt != null) {
-                                ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(rowArt, dpf(12f), density);
-                                ROUNDED_ROW_ARTWORK.put(child, Boolean.TRUE);
+                                if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                                    ExpressiveCoverShapeViews.attachTrackCover(
+                                            rowArt, child, idTitle, idArtistName, density);
+                                } else if (!Boolean.TRUE.equals(ROUNDED_ROW_ARTWORK.get(child))) {
+                                    ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(rowArt, dpf(12f), density);
+                                    ROUNDED_ROW_ARTWORK.put(child, Boolean.TRUE);
+                                }
                             }
                         }
                         MaterialYouColorEngine.adaptSubtreeForLightMode(child);
@@ -445,7 +452,11 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                 ));
-                setShapeableImageCornerRadius(artwork, dpf(24f));
+                if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                    ExpressiveCoverShapeViews.attachCollectionCover(artwork, rootView, idTitle, density);
+                } else {
+                    setShapeableImageCornerRadius(artwork, dpf(24f));
+                }
                 artwork.setElevation(dpf(10f));
                 int size = dp(220f);
                 FrameLayout.LayoutParams artLp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -564,12 +575,12 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
         primaryActionRow.setClipToPadding(false);
 
         if (playButton != null) {
-            attachSpringPressEffect(playButton);
+            attachSourceHintOnTap(playButton);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52f), 1f);
             primaryActionRow.addView(playButton, lp);
         }
         if (shuffleButton != null) {
-            attachSpringPressEffect(shuffleButton);
+            attachSourceHintOnTap(shuffleButton);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52f), 1f);
             lp.setMarginStart(dp(10f));
             primaryActionRow.addView(shuffleButton, lp);
@@ -993,6 +1004,20 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
     }
 
     // ---- Delegation Wrappers & Package Accessors ----
+
+    private void attachSourceHintOnTap(View button) {
+        if (button == null) {
+            return;
+        }
+        ExpressiveMediaStyleKit.attachSpringPressEffect(button, () -> {
+            if (titleView != null) {
+                CharSequence t = titleView.getText();
+                if (t != null && t.length() > 0) {
+                    ExpressiveCoverPlaybackBus.setActiveSourceHint(t.toString());
+                }
+            }
+        });
+    }
 
     private static void attachSpringPressEffect(View view) {
         ExpressiveMediaStyleKit.attachSpringPressEffect(view);

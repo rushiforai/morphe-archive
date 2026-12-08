@@ -47,6 +47,13 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.zaxor.aurora.AuroraAboutDialog;
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraThemeStudioDialog;
+import app.zaxor.aurora.AuroraTokens;
 import app.zaxor.extension.threads.shared.L10n;
 import app.zaxor.extension.threads.shared.Logger;
 import app.zaxor.extension.threads.system.ThreadsWindowController;
@@ -79,6 +86,7 @@ public final class SettingsDialog extends DialogFragment {
     static final String ATTACH_BACK = "hushthreads_attach_back";
 
     private TextView pageTitle;
+    private LinearLayout rootFrame;
     /** What the bar calls the page once the header's name has scrolled away. */
     private CharSequence pageName = "Threads X0R";
     private HeaderColumn column;
@@ -174,13 +182,13 @@ public final class SettingsDialog extends DialogFragment {
         };
         Window window = dialog.getWindow();
         if (window != null) {
-            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(ScreenColors.DEFAULT.background));
+            AuroraConfig cfg = AuroraConfig.load(getActivity());
+            AuroraTokens.AuroraPalette ap = ScreenColors.aurora(getActivity());
+            window.setBackgroundDrawable(AuroraGraphics.makeCanvasBackground(ap));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            // With three-button navigation Android lays a grey scrim under the buttons; the
-            // screen is black edge to edge, so the scrim only shows as a grey band. Android 9 has
-            // no scrim to turn off.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.setNavigationBarContrastEnforced(false);
             window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            AuroraMotion.applyWindowChrome(window, ap, cfg);
             ThreadsWindowController.applyToDialogWindow(window, getActivity());
         }
         return dialog;
@@ -192,12 +200,30 @@ public final class SettingsDialog extends DialogFragment {
         refreshWindowEffects();
     }
 
-    /** Re-applies FLAG_SECURE and OLED Night Dimmer to SettingsDialog's own window immediately. */
+    /** Re-applies Aurora Chrome, High Refresh Rate, FLAG_SECURE and OLED Night Dimmer immediately. */
     void refreshWindowEffects() {
         Dialog d = getDialog();
         if (d != null && d.getWindow() != null) {
+            AuroraConfig cfg = AuroraConfig.load(getContext());
+            AuroraTokens.AuroraPalette ap = ScreenColors.aurora(getContext());
+            AuroraMotion.applyWindowChrome(d.getWindow(), ap, cfg);
+            if (rootFrame != null) {
+                rootFrame.setBackground(AuroraGraphics.makeCanvasBackground(ap));
+            }
             ThreadsWindowController.applyToDialogWindow(d.getWindow(), getContext());
+            if (getActivity() != null) {
+                boolean sec = (d.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0;
+                AuroraComponents.registerSecureHost(getActivity(), sec);
+            }
         }
+    }
+
+    @Override
+    public void onStop() {
+        if (getActivity() != null && AuroraComponents.isHostSecure(getActivity())) {
+            AuroraComponents.dismissAllForActivity(getActivity());
+        }
+        super.onStop();
     }
 
     /**
@@ -218,10 +244,11 @@ public final class SettingsDialog extends DialogFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
         ScreenColors palette = ScreenColors.DEFAULT;
-        // The column scrolls; the restart and undo bars stay under it at the foot of the screen.
+        AuroraTokens.AuroraPalette ap = ScreenColors.aurora(getContext());
         LinearLayout frame = new LinearLayout(getContext());
+        rootFrame = frame;
         frame.setOrientation(LinearLayout.VERTICAL);
-        frame.setBackgroundColor(palette.background);
+        frame.setBackground(AuroraGraphics.makeCanvasBackground(ap));
         HeaderColumn root = new HeaderColumn(getContext());
         column = root;
         frame.addView(root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -229,11 +256,11 @@ public final class SettingsDialog extends DialogFragment {
         LinearLayout bar = new LinearLayout(getContext());
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        // Start and end, not left and right: in a right-to-left language the bar is mirrored.
-        bar.setPaddingRelative(dp(4), dp(4), dp(12), dp(4));
+        bar.setBackgroundColor(AuroraTokens.withAlpha(ap.dockBg, ap.dark ? 210 : 235));
+        bar.setPaddingRelative(dp(4), dp(4), dp(10), dp(4));
 
         android.widget.ImageButton back = new android.widget.ImageButton(getContext());
-        android.graphics.drawable.Drawable arrow = SettingsIcons.icon(getContext(), SettingsIcons.BACK, palette.title);
+        android.graphics.drawable.Drawable arrow = SettingsIcons.icon(getContext(), SettingsIcons.BACK, ap.textPrimary);
         arrow.setBounds(0, 0, dp(24), dp(24));
         arrow.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         back.setImageDrawable(arrow);
@@ -271,7 +298,7 @@ public final class SettingsDialog extends DialogFragment {
         title.setText("Threads X0R");
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         // The bar, every page opened from it and search all show their name here, in the logo's blues.
-        ShimmerTitle.wear(title, palette.background);
+        ShimmerTitle.wear(title, ap.bgTop);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setIncludeFontPadding(false);
         title.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
@@ -288,14 +315,132 @@ public final class SettingsDialog extends DialogFragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionPlace.gravity = Gravity.END;
         labels.addView(pauseAction, actionPlace);
+
+        String effLang = ScreenColors.resolveEffectiveAuroraLang(getContext());
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(frame, effLang);
+        boolean vi = app.zaxor.aurora.AuroraI18n.LANG_VI.equals(effLang);
+        Runnable onAuroraChanged = () -> {
+            android.app.Activity act = getActivity();
+            if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                String currentPage = startPage();
+                dismissAllowingStateLoss();
+                View decor = act.getWindow() != null ? act.getWindow().getDecorView() : null;
+                Runnable reopen = () -> {
+                    try {
+                        SettingsDialog next = SettingsDialog.onPage(currentPage);
+                        next.show(act.getFragmentManager(), "hushthreads_settings");
+                    } catch (Throwable ignored) { }
+                };
+                if (decor != null) decor.post(reopen);
+                else reopen.run();
+                return;
+            }
+            refreshWindowEffects();
+        };
+        FrameLayout studioBtn = AuroraComponents.makeIconButton(getContext(), ap, AuroraGraphics.Icon.PALETTE,
+                ap.accentInk,
+                app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_OPEN_THEME_STUDIO),
+                v -> {
+                    if (getActivity() != null) {
+                        AuroraThemeStudioDialog.show(getActivity(), ScreenColors.brandSpec(getContext()), vi, onAuroraChanged);
+                    }
+                });
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        stLp.setMarginStart(dp(4));
+        bar.addView(studioBtn, stLp);
+
+        FrameLayout modeBtn = AuroraComponents.makeIconButton(getContext(), ap,
+                ap.dark ? AuroraGraphics.Icon.SUN : AuroraGraphics.Icon.MOON,
+                AuroraTokens.ensureReadableInk(ap.accentSecondary, ap.chipBg, 4.5),
+                app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_CYCLE_SURFACE_MODE),
+                v -> {
+                    AuroraConfig.cycleSurfaceMode(getContext());
+                    onAuroraChanged.run();
+                });
+        LinearLayout.LayoutParams mdLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        mdLp.setMarginStart(dp(4));
+        bar.addView(modeBtn, mdLp);
+
+        FrameLayout infoBtn = AuroraComponents.makeIconButton(getContext(), ap, AuroraGraphics.Icon.INFO,
+                ap.textPrimary,
+                app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_ABOUT_CHANGELOG),
+                v -> {
+                    if (getActivity() != null) {
+                        int active = 0;
+                        int total = 0;
+                        try {
+                            for (app.zaxor.extension.threads.shared.settings.Setting<?> s
+                                    : app.zaxor.extension.threads.shared.settings.Setting.allLoadedSettings()) {
+                                if (s instanceof app.zaxor.extension.threads.shared.settings.BooleanSetting) {
+                                    total++;
+                                    if (Boolean.TRUE.equals(s.get())) active++;
+                                }
+                            }
+                        } catch (Throwable ignored) { }
+                        AuroraAboutDialog.show(getActivity(), ScreenColors.brandSpec(getContext()), active, total, vi);
+                    }
+                });
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        inLp.setMarginStart(dp(4));
+        bar.addView(infoBtn, inLp);
+
         root.addView(bar);
         View divider = new View(getContext());
-        divider.setBackgroundColor(palette.outline);
+        divider.setBackgroundColor(ap.divider);
         root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         // The bar and its line stay put while the header, the search and the list scroll under them.
         root.pin(2);
 
         header = SettingsHeader.addTo(root, palette);
+        // Aurora X0R v3.0 Global 38-Language Picker & In-App Support Center bar
+        LinearLayout auroraUtilityRow = new LinearLayout(getContext());
+        auroraUtilityRow.setOrientation(LinearLayout.HORIZONTAL);
+        auroraUtilityRow.setGravity(Gravity.CENTER_VERTICAL);
+        auroraUtilityRow.setPaddingRelative(dp(ScreenColors.CARD_SIDE_DP), dp(6), dp(ScreenColors.CARD_SIDE_DP), dp(6));
+        String thLangMode = AuroraConfig.getLanguageMode(getContext());
+        String thLangLabel = app.zaxor.aurora.AuroraI18n.LANG_AUTO.equals(thLangMode)
+                ? app.zaxor.aurora.AuroraGlobalStrings.findLocale(effLang).nativeName
+                : app.zaxor.aurora.AuroraI18n.displayLabel(thLangMode);
+        View thLangBtn = app.zaxor.aurora.AuroraHubChrome.makeVectorPillButton(
+                getContext(), ap, AuroraGraphics.Icon.GLOBE, ap.accentInk, thLangLabel,
+                app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_LANGUAGE_PICKER), v -> {
+                    if (getActivity() != null) {
+                        app.zaxor.aurora.AuroraLanguagePickerDialog.show(
+                                getActivity(), ScreenColors.brandSpec(getContext()), thLangMode, chosen -> {
+                                    String threadsTag = toThreadsL10nTag(chosen);
+                                    app.zaxor.extension.threads.system.ThreadsX0rSettings.LANGUAGE_OVERRIDE.save(threadsTag);
+                                    L10n.clearCache();
+                                    onAuroraChanged.run();
+                                });
+                    }
+                });
+        LinearLayout.LayoutParams thL1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        thL1.setMarginEnd(dp(8));
+        auroraUtilityRow.addView(thLangBtn, thL1);
+        View thSupBtn = app.zaxor.aurora.AuroraHubChrome.makeVectorPillButton(
+                getContext(), ap, AuroraGraphics.Icon.SUPPORT,
+                AuroraTokens.ensureReadableInk(ap.accentSecondary, ap.chipBg, 4.5),
+                app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_SUPPORT_CENTER),
+                app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_SUPPORT_TITLE), v -> {
+                    if (getActivity() != null) {
+                        int active = 0;
+                        int total = 0;
+                        try {
+                            for (app.zaxor.extension.threads.shared.settings.Setting<?> s
+                                    : app.zaxor.extension.threads.shared.settings.Setting.allLoadedSettings()) {
+                                if (s instanceof app.zaxor.extension.threads.shared.settings.BooleanSetting) {
+                                    total++;
+                                    if (Boolean.TRUE.equals(s.get())) active++;
+                                }
+                            }
+                        } catch (Throwable ignored) { }
+                        app.zaxor.aurora.AuroraSupportCenterDialog.show(
+                                getActivity(), ScreenColors.brandSpec(getContext()), active, total, effLang);
+                    }
+                });
+        auroraUtilityRow.addView(thSupBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(auroraUtilityRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         riskNotice = buildRiskNotice(root, palette);
 
         buildSearch(root);
@@ -647,17 +792,14 @@ public final class SettingsDialog extends DialogFragment {
 
     private void buildSearch(LinearLayout root) {
         ScreenColors palette = ScreenColors.DEFAULT;
+        AuroraTokens.AuroraPalette ap = ScreenColors.aurora(getContext());
         searchBox = new LinearLayout(getContext());
         searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(palette.card);
-        surface.setCornerRadius(dp(10));
-        surface.setStroke(dp(1), ScreenColors.focusStroke(palette.heading, palette.outline));
-        searchBox.setBackground(surface);
+        searchBox.setBackground(AuroraGraphics.makeGlassCard(getContext(), ap, true, false, 0));
         searchBox.setAddStatesFromChildren(true);
         searchBox.setPaddingRelative(dp(14), 0, dp(4), 0);
         ImageView icon = new ImageView(getContext());
-        icon.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, palette.summary));
+        icon.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, ap.textSecondary));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         searchBox.addView(icon, new LinearLayout.LayoutParams(dp(20), dp(20)));
         search = new EditText(getContext());
@@ -670,8 +812,8 @@ public final class SettingsDialog extends DialogFragment {
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setBackground(null);
-        search.setTextColor(palette.title);
-        search.setHintTextColor(palette.hint);
+        search.setTextColor(ap.textPrimary);
+        search.setHintTextColor(ap.textMuted);
         palette.paintTextEditing(search);
         search.setPaddingRelative(dp(12), dp(10), 0, dp(10));
         search.setMinimumHeight(dp(48));
@@ -989,8 +1131,19 @@ public final class SettingsDialog extends DialogFragment {
                 getResources().getDisplayMetrics()));
     }
 
-    /** Whether the phone's language reads right to left, so the way back points right. */
+    private static String toThreadsL10nTag(String auroraCode) {
+        if (auroraCode == null || auroraCode.isEmpty()
+                || app.zaxor.aurora.AuroraI18n.LANG_AUTO.equals(auroraCode)) {
+            return "auto";
+        }
+        if ("pt-BR".equalsIgnoreCase(auroraCode)) return "pt-rbr";
+        if ("zh-TW".equalsIgnoreCase(auroraCode)) return "zh-rtw";
+        if ("id".equalsIgnoreCase(auroraCode)) return "in";
+        return auroraCode.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Whether the active Threads/Aurora language reads right to left, so the way back points right. */
     private boolean rightToLeft() {
-        return getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        return app.zaxor.aurora.AuroraI18n.isRtl(ScreenColors.resolveEffectiveAuroraLang(getContext()));
     }
 }

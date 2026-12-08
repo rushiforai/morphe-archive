@@ -27,6 +27,9 @@ public final class Recolor {
 
     /** Called for every activity of the app as it is created. */
     public static void onActivityCreated(Activity activity) {
+        if (activity == null) return;
+        // Never override our own Studio / Logs / Crash activities, which manage Light/Dark/AMOLED/Gradient themes natively.
+        if (activity.getClass().getName().startsWith("app.zaxor.extension.chess.")) return;
         boolean amoled = Amoled.enabled();
         boolean accent = Accent.enabled();
         if (!amoled && !accent) return;

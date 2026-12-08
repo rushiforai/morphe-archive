@@ -71,12 +71,11 @@ public final class FlagDialog {
             window.setAttributes(attributes);
 
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-            // The width every other dialog uses, plus 40dp: a key and its value need a little more
-            // room than a prompt, and no more than that.
-            int base = Math.min(Tokens.dp(activity, 320), (int) (metrics.widthPixels * 0.86f));
+            // The one width every dialog uses. This editor used to add 40dp to it, which made the
+            // flag panel wider than the dialog that opened it.
             int width = Math.min(
-                    base + Tokens.dp(activity, 40),
-                    metrics.widthPixels - Tokens.dp(activity, 24));
+                    Tokens.dp(activity, Tokens.PANEL_WIDTH_DP),
+                    (int) (metrics.widthPixels * Tokens.PANEL_WIDTH_FRACTION));
             int maxHeight = (int) (metrics.heightPixels * 0.86f);
             int exactWidth = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY);
             int atMostHeight = View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST);
@@ -242,15 +241,15 @@ public final class FlagDialog {
         column.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(Tokens.dp(activity, 14));
+        background.setCornerRadius(Tokens.dp(activity, Tokens.PANEL_RADIUS_DP));
         background.setColor(Tokens.PANEL);
         background.setStroke(Tokens.dp(activity, 1), Tokens.HAIRLINE);
         column.setBackground(background);
         column.setPadding(
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4));
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8));
 
         TextView heading = new TextView(activity);
         heading.setText(key);
@@ -282,9 +281,9 @@ public final class FlagDialog {
         fieldBlock.setOrientation(LinearLayout.VERTICAL);
         fieldBlock.setPadding(
                 0,
-                Tokens.dp(activity, Tokens.SPACE_4),
+                Tokens.dp(activity, Tokens.SPACE_8),
                 0,
-                Tokens.dp(activity, Tokens.SPACE_2));
+                Tokens.dp(activity, Tokens.SPACE_4));
         fieldBlock.addView(input.view);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -296,7 +295,7 @@ public final class FlagDialog {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, Tokens.dp(activity, Tokens.SPACE_8), 0, 0);
 
-        float radius = Tokens.dp(activity, 999);
+        float radius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP);
         ActionView cancel = new ActionView(
                 activity, "Cancel", Color.TRANSPARENT, Tokens.TEXT_DANGER, dialog::dismiss);
         GradientDrawable cancelBackground = new GradientDrawable();

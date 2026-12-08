@@ -8,6 +8,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -234,6 +235,33 @@ public class GlassTabBarTest {
                 assertEquals("blur with the Material look " + (material ? "on" : "off"), !material,
                         (boolean) ReflectionHelpers.getField(host.glass(), "blurWanted"));
             }
+        }
+    }
+
+    /**
+     * #1083: on a phone whose blur draws nothing (an S25 Ultra on Android 17), the pill takes the frosted tint it uses
+     * with the blur off rather than a see-through one, and Diagnostics counts it once. Where the blur draws, it stays on.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aPhoneWhoseBlurDrawsNothingGetsTheFrostedTint() {
+        GlassTabBar.animationsOnForTests = false;
+        try {
+            for (boolean draws : new boolean[]{true, false}) {
+                BlurCheck.setForTests(draws);
+                HookStatus.clear();
+                try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, true)) {
+                    GlassTabBar.apply(host.activity);
+                    host.layout();
+                    assertEquals("blur where it draws " + draws, draws,
+                            (boolean) ReflectionHelpers.getField(host.glass(), "blurWanted"));
+                    String report = HookStatus.report().toString();
+                    assertEquals(report, !draws, report.contains(BlurCheck.COUNT_NO_BLUR + " 1"));
+                }
+            }
+        } finally {
+            BlurCheck.setForTests(null);
         }
     }
 
@@ -1340,6 +1368,46 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #1086: a chat opening under the floating pill asks for the navigation bar's height before the pill's next
+     * frame steps it aside. Answered 0 then, the chat's message box kept it and sat a bar's height low, over the
+     * navigation bar. A chat on top gets the real height from the start, and the pill still takes it on Home.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aChatOpeningUnderThePillGetsTheRealHeightBeforeItStepsAside() {
+        int chatId = 0x7f0b0124;
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Integer previous;
+        synchronized (ids) { previous = ids.put(GlassTabBar.CHAT_ROOT, chatId); }
+        GlassTabBar.resetForTests();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            int nav = host.dp(24);
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            host.controller.pause().resume();
+            host.frame();
+            assertEquals("Home under the pill", 0, GlassTabBar.navBarHeight(nav));
+
+            // The Messages tab's screen under the bar, a chat opening in it, laid out with no frame drawn yet.
+            FrameLayout content = new FrameLayout(host.activity);
+            host.root.addView(content, 0, new FrameLayout.LayoutParams(full, full));
+            FrameLayout chat = new FrameLayout(host.activity);
+            chat.setId(chatId);
+            content.addView(chat, new FrameLayout.LayoutParams(full, full));
+            host.root.measure(View.MeasureSpec.makeMeasureSpec(host.dp(411), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(host.dp(104), View.MeasureSpec.EXACTLY));
+            host.root.layout(0, 0, host.dp(411), host.dp(104));
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(1, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals("the pill hasn't stepped aside yet", View.VISIBLE, host.bar.getVisibility());
+            assertEquals("the chat's message box got a 0", nav, GlassTabBar.navBarHeight(nav));
+        } finally {
+            synchronized (ids) {
+                if (previous == null) ids.remove(GlassTabBar.CHAT_ROOT);
+                else ids.put(GlassTabBar.CHAT_ROOT, previous);
+            }
+        }
+    }
+
+    /**
      * #632: on Android 17 the floating pill stayed over an open chat's reply box. While a chat shows on
      * top in the bar's window the floating pill steps aside, as over a story, and shows again once the
      * chat goes. A docked bar keeps its place, since Instagram lays the chat's box out above it.
@@ -1680,6 +1748,154 @@ public class GlassTabBarTest {
                 Thread.sleep(5);
             }
             assertNull("the registry kept the replaced bar", old.get());
+        }
+    }
+
+    /**
+     * Discussion #1050: switching accounts builds a new tab bar after the activity resumed, so the restyle on
+     * resume never saw it. Once the old bar leaves its window the new one gets the glass, and with Glass tab
+     * bar off it doesn't.
+     */
+    @Test
+    public void aBarBuiltAfterAnAccountSwitchGetsTheGlass() {
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            GlassTabBar.nowInFront(host.activity);
+            GlassTabBar.apply(host.activity);
+            Class<?> pillType = host.bar.getBackground().getClass();
+
+            host.replaceBar();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+
+            assertTrue("the new bar has no glass", GlassTabBar.wearsGlass(host.bar));
+            assertSame(pillType, host.bar.getBackground().getClass());
+
+            Settings.GLASS_TAB_BAR.save(false);
+            host.replaceBar();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+            assertFalse("restyled with Glass tab bar off", GlassTabBar.wearsGlass(host.bar));
+        }
+    }
+
+    /**
+     * #1024: under the Classic layout with Glass tab bar off, Instagram's floating bar style runs the Reels viewer
+     * to the window's foot behind Instagram's own bar, which covered clear mode's exit button. The viewer stops
+     * at the bar's top, keeps its size while the bar slides, and runs to the foot again over a reel opened from a
+     * post (bar hidden), on Instagram's choice, and with the glass on.
+     */
+    @Test
+    public void aReelStopsAboveInstagramsOwnBarUnderTheClassicLayout() {
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Map<String, Integer> before = new java.util.HashMap<>();
+        synchronized (ids) {
+            for (String name : new String[]{GlassTabBar.TAB_BAR, GlassTabBar.REELS_ROOT, GlassTabBar.REELS_TAB}) {
+                before.put(name, ids.get(name));
+            }
+            ids.put(GlassTabBar.TAB_BAR, 0x7f0b0140);
+            ids.put(GlassTabBar.REELS_ROOT, 0x7f0b0141);
+            ids.put(GlassTabBar.REELS_TAB, 0x7f0b0142);
+        }
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            Settings.GLASS_TAB_BAR.save(false);
+            Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.save(false);
+            Settings.GLASS_TAB_BAR_SLIDE.save(false);
+            Settings.GLASS_TAB_BAR_REELS_HIDE.save(GlassReelsHide.NEVER);
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+            Activity activity = controller.get();
+            FrameLayout root = new FrameLayout(activity);
+            FrameLayout viewer = new FrameLayout(activity);
+            viewer.setId(0x7f0b0141);
+            root.addView(viewer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            LinearLayout bar = new LinearLayout(activity);
+            bar.setId(0x7f0b0140);
+            int tall = Math.round(52 * activity.getResources().getDisplayMetrics().density);
+            root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall, Gravity.BOTTOM));
+            activity.setContentView(root);
+            ShadowLooper.idleMainLooper();
+
+            // Instagram's choice, or Classic while paused, puts no watcher on the window.
+            GlassTabBar.apply(activity);
+            assertNull("watched on Instagram's choice", PlainReelRoom.of(bar));
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.CLASSIC);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            GlassTabBar.apply(activity);
+            assertNull("watched while paused", PlainReelRoom.of(bar));
+            PauseForTests.resume();
+
+            GlassTabBar.apply(activity);
+            PlainReelRoom room = PlainReelRoom.of(bar);
+            assertNotNull("Instagram's own bar isn't watched", room);
+            int cover = PlainReelRoom.cover(bar);
+            assertTrue("the bar covers the reel's foot: " + cover, cover >= tall);
+            room.onPreDraw();
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) viewer.getLayoutParams();
+            assertEquals("the reel stops at the bar's top", cover, margins.bottomMargin);
+
+            bar.setTranslationY(tall);
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(PlainReelRoom.LOOK_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            room.onPreDraw();
+            assertEquals("the reel kept its size as the bar slid", cover, margins.bottomMargin);
+            bar.setTranslationY(0);
+
+            bar.setVisibility(View.GONE);
+            room.onPreDraw();
+            assertEquals("a reel opened from a post runs to the foot", 0, margins.bottomMargin);
+            bar.setVisibility(View.VISIBLE);
+            room.onPreDraw();
+            assertEquals(cover, margins.bottomMargin);
+
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+            room.onPreDraw();
+            assertEquals("Instagram's choice keeps Instagram's layout", 0, margins.bottomMargin);
+
+            // Instagram's own margin stays.
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.CLASSIC);
+            margins.bottomMargin = 7;
+            viewer.setLayoutParams(margins);
+            room.onPreDraw();
+            assertEquals(7, margins.bottomMargin);
+        } finally {
+            Settings.TAB_BAR_LAYOUT.resetToDefault();
+            Settings.GLASS_TAB_BAR_REELS_HIDE.resetToDefault();
+            controller.pause().stop().destroy();
+            synchronized (ids) {
+                for (Map.Entry<String, Integer> entry : before.entrySet()) {
+                    if (entry.getValue() == null) ids.remove(entry.getKey());
+                    else ids.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+    }
+
+    /**
+     * Discussion #1050: the old account's bar, hidden, can stay ahead of the new one. The resume's restyle
+     * picks the shown bar, and a hidden bar that wears the glass hands it on to a shown one that came later.
+     */
+    @Test
+    public void aHiddenOldBarLeavesTheGlassToTheShownNewOne() {
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            GlassTabBar.nowInFront(host.activity);
+            LinearLayout old = host.bar;
+            ViewGroup.LayoutParams params = old.getLayoutParams();
+            old.setVisibility(View.GONE);
+            LinearLayout shown = host.newBarForTests();
+            host.root.addView(shown, params);
+            host.bar = shown;
+            host.layout();
+            // A resume with both there restyles the shown one, not the hidden one ahead of it.
+            GlassTabBar.apply(host.activity);
+            assertTrue("the resume left the shown bar plain", GlassTabBar.wearsGlass(shown));
+            assertFalse("the resume restyled a hidden bar", GlassTabBar.wearsGlass(old));
+
+            shown.setVisibility(View.GONE);
+            LinearLayout later = host.newBarForTests();
+            host.root.addView(later, params);
+            host.bar = later;
+            assertFalse(GlassTabBar.wearsGlass(later));
+            shown.getViewTreeObserver().dispatchOnPreDraw();
+            assertTrue("the hidden bar kept the glass to itself", GlassTabBar.wearsGlass(later));
         }
     }
 
@@ -2460,6 +2676,10 @@ public class GlassTabBarTest {
             // does in Instagram. Added after setup, so it doesn't restyle the bar before a test asks.
             activity.getApplication().registerActivityLifecycleCallbacks(watcher);
             layout();
+        }
+
+        LinearLayout newBarForTests() {
+            return newBar();
         }
 
         private LinearLayout newBar() {
@@ -3261,6 +3481,75 @@ public class GlassTabBarTest {
             target.endRecording();
         }
         lens.discard();
+    }
+
+    /**
+     * #1051, D#1045: from Android 12 a list's overscroll stretch lands on the render node its canvas is recording,
+     * and a view takes it back off only its own node. The chat's list was drawn straight into the header glass's
+     * backdrop, so a pull at the end of a chat stretched the backdrop node more each frame and it never came back:
+     * the glass went dark and stayed. A scroller now draws into a node of its own inside the backdrop; a scroller
+     * with overscroll off and a plain view still draw straight in.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aListsOverscrollStretchNeverLandsOnTheGlassBackdrop() {
+        Context context = RuntimeEnvironment.getApplication();
+        Caught list = new Caught(context);
+        list.setNestedScrollingEnabled(true);
+        list.layout(0, 0, 200, 300);
+        Caught still = new Caught(context);
+        still.setNestedScrollingEnabled(true);
+        still.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        still.layout(0, 0, 200, 300);
+        Caught.Plain row = new Caught.Plain(context);
+        row.layout(0, 0, 200, 40);
+
+        android.graphics.RenderNode backdrop = new android.graphics.RenderNode("backdrop");
+        backdrop.setPosition(0, 0, 200, 300);
+        Canvas recording = backdrop.beginRecording(200, 300);
+        try {
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, list, new HashSet<>(), 0));
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, still, new HashSet<>(), 0));
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, row, new HashSet<>(), 0));
+        } finally {
+            backdrop.endRecording();
+        }
+        assertNotNull("the list drew", list.node);
+        assertNotSame("the list's stretch lands on a node of its own, not the glass", backdrop, list.node);
+        assertSame("a scroller with overscroll off draws straight in", backdrop, still.node);
+        assertSame("a plain view draws straight in", backdrop, row.node);
+        assertTrue(backdrop.hasDisplayList());
+    }
+
+    /** A view group that keeps the render node its last canvas was recording, where an overscroll stretch would land. */
+    private static final class Caught extends FrameLayout {
+        Object node;
+
+        Caught(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            node = ReflectionHelpers.getField(canvas, "mNode");
+            super.draw(canvas);
+        }
+
+        /** The same for a plain view. */
+        static final class Plain extends View {
+            Object node;
+
+            Plain(Context context) {
+                super(context);
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                node = ReflectionHelpers.getField(canvas, "mNode");
+                super.draw(canvas);
+            }
+        }
     }
 
     /**
@@ -5233,6 +5522,84 @@ public class GlassTabBarTest {
         found.clear();
         GlassTabBar.reelAnchors(viewer, info, scrubber, footers, anchors, found, 0);
         assertEquals("a hidden caption isn't raised", java.util.Collections.singletonList(seekBar), anchors);
+    }
+
+    /**
+     * #1065: the band found for a reel's caption is remembered by that caption. The band holds the caption, so a weak
+     * map with the band as a strong value never let go of either, and every reel swiped past stayed in memory, its
+     * page and video with it, for as long as the floating pill lived. Forty reels swiped through one viewer leave
+     * none of the old pages held.
+     */
+    @Test
+    public void reelsSwipedPastUnderAFloatingPillAreLetGo() throws Exception {
+        int rootId = 0x7f0b0030, mediaId = 0x7f0b0031, infoId = 0x7f0b0032;
+        GlassTabBar.resetForTests();
+        GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, rootId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, 0);
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            FrameLayout viewer = new FrameLayout(host.activity);
+            viewer.setId(rootId);
+            host.root.addView(viewer, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout column = new FrameLayout(host.activity);
+            viewer.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            GlassTabBar.apply(host.activity);
+            java.util.List<java.lang.ref.WeakReference<View>> swiped = new java.util.ArrayList<>();
+            int reels = 40;
+            for (int i = 0; i < reels; i++) {
+                swiped.add(swipeToANewReel(column, mediaId, infoId));
+                host.frame();
+                if (i == 0) {
+                    assertEquals("the caption's band was found", 1, ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size());
+                }
+            }
+            swiped.remove(swiped.size() - 1);
+            int held = swiped.size();
+            for (int round = 0; round < 10 && held > 0; round++) {
+                System.gc();
+                Thread.sleep(20);
+                held = 0;
+                for (java.lang.ref.WeakReference<View> page : swiped) {
+                    if (page.get() != null) held++;
+                }
+            }
+            assertEquals("reels swiped past and still held, of " + swiped.size(), 0, held);
+            assertTrue("bands remembered", ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size() <= 1);
+        } finally {
+            GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
+            GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+        }
+    }
+
+    /**
+     * Swaps the reel in [column] for a new one, the way Instagram's pager drops a page it swiped past: a video, and a
+     * layer over it holding the caption's band. Only a weak reference to the new page comes back.
+     */
+    private static java.lang.ref.WeakReference<View> swipeToANewReel(FrameLayout column, int mediaId, int infoId) {
+        Context context = column.getContext();
+        column.removeAllViews();
+        FrameLayout page = new FrameLayout(context);
+        View video = new View(context);
+        video.setId(mediaId);
+        page.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout layer = new FrameLayout(context);
+        page.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout band = new FrameLayout(context);
+        layer.addView(band, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 200, Gravity.BOTTOM));
+        FrameLayout host = new FrameLayout(context);
+        band.addView(host, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120, Gravity.BOTTOM));
+        View caption = new View(context);
+        caption.setId(infoId);
+        host.addView(caption, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 80));
+        column.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return new java.lang.ref.WeakReference<>(page);
     }
 
     /**

@@ -50,6 +50,7 @@ val customSettingsNamePatch =
                     section = BinocularsModsSection.APPEARANCE,
                     title = "Settings name",
                     summary = "Name of this settings entry in the sidebar, in Reddit Settings and at the top of these pages. Custom: type your own.",
+                    aiHint = "Rename or disguise the mods menu label across the drawer and preferences",
                     choices = listOf(
                         BinocularsModsChoice("default", "bin0culars mods"),
                         BinocularsModsChoice("mods", "Mods"),

@@ -1,5 +1,13 @@
 # Release notes
 
+## v0.20.2: a Filled passage plays once
+
+- **Fixed: a Filled passage's clip could start again after it ended.** SABP picks up in the narration's pause before
+  the next sentence, and there the text still reads as the word before the passage; a moment later it reads as the
+  word after it, so the skipped-passage watcher saw playback run into the passage and played the clip again, round
+  and round. It happened with the Read tab open, or with *Pause at skipped passages* on and the screen off. A crossing
+  of the passage whose clip just ended, from its cut-out on, is now the pick-up.
+
 ## v0.20.1: the right version number
 
 - **Fixed: Settings and Diagnostics said eppy 0.18.1.** The version was a constant kept by hand, last raised in 0.18.1; it now

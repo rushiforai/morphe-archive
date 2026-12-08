@@ -18,7 +18,8 @@ final class CollectionCardMenu {
     }
 
     static boolean enabled() {
-        return PinnedCollections.enabled() || CollectionCovers.enabled() || DefaultCollection.enabled();
+        return PinnedCollections.enabled() || CollectionCovers.enabled() || DefaultCollection.enabled()
+                || CollectionExport.enabled();
     }
 
     static boolean open(View view, Object detail, Runnable changed) {
@@ -33,8 +34,9 @@ final class CollectionCardMenu {
             // Only an own collection can take new favorites.
             boolean own = uid != null && uid.equals(CollectionListPatch.readField(detail, "uid"));
             boolean choose = DefaultCollection.enabled() && own;
+            boolean export = CollectionExport.enabled();
             Activity activity = Utils.getVisibleActivity();
-            if (!covers && !choose || activity == null) {
+            if (!covers && !choose && !export || activity == null) {
                 boolean handled = pin && PinnedCollections.onLongPress(view, detail);
                 changed.run();
                 return handled;
@@ -62,6 +64,13 @@ final class CollectionCardMenu {
                     Object type = CollectionListPatch.readField(detail, "type");
                     DefaultCollection.choose(chosen ? null : id, name instanceof String ? (String) name : "",
                             type instanceof Integer ? (Integer) type : 0);
+                });
+            }
+            if (export) {
+                labels.add("Export");
+                actions.add(() -> {
+                    Object name = CollectionListPatch.readField(detail, "name");
+                    CollectionExport.open(activity, id, name instanceof String ? (String) name : "");
                 });
             }
             new AlertDialog.Builder(activity)

@@ -51,7 +51,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Replays aprimorados + exportação nativa de replays para MP4 (H.264) e GIF animado
- * no New Star Soccer 4.34 (Android 6–16, zero dependências externas).
+ * no New Star Soccer 4.35 (Android 6–16, zero dependências externas).
  *
  * Arquitetura confirmada no DEX:
  *  - Os quadros do replay são gravados a 60 FPS em `c_TBall.m_replayFrames`,

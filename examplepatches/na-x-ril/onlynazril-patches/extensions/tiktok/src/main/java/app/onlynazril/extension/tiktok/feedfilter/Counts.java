@@ -7,8 +7,9 @@ import app.onlynazril.extension.tiktok.internal.Reflect;
  * <p>
  * An ad carries no statistics, and a freshly built item may carry statistics whose count is not
  * filled in yet. Both answer -1. An unknown count counts as outside the range: the item is
- * dropped, and hiding it is safe because the feed's lists keep one item when everything would go
- * , a page can no longer empty the surface.
+ * dropped. Dropping it is the safe answer now that a page filtered to nothing is left empty: the
+ * page cannot be emptied by a single unknown count, because every item is judged the same way, and
+ * a kept item would be the one that shows.
  * <p>
  * Keeping those items was the leak: TikTok fills a page's counts in a moment after the list is
  * inserted, so a video held back only because its count had not arrived came back on screen with

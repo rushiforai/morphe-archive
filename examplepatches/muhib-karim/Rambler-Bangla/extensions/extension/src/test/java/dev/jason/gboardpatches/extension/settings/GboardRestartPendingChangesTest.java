@@ -151,6 +151,10 @@ public final class GboardRestartPendingChangesTest {
                 "GboardAiWritingToolsSettings.PREF_KEY_ALL_KEYBOARDS");
         assertDeclaresVia("quickinsert/GboardQuickInsertSettingsFeature.java",
                 "GboardQuickInsertSettings.PREF_KEY_ENABLED");
+        assertDeclares("frostedglass/GboardFrostedGlassSettingsFeature.java",
+                "GboardFrostedGlassSettings.PREF_KEY_ENABLED",
+                "GboardFrostedGlassSettings.PREF_KEY_BLUR_RADIUS_PX",
+                "GboardFrostedGlassSettings.PREF_KEY_SEAMLESS_NAV_BAR_ENABLED");
     }
 
     private static void assertDeclares(String relativePath, String... keys) throws Exception {

@@ -47,6 +47,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class RamblerClipboardReorderRuntime {
     private static final String TAG = "RamblerClipReorder";
+    private static volatile Handler cachedClipboardMainHandler;
 
     /** ItemTouchHelper.UP | DOWN | LEFT | RIGHT */
     static final int DRAG_DIRS_ALL = 0x0F;
@@ -884,7 +885,12 @@ public final class RamblerClipboardReorderRuntime {
         }
         final CountDownLatch latch = new CountDownLatch(1);
         final AtomicBoolean result = new AtomicBoolean(false);
-        boolean posted = new Handler(mainLooper).post(() -> {
+        Handler handler = cachedClipboardMainHandler;
+        if (handler == null || handler.getLooper() != mainLooper) {
+            handler = new Handler(mainLooper);
+            cachedClipboardMainHandler = handler;
+        }
+        boolean posted = handler.post(() -> {
             try {
                 result.set(action.run());
             } catch (Throwable err) {

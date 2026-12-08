@@ -29,7 +29,9 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapes;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
+import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
 /**
  * Interactive 120fps Android Canvas renderer for the Desktop-inspired right-hand Play Queue panel
@@ -146,6 +148,7 @@ public final class DesktopQueuePanelRenderer {
     private final TextPaint emptyPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
 
     private final Path clipPath = new Path();
+    private final ExpressiveCoverShapes.Scratch shapeScratch = new ExpressiveCoverShapes.Scratch();
     private final RectF tempRect = new RectF();
     private final RectF artRect = new RectF();
     private final RectF removeRect = new RectF();
@@ -165,6 +168,8 @@ public final class DesktopQueuePanelRenderer {
     private float flingVel = 0f;
 
     private float eqPhase = 0f;
+    private float playingSpinDeg = 0f;
+    private float playingMorphSec = 0f;
     private int tappedQueueIndex = -1;
     private float tappedFlash = 0f;
 
@@ -351,6 +356,10 @@ public final class DesktopQueuePanelRenderer {
         boolean animating = false;
         if (playing) {
             eqPhase = (eqPhase + 5.2f * dt) % ((float) (Math.PI * 2.0));
+            if (MaterialYouConfig.isExpressiveCoverSpinEnabled()) {
+                playingSpinDeg = (playingSpinDeg + 12f * dt) % 360f;
+                playingMorphSec += dt;
+            }
             if (snapshot != null) {
                 for (int i = 0; i < snapshot.items.size(); i++) {
                     if (snapshot.items.get(i).isCurrent) {
@@ -579,10 +588,49 @@ public final class DesktopQueuePanelRenderer {
         float artRad = (item.isCurrent ? 12f : 10f) * density;
         artRect.set(cardL + artPad, rowTop + artPad, cardL + artPad + artSize, rowTop + artPad + artSize);
 
-        clipPath.reset();
-        clipPath.addRoundRect(artRect, artRad, artRad, Path.Direction.CW);
-        canvas.save();
-        canvas.clipPath(clipPath);
+        boolean useExpressiveShape = MaterialYouConfig.isExpressiveCoverShapesEnabled();
+        boolean spinCurrent = useExpressiveShape && item.isCurrent && playing && MaterialYouConfig.isExpressiveCoverSpinEnabled();
+        float clipRotDeg = 0f;
+        float artCx = artRect.centerX();
+        float artCy = artRect.centerY();
+
+        if (useExpressiveShape) {
+            int restShape = ExpressiveCoverShapes.pickExpressiveShape(
+                    (item.coverId != null && !item.coverId.isEmpty()) ? item.coverId : item.title);
+            float maxR = artSize * 0.5f;
+            if (spinCurrent) {
+                float cycleSec = ExpressiveCoverShapes.HOLD_DURATION_SEC + ExpressiveCoverShapes.MORPH_DURATION_SEC;
+                int seqLen = ExpressiveCoverShapes.STANDBY_SEQUENCE.length;
+                float totalCycles = playingMorphSec / cycleSec;
+                int baseIdx = ((int) Math.floor(totalCycles)) % seqLen;
+                float inCycle = (totalCycles - (float) Math.floor(totalCycles)) * cycleSec;
+                float morphLinear = inCycle > ExpressiveCoverShapes.HOLD_DURATION_SEC
+                        ? (inCycle - ExpressiveCoverShapes.HOLD_DURATION_SEC) / ExpressiveCoverShapes.MORPH_DURATION_SEC
+                        : 0f;
+                float morphT = ExpressiveCoverShapes.evaluateMorphCurve(morphLinear);
+                int fromShape = ExpressiveCoverShapes.STANDBY_SEQUENCE[baseIdx];
+                int toShape = ExpressiveCoverShapes.STANDBY_SEQUENCE[(baseIdx + 1) % seqLen];
+                ExpressiveCoverShapes.buildRestingToStandbyPath(
+                        clipPath, shapeScratch, artCx, artCy, maxR, restShape, 1f, fromShape, toShape, morphT);
+                clipRotDeg = playingSpinDeg;
+            } else {
+                ExpressiveCoverShapes.buildStaticShapePath(
+                        clipPath, shapeScratch, artCx, artCy, maxR, restShape);
+            }
+            canvas.save();
+            if (Math.abs(clipRotDeg) > 0.02f) {
+                canvas.rotate(clipRotDeg, artCx, artCy);
+            }
+            canvas.clipPath(clipPath);
+            if (Math.abs(clipRotDeg) > 0.02f) {
+                canvas.rotate(-clipRotDeg, artCx, artCy);
+            }
+        } else {
+            clipPath.reset();
+            clipPath.addRoundRect(artRect, artRad, artRad, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clipPath);
+        }
 
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(MaterialYouColorEngine.withAlpha(pillBg, Math.round(200f * alpha)));
@@ -600,6 +648,19 @@ public final class DesktopQueuePanelRenderer {
             drawPlayingEqBars(canvas, artRect, playing, alpha, accentFg);
         }
         canvas.restore();
+
+        if (useExpressiveShape) {
+            strokePaint.setStrokeWidth(Math.max(1f, (spinCurrent ? 1.3f : 0.8f) * density));
+            strokePaint.setColor(MaterialYouColorEngine.withAlpha(
+                    spinCurrent ? accentBg : primaryText,
+                    Math.round((spinCurrent ? 185f : 32f) * alpha)));
+            canvas.save();
+            if (Math.abs(clipRotDeg) > 0.02f) {
+                canvas.rotate(clipRotDeg, artCx, artCy);
+            }
+            canvas.drawPath(clipPath, strokePaint);
+            canvas.restore();
+        }
 
         // Trailing controls: optional remove pill (×) + duration text
         float rightEdge = cardR - 10f * density;

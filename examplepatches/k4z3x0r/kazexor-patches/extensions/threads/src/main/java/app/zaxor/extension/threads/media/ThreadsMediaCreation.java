@@ -98,18 +98,25 @@ public final class ThreadsMediaCreation {
             return bitmap.compress(format, effectiveQuality, out);
         }
 
+        byte[] clean;
         try {
             ByteArrayOutputStream buffer = new ByteArrayOutputStream(65536);
             boolean ok = bitmap.compress(format, effectiveQuality, buffer);
             if (!ok) return false;
             byte[] raw = buffer.toByteArray();
-            byte[] clean = scrubJpegExifGps(raw);
+            clean = scrubJpegExifGps(raw);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STRIP_UPLOAD_EXIF_GPS, "scrubJpegStream", t);
+            return bitmap.compress(format, effectiveQuality, out);
+        }
+        try {
             out.write(clean);
             HookStatus.counted(FamilyNames.STRIP_UPLOAD_EXIF_GPS, "JPEG uploads scrubbed");
             return true;
         } catch (Throwable t) {
-            HookStatus.threw(FamilyNames.STRIP_UPLOAD_EXIF_GPS, "scrubJpegStream", t);
-            return bitmap.compress(format, effectiveQuality, out);
+            // Never fall back to bitmap.compress(out) after partial write to avoid corrupting the stream.
+            HookStatus.threw(FamilyNames.STRIP_UPLOAD_EXIF_GPS, "writeCleanJpeg", t);
+            return false;
         }
     }
 

@@ -103,7 +103,7 @@ public final class SettingsHeaderPreference extends Preference {
         int buttonSize = SettingsUi.dp(context, 40);
         topRow.addView(back, new LinearLayout.LayoutParams(buttonSize, buttonSize));
 
-        TextView kicker = SettingsUi.text(context, "CRAZY ERUDITE PATCHES", 12.5f, SettingsUi.ACCENT, 1);
+        TextView kicker = SettingsUi.text(context, "CRAZY ERUDITE PATCHES", 12.5f, SettingsUi.accent(), 1);
         LinearLayout.LayoutParams kickerParams = new LinearLayout.LayoutParams(0, -2, 1);
         kickerParams.leftMargin = SettingsUi.dp(context, 4);
         topRow.addView(kicker, kickerParams);
@@ -112,13 +112,14 @@ public final class SettingsHeaderPreference extends Preference {
 
         TextView title = SettingsUi.text(context, heading, 32, SettingsUi.textPrimary(), 1);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.leftMargin = SettingsUi.dp(context, 14);
+        titleParams.leftMargin = SettingsUi.dp(context, 8);
         titleParams.topMargin = SettingsUi.dp(context, 2);
         container.addView(title, titleParams);
 
-        TextView menuLabel = SettingsUi.text(context, "MENUS", 12.5f, SettingsUi.textDisabled(), 1);
+        TextView menuLabel = SettingsUi.text(context, "MENUS", 13, SettingsUi.textSecondary(), 0);
+        menuLabel.setTypeface(SettingsUi.hostFont(context, "Medium"));
         LinearLayout.LayoutParams menuLabelParams = new LinearLayout.LayoutParams(-1, -2);
-        menuLabelParams.leftMargin = SettingsUi.dp(context, 14);
+        menuLabelParams.leftMargin = SettingsUi.dp(context, 8);
         menuLabelParams.topMargin = SettingsUi.dp(context, 18);
         container.addView(menuLabel, menuLabelParams);
         return container;
@@ -180,7 +181,6 @@ public final class SettingsHeaderPreference extends Preference {
         BackDrawable() {
             paint.setColor(SettingsUi.textPrimary());
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2.1f);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
         }
@@ -190,6 +190,7 @@ public final class SettingsHeaderPreference extends Preference {
             float centerX = getBounds().exactCenterX();
             float centerY = getBounds().exactCenterY();
             float offset = Math.min(getBounds().width(), getBounds().height()) * 0.18f;
+            paint.setStrokeWidth(Math.min(getBounds().width(), getBounds().height()) / 20f);
             float pointX = centerX - offset;
             canvas.drawLine(pointX, centerY, centerX + offset, centerY, paint);
             canvas.drawLine(pointX, centerY, centerX - offset * 0.1f, centerY - offset * 0.9f, paint);

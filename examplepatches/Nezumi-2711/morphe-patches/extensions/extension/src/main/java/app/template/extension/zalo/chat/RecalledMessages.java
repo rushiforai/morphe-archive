@@ -1,6 +1,12 @@
 package app.template.extension.zalo.chat;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.ForegroundColorSpan;
 import android.util.Base64;
 import android.view.View;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +21,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
+import app.template.extension.zalo.ui.ZaloUi;
 
 /** Keeps incoming recalled messages visible and labels them in the chat footer. */
 public final class RecalledMessages {
@@ -27,6 +34,17 @@ public final class RecalledMessages {
     private static String recallAccount;
 
     private static Set<String> recalledMessages = new HashSet<>();
+
+    private static final String LABEL_VI = "Đã thu hồi";
+
+    private static final String LABEL_EN = "Recalled";
+
+    private static final String LABEL_SEPARATOR = " - ";
+
+    /** Reusable copy of the footer paint for the label; footer drawing runs on the main thread only. */
+    private static TextPaint labelPaint;
+
+    private static Context labelContext;
 
     public static boolean shouldKeepIncomingRecall(String senderId, int eventType) {
         Context context = ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES);
@@ -201,6 +219,37 @@ public final class RecalledMessages {
         return original == null || original.isEmpty() ? label : original + " - " + label;
     }
 
+    /**
+     * Footer time for rows that set their own time TextView instead of drawing {@code ChatRow}'s
+     * footer ({@code ChatLeftRichMessageMC}). Appends the recall label in the accent color.
+     */
+    public static CharSequence labelRecallTime(Object message, CharSequence original) {
+        return isIncomingRecall(message) ? recallTimeText(original) : original;
+    }
+
+    /** Same as {@link #labelRecallTime} for rows that expose {@code getMessage()} ({@code ChatRowWebContentPlus}). */
+    public static CharSequence labelRecallRowTime(Object row, CharSequence original) {
+        return hasRecallLabel(row) ? recallTimeText(original) : original;
+    }
+
+    private static CharSequence recallTimeText(CharSequence original) {
+        try {
+            Context context = labelContext;
+            if (context == null) context = labelContext = ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES);
+            if (context == null) return original;
+            String label = recalledLabel(context);
+            String prefix = original == null || original.length() == 0 ? "" : original + LABEL_SEPARATOR;
+            SpannableString text = new SpannableString(prefix + label);
+            text.setSpan(new ForegroundColorSpan(ZaloUi.accentColor(ZaloUi.isDarkMode(context))),
+                prefix.length(), text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            NezumiLog.i(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "text footer hit");
+            return text;
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "text footer label failed", failure);
+            return original;
+        }
+    }
+
     public static void trackRecallRow(View row) {
         if (row == null) return;
         synchronized (RECALL_LOCK) {
@@ -236,8 +285,42 @@ public final class RecalledMessages {
         }
     }
 
+    /**
+     * Replaces the footer time {@code drawText} calls of {@code ChatRow.c0}. Draws the time with the
+     * original paint and, when the text carries the recall label, only the label word in the accent
+     * color (read on every draw, so accent/theme changes apply without a restart).
+     */
+    public static void drawFooterTime(Canvas canvas, String text, float x, float y, Paint paint) {
+        if (canvas == null || text == null || paint == null) return;
+        try {
+            if (paint.getTextAlign() != Paint.Align.LEFT
+                    || !(text.endsWith(LABEL_EN) || text.endsWith(LABEL_VI))) {
+                canvas.drawText(text, x, y, paint);
+                return;
+            }
+            Context context = labelContext;
+            if (context == null) context = labelContext = ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES);
+            String label = context == null ? null : recalledLabel(context);
+            int split = label == null || !text.endsWith(label) ? -1 : text.length() - label.length();
+            if (split < 0 || split > 0 && !text.startsWith(LABEL_SEPARATOR, split - LABEL_SEPARATOR.length())) {
+                canvas.drawText(text, x, y, paint);
+                return;
+            }
+            TextPaint accent = labelPaint;
+            if (accent == null) accent = labelPaint = new TextPaint();
+            accent.set(paint);
+            accent.setColor(ZaloUi.accentColor(ZaloUi.isDarkMode(context)));
+            float offset = paint.measureText(text, 0, split);
+            canvas.drawText(text, 0, split, x, y, paint);
+            canvas.drawText(text, split, text.length(), x + offset, y, accent);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "footer label color failed", failure);
+            canvas.drawText(text, x, y, paint);
+        }
+    }
+
     public static String recalledLabel(Context context) {
-        return ZaloEnv.isVietnamese(Patch.KEEP_RECALLED_MESSAGES, context) ? "Đã thu hồi" : "Recalled";
+        return ZaloEnv.isVietnamese(Patch.KEEP_RECALLED_MESSAGES, context) ? LABEL_VI : LABEL_EN;
     }
 
     public static boolean isRecalledMessagesKept(Context context) {

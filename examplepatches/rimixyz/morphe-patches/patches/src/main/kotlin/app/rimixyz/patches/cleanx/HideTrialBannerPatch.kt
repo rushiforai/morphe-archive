@@ -23,7 +23,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val hideTrialBannerInCleanXPatch = patch(
     name = "Hide trial banner",
-    description = "Hides the free-trial upsell pill on the home screen and the pro card in Settings.",
+    description = "Hides the free-trial banner on the home screen and the Pro card in Settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CLEANX)

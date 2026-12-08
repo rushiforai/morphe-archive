@@ -1,3 +1,9 @@
+## [1.0.0-dev.59](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.58...v1.0.0-dev.59) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **gboard:** support the 18.8.3 ARM64 release ([333567a](https://github.com/Mlkem/Morphe/commit/333567a1c514df9f487b78323809ccedc1ec3d6c))
+
 ## [1.0.0-dev.58](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.57...v1.0.0-dev.58) (2026-12-02)
 
 ### 🐛 Bug Fixes

@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 
 /**
@@ -166,8 +167,8 @@ public final class LocketCacheManager {
         if (root == null || !root.isDirectory()) {
             return;
         }
-        String rootCanonical = resolveCanonicalPrefix(root);
-        if (rootCanonical == null) {
+        Path rootRealPath = resolveRealRootPath(root);
+        if (rootRealPath == null) {
             return;
         }
         File[] children = root.listFiles();
@@ -175,10 +176,10 @@ public final class LocketCacheManager {
             return;
         }
         for (File child : children) {
-            if (isProtectedCacheChild(child.getName()) || isUnsafePath(child, rootCanonical)) {
+            if (isProtectedCacheChild(child.getName()) || isUnsafePath(child, rootRealPath)) {
                 continue;
             }
-            long[] sizeAndCount = measureRecursive(child, rootCanonical, 0);
+            long[] sizeAndCount = measureRecursive(child, rootRealPath, 0);
             String cat = classifyCacheName(child.getName());
             if ("image".equals(cat)) {
                 totals[0] += sizeAndCount[0];
@@ -197,8 +198,8 @@ public final class LocketCacheManager {
         if (root == null || !root.isDirectory()) {
             return 0L;
         }
-        String rootCanonical = resolveCanonicalPrefix(root);
-        if (rootCanonical == null) {
+        Path rootRealPath = resolveRealRootPath(root);
+        if (rootRealPath == null) {
             return 0L;
         }
         File[] children = root.listFiles();
@@ -209,7 +210,7 @@ public final class LocketCacheManager {
         boolean clearAll = "all".equals(targetCategory);
         for (File child : children) {
             String name = child.getName();
-            if (isProtectedCacheChild(name) || isUnsafePath(child, rootCanonical)) {
+            if (isProtectedCacheChild(name) || isUnsafePath(child, rootRealPath)) {
                 continue;
             }
             if (skipGlideDir && name.toLowerCase(Locale.US).contains("image_manager_disk_cache")) {
@@ -217,7 +218,7 @@ public final class LocketCacheManager {
                 continue;
             }
             if (clearAll || targetCategory.equals(classifyCacheName(name))) {
-                freed += deleteRecursive(child, rootCanonical, 0);
+                freed += deleteRecursive(child, rootRealPath, 0);
             }
         }
         return freed;
@@ -234,32 +235,32 @@ public final class LocketCacheManager {
                 || lower.equals("org.chromium.android_webview");
     }
 
-    private static String resolveCanonicalPrefix(File root) {
+    private static Path resolveRealRootPath(File root) {
         try {
-            String canonical = root.getCanonicalPath();
-            return canonical.endsWith(File.separator) ? canonical : (canonical + File.separator);
+            return root.toPath().toRealPath();
         } catch (IOException ex) {
             return null;
         }
     }
 
-    private static boolean isUnsafePath(File file, String rootCanonicalPrefix) {
-        if (file == null || rootCanonicalPrefix == null) {
+    private static boolean isUnsafePath(File file, Path rootRealPath) {
+        if (file == null || rootRealPath == null) {
             return true;
         }
         try {
-            if (Files.isSymbolicLink(file.toPath())) {
+            Path path = file.toPath();
+            if (Files.isSymbolicLink(path)) {
                 return true;
             }
-            String canonical = file.getCanonicalPath();
-            return !canonical.startsWith(rootCanonicalPrefix);
+            Path realPath = path.toRealPath();
+            return realPath.equals(rootRealPath) || !realPath.startsWith(rootRealPath);
         } catch (Throwable ex) {
             return true;
         }
     }
 
-    private static long[] measureRecursive(File file, String rootCanonicalPrefix, int depth) {
-        if (file == null || depth > 12 || isUnsafePath(file, rootCanonicalPrefix)) {
+    private static long[] measureRecursive(File file, Path rootRealPath, int depth) {
+        if (file == null || depth > 12 || isUnsafePath(file, rootRealPath)) {
             return new long[]{0L, 0L};
         }
         if (file.isFile()) {
@@ -275,15 +276,15 @@ public final class LocketCacheManager {
         long bytes = 0L;
         long count = 0L;
         for (File k : kids) {
-            long[] sub = measureRecursive(k, rootCanonicalPrefix, depth + 1);
+            long[] sub = measureRecursive(k, rootRealPath, depth + 1);
             bytes += sub[0];
             count += sub[1];
         }
         return new long[]{bytes, count};
     }
 
-    private static long deleteRecursive(File file, String rootCanonicalPrefix, int depth) {
-        if (file == null || depth > 12 || isUnsafePath(file, rootCanonicalPrefix)) {
+    private static long deleteRecursive(File file, Path rootRealPath, int depth) {
+        if (file == null || depth > 12 || isUnsafePath(file, rootRealPath)) {
             return 0L;
         }
         long freed = 0L;
@@ -291,7 +292,7 @@ public final class LocketCacheManager {
             File[] kids = file.listFiles();
             if (kids != null) {
                 for (File k : kids) {
-                    freed += deleteRecursive(k, rootCanonicalPrefix, depth + 1);
+                    freed += deleteRecursive(k, rootRealPath, depth + 1);
                 }
             }
             //noinspection ResultOfMethodCallIgnored

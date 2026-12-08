@@ -108,6 +108,7 @@ val customFeedsDrawerRowPatch =
                     section = NAVIGATION,
                     title = "Custom Feeds as its own section",
                     summary = "Moves Custom Feeds out of the Communities list into its own collapsible section above Favorites that lists each of your custom feeds. Open Custom Feeds once so the list can fill in.",
+                    aiHint = "List your multireddits directly in the left drawer for one-tap access",
                     default = false,
                 ),
             )

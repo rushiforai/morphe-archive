@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/gomelbelarus/plusmessenger-morphe-patches/stargazers"><img src="https://img.shields.io/github/stars/gomelbelarus/plusmessenger-morphe-patches?label=STARS&style=flat-square&color=D4A72C" alt="Stars"></a>
-  <img src="https://img.shields.io/badge/PATCHES-15-D05A9B?style=flat-square" alt="Patches">
+  <img src="https://img.shields.io/badge/PATCHES-12-D05A9B?style=flat-square" alt="Patches">
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 ## ❓ About
 
 Набор патчей для **Plus Messenger** (`org.telegram.plus`) под Morphe
-(morphe-patcher 2.8.2, gradle-плагин `app.morphe.patches` 2.1.2). База — **Plus Messenger 13.4.3.0 (22791)**.
+(morphe-patcher 2.8.2, gradle-плагин `app.morphe.patches` 2.1.2). База — **Plus Messenger 13.4.4.0**.
 
-Состоит из **14 патчей**: 9 переориентировано на якоря сборки 13.4.3.0,
+Состоит из **12 патчей**: 6 переориентировано на якоря сборки 13.4.4.0,
 ещё 4 — очистные, созданные с нуля, и 2 новых — имя приложения и язык.
 Все места в коде находятся
 **фингерпринтами** (по TL-классам, строкам и сигнатурам), а не по обфусцированным именам
@@ -38,7 +38,16 @@
 
 ## 🚀 How to use
 
-Нажмите кнопку **ADD THIS SOURCE** выше, чтобы добавить эти патчи в Morphe.
+Сначала **скачайте и установите Morphe Manager** — это приложение, в котором будут
+применяться патчи:
+
+- Скачайте Morphe Manager с [morphe.software](https://morphe.software) (или из
+  [Google Play](https://play.google.com/store/apps/details?id=app.morphe.patcher)
+  / F-Droid) и установите на устройство.
+- Запустите Morphe Manager и разрешите ему доступ к хранилищу патчей.
+
+После этого добавьте этот репозиторий как источник патчей. Нажмите кнопку
+**ADD THIS SOURCE** выше, чтобы добавить эти патчи в Morphe.
 
 Или вручную добавите адрес репозитория как источник патчей в Morphe:
 
@@ -61,39 +70,13 @@ Morphe Manager сам скачивает последний релиз (`patches
 
 ## 🩹 Patches list
 
-> [v2.4.0](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.4.0) · `main` · **15 patches**
+<!-- PATCHES_START -->
+> **[v2.6.2](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-<details>
-<summary><strong>Plus Messenger</strong> · 15 patches</summary>
-
-🎯 **Supported versions:**
-
-`13.4.3.0`
-
----
-
-| 💊 Patch | 📜 Description |
-| --- | --- |
-| **01 Signature Killer** | Удаляет проверку подписи приложения (Signature Killer, как в MT Manager): хэш подписи всегда сравнивается с пустой строкой, «IsClone: True» никогда не появляется. Выполняется самым первым. |
-| **02 Anti-delete** | Вечное анти-удаление: удалённые собеседником сообщения остаются в чате с пометкой «удалено · ». Пометка имеет **серый фон** (`BackgroundColorSpan 0xFFCCCCCC`), поэтому видна на красных темах. Лимит 3000 ID. Автор smali-патча: **EgorKon, 4PDA**. |
-| **03 Anti-disappearing media** | Сохраняет секретные медиа (фото/видео с таймером) в устройстве после просмотра: callback уничтожения при закрытии проигрывателя пропускается для секретных сообщений. |
-| **04 Anti-screenshot** | Разрешает скриншоты и запись экрана (убирает FLAG_SECURE 0x2000: Window.addFlags/setFlags, LayoutParams.flags, setSystemUiVisibility) и прекращает отправку уведомлений об снимке автору сообщения. |
-| **05 App name Telegram** | Меняет имя приложения с «Plus» / «Plus Messenger» на «Telegram»: AppName и ShortAppName из res/values/strings.xml. |
-| **06 Bypass channel restrictions** | Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна. |
-| **07 Bypass content restrictions** | Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, isUserNoForwards и чтения Message.noforwards фиксируются в false. |
-| **08 Clean AndroidManifest** | Убирает рекламные разрешения (`AD_ID`, `ACCESS_ADSERVICES_*`), библиотеку `android.ext.adservices` и меняет API-ключ Google в манифесте. |
-| **09 Clean resources** | Удаляет из APK папки `kotlin/`, `com/`, `fabric/`, `META-INF/`, `okhttp3/`, `org/`, `assets/dexopt/` и служебные файлы. Удаляет конфигурацию рекламных сервисов `gma_ad_services_config`. **Объединён с брендингом:** ссылка поддержки → `t.me/DroidModded`, подсказка цвета в редакторе темы → синий `FF2196F3`, домашняя реклама тем отключена. |
-| **10 Compress graphics** | Сжимает APK: удаляет дубликаты drawable/mipmap других плотностей, оставляет только `xxhdpi` (если `xxhdpi` нет — один ближайший вариант). |
-| **11 Remove VideoAds** | Комментирует вызовы VideoAds.load() и VideoAds.show() — видео-реклама не загружается и не показывается. |
-| **12 Remove ads** | Отключает все источники рекламы: sponsored-сообщения, промо-загрузку, рекламу в ленте/поиске и видео-рекламу. |
-| **13 Replace resources** | Заменяет ресурсы файлами из `Resources.zip`: иконки (`mipmap-*`), drawable, `colors.xml`, `assets/localization_ru.bin` и `assets/audience_network.dex`. Лишние варианты тех же ресурсов удаляются. |
-| **14 Ukrainian to Russian language** | При выбранном украинском языке загружает русский словарь: localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale). |
-| **15 Premium (local)** | Локальный премиум: поле TLRPC$User.premium фиксируется в true, локальный флаг блокировки премиум (premiumLocked) никогда не записывается — аккаунт считается премиумом без подключения к реальным премиум-сервисам. |
-
-</details>
-
-> Брендинг-патчи **Support link → DroidModded**, **Theme editor blue color** и **Remove themes house ad**
-> применяются, но объединены в **«Clean resources»** — отдельных патчей и категорий за ними нет.
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Plus Messenger**](PATCHES.md#plus-messenger-orgtelegramplus) | 12 | `13.4.4.0` | [`org.telegram.plus`](https://play.google.com/store/apps/details?id=org.telegram.plus) |
+<!-- PATCHES_END -->
 
 ## 🛠 Building the `.mpp`
 
@@ -137,8 +120,8 @@ java -cp morphe-desktop-all.jar com.android.tools.smali.smali.Main assemble \
 
 * Если после обновления Plus Messenger патч падает с `PatchException` или с ошибкой фингерпринта,
   значит, код в этом месте изменился. Пришлите новый smali — поправлю.
-* Проверено: Plus Messenger **13.4.3.0 (22791)**, пакет `org.telegram.plus`.
-  Применились все **14 патчей**, а изменения в dex, манифесте и ресурсах сверены вручную.
+* Проверено: Plus Messenger **13.4.4.0**, пакет `org.telegram.plus`.
+  Применились все **12 патчей**, а изменения в dex, манифесте и ресурсах сверены вручную.
 * Патчи **Clean AndroidManifest**, **Replace resources**, **Compress graphics** и
   **Clean resources** — очистные и идут в конце списка.
 * «Clean resources»: без `okhttp3/publicsuffixes.gz` не работает разбор cookie в okhttp

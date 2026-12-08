@@ -1,0 +1,37 @@
+{
+  "documentType": "coverage-candidates",
+  "schemaVersion": 1,
+  "packageName": "com.adobe.reader",
+  "candidates": [
+    {
+      "id": "cand-com-adobe-reader-001",
+      "packageName": "com.adobe.reader",
+      "targetVersion": "26.9.2.50367",
+      "patchId": "Remove Ads and Tracking",
+      "optionPredicate": [{ "key": "removeTracking", "value": true }],
+      "category": "diagnostics",
+      "coverage": "targeted",
+      "verification": "documented",
+      "scopeNote": "Historical documentation describes the tracking option and Firebase Performance; no application or behavior verification is asserted.",
+      "evidence": [
+        {
+          "type": "docs-path",
+          "path": "docs/adobe-reader/patches.md",
+          "commit": "9e0021385134bc5ba41e3b5a0a9c21b10df460ed",
+          "lines": { "start": 9, "end": 20 },
+          "kind": "documented-source",
+          "asOf": "2026-10-21",
+          "note": "Historical patch documentation names the target, version, and tracking option."
+        }
+      ],
+      "author": "Fixture author",
+      "recordedAt": "2026-11-27T00:00:00Z",
+      "bundleVersion": null,
+      "channel": null,
+      "metadataSha256": null,
+      "sourceRevision": null,
+      "closureFingerprint": null,
+      "supersedes": []
+    }
+  ]
+}

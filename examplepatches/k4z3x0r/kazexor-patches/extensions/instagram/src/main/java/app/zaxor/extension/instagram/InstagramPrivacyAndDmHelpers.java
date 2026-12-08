@@ -9,6 +9,7 @@ import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.ClipboardManager;
@@ -59,7 +60,9 @@ public final class InstagramPrivacyAndDmHelpers {
                 }
             });
 
+    private static final Object REPLY_WINDOW_LOCK = new Object();
     private static volatile long markReadAfterReplyUntilElapsedMs = 0L;
+    private static volatile long tigonReadPermitUntilElapsedMs = 0L;
     private static volatile long skipReplyLayoutScrollUntilMs = 0L;
     private static volatile Object cachedIdlePresenceStatus = null;
 
@@ -168,19 +171,65 @@ public final class InstagramPrivacyAndDmHelpers {
         return InstagramSettings.isActive(InstagramPatchFeature.GHOST_STORIES);
     }
 
+    /**
+     * Mutation-layer DM seen gate: consumes at most ONE reply-triggered permit within 1500ms
+     * and arms a single paired Tigon pass so unrelated threads never leak read receipts.
+     */
     public static boolean isDmSeenHidden() {
         if (!InstagramSettings.isActive(InstagramPatchFeature.GHOST_DM_SEEN)) {
             return false;
         }
         if (InstagramSettings.isActive(InstagramPatchFeature.MARK_READ_AFTER_REPLY)) {
-            long until = markReadAfterReplyUntilElapsedMs;
-            if (until > 0L && nowElapsed() <= until) {
-                // Consume one-shot reply window so subsequent threads remain protected
-                markReadAfterReplyUntilElapsedMs = 0L;
-                return false;
+            long now = nowElapsed();
+            synchronized (REPLY_WINDOW_LOCK) {
+                long until = markReadAfterReplyUntilElapsedMs;
+                if (until > 0L) {
+                    markReadAfterReplyUntilElapsedMs = 0L;
+                    if (now <= until) {
+                        tigonReadPermitUntilElapsedMs = now + REPLY_READ_WINDOW_MS;
+                        return false;
+                    }
+                }
             }
         }
         return true;
+    }
+
+    /**
+     * Network (Tigon)-layer DM seen gate: consumes at most ONE paired reply permit within 1500ms.
+     */
+    public static boolean isDmSeenHiddenForNetwork() {
+        if (!InstagramSettings.isActive(InstagramPatchFeature.GHOST_DM_SEEN)) {
+            return false;
+        }
+        if (InstagramSettings.isActive(InstagramPatchFeature.MARK_READ_AFTER_REPLY)) {
+            long now = nowElapsed();
+            synchronized (REPLY_WINDOW_LOCK) {
+                long tUntil = tigonReadPermitUntilElapsedMs;
+                if (tUntil > 0L) {
+                    tigonReadPermitUntilElapsedMs = 0L;
+                    if (now <= tUntil) {
+                        return false;
+                    }
+                }
+                long mUntil = markReadAfterReplyUntilElapsedMs;
+                if (mUntil > 0L) {
+                    markReadAfterReplyUntilElapsedMs = 0L;
+                    if (now <= mUntil) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    public static boolean isVisualSeenHidden() {
+        if (InstagramSettings.isActive(InstagramPatchFeature.GHOST_DM_VISUAL_MEDIA)) {
+            InstagramSettings.recordGhostBlocked();
+            return true;
+        }
+        return false;
     }
 
     public static boolean isTypingHidden() {
@@ -248,8 +297,7 @@ public final class InstagramPrivacyAndDmHelpers {
         if (viewMode == null || visualMedia == null) {
             return viewMode;
         }
-        boolean keep = InstagramSettings.isActive(InstagramPatchFeature.MAKE_EPHEMERAL_PERMANENT)
-                || InstagramSettings.isActive(InstagramPatchFeature.GHOST_DM_VISUAL_MEDIA);
+        boolean keep = InstagramSettings.isActive(InstagramPatchFeature.MAKE_EPHEMERAL_PERMANENT);
         if (!keep) {
             return viewMode;
         }
@@ -359,7 +407,10 @@ public final class InstagramPrivacyAndDmHelpers {
 
     public static void onDmReplySent() {
         if (InstagramSettings.isActive(InstagramPatchFeature.MARK_READ_AFTER_REPLY)) {
-            markReadAfterReplyUntilElapsedMs = nowElapsed() + REPLY_READ_WINDOW_MS;
+            synchronized (REPLY_WINDOW_LOCK) {
+                markReadAfterReplyUntilElapsedMs = nowElapsed() + REPLY_READ_WINDOW_MS;
+                tigonReadPermitUntilElapsedMs = 0L;
+            }
         }
         markReplySentForScroll();
     }
@@ -425,6 +476,90 @@ public final class InstagramPrivacyAndDmHelpers {
         if (safeFlags != 0) {
             window.addFlags(safeFlags);
         }
+    }
+
+    public static void setSurfaceSecure(android.view.SurfaceView surfaceView, boolean isSecure) {
+        if (surfaceView == null) {
+            return;
+        }
+        if (isSecure && shouldLiftScreenshotBlock()) {
+            surfaceView.setSecure(false);
+            return;
+        }
+        surfaceView.setSecure(isSecure);
+    }
+
+    private static volatile boolean screenCbMethodsResolved;
+    private static volatile java.lang.reflect.Method cachedRegScreenCaptureMethod;
+    private static volatile java.lang.reflect.Method cachedAddScreenRecMethod;
+
+    private static void ensureScreenCbMethods() {
+        if (screenCbMethodsResolved) return;
+        synchronized (InstagramPrivacyAndDmHelpers.class) {
+            if (screenCbMethodsResolved) return;
+            if (Build.VERSION.SDK_INT >= 34) {
+                try {
+                    Class<?> cbType = Class.forName("android.app.Activity$ScreenCaptureCallback");
+                    cachedRegScreenCaptureMethod = android.app.Activity.class.getMethod(
+                            "registerScreenCaptureCallback", java.util.concurrent.Executor.class, cbType);
+                } catch (Throwable ignored) {}
+            }
+            if (Build.VERSION.SDK_INT >= 35) {
+                try {
+                    cachedAddScreenRecMethod = WindowManager.class.getMethod(
+                            "addScreenRecordingCallback", java.util.concurrent.Executor.class, java.util.function.Consumer.class);
+                } catch (Throwable ignored) {}
+            }
+            screenCbMethodsResolved = true;
+        }
+    }
+
+    /** Intercepts Android 14+ Activity.registerScreenCaptureCallback via cached reflection (API 26 safe). */
+    public static void registerScreenCaptureCallback(
+            android.app.Activity activity,
+            java.util.concurrent.Executor executor,
+            Object callback
+    ) {
+        if (activity == null || executor == null || callback == null) {
+            return;
+        }
+        if (isScreenshotHidden()) {
+            InstagramSettings.recordGhostBlocked();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            ensureScreenCbMethods();
+            if (cachedRegScreenCaptureMethod != null) {
+                try {
+                    cachedRegScreenCaptureMethod.invoke(activity, executor, callback);
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    /** Intercepts Android 15+ WindowManager.addScreenRecordingCallback via cached reflection (API 26 safe). */
+    public static int addScreenRecordingCallback(
+            WindowManager wm,
+            java.util.concurrent.Executor executor,
+            java.util.function.Consumer<Integer> listener
+    ) {
+        if (wm == null || executor == null || listener == null) {
+            return 0;
+        }
+        if (isScreenshotHidden()) {
+            InstagramSettings.recordGhostBlocked();
+            return 0;
+        }
+        if (Build.VERSION.SDK_INT >= 35) {
+            ensureScreenCbMethods();
+            if (cachedAddScreenRecMethod != null) {
+                try {
+                    Object res = cachedAddScreenRecMethod.invoke(wm, executor, listener);
+                    return res instanceof Integer ? (Integer) res : 0;
+                } catch (Throwable ignored) {}
+            }
+        }
+        return 0;
     }
 
     // ── 3. Share-Link Sanitizer & Custom Domain Rewriter ───────────────────────
@@ -1037,11 +1172,44 @@ public final class InstagramPrivacyAndDmHelpers {
         }
     }
 
-    // ── 5. Keep DM Scroll Position & Notes Tray ────────────────────────────────
+    // ── 5. Keep DM Scroll Position, Notes Tray & Inbox Suggestions ─────────────
 
-    /** Rewritten at patch time by hideNotesTrayPatch with exact instance-of check for Notes tray row model. */
-    public static boolean isNotesRow(Object row) {
-        return false;
+    @SuppressWarnings("unchecked")
+    public static List filterInboxSuggestedUnits(List units) {
+        if (units == null || units.isEmpty()
+                || !InstagramSettings.isActive(InstagramPatchFeature.HIDE_DM_SUGGESTED_ACCOUNTS)) {
+            return units;
+        }
+        InstagramSettings.recordAdBlocked();
+        return new ArrayList<>();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List filterDmSearchSuggestions(List accounts) {
+        if (accounts == null || accounts.isEmpty()
+                || !InstagramSettings.isActive(InstagramPatchFeature.HIDE_DM_SUGGESTED_ACCOUNTS)) {
+            return accounts;
+        }
+        InstagramSettings.recordAdBlocked();
+        return new ArrayList<>();
+    }
+
+    public static void filterDmSearchSections(List<?> sections) {
+        if (sections == null || sections.isEmpty()
+                || !InstagramSettings.isActive(InstagramPatchFeature.HIDE_DM_SUGGESTED_ACCOUNTS)) {
+            return;
+        }
+        try {
+            java.util.Iterator<?> it = sections.iterator();
+            while (it.hasNext()) {
+                Object item = it.next();
+                if ("SUGGESTED".equals(item)
+                        || (item instanceof Enum && "SUGGESTED".equals(((Enum<?>) item).name()))) {
+                    it.remove();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static boolean shouldKeepDmScrollPosition(Object replyTarget, boolean atLatest) {
@@ -1097,5 +1265,96 @@ public final class InstagramPrivacyAndDmHelpers {
         } catch (Throwable ignored) {
             return sections;
         }
+    }
+
+    // ── Wave 4: Gallery Photo Locations & Blend Visit Privacy ──────────────────
+
+    private static void recordGhostBlockedSafe() {
+        try {
+            InstagramSettings.recordGhostBlocked();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * APK-wide 1-for-1 bridge replacing MediaStore.setRequireOriginal(Uri): returns the original Uri
+     * untouched (keeping Android Scoped Storage GPS redaction intact) while HIDE_GALLERY_LOCATIONS is active.
+     */
+    public static Uri filterMediaStoreRequireOriginal(Uri uri) {
+        if (uri == null) {
+            return null;
+        }
+        boolean hide = false;
+        try {
+            hide = InstagramSettings.isActive(InstagramPatchFeature.HIDE_GALLERY_LOCATIONS);
+        } catch (Throwable ignored) {
+        }
+        if (hide) {
+            recordGhostBlockedSafe();
+            return uri;
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            return android.provider.MediaStore.setRequireOriginal(uri);
+        }
+        return uri;
+    }
+
+    /** Returns true to make gallery item location extraction answer null when HIDE_GALLERY_LOCATIONS is active. */
+    public static boolean shouldHideGalleryItemLocation() {
+        boolean hide = false;
+        try {
+            hide = InstagramSettings.isActive(InstagramPatchFeature.HIDE_GALLERY_LOCATIONS);
+        } catch (Throwable ignored) {
+        }
+        if (hide) {
+            recordGhostBlockedSafe();
+            return true;
+        }
+        return false;
+    }
+
+    /** Returns true to make EXIF GPS tag reader answer null when HIDE_GALLERY_LOCATIONS is active. */
+    public static boolean shouldHideExifLocation() {
+        boolean hide = false;
+        try {
+            hide = InstagramSettings.isActive(InstagramPatchFeature.HIDE_GALLERY_LOCATIONS);
+        } catch (Throwable ignored) {
+        }
+        if (hide) {
+            recordGhostBlockedSafe();
+            return true;
+        }
+        return false;
+    }
+
+    /** Forces force_disable_visitation_xma=true on clips/get_blend_medias/ while GHOST_BLEND_VISITS is active. */
+    public static boolean shouldHideBlendVisitFlag(int originalFlag) {
+        boolean orig = originalFlag != 0;
+        boolean hide = false;
+        try {
+            hide = InstagramSettings.isActive(InstagramPatchFeature.GHOST_BLEND_VISITS);
+        } catch (Throwable ignored) {
+        }
+        if (hide) {
+            if (!orig) {
+                recordGhostBlockedSafe();
+            }
+            return true;
+        }
+        return orig;
+    }
+
+    /** Returns true to skip sending UpdateBlendLastVisitedTime while GHOST_BLEND_VISITS is active. */
+    public static boolean shouldSkipBlendVisitTime() {
+        boolean hide = false;
+        try {
+            hide = InstagramSettings.isActive(InstagramPatchFeature.GHOST_BLEND_VISITS);
+        } catch (Throwable ignored) {
+        }
+        if (hide) {
+            recordGhostBlockedSafe();
+            return true;
+        }
+        return false;
     }
 }

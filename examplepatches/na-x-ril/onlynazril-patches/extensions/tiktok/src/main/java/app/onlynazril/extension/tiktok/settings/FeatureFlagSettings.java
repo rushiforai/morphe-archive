@@ -48,9 +48,26 @@ public final class FeatureFlagSettings {
     private FeatureFlagSettings() {}
 
     /** The override text for a key, or null when TikTok's own value stands. */
-    public static synchronized String override(String key) {
-        load();
-        return key == null ? null : OVERRIDES.get(key);
+    public static String override(String key) {
+        if (key == null) return null;
+        // The getter that calls this is hooked on TikTok's own AB reads, so the fast path takes no
+        // monitor: the map is published whole by `load` and never mutated in place afterwards.
+        Map<String, String> snapshot = OVERRIDE_SNAPSHOT;
+        if (snapshot == null) {
+            synchronized (FeatureFlagSettings.class) {
+                load();
+                snapshot = OVERRIDE_SNAPSHOT;
+            }
+        }
+        return snapshot == null ? null : snapshot.get(key);
+    }
+
+    /** The map `override` reads. Replaced, never edited, so a reader needs no lock. */
+    private static volatile Map<String, String> OVERRIDE_SNAPSHOT;
+
+    /** Republishes the read-only view after a change to {@link #OVERRIDES}. */
+    private static void publishOverrides() {
+        OVERRIDE_SNAPSHOT = new LinkedHashMap<>(OVERRIDES);
     }
 
     /** Stores one override; the running app uses it from the next read on. */
@@ -58,6 +75,7 @@ public final class FeatureFlagSettings {
         load();
         if (key == null || key.isEmpty() || value == null) return;
         OVERRIDES.put(key, value);
+        publishOverrides();
         save(ctx, KEY_OVERRIDES, OVERRIDES);
         lastFlushAt = SystemClock.elapsedRealtime();
     }
@@ -73,6 +91,7 @@ public final class FeatureFlagSettings {
         load();
         OVERRIDES.clear();
         if (values != null) OVERRIDES.putAll(values);
+        publishOverrides();
         save(ctx, KEY_OVERRIDES, OVERRIDES);
     }
 
@@ -80,6 +99,7 @@ public final class FeatureFlagSettings {
         load();
         if (OVERRIDES.isEmpty()) return;
         OVERRIDES.clear();
+        publishOverrides();
         save(ctx, KEY_OVERRIDES, OVERRIDES);
     }
 
@@ -167,6 +187,7 @@ public final class FeatureFlagSettings {
         if (ctx == null) return;
         loaded = true;
         read(ctx, KEY_OVERRIDES, OVERRIDES);
+        publishOverrides();
         read(ctx, KEY_SEEN, SEEN);
     }
 

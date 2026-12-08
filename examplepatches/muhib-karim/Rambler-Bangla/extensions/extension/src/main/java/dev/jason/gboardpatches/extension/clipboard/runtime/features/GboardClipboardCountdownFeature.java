@@ -2,7 +2,11 @@ package dev.jason.gboardpatches.extension.clipboard;
 
 import android.widget.TextView;
 
+import java.util.regex.Pattern;
+
 final class GboardClipboardCountdownFeature {
+    private static final Pattern COUNTDOWN_PATTERN =
+            Pattern.compile("(?:\\d+h\\d+m)?(?:\\d+m)?\\d+s(?: primary)?");
     private final GboardClipboardRuntimeSupport support;
     private final GboardClipboardRetentionFeature retentionFeature;
 
@@ -67,7 +71,7 @@ final class GboardClipboardCountdownFeature {
                 && ("pinned".equals(token)
                 || "special".equals(token)
                 || "inf".equals(token)
-                || token.matches("(?:\\d+h\\d+m)?(?:\\d+m)?\\d+s(?: primary)?"));
+                || COUNTDOWN_PATTERN.matcher(token).matches());
     }
 
     private String formatRemainingDuration(long remainingSeconds) {

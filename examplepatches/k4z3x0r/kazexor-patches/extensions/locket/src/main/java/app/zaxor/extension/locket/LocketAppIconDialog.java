@@ -259,7 +259,7 @@ final class LocketAppIconDialog extends Dialog {
 
     private static String translateCategory(String englishCategory) {
         if (!LocketI18n.isVietnamese()) {
-            return englishCategory.toUpperCase();
+            return englishCategory.toUpperCase(java.util.Locale.ROOT);
         }
         if ("Gold & Classic".equals(englishCategory)) return "GOLD & CỔ ĐIỂN";
         if ("3D Pastel".equals(englishCategory)) return "3D PASTEL";

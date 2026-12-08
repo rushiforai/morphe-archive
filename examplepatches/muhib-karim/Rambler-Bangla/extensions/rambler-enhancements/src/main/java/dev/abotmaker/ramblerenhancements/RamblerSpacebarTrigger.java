@@ -456,13 +456,24 @@ public final class RamblerSpacebarTrigger {
         }
     }
 
+    private static volatile Handler cachedMainHandler;
+
+    private static Handler mainHandler(Looper mainLooper) {
+        Handler h = cachedMainHandler;
+        if (h == null || h.getLooper() != mainLooper) {
+            h = new Handler(mainLooper);
+            cachedMainHandler = h;
+        }
+        return h;
+    }
+
     private static void scheduleDeferredHoldStop(final Object agentic, final int generation) {
         try {
             Looper mainLooper = Looper.getMainLooper();
             if (mainLooper == null) {
                 return;
             }
-            new Handler(mainLooper).postDelayed(new Runnable() {
+            mainHandler(mainLooper).postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     try {

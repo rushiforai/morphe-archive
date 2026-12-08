@@ -9,7 +9,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationPlan
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationState
 import dev.jason.gboardpatches.patches.gboard.shared.applyVerified
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.isInvoke
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
@@ -32,7 +32,7 @@ private const val STOCK_RECEIVER_REGISTER = 5
 internal val gboardSettingsHomepageBytecodePatch = bytecodePatch(
     description = "允許覆蓋 Gboard 設定頁新舊版樣式選擇"
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
@@ -198,3 +198,4 @@ private fun Instruction.isSuperOnCreateCall(): Boolean {
         method.returnType.toString() == "V" &&
         method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
 }
+

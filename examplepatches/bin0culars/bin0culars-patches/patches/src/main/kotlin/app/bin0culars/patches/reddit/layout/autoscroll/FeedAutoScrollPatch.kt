@@ -63,6 +63,7 @@ val feedAutoScrollPatch =
                     title = "Feed auto-scroll",
                     summary =
                     "Adds a play button to the navigation bar (on phones, just above it) that slowly scrolls the feed on screen. Tap stop or touch the screen to stop.",
+                    aiHint = "Hands-free reading with a floating button to move down posts automatically",
                     default = false,
                 ),
             )
@@ -72,6 +73,7 @@ val feedAutoScrollPatch =
                     section = FEED,
                     title = "Auto-scroll speed",
                     summary = "How fast the feed glides while auto-scrolling.",
+                    aiHint = "How quickly posts drift upward during hands-free reading",
                     parentKey = "feed_auto_scroll",
                     choices = listOf(
                         BinocularsModsChoice("slow", "Slow"),

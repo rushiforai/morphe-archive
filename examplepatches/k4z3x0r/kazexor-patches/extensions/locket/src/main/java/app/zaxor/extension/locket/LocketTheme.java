@@ -11,6 +11,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * Exact design tokens extracted from Locket's Hermes theme bundle plus cached asset-font and
  * resource-drawable loaders shared across the native Settings sheet.
@@ -41,9 +46,42 @@ final class LocketTheme {
     final Typeface fontBold;
     final Typeface fontSemibold;
     final Typeface fontMedium;
+    final AuroraConfig auroraConfig;
+    final AuroraTokens.AuroraPalette aurora;
+
+    static AuroraTokens.BrandSpec brandSpec(Context context) {
+        boolean vi = LocketI18n.isVietnamese();
+        String hostVer = AuroraHubChrome.resolveHostVersion(context);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Thanh lọc thông minh Tất cả / Đang bật / Đang tắt / ★ Yêu thích / ◷ Gần đây",
+                        "Nút gạt lò xo phát sáng Aurora 120Hz/144Hz & chuẩn tương phản WCAG 2.1 AA cho cả nền Sáng/Tối/AMOLED",
+                        "Hệ sinh thái Locket X0R toàn diện: Gold/VIP, Chống thu hồi, Studio Bộ lọc LUT, Đa Camera & Khóa sinh trắc"
+                }
+                : new String[]{
+                        "Aurora X0R futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Smart Filter strip: All / Active / Inactive / ★ Favorites / ◷ Recent with 1-tap starring",
+                        "120Hz/144Hz spring luminous Aurora toggles & WCAG 2.1 AA contrast across Dark/AMOLED/Light",
+                        "Full Locket X0R suite: Gold/VIP, Anti-Unsend, LUT & Caption Studios, Dual Cam & Biometric Lock"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Locket X0R",
+                vi ? "Aurora X0R • 100% không cần Root" : "Aurora X0R • 100% Non-Root",
+                BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFFFFB800,
+                0xFFFF6B00,
+                0xFFA855F7,
+                LocketPatchesDialog.GITHUB_ZAXOR_URL,
+                changelog
+        );
+    }
 
     LocketTheme(Context context) {
         this.context = context;
+        this.auroraConfig = AuroraConfig.load(context);
+        this.aurora = AuroraTokens.resolve(context, true, auroraConfig, brandSpec(context));
         LocketCustomFontManager.init(context);
         Typeface customBold = LocketCustomFontManager.resolveOverride(Typeface.BOLD);
         Typeface customNorm = LocketCustomFontManager.resolveOverride(Typeface.NORMAL);
@@ -61,51 +99,51 @@ final class LocketTheme {
     }
 
     GradientDrawable buildSheetBackground() {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_SHEET_BG);
-        float r = dp(28);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{aurora.bgTop, aurora.bgMid, aurora.bgBottom}
+        );
+        float r = dp(Math.max(20, aurora.cornerRadiusDp + 8));
         bg.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
-        bg.setStroke(dp(1), COLOR_WHITE_08);
+        bg.setStroke(dp(1), aurora.cardBorder);
         return bg;
     }
 
-    GradientDrawable buildCardBackground() {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_CARD_BG);
-        bg.setCornerRadius(dp(20));
-        bg.setStroke(dp(1), COLOR_WHITE_06);
-        return bg;
+    Drawable buildCardBackground() {
+        return AuroraGraphics.makeGlassCard(context, aurora, false, false, 0);
     }
 
     GradientDrawable buildSubCardBackground() {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_SUBCARD_BG);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), COLOR_WHITE_06);
+        bg.setColor(aurora.cardElevated);
+        bg.setCornerRadius(dp(Math.max(10, aurora.cornerRadiusDp - 4)));
+        bg.setStroke(dp(1), aurora.cardBorder);
         return bg;
     }
 
     GradientDrawable buildSummaryStripBackground() {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_SUBCARD_BG);
+        bg.setColor(aurora.cardElevated);
         bg.setCornerRadius(dp(11));
-        bg.setStroke(dp(1), COLOR_WHITE_08);
+        bg.setStroke(dp(1), aurora.cardBorder);
         return bg;
     }
 
     GradientDrawable buildValueChipBackground() {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_WHITE_08);
+        bg.setColor(AuroraTokens.withAlpha(aurora.accent, aurora.dark ? 34 : 24));
         bg.setCornerRadius(dp(9));
-        bg.setStroke(dp(1), COLOR_WHITE_08);
+        bg.setStroke(dp(1), AuroraTokens.withAlpha(aurora.accent, 95));
         return bg;
     }
 
     Drawable buildRowRipple() {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
-        mask.setCornerRadius(dp(16));
-        return new RippleDrawable(ColorStateList.valueOf(COLOR_WHITE_08), null, mask);
+        mask.setCornerRadius(dp(Math.max(10, aurora.cornerRadiusDp - 2)));
+        return new RippleDrawable(
+                ColorStateList.valueOf(AuroraTokens.withAlpha(aurora.accent, aurora.dark ? 44 : 28)),
+                null, mask);
     }
 
     Drawable loadLocketDrawable(String name) {

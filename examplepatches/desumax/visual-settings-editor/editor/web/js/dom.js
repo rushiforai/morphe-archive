@@ -2,7 +2,7 @@
 // The page's own DOM helpers: $ and paint() (every redraw of the editor's UI), and textSwap.
 import "./hooks.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { GLIDE_REDUCED } from "./list.js";
+import { GLIDE_REDUCED } from "./list-glide.js";
 
 const $ = id => document.getElementById(id);
 // Every redraw of the editor's own UI goes through paint(), always in the same order:
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 // A class set after something read a style plays its transition: that was the Player icon style flash
 // (greyed parts faded on every redraw). Phones inside comparisons are not painted this way: their
 // stories draw and then change on purpose, on their own clock.
-// iOS-like value changes (Max, Nov 24, every design): a number or label that changes cross-fades, the old
+// iOS-like value changes (every design): a number or label that changes cross-fades, the old
 // text blurring away over the new one as it comes into focus. el already shows the new text; was is the old.
 // The old text is a short-lived copy laid exactly over el (placed, measured, corrected: the preview phone
 // is scaled), so nothing around it moves. Used by the list's descriptions and value readouts (renderList),

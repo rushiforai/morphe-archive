@@ -31,7 +31,7 @@ $env:GITHUB_TOKEN = "<your-github-pat-with-read-packages>"
 .\gradlew.bat clean packageZip :patches:verifyLinnProtocol
 ```
 
-If you have a local `tidal.apkm` (`v2.220.1`) in the repository root, you can also run full end-to-end bytecode & DEX verification across all 15 patches:
+If you have a local `tidal.xapk` (`v2.222.0`) and/or `tidal.apkm` (`v2.220.1`) in the repository root, you can also run full end-to-end bytecode & DEX verification across all patches:
 
 ```powershell
 .\gradlew.bat :patches:verifyPatchTidal

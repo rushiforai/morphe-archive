@@ -34,7 +34,7 @@ private const val BILLING_MANAGER = "Lqb/e;"
 @Suppress("unused")
 val unlockPremiumInRecoverDeletedMessagesPatch = patch(
     name = "Unlock premium",
-    description = "Grants the local premium state the app reads for the VIP paywall and the paid remove-ads entitlement.",
+    description = "Unlocks VIP features and removes ads locally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_RECOVER_DELETED_MESSAGES)

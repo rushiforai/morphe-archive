@@ -69,9 +69,15 @@ public final class TimelineService extends Service implements LocationListener {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+        if (intent == null) {
+            // Android 12-18 (API 31-38) forbids starting a location FGS from background resurrection
+            // without ACCESS_BACKGROUND_LOCATION; resumeIfWanted() restarts cleanly on foreground resume.
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        if (ACTION_STOP.equals(intent.getAction())) {
             setWanted(this, false);
-            stopSelf();
+            stopSelf(startId);
             return START_NOT_STICKY;
         }
         NotificationManager nm = getSystemService(NotificationManager.class);
@@ -87,8 +93,13 @@ public final class TimelineService extends Service implements LocationListener {
                 .addAction(new Notification.Action.Builder(null, "Stop", stop).build())
                 .setOngoing(true)
                 .build();
-        if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-        else startForeground(NOTIF_ID, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            else startForeground(NOTIF_ID, n);
+        } catch (SecurityException | IllegalStateException e) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         try {
             for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
                 if (lm.isProviderEnabled(p)) lm.requestLocationUpdates(p, MIN_TIME_MS, MIN_DIST_M, this, getMainLooper());
@@ -97,9 +108,9 @@ public final class TimelineService extends Service implements LocationListener {
             running = true;
             setWanted(this, true);
         } catch (SecurityException e) {
-            stopSelf();
+            stopSelf(startId);
         }
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     @Override public void onLocationChanged(Location l) {

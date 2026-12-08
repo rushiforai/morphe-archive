@@ -13,6 +13,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewersRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharedPostShadowRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyBarRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyButtonsPlaceRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyCommentLineRow;
@@ -125,6 +126,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_OTHER_STORY_RINGS, L10n.t("Hide rings outside the stories row"),
                     L10n.t("Takes the story and live rings off profile pictures on posts, comments, reels and "
                             + "profiles. The pictures stay, and so do the rings in the stories row.")));
+            stories.add(toggle(context, Settings.HIDE_HIGHLIGHT_RINGS, L10n.t("Hide highlight rings"),
+                    L10n.t("Draws the highlights on profiles without a ring, so a new story in one doesn't color it. "
+                            + "The covers stay.")));
         }
         if (build.contains(PatchFamily.SAVED_STORY_RINGS)) {
             stories.add(toggle(context, Settings.SAVED_STORY_RINGS, L10n.t("Story rings on saved posts"),
@@ -389,12 +393,21 @@ final class StoriesCategory {
                     L10n.t("Adds the fonts below to the story text editor alongside Instagram's own fonts, which all "
                             + "stay. Pick one there like any other font.")));
             stories.add(page.storyFontsRow(context));
+            stories.add(toggle(context, Settings.STORY_FONT_STICKERS, L10n.t("Your font on stickers"),
+                    L10n.t("Location, mention and hashtag stickers you add use the first font in Your story fonts. "
+                            + "Your phone draws them into the story, so viewers see that font too.")));
             stories.add(page.storyEmojiRow(context));
         }
         if (build.contains(PatchFamily.SHARED_POST_LOOK)) {
             stories.add(toggle(context, Settings.IOS_SHARED_POST_LOOK, L10n.t("iOS look for shared posts"),
                     L10n.t("A post you share to your story gets a bigger card with a soft shadow and a semibold name, "
                             + "the way it looks on an iPhone.")));
+            stories.add(sharedPostShadowRow(context));
+            if (build.contains(PatchFamily.STORY_FONTS)) {
+                stories.add(toggle(context, Settings.IOS_SHARED_POST_FONT, L10n.t("Your font on shared posts"),
+                        L10n.t("The name on a post you share to your story uses the first font in Your story fonts. "
+                                + "Your phone draws it into the story, so viewers see that font too.")));
+            }
         }
         if (!stories.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Stories"), SettingsIcons.STORIES,

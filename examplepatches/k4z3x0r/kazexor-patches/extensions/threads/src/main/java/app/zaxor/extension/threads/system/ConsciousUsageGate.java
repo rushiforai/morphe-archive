@@ -52,7 +52,8 @@ public final class ConsciousUsageGate {
         public void run() {
             tickScheduled = false;
             Activity current = foregroundActivity == null ? null : foregroundActivity.get();
-            if (current == null || current.isFinishing() || current.isDestroyed()) {
+            if (current == null || current.isFinishing() || current.isDestroyed()
+                    || !Utils.settingsReady() || !Settings.CONSCIOUS_USAGE_GATE.get()) {
                 sessionStartElapsedMs = -1L;
                 return;
             }
@@ -150,6 +151,12 @@ public final class ConsciousUsageGate {
 
     public static void onActivityResumed(Activity activity) {
         if (activity == null || !SettingsStatus.consciousUsageGate() || !Utils.settingsReady()) return;
+        if (!Settings.CONSCIOUS_USAGE_GATE.get()) {
+            sessionStartElapsedMs = -1L;
+            foregroundActivity = null;
+            cancelTick();
+            return;
+        }
         try {
             HookStatus.invoked(FamilyNames.CONSCIOUS_USAGE_GATE);
             long nowElapsed = SystemClock.elapsedRealtime();

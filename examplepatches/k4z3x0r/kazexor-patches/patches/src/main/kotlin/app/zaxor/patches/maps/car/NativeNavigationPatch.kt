@@ -31,6 +31,11 @@ internal fun bindMapsCarSearch(
     classBy: (String) -> ClassDef,
     mutableMethod: (String, String, List<String>, String) -> MutableMethod,
 ) {
+    // 26.49: car Search controller `rlo.w(Lqiz;)V`, mode check `H()Z`, local-editor field `az:Lvdt;`.
+    if (runCatching { classBy("Lrlo;").fields.count { it.name == "az" && it.type == "Lvdt;" } == 1 }.getOrDefault(false)) {
+        bindMapsCarSearch2649(mutableMethod)
+        return
+    }
     // 26.47 keeps no View on the car Search controller: it carries the window Context
     // (`au:Lcwks` -> d:Object) and the local-editor branch is guarded by a boolean `G()`.
     if (runCatching { classBy("Lrjs;").fields.count { it.name == "az" && it.type == "Lxch;" } == 1 }.getOrDefault(false)) {
@@ -111,6 +116,48 @@ private fun bindMapsCarSearch2647(
     )
 }
 
+/** 26.49's car Search entry: `rlo.w(Lqiz;)V`, mode check `H()Z`, local-editor branch on `az:Lvdt;`. */
+private fun bindMapsCarSearch2649(
+    mutableMethod: (String, String, List<String>, String) -> MutableMethod,
+) {
+    val method = mutableMethod("Lrlo;", "w", listOf("Lqiz;"), "V")
+    val body = method.implementation!!.instructions.toList()
+    check(body.size > 3) { "Maps' car Search entry is too short" }
+    val mode = (body[0] as? ReferenceInstruction)?.reference as? MethodReference
+    check(mode?.definingClass == "Lrlo;" && mode.name == "H" && mode.parameterTypes.isEmpty() && mode.returnType == "Z") {
+        "Maps' car Search mode check changed"
+    }
+    check(body[1].opcode == Opcode.MOVE_RESULT && body[2].opcode == Opcode.IF_EQZ) {
+        "Maps' car Search mode branch changed"
+    }
+    val gate = body[2] as OffsetInstruction
+    val positions = body.runningFold(0) { pc, instruction -> pc + instruction.codeUnits }
+    val localIndex = positions.indexOf(positions[2] + gate.codeOffset)
+    check(localIndex in body.indices) { "Maps' car Search has no local editor branch" }
+    val localRead = (body[localIndex] as? ReferenceInstruction)?.reference as? FieldReference
+    check(localRead?.definingClass == "Lrlo;" && localRead.name == "az" && localRead.type == "Lvdt;") {
+        "Maps' local Search editor branch changed"
+    }
+    check(method.implementation!!.registerCount >= 4) { "Maps' car Search has no scratch registers" }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            move-object/from16 v0, p0
+            iget-object v0, v0, Lrlo;->au:Lcwms;
+            iget-object v0, v0, Lcwms;->d:Ljava/lang/Object;
+            check-cast v0, Landroid/content/Context;
+            invoke-static {v0}, Lpatches/maps/gearslip/NativeCarSearch;->targetForContext(Landroid/content/Context;)I
+            move-result v0
+            if-eqz v0, :original_car_search
+            const/4 v1, 0x1
+            if-eq v0, v1, :native_local_search
+            return-void
+        """,
+        ExternalLabel("original_car_search", body[0]),
+        ExternalLabel("native_local_search", body[localIndex]),
+    )
+}
+
 /**
  * The resource ids, per Maps version, of the views the extension presses to start guidance on the
  * host's request. Their names are the extension's own list (`NativeRoutePreview.START_NAMES`).
@@ -126,9 +173,15 @@ private val MAPS_ROUTE_PREVIEW_START_IDS_2647 = linkedMapOf(
     "place_details_navigation_footer_spinner_or_action_icon" to 0x7f0b090d,
 )
 
+/** 26.49: the same two views under the 26.49 resource table. */
+private val MAPS_ROUTE_PREVIEW_START_IDS_2649 = linkedMapOf(
+    "place_details_navigation_footer_action_button" to 0x7f0b0911,
+    "place_details_navigation_footer_spinner_or_action_icon" to 0x7f0b0914,
+)
+
 /**
  * Refuse a Maps whose car route preview no longer builds the Start views the extension presses: the
- * footer builder (`snl.a()` in 26.44, `tdd.a()` in 26.47) must be one method and must still use every
+ * footer builder (`snl.a()` in 26.44, `tdd.a()` in 26.47, `tfp.a()` in 26.49) must be one method and must still use every
  * id above. A Start the extension cannot find at run time is silent; one the patch cannot find here
  * stops the patch.
  */
@@ -136,14 +189,19 @@ internal fun validateMapsRoutePreviewStart(
     classBy: (String) -> ClassDef,
     ids: Map<String, Int> = MAPS_ROUTE_PREVIEW_START_IDS,
 ) {
-    val is2647 = runCatching {
+    val is2649 = runCatching {
+        classBy("Ltfp;").methods.any {
+            it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lbiaq;"
+        }
+    }.getOrDefault(false)
+    val is2647 = !is2649 && runCatching {
         classBy("Ltdd;").methods.any {
             it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lbhwh;"
         }
     }.getOrDefault(false)
-    val owner = if (is2647) "Ltdd;" else "Lsnl;"
-    val result = if (is2647) "Lbhwh;" else "Lbhjq;"
-    val effective = if (is2647) MAPS_ROUTE_PREVIEW_START_IDS_2647 else ids
+    val owner = when { is2649 -> "Ltfp;"; is2647 -> "Ltdd;"; else -> "Lsnl;" }
+    val result = when { is2649 -> "Lbiaq;"; is2647 -> "Lbhwh;"; else -> "Lbhjq;" }
+    val effective = when { is2649 -> MAPS_ROUTE_PREVIEW_START_IDS_2649; is2647 -> MAPS_ROUTE_PREVIEW_START_IDS_2647; else -> ids }
     check(effective.isNotEmpty()) { "Maps' car route preview Start control is not identified" }
     val builders = classBy(owner).methods.filter {
         it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == result
@@ -158,11 +216,12 @@ internal fun validateMapsRoutePreviewStart(
 
 /** Keep unsupported private clients disconnected; never forge a retail-host grant. */
 internal fun guardMapsPrivateCarToken(method: MutableMethod) {
+    val is2649 = method.definingClass == "Lbfho;"
     val is2647 = method.definingClass == "Lbfcf;"
-    val expectedOwner = if (is2647) "Lbfcf;" else "Lbeop;"
-    val fieldType = if (is2647) "Lbfdr;" else "Lbeqa;"
-    val checkOne = if (is2647) "Lbfej;" else "Lbeqt;"
-    val checkTwo = if (is2647) "Lqaa;" else "Lpxt;"
+    val expectedOwner = when { is2649 -> "Lbfho;"; is2647 -> "Lbfcf;"; else -> "Lbeop;" }
+    val fieldType = when { is2649 -> "Lbfja;"; is2647 -> "Lbfdr;"; else -> "Lbeqa;" }
+    val checkOne = when { is2649 -> "Lbfjt;"; is2647 -> "Lbfej;"; else -> "Lbeqt;" }
+    val checkTwo = when { is2649 -> "Lqbd;"; is2647 -> "Lqaa;"; else -> "Lpxt;" }
     check(method.definingClass == expectedOwner && method.name == "e" && method.parameterTypes.isEmpty() && method.returnType == "V")
     check(method.implementation!!.registerCount > 2) { "Maps' optional car token has no scratch registers" }
     method.addInstructionsWithLabels(0, """
@@ -178,6 +237,29 @@ internal fun guardMapsPrivateCarToken(method: MutableMethod) {
 
 /** Check the concrete application path, not an unrelated generated interface. */
 internal fun validateMapsGuidanceComponent(classBy: (String) -> ClassDef) {
+    val chain2649 = listOf(
+        "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;",
+        "Lnvn;", "Lncg;", "Lnvm;", "Lncd;", "Lncm;",
+    )
+    if (runCatching { chain2649.zipWithNext().all { (child, parent) -> classBy(child).superclass == parent } }.getOrDefault(false)) {
+        chain2649.zipWithNext().forEach { (child, parent) ->
+            check(classBy(child).superclass == parent) { "Maps' application component hierarchy changed: $child" }
+        }
+        check(classBy("Lnvm;").methods.count {
+            it.name == "n" && it.parameterTypes.isEmpty() && it.returnType == "Lcrlq;"
+        } == 1) { "Maps' cached application component accessor changed: Lnvm;->n" }
+        check(classBy("Lcrlq;").methods.any {
+            it.name == "ps" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;"
+        }) { "Maps' application component getter changed: Lcrlq;->ps" }
+        check(classBy("Lnht;").fields.count { it.name == "bR" && it.type == "Lcrng;" } == 1) {
+            "Maps' native guidance provider changed"
+        }
+        check("Lblzm;" in classBy("Lblzl;").interfaces) { "Maps' native guidance listener marker changed" }
+        check(classBy("Lblzl;").methods.count {
+            it.name == "pF" && it.parameterTypes.map(CharSequence::toString) == listOf("Lblzj;") && it.returnType == "V"
+        } == 1) { "Maps' native guidance callback changed" }
+        return
+    }
     // 26.47 appends two links to the application chain, renames the cached component accessor
     // (n() now yields crin, whose object getter is pY) and moves the listener marker/callback to
     // blxy/blxx with qk(Lblxv;)V.
@@ -230,12 +312,18 @@ internal fun validateMapsGuidanceComponent(classBy: (String) -> ClassDef) {
 }
 
 internal fun validateMapsNavigationProvider(classBy: (String) -> ClassDef) {
-    // 26.47 uses Ltsl; -> Llqe; (Binder Llqa;, messages Llqd/Llqb/Llpz); 26.44 uses Ltsf; -> Llvt; (Binder Llvp;, messages Llvs/Llvq/Llvo).
-    val is2647 = runCatching { classBy("Ltsl;").superclass == "Llqe;" }.getOrDefault(false)
-    val providerParent = if (is2647) "Ltsl;" else "Ltsf;"
-    val serviceBase = if (is2647) "Llqe;" else "Llvt;"
-    val binderType = if (is2647) "Llqa;" else "Llvp;"
-    val messageTypes = if (is2647) listOf("Llqd;", "Llqb;", "Llpz;") else listOf("Llvs;", "Llvq;", "Llvo;")
+    // 26.49 uses Ltvd; -> Llre; (Binder Llra;, messages Llrd/Llrb/Llqz);
+    // 26.47 uses Ltsl; -> Llqe; (Binder Llqa;, messages Llqd/Llqb/Llpz); 26.44 uses Ltsf; -> Llvt;.
+    val is2649 = runCatching { classBy("Ltvd;").superclass == "Llre;" }.getOrDefault(false)
+    val is2647 = !is2649 && runCatching { classBy("Ltsl;").superclass == "Llqe;" }.getOrDefault(false)
+    val providerParent = when { is2649 -> "Ltvd;"; is2647 -> "Ltsl;"; else -> "Ltsf;" }
+    val serviceBase = when { is2649 -> "Llre;"; is2647 -> "Llqe;"; else -> "Llvt;" }
+    val binderType = when { is2649 -> "Llra;"; is2647 -> "Llqa;"; else -> "Llvp;" }
+    val messageTypes = when {
+        is2649 -> listOf("Llrd;", "Llrb;", "Llqz;")
+        is2647 -> listOf("Llqd;", "Llqb;", "Llpz;")
+        else -> listOf("Llvs;", "Llvq;", "Llvo;")
+    }
     listOf("Lcom/google/android/apps/gmm/car/projected/service/CarNavigationProviderService;", providerParent, serviceBase)
         .zipWithNext().forEach { (child, parent) ->
         check(classBy(child).superclass == parent) { "Maps' native navigation service hierarchy changed: $child" }
@@ -361,15 +449,19 @@ val nativeCarNavigationPatch = bytecodePatch(
         // 26.47 relocated the car SDK resource cohort: lps/lpt keep their "d"
         // policy name, the lookups moved to kyp.y/kyp.z and the SDK context
         // wrapper became qqt with the decor factory lpr.
-        val is2647 = runCatching {
+        val is2649 = runCatching {
+            classDefBy("Llqs;").fields.any { it.name == "d" && it.type == "Ljava/lang/String;" } &&
+                classDefBy("Ljvf;").methods.any { it.name == "j" && it.returnType == "I" }
+        }.getOrDefault(false)
+        val is2647 = !is2649 && runCatching {
             classDefBy("Llps;").fields.any { it.name == "d" && it.type == "Ljava/lang/String;" } &&
                 classDefBy("Lkyp;").methods.any { it.name == "y" && it.returnType == "I" }
         }.getOrDefault(false)
-        val carFlagEnum = if (is2647) "Llps;" else "Llvh;"
-        val carDimensionEnum = if (is2647) "Llpt;" else "Llvi;"
-        val carResources = if (is2647) "Lkyp;" else "Ljbz;"
-        val dimensionName = if (is2647) "y" else "b"
-        val flagName = if (is2647) "z" else "c"
+        val carFlagEnum = when { is2649 -> "Llqs;"; is2647 -> "Llps;"; else -> "Llvh;" }
+        val carDimensionEnum = when { is2649 -> "Llqt;"; is2647 -> "Llpt;"; else -> "Llvi;" }
+        val carResources = when { is2649 -> "Ljvf;"; is2647 -> "Lkyp;"; else -> "Ljbz;" }
+        val dimensionName = when { is2649 -> "j"; is2647 -> "y"; else -> "b" }
+        val flagName = when { is2649 -> "k"; is2647 -> "z"; else -> "c" }
         requireField(carFlagEnum,"d","Ljava/lang/String;")
         requireField(carDimensionEnum,"d","Ljava/lang/String;")
         requireMethod(carResources,dimensionName,listOf(carDimensionEnum,"Landroid/content/Context;","Landroid/content/res/Resources;"),"I")
@@ -392,8 +484,8 @@ val nativeCarNavigationPatch = bytecodePatch(
         """)
         // Only the native car SDK context constructor is changed; other merged nnd
         // constructors and every unrelated package-context lookup remain untouched.
-        val sdkContextType = if (is2647) "Lqqt;" else "Lnnu;"
-        val decorFactoryType = if (is2647) "Llpr;" else "Llvg;"
+        val sdkContextType = when { is2649 -> "Lmil;"; is2647 -> "Lqqt;"; else -> "Lnnu;" }
+        val decorFactoryType = when { is2649 -> "Llqr;"; is2647 -> "Llpr;"; else -> "Llvg;" }
         requireMethod(sdkContextType, "<init>", listOf("Landroid/content/Context;"), "V")
         requireField(sdkContextType, "a", "Ljava/lang/Object;")
         requireField(sdkContextType, "b", "Ljava/lang/Object;")
@@ -417,15 +509,15 @@ val nativeCarNavigationPatch = bytecodePatch(
         // Google's demand-space microphone belongs to its private host. Do not
         // display an action which a repackaged public CAL client cannot execute.
         // Native typed search and its genuine editor remain available.
-        val microphoneActionType = if (is2647) "Ltqh;" else "Ltqb;"
+        val microphoneActionType = when { is2649 -> "Ltsy;"; is2647 -> "Ltqh;"; else -> "Ltqb;" }
         requireMethod(microphoneActionType,"s",emptyList(),"Z")
         mutableClassDefBy(microphoneActionType).methods.single{it.name=="s"&&it.parameterTypes.isEmpty()&&it.returnType=="Z"}
             .addInstructions(0,"const/4 v0, 0x0\nreturn v0")
         requireMethod("L$ORIGINAL;".replace('.', '/'), "b", emptyList(), "Ljava/lang/Class;")
-        val binderRefType = if (is2647) "Lbfcs;" else "Lbepc;"
-        val controllerType = if (is2647) "Lbfgi;" else "Lbesr;"
-        val intentOwnerType = if (is2647) "Lbfbe;" else "Lbeno;"
-        val hostWindowType = if (is2647) "Lbfgx;" else "Lbetg;"
+        val binderRefType = when { is2649 -> "Lbfib;"; is2647 -> "Lbfcs;"; else -> "Lbepc;" }
+        val controllerType = when { is2649 -> "Lbflq;"; is2647 -> "Lbfgi;"; else -> "Lbesr;" }
+        val intentOwnerType = when { is2649 -> "Lbfgn;"; is2647 -> "Lbfbe;"; else -> "Lbeno;" }
+        val hostWindowType = when { is2649 -> "Lbfmf;"; is2647 -> "Lbfgx;"; else -> "Lbetg;" }
         requireField(binderRefType, "a", "Ljava/lang/ref/WeakReference;")
         requireField(controllerType, "H", "I")
         requireField(controllerType, "J", intentOwnerType)
@@ -435,10 +527,10 @@ val nativeCarNavigationPatch = bytecodePatch(
         requireField(controllerType, "o", "Landroid/content/res/Configuration;")
         requireField(controllerType, "n", "Landroid/os/Bundle;")
         requireField(controllerType, "v", "Landroid/graphics/Rect;")
-        // 26.47 replaced the display surface model: `besz`'s a..d:Object + two [I getters + Surface
+        // 26.47+ replaced the display surface model: `besz`'s a..d:Object + two [I getters + Surface
         // accessors have no counterpart, and `bete`'s holder moved with it. These are only sanity
-        // checks (no edit touches them), so they are skipped on the newer build.
-        if (!is2647) {
+        // checks (no edit touches them), so they are skipped on the newer builds.
+        if (!is2647 && !is2649) {
             requireMethod("Lbete;", "A", listOf("Landroid/graphics/Rect;"), "V")
             requireField("Lbete;", "j", "Lbesz;")
             requireMethod("Lbesz;", "f", listOf("Landroid/view/Surface;"), "V")
@@ -452,26 +544,26 @@ val nativeCarNavigationPatch = bytecodePatch(
         bindMapsNativeContent({ classDefBy(it) }) { owner, name, parameters, result ->
             mutableClassDefBy(owner).methods.single { it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters && it.returnType == result }
         }
-        val guidanceSrc = if (is2647) "Lblyp;" else "Lblrr;"
-        val guidanceMarker = if (is2647) "Lblxy;" else "Lblrb;"
-        val guidanceSnap = if (is2647) "Lblxv;" else "Lblqy;"
-        val guidanceMode = if (is2647) "Lblyc;" else "Lblrf;"
-        val guidanceRoute = if (is2647) "Lblyl;" else "Lblrn;"
-        val guidanceModel = if (is2647) "Lbmnu;" else "Lbmgp;"
-        val guidanceProgress = if (is2647) "Lbmca;" else "Lblvb;"
-        val stepType = if (is2647) "Lyga;" else "Lycx;"
-        val pathType = if (is2647) "Lyfm;" else "Lycj;"
-        val unitEnum = if (is2647) "Lcjkl;" else "Lcizm;"
-        val appComp = if (is2647) "Lngt;" else "Lnjz;"
-        val providerSlotType = if (is2647) "Lcrkc;" else "Lcqya;"
-        val distUtil = if (is2647) "Laxju;" else "Lawxs;"
-        val maneuverEnum = if (is2647) "Lcbza;" else "Lcboo;"
-        val sideEnum = if (is2647) "Lcjoo;" else "Lcjdp;"
-        val turnEnum = if (is2647) "Lcjop;" else "Lcjdq;"
-        val driveSideEnum = if (is2647) "Lcjmi;" else "Lcjbk;"
-        val laneType = if (is2647) "Lyfa;" else "Lybw;"
-        val laneDirType = if (is2647) "Lyfb;" else "Lybx;"
-        val laneShapeEnum = if (is2647) "Lcjlw;" else "Lcjax;"
+        val guidanceSrc = when { is2649 -> "Lbmad;"; is2647 -> "Lblyp;"; else -> "Lblrr;" }
+        val guidanceMarker = when { is2649 -> "Lblzm;"; is2647 -> "Lblxy;"; else -> "Lblrb;" }
+        val guidanceSnap = when { is2649 -> "Lblzj;"; is2647 -> "Lblxv;"; else -> "Lblqy;" }
+        val guidanceMode = when { is2649 -> "Lblzq;"; is2647 -> "Lblyc;"; else -> "Lblrf;" }
+        val guidanceRoute = when { is2649 -> "Lblzz;"; is2647 -> "Lblyl;"; else -> "Lblrn;" }
+        val guidanceModel = when { is2649 -> "Lbmpj;"; is2647 -> "Lbmnu;"; else -> "Lbmgp;" }
+        val guidanceProgress = when { is2649 -> "Lbmdm;"; is2647 -> "Lbmca;"; else -> "Lblvb;" }
+        val stepType = when { is2649 -> "Lyja;"; is2647 -> "Lyga;"; else -> "Lycx;" }
+        val pathType = when { is2649 -> "Lyij;"; is2647 -> "Lyfm;"; else -> "Lycj;" }
+        val unitEnum = when { is2649 -> "Lcjnr;"; is2647 -> "Lcjkl;"; else -> "Lcizm;" }
+        val appComp = when { is2649 -> "Lnht;"; is2647 -> "Lngt;"; else -> "Lnjz;" }
+        val providerSlotType = when { is2649 -> "Lcrng;"; is2647 -> "Lcrkc;"; else -> "Lcqya;" }
+        val distUtil = when { is2649 -> "Laxpm;"; is2647 -> "Laxju;"; else -> "Lawxs;" }
+        val maneuverEnum = when { is2649 -> "Lccbp;"; is2647 -> "Lcbza;"; else -> "Lcboo;" }
+        val sideEnum = when { is2649 -> "Lcjru;"; is2647 -> "Lcjoo;"; else -> "Lcjdp;" }
+        val turnEnum = when { is2649 -> "Lcjrv;"; is2647 -> "Lcjop;"; else -> "Lcjdq;" }
+        val driveSideEnum = when { is2649 -> "Lcjpp;"; is2647 -> "Lcjmi;"; else -> "Lcjbk;" }
+        val laneType = when { is2649 -> "Lyhw;"; is2647 -> "Lyfa;"; else -> "Lybw;" }
+        val laneDirType = when { is2649 -> "Lyhx;"; is2647 -> "Lyfb;"; else -> "Lybx;" }
+        val laneShapeEnum = when { is2649 -> "Lcjpd;"; is2647 -> "Lcjlw;"; else -> "Lcjax;" }
 
         requireMethod(guidanceSrc,"a",listOf(guidanceMarker,"Ljava/util/concurrent/Executor;"),"V")
         requireMethod(guidanceSrc,"c",listOf(guidanceMarker),"V")
@@ -523,7 +615,7 @@ val nativeCarNavigationPatch = bytecodePatch(
         // The public session forwards the original same-UID provider protocol; it
         // does not retain its service after disconnect or override restore policy.
         val nativeProvider = "L${LEGACY_PROVIDER.replace('.', '/')};"
-        val providerMsg = if (is2647) "Llpz;" else "Llvo;"
+        val providerMsg = when { is2649 -> "Llqz;"; is2647 -> "Llpz;"; else -> "Llvo;" }
         requireMethod(nativeProvider, "onBind", listOf("Landroid/content/Intent;"), "Landroid/os/IBinder;")
         requireMethod(nativeProvider, "d", listOf(providerMsg), "V")
         requireMethod(nativeProvider, "e", emptyList(), "V")
@@ -533,8 +625,8 @@ val nativeCarNavigationPatch = bytecodePatch(
         // CAL already owns navigation through INavigationHost. Keep Maps' normal
         // phone-focus fallback (the existing p(null) path) for that session only;
         // do not fabricate a private focus grant or change native route results.
-        val focusOwner = if (is2647) "Lsbe;" else "Lryt;"
-        val focusParam = if (is2647) "Lqah;" else "Lpya;"
+        val focusOwner = when { is2649 -> "Lsdt;"; is2647 -> "Lsbe;"; else -> "Lryt;" }
+        val focusParam = when { is2649 -> "Lqbk;"; is2647 -> "Lqah;"; else -> "Lpya;" }
         requireMethod(focusOwner, "p", listOf(focusParam), "V")
         val privateFocus = mutableClassDefBy(focusOwner).methods.single {
             it.name == "p" && it.parameterTypes.map(CharSequence::toString) == listOf(focusParam)
@@ -547,7 +639,7 @@ val nativeCarNavigationPatch = bytecodePatch(
             if-eqz v0, :original_private_focus
             const/16 p1, 0x0
         """, ExternalLabel("original_private_focus", privateFocus.implementation!!.instructions.first()))
-        val configApplier = if (is2647) "Llpd;" else "Llus;"
+        val configApplier = when { is2649 -> "Llqd;"; is2647 -> "Llpd;"; else -> "Llus;" }
         requireMethod(controllerType, "v", emptyList(), "V")
         requireMethod(controllerType, "t", listOf("Landroid/content/res/Resources;"), "V")
         requireMethod(configApplier, "b", listOf("Landroid/content/res/Configuration;"), "V")
@@ -560,12 +652,12 @@ val nativeCarNavigationPatch = bytecodePatch(
         // Its global CarConnectionHandler otherwise throws an uncaught SecurityException
         // while genuine AA is connected. Keep only that optional token disconnected;
         // the adapter's own native presentation uses a separate beld connection.
-        val carTokenOwner = if (is2647) "Lbfcf;" else "Lbeop;"
-        val carTokenField = if (is2647) "Lbfdr;" else "Lbeqa;"
-        val carTokenSub = if (is2647) "Lbfej;" else "Lbeqt;"
-        val carTokenSubField = if (is2647) "Lbfek;" else "Lbequ;"
-        val carTokenHolder = if (is2647) "Lqab;" else "Lpxu;"
-        val carTokenClient = if (is2647) "Lqaa;" else "Lpxt;"
+        val carTokenOwner = when { is2649 -> "Lbfho;"; is2647 -> "Lbfcf;"; else -> "Lbeop;" }
+        val carTokenField = when { is2649 -> "Lbfja;"; is2647 -> "Lbfdr;"; else -> "Lbeqa;" }
+        val carTokenSub = when { is2649 -> "Lbfjt;"; is2647 -> "Lbfej;"; else -> "Lbeqt;" }
+        val carTokenSubField = when { is2649 -> "Lbfju;"; is2647 -> "Lbfek;"; else -> "Lbequ;" }
+        val carTokenHolder = when { is2649 -> "Lqbe;"; is2647 -> "Lqab;"; else -> "Lpxu;" }
+        val carTokenClient = when { is2649 -> "Lqbd;"; is2647 -> "Lqaa;"; else -> "Lpxt;" }
         requireField(carTokenOwner, "d", carTokenField)
         requireField(carTokenSub, "a", carTokenSubField)
         requireField(carTokenHolder, "c", carTokenOwner)
@@ -580,7 +672,7 @@ val nativeCarNavigationPatch = bytecodePatch(
         // Native CAL navigation uses the phone's location. Vehicle speed is optional and
         // remains truthfully unavailable when not granted; it must not block GPS routing
         // or send a re-signed client into an impossible CAR_SPEED permission request.
-        val permOwner = if (is2647) "Ltrr;" else "Ltrl;"
+        val permOwner = when { is2649 -> "Ltui;"; is2647 -> "Ltrr;"; else -> "Ltrl;" }
         requireField(permOwner, "a", "Z")
         requireField(permOwner, "b", "Z")
         requireMethod(permOwner, "a", emptyList(), "Z")

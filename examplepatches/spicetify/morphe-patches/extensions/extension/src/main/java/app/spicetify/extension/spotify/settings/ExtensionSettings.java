@@ -17,7 +17,7 @@ import app.spicetify.extension.spotify.extensions.TrashBin;
 import org.json.JSONException;
 
 /**
- * The extensions on Spicetify settings' root page: each one that is on, with its latest status, and
+ * Spicetify settings' Extensions page: each extension that is on, with its latest status, and
  * the Marketplace to turn them on. Tapping one opens its sheet: its switch, and its own controls.
  */
 final class ExtensionSettings {
@@ -25,7 +25,7 @@ final class ExtensionSettings {
 
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         int side = SpotifyStyle.dp(screen, 16);
-        SpotifyStyle.sectionTitle(content, "Extensions", true).setPadding(side, SpotifyStyle.dp(screen, 24), side, SpotifyStyle.dp(screen, 8));
+        content.setPadding(0, SpotifyStyle.dp(screen, 8), 0, 0);
         String problem = PlayerBridge.problemLine();
         if (problem != null) {
             TextView line = SpotifyStyle.body(screen, problem);
@@ -39,7 +39,7 @@ final class ExtensionSettings {
                 view -> screen.openPage(SpicetifySettingsScreen.PAGE_EXTENSIONS));
     }
 
-    /** Extension {@code id}'s sheet. Closing it brings the root page up to date. */
+    /** Extension {@code id}'s sheet. Closing it brings the page up to date. */
     static void open(SpicetifySettingsScreen screen, String id) {
         LinearLayout rows = SpotifyStyle.column(screen);
         boolean on = Extensions.isOn(screen, id);
@@ -70,9 +70,10 @@ final class ExtensionSettings {
                     "Hide audiobooks on Home and in Search, and the Books and Authors filters in Your Library.",
                     HidePodcasts.audiobooksHidden(screen), (button, hidden) -> HidePodcasts.setAudiobooksHidden(screen, hidden));
         }
+        Extensions.settingsRows(id, rows, whileOn);
         rows.addView(whileOn);
         SpotifySheet sheet = new SpotifySheet(screen, Extensions.title(id), Extensions.description(id));
-        sheet.view(rows).secondary("Close");
+        sheet.scrolling(rows).secondary("Close");
         sheet.setOnDismissListener(closed -> screen.refresh());
         sheet.show();
     }

@@ -15,21 +15,21 @@ private const val SHIZUKU_PROVIDER_CLASS = "rikka.shizuku.ShizukuProvider"
 private const val SHIZUKU_PERMISSION = "moe.shizuku.manager.permission.API_V23"
 
 /*
- * Gboard 18.5.4 (obfuscated names, so this patch is pinned to that version like the others).
+ * Gboard 18.8.3 (obfuscated names, so this patch is pinned to that version like the others).
  *
- * iod.g(ohe): handler of Gboard's key events for voice typing. The key code is
- *   ohe.b[0].c  (-10042 = LAUNCH_VOICE_IME, -10066 = STOP_VOICE_IME, see the log strings in g()).
- * iqk.run(): the "Dictating state changed: dictating=%s" callback of NgaExtension.
+ * iqp.g(ojj): handler of Gboard's key events for voice typing. The key code is
+ *   ojj.b[0].c  (-10042 = LAUNCH_VOICE_IME, -10066 = STOP_VOICE_IME, see the log strings in g()).
+ * isz.run(): the "Dictating state changed: dictating=%s" callback of NgaExtension.
  */
 private object VoiceKeyHandlerFingerprint : Fingerprint(
-    definingClass = "Liod;",
+    definingClass = "Liqp;",
     name = "g",
     returnType = "Z",
-    parameters = listOf("Lohe;"),
+    parameters = listOf("Lojj;"),
 )
 
 private object DictatingStateFingerprint : Fingerprint(
-    definingClass = "Liqk;",
+    definingClass = "Lisz;",
     name = "run",
     returnType = "V",
     parameters = listOf(),
@@ -69,10 +69,10 @@ val autoUnblockMicPatch = patch(
         VoiceKeyHandlerFingerprint.method.addInstructions(
             0,
             "move-object/from16 v0, p1\n" +
-                "iget-object v0, v0, Lohe;->b:[Lqbc;\n" +
+                "iget-object v0, v0, Lojj;->b:[Lqey;\n" +
                 "const/4 v1, 0x0\n" +
                 "aget-object v0, v0, v1\n" +
-                "iget v0, v0, Lqbc;->c:I\n" +
+                "iget v0, v0, Lqey;->c:I\n" +
                 "invoke-static {v0}, $MIC_CLASS;->onVoiceKey(I)V"
         )
 
@@ -81,17 +81,17 @@ val autoUnblockMicPatch = patch(
         DictatingStateFingerprint.method.addInstructionsWithLabels(
             0,
             "move-object/from16 v0, p0\n" +
-                "iget-object v0, v0, Liqk;->b:Lkxd;\n" +
-                "iget v1, v0, Lkxd;->b:I\n" +
+                "iget-object v0, v0, Lisz;->b:Lkxk;\n" +
+                "iget v1, v0, Lkxk;->b:I\n" +
                 "const/4 v2, 0x3\n" +
                 "if-ne v1, v2, :mic_default\n" +
-                "iget-object v0, v0, Lkxd;->c:Ljava/lang/Object;\n" +
-                "check-cast v0, Lkxq;\n" +
+                "iget-object v0, v0, Lkxk;->c:Ljava/lang/Object;\n" +
+                "check-cast v0, Lkxx;\n" +
                 "goto :mic_read\n" +
                 ":mic_default\n" +
-                "sget-object v0, Lkxq;->a:Lkxq;\n" +
+                "sget-object v0, Lkxx;->a:Lkxx;\n" +
                 ":mic_read\n" +
-                "iget-boolean v0, v0, Lkxq;->b:Z\n" +
+                "iget-boolean v0, v0, Lkxx;->b:Z\n" +
                 "invoke-static {v0}, $MIC_CLASS;->onDictating(Z)V"
         )
     }

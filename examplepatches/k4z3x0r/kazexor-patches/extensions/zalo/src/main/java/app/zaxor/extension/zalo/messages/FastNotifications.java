@@ -103,20 +103,20 @@ public final class FastNotifications {
     }
 
     public static boolean isEnabled(Context context) {
+        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean cached = cachedEnabled;
         if (cached != null) return cached;
-        if (context == null) return false;
-        boolean value = ZaxorPrefs.bool(context, ZaxorPrefs.FAST_NOTIFICATIONS_ENABLED, false);
+        boolean value = ZaxorPrefs.rawBool(context, ZaxorPrefs.FAST_NOTIFICATIONS_ENABLED, false);
         cachedEnabled = value;
         return value;
     }
 
     /** Returns the raw persisted Keep-Alive child toggle preference (for Settings UI switch state). */
     public static boolean isKeepAlivePreferenceEnabled(Context context) {
+        if (context == null) return false;
         Boolean cached = cachedKeepAlivePref;
         if (cached != null) return cached;
-        if (context == null) return false;
-        boolean value = ZaxorPrefs.bool(context, ZaxorPrefs.FAST_NOTIFICATIONS_KEEP_ALIVE, false);
+        boolean value = ZaxorPrefs.rawBool(context, ZaxorPrefs.FAST_NOTIFICATIONS_KEEP_ALIVE, false);
         cachedKeepAlivePref = value;
         return value;
     }

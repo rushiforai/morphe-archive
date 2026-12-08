@@ -21,8 +21,7 @@ private const val SD_DECODER = "Lltd/sd/decode/Decoder;"
  * `Signature.toCharsString()` (hex do DER do certificado de assinatura).
  * Cada Activity recorta um slice dessa string no seu `p()` e compara com
  * um hex fixo; divergência chama `<x>s5.a()` e lança `throw null`
- * (crash proposital). Enumeração estática completa dos sites/getters no
- * workspace de análise (`analysis/integrity-sites.txt`).
+ * (crash proposital). Todos os sites/getters abaixo foram enumerados estaticamente no DEX.
  */
 private val CERT_CHAR_GETTERS = listOf(
     "at5", "bt5", "cs5", "ct5", "ds5", "dt5", "es5", "et5", "fs5", "ft5",

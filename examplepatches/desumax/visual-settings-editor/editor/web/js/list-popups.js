@@ -1,0 +1,225 @@
+"use strict";
+// The restart prompt, and popups that grow out of what was tapped.
+import "./list-search.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "./env.js";
+import { $, paint } from "./dom.js";
+import { motion } from "./motion.js";
+import { I, esc, PREF, state, setPref, LS, shownTitle } from "./core.js";
+import { baseline, setBaseline } from "./scenes/sections.js";
+import { renderBar } from "./list.js";
+import { GLIDE_REDUCED } from "./list-glide.js";
+import { commit } from "./list-search.js";
+import { storeBaseline } from "./list-changes.js";
+import { snack } from "./interactions.js";
+import { kbPredict } from "./press.js";
+import { glassSample } from "./layout.js";
+
+// ------------------------------------------------------------------ restart handling
+// (with the values that have no row of their own but need a restart too: the Settings menu filter's list)
+const RESTART_EXTRA = ["morphe_settings_menu_filter_strings"];
+const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp), ...RESTART_EXTRA.filter(k => !PREF[k] && k in state)].filter(k => JSON.stringify(state[k]) !== JSON.stringify(baseline[k]));
+// iOS-like cards (every design): a popup grows out of the row, button or preview part that
+// was just tapped and shrinks back into it when it closes. It starts clipped to that part's size and
+// place and opens on the shared spring (--spring), so its text never squashes. Without a tap just before
+// it (the Back key, a timer, a popup opened from another popup) it springs up in place (CSS). Closing
+// finds the row again by its key when the list was redrawn meanwhile (a choice was made).
+let cardTap = null, cardOrigin = null, cardAnim = null;
+function setCardTap(v) { return (cardTap = v); } // set from another file
+// Nov 24 round 3 ("too slow, increase animation by 50%"): 520 and 300 ms played 1.5x as fast
+const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest && e.target.closest("#app .row, #app button, #app .c, #app .pick");
+  // the button or pill itself when one was tapped (it grew from the whole row, not the button),
+  // the row when the row was; a part too small or too wide to read as a source falls back to its row
+  const row = el && el.closest(".row"), r = el && el.getBoundingClientRect();
+  const own = el && (el.matches("button, .c, .pick") && r.width >= 16 && r.height >= 12 && (r.width < 300 || el.matches(".selbtn")) || !row); // a dropdown pill is the source however wide
+  // (a menu card's place and corners are kept too: the menu may be drawn again before its screen grows from it)
+  const card = el && el.closest("#picker .pick");
+  cardTap = el && !el.closest("#dlg") ? { el: own ? el : row, key: el.closest("[data-row]")?.dataset.row, cls: own && el !== row ? el.classList[0] : null, t: performance.now(), card: card ? { rect: card.getBoundingClientRect(), radius: getComputedStyle(card).borderRadius } : null } : null;
+}, true);
+// a press the system took over (a Back swipe from the screen's edge starts as a press on whatever is
+// under the finger) is no tap: nothing grows from that button later
+document.addEventListener("pointercancel", () => { cardTap = null; }, true);
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function cardRect(o) {
+  if (!o) return null;
+  let el = o.el;
+  if (!el.isConnected && o.key) { const row = document.querySelector(`#list [data-row="${CSS.escape(o.key)}"]`); el = row && (o.cls && row.querySelector("." + CSS.escape(o.cls)) || row); }
+  if (!el || !el.isConnected) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 4 && r.height > 4 ? r : null;
+}
+// [the part's frame, the popup's own frame] (page px are turned into the popup's px: the preview phone is scaled).
+// Nov 24 round 2 ("not very smooth or refined"): transform and opacity only, so the phone's compositor
+// draws every frame (a moving clip was repainted each frame); the popup is scaled evenly, never squashed,
+// from about the size of the part, centred on it.
+function cardFrames(box, r) {
+  const b = box.getBoundingClientRect(), k = b.width / box.offsetWidth || 1, w = box.offsetWidth || 1, h = box.offsetHeight || 1;
+  // a long, flat part (a dropdown pill across the card) starts the popup no taller than about three times the
+  // part: sized by its width, the popup began at 60% of its height around the pill and seemed to rise from the
+  // bottom of the screen (Post translation language)
+  const s0 = Math.max(.12, Math.min(.6, Math.max(r.width / k / w, r.height / k / h), 3 * r.height / k / h));
+  const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
+  return [{ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s0.toFixed(3)})` }, { transform: "translate(0px, 0px) scale(1)" }];
+}
+function cardStop() {
+  const a = cardAnim; cardAnim = null; if (a) a.cancel();
+  $("dlg").classList.remove("closing"); $("dlgBox").style.transition = "";
+}
+// the CSS transition is held while the frames play: a running transition would win over them
+function cardPlay(frames, o, done) {
+  const box = $("dlgBox"); box.style.transition = "none";
+  const a = cardAnim = box.animate(frames, o);
+  a.onfinish = () => { if (cardAnim !== a) return; cardAnim = null; box.style.transition = ""; if (done) done(); };
+}
+// What a dialog does when it is left without one of its buttons (the scrim, Back, Escape, or another dialog
+// taking its place): a question that was asked before a change counts as answered "no" (confirmChange).
+let dlgOnClose = null;
+function setDlgOnClose(v) { return (dlgOnClose = v); } // set from another file
+function dlgLeft() { const f = dlgOnClose; dlgOnClose = null; if (f) f(); }
+// o.low: the dialog sits under the preview, which stays in view and undimmed (the colour picker: the colour is
+// followed in the preview while it is picked)
+function openDialog(html, o = {}) {
+  dlgLeft();
+  const dlg = $("dlg"), box = $("dlgBox"), was = dlg.classList.contains("open");
+  dlg.classList.toggle("low", !!o.low);
+  if (o.low) {
+    // the preview above the list: the dialog under it; the preview beside the list (wide layouts): over the list's column
+    const D = dlg.getBoundingClientRect(), S = $("stick").getBoundingClientRect(), L = $("list").getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1, side = L.left >= S.right - 1;
+    dlg._lowTop = side ? 0 : Math.max(0, Math.round((S.bottom - D.top) / k)); dlg.style.setProperty("--dlg-top", dlg._lowTop + "px");
+    dlg.style.setProperty("--dlg-left", side ? Math.max(0, Math.round((L.left - D.left) / k)) + "px" : "0px");
+  }
+  let r = null;
+  if (!was) {
+    cardStop();
+    cardOrigin = cardTap && performance.now() - cardTap.t < 1500 ? cardTap : null; cardTap = null;
+    r = !GLIDE_REDUCED.matches && cardRect(cardOrigin);
+    if (r) box.style.transition = "none"; // measured at its open size, not mid-transition
+  }
+  paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; if (o.low) lowFit(); glassSample();
+  if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
+  setTimeout(() => { if (!box.contains(document.activeElement)) box.querySelector("button")?.focus(); }, 50); // (a field that took the keyboard keeps it: typeNow)
+}
+// A low dialog with too little room under the preview (a tall preview, a short screen): its colour square gives
+// up height first (list.css), then it rises over the preview's lower part until all of it fits, instead of
+// opening with its buttons cut off ("make the boxes/pop up adjust correctly based on space")
+// It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
+// covers the page instead of shrinking it) and goes back down when it goes.
+function lowFit() {
+  const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
+  const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
+  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px"); dlg.style.setProperty("--dlg-dim", top + "px");
+  const over = box.scrollHeight - box.clientHeight;
+  if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");
+}
+function closeDialog() {
+  const dlg = $("dlg"), box = $("dlgBox");
+  if (!dlg.classList.contains("open")) return;
+  dlgLeft();
+  cardStop(); // measured at its open place, not mid-spring
+  const r = !GLIDE_REDUCED.matches && cardRect(cardOrigin), f = r && cardFrames(box, r);
+  cardOrigin = null;
+  dlg.classList.remove("open");
+  if (!f) return;
+  dlg.classList.add("closing"); // stays visible while it shrinks back (taps already go through)
+  cardPlay([{ ...f[1], opacity: 1 }, { offset: .55, opacity: .85 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: "cubic-bezier(.4, 0, .2, 1)" }, () => dlg.classList.remove("closing"));
+}
+// The same grow-from-the-button motion for every other popup (the Reset dialog's popup is
+// perfect, give it to every popup menu): the screen menu from the button that opened it, the preview's
+// tray of buttons that are off from its pill. open: it grows out of src; closing: it shrinks back into src.
+// Transform and opacity only, the dialogs' timing and spring; the popup's own CSS transition is held.
+function popFrom(el, src, open, done, spring = "--spring") {
+  const r = !GLIDE_REDUCED.matches && el && el.isConnected && src && src.isConnected && src.getBoundingClientRect();
+  if (!r || r.width < 4 || r.height < 4) { if (done) done(); return null; }
+  // one motion per popup (motion.js): a pop still running hands over where it is now, and the new one is
+  // measured once it has stopped
+  const a = el._pop = motion.play(el, "pop", () => {
+    el.style.transition = "none"; el.style.transformOrigin = "50% 50%"; // cardFrames scales about the middle
+    const [from, to] = cardFrames(el, r);
+    return open ? [{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }] : [{ ...to, opacity: 1 }, { offset: .55, opacity: .85 }, { ...from, opacity: 0 }];
+  }, { duration: open ? DLG_OPEN_MS : DLG_CLOSE_MS, easing: open ? cssVar(spring) || cssVar("--spring") || "ease-out" : "cubic-bezier(.4, 0, .2, 1)" });
+  const reset = () => { el._pop = null; el.style.transition = el.style.transformOrigin = ""; };
+  a.onfinish = () => { if (el._pop !== a) return; reset(); if (done) done(); };
+  a.oncancel = () => { if (el._pop === a) reset(); };
+  return a;
+}
+// Changes that only apply after YouTube restarts. Values are saved as soon as they are
+// changed; leaving asks what to do with these: restart now, keep them for later, or reset them to the
+// values YouTube runs with. Opening the editor again with some still waiting asks the same in reverse.
+// leaveHost holds what each answer does: the web demo's versions here, the in-app editor's in app-post.js.
+const pendingList = keys => `<ul>${keys.map(k => `<li>${esc(shownTitle(k))}</li>`).join("")}</ul>`;
+const nSettings = n => `${n} setting${n > 1 ? "s" : ""}`;
+const leaveHost = {
+  restart() { $("restarting").classList.add("on"); setTimeout(() => { setBaseline({ ...state }); storeBaseline(); savedPending(null); renderBar(); $("restarting").classList.remove("on"); snack("YouTube restarted. All changes are applied."); }, 1400); },
+  saveForLater() { savedPending(pendingRestart()); webLeave("Saved. They apply the next time YouTube restarts"); },
+  reset(leaving) { for (const k of pendingRestart()) setPref(k, baseline[k]); savedPending(null); commit(); if (leaving) webLeave("Changes reset"); else snack("Changes reset"); },
+};
+function webLeave(msg) {
+  const app = $("app"); app.classList.remove("exitflash"); void app.offsetWidth; app.classList.add("exitflash");
+  setTimeout(() => snack(`${msg} (demo: the editor reopens)`), 350);
+}
+function savedPending(keys) { try { if (keys && keys.length) localStorage.setItem(LS + "-pending", JSON.stringify(keys)); else localStorage.removeItem(LS + "-pending"); } catch { /* storage unavailable */ } }
+function resetConfirm(n, leaving, back) {
+  openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset these changes?</h2>
+    <p>${nSettings(n)} go${n > 1 ? "" : "es"} back to the value${n > 1 ? "s" : ""} YouTube is running with now.</p>
+    <div class="acts"><button class="dbtn primary neg" id="dReset">Reset</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  $("dReset").onclick = () => { closeDialog(); leaveHost.reset(leaving); };
+  $("dBack").onclick = back;
+}
+// leaving the editor
+function restartDialog() {
+  const keys = pendingRestart();
+  openDialog(`<div class="di">${I("restart")}</div><h2 id="dlgTitle">Restart to apply</h2>
+    <p>${nSettings(keys.length)} only take${keys.length > 1 ? "" : "s"} effect after YouTube restarts. They are saved.</p>
+    ${pendingList(keys)}
+    <div class="acts"><button class="dbtn primary" id="dRestart">Restart now</button><button class="dbtn tonal" id="dLater">Save for later</button><button class="dbtn text neg" id="dReset">Reset changes</button></div>`);
+  $("dRestart").onclick = () => { closeDialog(); leaveHost.restart(); };
+  $("dLater").onclick = () => { closeDialog(); leaveHost.saveForLater(); };
+  $("dReset").onclick = () => resetConfirm(keys.length, true, restartDialog);
+}
+// opening the editor with changes saved earlier that still wait for a restart
+// (saved: the keys the app kept from the last visit; the App view stand-in has no live values, so it
+// can only list those)
+function pendingDialog(saved = []) {
+  const now = pendingRestart(), keys = now.length ? now : saved.filter(k => PREF[k]); if (!keys.length) return;
+  openDialog(`<div class="di">${I("restart")}</div><h2 id="dlgTitle">Changes not applied yet</h2>
+    <p>You saved ${nSettings(keys.length)} last time. YouTube hasn't restarted since, so ${keys.length > 1 ? "they aren't" : "it isn't"} applied yet.</p>
+    ${pendingList(keys)}
+    <div class="acts"><button class="dbtn primary" id="dRestart">Apply and restart</button><button class="dbtn tonal" id="dGo">Continue changes</button><button class="dbtn text neg" id="dReset">Reset changes</button></div>`);
+  $("dRestart").onclick = () => { closeDialog(); leaveHost.restart(); };
+  $("dGo").onclick = closeDialog;
+  $("dReset").onclick = () => resetConfirm(keys.length, false, () => pendingDialog(saved));
+}
+// The menu's three-way toggles: one thumb slides to the picked option. The picker
+// is drawn again on every change, so the thumb starts from where the old one was (seg3From) and glides.
+// Picking a Settings list design opens a sample of it in a popup (the sample under the
+// toggle showed all the time; it now shows when the design is picked, says what it is, and closes with
+// OK). A real card of the list drawn in the picked design: two settings, so a switch and a choice both
+// show; it is drawn by rowHTML itself, so it always matches the list. It doesn't react to taps.
+const DESIGN_SAMPLE = ["morphe_hide_cast_button", "morphe_hide_autoplay_button"];
+// Two designs: the press-and-hold "Morphe" design (Shown / Hidden chips) is gone, and the switch
+// design took its name, since Morphe's own settings are plain switches. Its id stays "toggles", so saved
+// choices keep working; a saved "classic" opens as it (boot.js).
+const LIST_DESIGNS = [["toggles", "Morphe"], ["clean", "Clean"]];
+const SEG3_KEEP = ["Morphe", "Switches", "Clean"]; // the three choices Settings design had: its length stays theirs (placeSeg3)
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { pendingRestart, cardTap, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, dlgOnClose, setDlgOnClose, openDialog,
+  lowFit, closeDialog, popFrom, leaveHost, webLeave, restartDialog, pendingDialog, DESIGN_SAMPLE, LIST_DESIGNS,
+  SEG3_KEEP };
+expose({ RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
+  cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
+  DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
+  cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
+  dlgLeft: () => dlgLeft, openDialog: () => openDialog, lowFit: () => lowFit, closeDialog: () => closeDialog,
+  popFrom: () => popFrom, pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost,
+  webLeave: () => webLeave, savedPending: () => savedPending, resetConfirm: () => resetConfirm,
+  restartDialog: () => restartDialog, pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE,
+  LIST_DESIGNS: () => LIST_DESIGNS, SEG3_KEEP: () => SEG3_KEEP },
+  { cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v),
+  setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v),
+  cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v),
+  setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v),
+  lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v),
+  webLeave: v => (webLeave = v), savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v),
+  restartDialog: v => (restartDialog = v), pendingDialog: v => (pendingDialog = v) });

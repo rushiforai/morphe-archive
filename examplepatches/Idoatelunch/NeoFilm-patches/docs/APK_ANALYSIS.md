@@ -2,6 +2,8 @@
 
 This document records the verified static analysis of **NeoFilm — Vintage Film Camera** (`com.zerodev.neofilm`) performed before patch implementation. All classes, methods, fields, resources, and hashes below were extracted directly from the unmodified Play-signed distribution bundle using `apksigner`, `aapt2`, `apktool 3.0.3`, and `jadx 1.5.7`.
 
+> **Historical scope:** This report describes the original NeoFilm 1.6.5 (build 52) analysis and initial patch-selection plan. It is retained as a record of that investigation, not as the current release feature list or an analysis of 1.6.6/1.7.1. For the released FilmCraft v1.4.0 targets and features, see [compatibility](COMPATIBILITY.md) and the [user guide](USER_GUIDE.md).
+
 ---
 
 ## 1. Package & Distribution Verification

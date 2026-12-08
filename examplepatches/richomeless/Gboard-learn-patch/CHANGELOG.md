@@ -1,3 +1,21 @@
+## [1.5.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.4.0...v1.5.0) (2026-12-07)
+
+### ✨ New Features
+
+* show typed count next to each learned word ([74b66b9](https://github.com/richomeless/Gboard-learn-patch/commit/74b66b9fd459e941df6a745355031b080640c0a5))
+
+## [1.4.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.3.1...v1.4.0) (2026-12-07)
+
+### ✨ New Features
+
+* learned words list screen, fix candidate builder for Gboard 18.8.3 ([010bb2f](https://github.com/richomeless/Gboard-learn-patch/commit/010bb2f9223082e4ad6d859587f44acc0ca0e4eb))
+
+## [1.3.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.3.0...v1.3.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* support Gboard 18.8.3 ([9394e17](https://github.com/richomeless/Gboard-learn-patch/commit/9394e174e449ce969e7778456126bcd07a2d19cb))
+
 ## [1.3.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.2.1...v1.3.0) (2026-12-06)
 
 ### ✨ New Features

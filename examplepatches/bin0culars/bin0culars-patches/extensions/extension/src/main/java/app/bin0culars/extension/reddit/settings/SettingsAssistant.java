@@ -1,7 +1,9 @@
 package app.bin0culars.extension.reddit.settings;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -14,22 +16,20 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
+import android.os.PowerManager;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
+import android.view.ViewParent;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -56,6 +56,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -66,17 +67,29 @@ import java.util.concurrent.Executor;
 final class SettingsAssistant {
 
     private static final String PREF_LAST_STATUS = "assistant_last_status";
+    private static final String PREF_GUIDE_DISMISSED = "assistant_guide_dismissed";
+    private static final String PREF_DOWNLOAD_DECLINED = "assistant_download_declined";
+    private static final String PREF_DOWNLOAD_FAILURES = "assistant_download_failures";
+    private static final String PREF_LAST_DOWNLOAD_FAILURE = "assistant_last_download_failure";
+    private static final int MAX_QUICK_DOWNLOAD_RETRIES = 3;
+    private static final long DOWNLOAD_RETRY_INTERVAL_MS = 24 * 60 * 60 * 1000L;
+    private static final float LOCAL_SEARCH_MIN_SCORE = 0.68f;
+    private static final float LOCAL_SEARCH_GOOD_SCORE = 0.77f;
+    private static final int LOCAL_SEARCH_MORE_RESULTS = 5;
     private static final String STATUS_AVAILABLE = "available";
     private static final String STATUS_DOWNLOADABLE = "downloadable";
     private static final String STATUS_DOWNLOADING = "downloading";
     private static final String STATUS_UNAVAILABLE = "unavailable";
+    private static final long TYPING_DELAY_MS = 250L;
+    private static final int MIN_TYPING_AI_WORDS = 2;
 
-    private static final String GITHUB_NEW_ISSUE_URL =
-            "https://github.com/bin0culars/bin0culars-patches/issues/new";
+    static final String REPO_URL = "https://github.com/bin0culars/bin0culars-patches";
+    private static final String GITHUB_NEW_ISSUE_URL = REPO_URL + "/issues/new";
     private static final String ISSUE_TEMPLATE = "feature_request.yml";
     private static final String ISSUE_TITLE_PREFIX = "feat(reddit): ";
     private static final int MAX_TITLE_LENGTH = 80;
     private static final int MAX_RESULTS = 5;
+    private static final int MAX_BUILTIN_RESULTS = 3;
     private static final int MAX_STEP1_PAGES = 4;
     private static final int MAX_DETAIL_CHARS = 10000;
     private static final int MAX_QUIP_LENGTH = 120;
@@ -122,6 +135,13 @@ final class SettingsAssistant {
             "inbox", "page", "tab", "screen"
     ));
 
+    private static final Set<String> BUILTIN_FILLER_WORDS = new HashSet<>(Arrays.asList(
+            "change", "set", "switch", "use", "show", "stop", "get", "add", "remove",
+            "enable", "disable", "off", "on", "see", "find", "where", "edit", "update",
+            "adjust", "let", "allow", "put", "my", "me",
+            "hide", "turn off", "get rid"
+    ));
+
     private static final Set<String> ARRANGE_TRIGGERS = new HashSet<>(Arrays.asList(
             "move", "put", "place", "between", "next", "beside", "reorder",
             "rearrange", "order", "arrange", "position", "swap", "left", "right"
@@ -137,10 +157,15 @@ final class SettingsAssistant {
             "layout", "colour", "color"
     };
 
+    // Excluded from embedding synonyms so video settings aren't all treated as autoplay settings.
+    private static final String[] AUTOPLAY_GROUP = {
+            "autoplay", "auto play", "plays automatically", "playback", "video", "videos"
+    };
+
     private static final String[][] CONCEPT_GROUPS = {
             {"transparent", "transparency", "see through", "seethrough", "translucent", "clear", "opacity", "opaque", "solid"},
             {"bottom bar", "toolbar", "tab bar", "navbar", "nav", "navigation", "dock", "navigation bar"},
-            {"autoplay", "auto play", "plays automatically", "playback", "video", "videos"},
+            AUTOPLAY_GROUP,
             {"blur", "blurry", "frosted", "glass"},
             {"hide", "remove", "disable", "turn off", "get rid"},
             {"bigger", "larger", "smaller", "size", "height", "width", "font", "text size"},
@@ -163,12 +188,20 @@ final class SettingsAssistant {
     private static boolean modelReady;
     private static boolean modelUnavailable;
     private static int activeRequestId;
+    private static Runnable pendingSearchRun;
+    private static int geminiCallSeq;
+    private static int inFlightGeminiCallId;
+    private static AssistantUi pendingGeminiUi;
+    private static String pendingGeminiQuery;
+    private static int pendingGeminiReqId;
     private static AssistantUi currentUi;
     private static String lastQuery;
     private static List<MatchResult> lastResults;
     private static List<MatchResult> lastMoreResults;
+    private static List<BuiltInResult> lastBuiltInResults;
     private static final List<String> recentQuips = new ArrayList<>();
     private static String lastOffTopicQuip;
+    private static String downloadError;
 
     private SettingsAssistant() {
     }
@@ -177,46 +210,42 @@ final class SettingsAssistant {
         final String query;
         final List<MatchResult> results;
         final List<MatchResult> moreResults;
+        final List<BuiltInResult> builtInResults;
         final String offTopicQuip;
 
         ReturnState(
                 String query,
                 List<MatchResult> results,
                 List<MatchResult> moreResults,
+                List<BuiltInResult> builtInResults,
                 String offTopicQuip) {
             this.query = query;
             this.results = results;
             this.moreResults = moreResults;
+            this.builtInResults = builtInResults;
             this.offTopicQuip = offTopicQuip;
         }
     }
 
     private static final class AssistantUi {
         final DialogState state;
-        final EditText input;
-        final ImageButton sendButton;
         final TextView statusView;
         final ProgressBar progressBar;
-        final LinearLayout resultsContainer;
+        Button guideDownloadButton;
 
         AssistantUi(
                 DialogState state,
-                EditText input,
-                ImageButton sendButton,
                 TextView statusView,
-                ProgressBar progressBar,
-                LinearLayout resultsContainer) {
+                ProgressBar progressBar) {
             this.state = state;
-            this.input = input;
-            this.sendButton = sendButton;
             this.statusView = statusView;
             this.progressBar = progressBar;
-            this.resultsContainer = resultsContainer;
         }
 
         boolean isActive() {
             return currentUi == this
-                    && state.assisting
+                    && state.searching
+                    && isEnabled(state.context)
                     && state.dialog != null
                     && state.dialog.isShowing();
         }
@@ -229,6 +258,36 @@ final class SettingsAssistant {
         MatchResult(SettingEntry entry, String reason) {
             this.entry = entry;
             this.reason = reason;
+        }
+    }
+
+    private static final class BuiltInResult {
+        final BuiltInSettings.Entry entry;
+        final String reason;
+
+        BuiltInResult(BuiltInSettings.Entry entry, String reason) {
+            this.entry = entry;
+            this.reason = reason;
+        }
+    }
+
+    private static final class BuiltInCandidate {
+        final BuiltInSettings.Entry entry;
+        final int score;
+
+        BuiltInCandidate(BuiltInSettings.Entry entry, int score) {
+            this.entry = entry;
+            this.score = score;
+        }
+    }
+
+    private static final class ModelReply {
+        final List<MatchResult> mods;
+        final List<BuiltInResult> builtIns;
+
+        ModelReply(List<MatchResult> mods, List<BuiltInResult> builtIns) {
+            this.mods = mods;
+            this.builtIns = builtIns;
         }
     }
 
@@ -268,13 +327,19 @@ final class SettingsAssistant {
         }
     }
 
-    private static final class SparkleDrawable extends Drawable {
+    static final class SparkleDrawable extends Drawable {
         private static final int[] GRADIENT_COLORS = {0xFF4285F4, 0xFF9B72CB, 0xFFD96570};
 
+        private final int[] gradientColors;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
 
         SparkleDrawable() {
+            this(GRADIENT_COLORS);
+        }
+
+        SparkleDrawable(int... gradientColors) {
+            this.gradientColors = gradientColors;
             paint.setStyle(Paint.Style.FILL);
         }
 
@@ -298,7 +363,7 @@ final class SettingsAssistant {
             paint.setShader(new LinearGradient(
                     bounds.left, bounds.top,
                     bounds.right, bounds.bottom,
-                    GRADIENT_COLORS, null, Shader.TileMode.CLAMP));
+                    gradientColors, null, Shader.TileMode.CLAMP));
         }
 
         @Override
@@ -323,7 +388,30 @@ final class SettingsAssistant {
         }
     }
 
-    static View buildEntryCard(DialogState state) {
+    static boolean isEnabled(Context context) {
+        return !BinocularsMods.getString(context, "bin0culars_assistant_enabled").isEmpty()
+                && BinocularsMods.isEnabled("settings_assistant");
+    }
+
+    static boolean isGuideDismissed() {
+        if (!BinocularsMods.getStoredBoolean(PREF_GUIDE_DISMISSED, false)) {
+            return false;
+        }
+        AssistantUi ui = currentUi;
+        if (ui == null || !ui.isActive()) {
+            return true;
+        }
+        Context context = ui.state.context;
+        if (!modelUnavailable || !AssistantLocalModel.isSupported()) {
+            return true;
+        }
+        return !shouldShowDownloadButton(context)
+                && !AssistantLocalModel.isDownloading()
+                && !AssistantLocalModel.isSearchPreparing()
+                && AssistantLocalModel.getSearchPreparePercent() < 0;
+    }
+
+    static View buildGuideCard(DialogState state) {
         Context context = state.context;
         LinearLayout card = new LinearLayout(context);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
@@ -337,20 +425,16 @@ final class SettingsAssistant {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPaddingRelative(
-                BinocularsMods.dp(context, 16),
                 BinocularsMods.dp(context, 14),
-                BinocularsMods.dp(context, 16),
-                BinocularsMods.dp(context, 14));
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setBackground(buildTintedBackground(state, 16f, true, 26));
-        BinocularsMods.applySelectableForeground(
-                context, card, android.R.attr.selectableItemBackground);
+                BinocularsMods.dp(context, 12),
+                BinocularsMods.dp(context, 4),
+                BinocularsMods.dp(context, 12));
+        card.setBackground(buildTintedBackground(state, 16f, 26));
 
         int iconSize = BinocularsMods.dp(context, 24);
         ImageView sparkle = new ImageView(context);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconParams.setMarginEnd(BinocularsMods.dp(context, 14));
+        iconParams.setMarginEnd(BinocularsMods.dp(context, 12));
         sparkle.setLayoutParams(iconParams);
         sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
         sparkle.setImageDrawable(new SparkleDrawable());
@@ -369,214 +453,342 @@ final class SettingsAssistant {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
-        titleView.setText(BinocularsMods.getString(context, "bin0culars_assistant_title"));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        titleView.setText(BinocularsMods.getString(context, "bin0culars_ai_search_guide_title"));
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
         if (state.textColorPrimary != 0) {
             titleView.setTextColor(state.textColorPrimary);
         }
         textContainer.addView(titleView);
 
-        TextView summaryView = new TextView(context);
-        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+        TextView bodyView = new TextView(context);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        summaryParams.topMargin = BinocularsMods.dp(context, 2);
-        summaryView.setLayoutParams(summaryParams);
+        bodyParams.topMargin = BinocularsMods.dp(context, 2);
+        bodyView.setLayoutParams(bodyParams);
         String lastStatus = BinocularsMods.getStoredString(PREF_LAST_STATUS, "");
         boolean hasGemini = STATUS_AVAILABLE.equals(lastStatus)
                 || STATUS_DOWNLOADABLE.equals(lastStatus)
                 || STATUS_DOWNLOADING.equals(lastStatus);
-        String summaryKey = hasGemini
-                ? "bin0culars_assistant_summary_gemini"
-                : "bin0culars_assistant_summary_search";
-        summaryView.setText(BinocularsMods.getString(context, summaryKey));
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        String bodyKey = hasGemini
+                ? "bin0culars_ai_search_guide_gemini"
+                : "bin0culars_ai_search_guide_search";
+        bodyView.setText(BinocularsMods.getString(context, bodyKey));
+        bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         if (state.textColorSecondary != 0) {
-            summaryView.setTextColor(state.textColorSecondary);
+            bodyView.setTextColor(state.textColorSecondary);
         }
-        textContainer.addView(summaryView);
+        textContainer.addView(bodyView);
+
+        Button downloadButton = new Button(context, null, android.R.attr.borderlessButtonStyle);
+        LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        downloadParams.topMargin = BinocularsMods.dp(context, 4);
+        downloadButton.setLayoutParams(downloadParams);
+        downloadButton.setAllCaps(false);
+        downloadButton.setMinimumHeight(0);
+        downloadButton.setMinimumWidth(0);
+        downloadButton.setPaddingRelative(
+                0, BinocularsMods.dp(context, 4), BinocularsMods.dp(context, 8), BinocularsMods.dp(context, 4));
+        downloadButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        if (state.colorAccent != 0) {
+            downloadButton.setTextColor(state.colorAccent);
+        } else if (state.textColorPrimary != 0) {
+            downloadButton.setTextColor(state.textColorPrimary);
+        }
+        downloadButton.setOnClickListener(v -> showDownloadDialog(state.context));
+        updateGuideButtonView(context, downloadButton);
+        textContainer.addView(downloadButton);
+        if (currentUi != null && currentUi.state == state) {
+            currentUi.guideDownloadButton = downloadButton;
+        }
 
         card.addView(textContainer);
-        card.setOnClickListener(v -> showAssistant(state));
+
+        int closeSize = BinocularsMods.dp(context, 48);
+        int closePad = BinocularsMods.dp(context, 14);
+        ImageButton closeButton = new ImageButton(context);
+        closeButton.setLayoutParams(new LinearLayout.LayoutParams(closeSize, closeSize));
+        closeButton.setContentDescription(
+                BinocularsMods.getString(context, "bin0culars_ai_search_guide_close"));
+        closeButton.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        closeButton.setPadding(closePad, closePad, closePad, closePad);
+        int closeResId = BinocularsMods.appDrawable(context, "icon_close");
+        closeButton.setImageResource(
+                closeResId != 0 ? closeResId : android.R.drawable.ic_menu_close_clear_cancel);
+        int closeTint = state.textColorSecondary != 0
+                ? state.textColorSecondary : state.textColorPrimary;
+        if (closeTint != 0) {
+            closeButton.setColorFilter(closeTint);
+        }
+        BinocularsMods.applySelectableBackground(
+                context, closeButton, android.R.attr.selectableItemBackgroundBorderless);
+        closeButton.setOnClickListener(v -> {
+            BinocularsMods.putStoredBoolean(PREF_GUIDE_DISMISSED, true);
+            ViewParent parent = card.getParent();
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(card);
+            }
+        });
+        card.addView(closeButton);
         return card;
     }
 
-    static void showAssistant(DialogState state) {
-        showAssistant(state, null);
-    }
-
-    static void restoreAssistant(DialogState state, ReturnState saved) {
-        showAssistant(state, saved);
-    }
-
     static ReturnState captureReturnState() {
-        if (lastQuery == null || (lastResults == null && lastOffTopicQuip == null)) {
+        if (lastQuery == null
+                || (lastResults == null && lastBuiltInResults == null && lastOffTopicQuip == null)) {
             return null;
         }
         return new ReturnState(
                 lastQuery,
                 lastResults != null ? lastResults : Collections.emptyList(),
                 lastMoreResults,
+                lastBuiltInResults != null ? lastBuiltInResults : Collections.emptyList(),
                 lastOffTopicQuip);
     }
 
-    private static void showAssistant(DialogState state, ReturnState restoreState) {
-        Context context = state.context;
-        state.assisting = true;
-        state.searching = false;
-        state.currentSectionId = null;
-        state.searchContainer.setVisibility(View.GONE);
-        state.searchButton.setVisibility(View.GONE);
-        state.titleView.setVisibility(View.VISIBLE);
-        state.titleView.setText(BinocularsMods.getString(context, "bin0culars_assistant_title"));
-
-        state.viewHolders.clear();
-        state.contentLayout.removeAllViews();
-
-        LinearLayout inputRow = new LinearLayout(context);
-        inputRow.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        inputRow.setOrientation(LinearLayout.HORIZONTAL);
-        inputRow.setGravity(Gravity.BOTTOM);
-        int sidePad = BinocularsMods.dp(context, 16);
-        inputRow.setPaddingRelative(sidePad, BinocularsMods.dp(context, 8), sidePad, BinocularsMods.dp(context, 4));
-
-        EditText input = new EditText(context);
-        input.setLayoutParams(new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-        ));
-        // Keep TYPE_TEXT_FLAG_MULTI_LINE off inputType so IME shows Send while still wrapping.
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setHorizontallyScrolling(false);
-        input.setMinLines(2);
-        input.setMaxLines(4);
-        input.setGravity(Gravity.TOP | Gravity.START);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        input.setHint(BinocularsMods.getString(context, "bin0culars_assistant_hint"));
-        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        int inputPad = BinocularsMods.dp(context, 12);
-        input.setPaddingRelative(inputPad, inputPad, inputPad, inputPad);
-        input.setBackground(buildTintedBackground(state, 12f, false, 18));
-        if (state.textColorPrimary != 0) {
-            input.setTextColor(state.textColorPrimary);
+    static void restoreReturnState(ReturnState saved) {
+        if (saved == null) {
+            clearLastResults();
+            return;
         }
-        if (state.textColorSecondary != 0) {
-            input.setHintTextColor(state.textColorSecondary);
+        lastQuery = saved.query;
+        lastResults = new ArrayList<>(saved.results);
+        lastMoreResults = saved.moreResults != null
+                ? new ArrayList<>(saved.moreResults) : Collections.emptyList();
+        lastBuiltInResults = saved.builtInResults != null
+                ? new ArrayList<>(saved.builtInResults) : Collections.emptyList();
+        lastOffTopicQuip = saved.offTopicQuip;
+    }
+
+    static void clearLastResults() {
+        lastQuery = null;
+        lastResults = null;
+        lastMoreResults = null;
+        lastBuiltInResults = null;
+        lastOffTopicQuip = null;
+    }
+
+    static boolean hasResultsFor(String trimmedQuery) {
+        return trimmedQuery != null
+                && !trimmedQuery.isEmpty()
+                && trimmedQuery.equals(lastQuery)
+                && (lastOffTopicQuip != null || lastResults != null || lastBuiltInResults != null);
+    }
+
+    static void attachSearch(DialogState state) {
+        if (!isEnabled(state.context)) {
+            currentUi = null;
+            hideSearchStatusViews(state);
+            return;
         }
-        state.assistantInput = input;
-        inputRow.addView(input);
-
-        int sendSize = BinocularsMods.dp(context, 48);
-        int sendPad = BinocularsMods.dp(context, 14);
-        ImageButton sendButton = new ImageButton(context);
-        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(sendSize, sendSize);
-        sendParams.setMarginStart(BinocularsMods.dp(context, 4));
-        sendButton.setLayoutParams(sendParams);
-        sendButton.setContentDescription(BinocularsMods.getString(context, "bin0culars_assistant_send"));
-        sendButton.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        sendButton.setPadding(sendPad, sendPad, sendPad, sendPad);
-        sendButton.setImageDrawable(new SparkleDrawable());
-        BinocularsMods.applySelectableBackground(
-                context, sendButton, android.R.attr.selectableItemBackgroundBorderless);
-        inputRow.addView(sendButton);
-
-        state.contentLayout.addView(inputRow);
-
-        TextView statusView = new TextView(context);
-        statusView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        statusView.setPaddingRelative(sidePad, BinocularsMods.dp(context, 4), sidePad, BinocularsMods.dp(context, 4));
-        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        if (state.textColorSecondary != 0) {
-            statusView.setTextColor(state.textColorSecondary);
-        }
-        statusView.setVisibility(View.GONE);
-        state.contentLayout.addView(statusView);
-
-        ProgressBar progressBar = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        progressParams.setMargins(sidePad, BinocularsMods.dp(context, 2), sidePad, BinocularsMods.dp(context, 2));
-        progressBar.setLayoutParams(progressParams);
-        progressBar.setIndeterminate(true);
-        progressBar.setVisibility(View.GONE);
-        state.contentLayout.addView(progressBar);
-
-        LinearLayout resultsContainer = new LinearLayout(context);
-        resultsContainer.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        resultsContainer.setOrientation(LinearLayout.VERTICAL);
-        state.contentLayout.addView(resultsContainer);
-
-        AssistantUi ui = new AssistantUi(state, input, sendButton, statusView, progressBar, resultsContainer);
+        AssistantUi ui = new AssistantUi(state, state.aiStatusView, state.aiProgressBar);
         currentUi = ui;
-
-        Runnable submitAction = () -> submitQuery(ui);
-        sendButton.setOnClickListener(v -> submitAction.run());
-        input.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEND
-                    || (event != null
-                            && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
-                            && event.getAction() == KeyEvent.ACTION_DOWN)) {
-                submitAction.run();
-                return true;
-            }
-            return false;
-        });
-
-        state.scrollView.scrollTo(0, 0);
-        if (restoreState != null) {
-            input.setText(restoreState.query);
-            if (restoreState.offTopicQuip != null) {
-                renderOffTopic(ui, restoreState.query, restoreState.offTopicQuip);
-            } else {
-                renderResults(ui, restoreState.query, restoreState.results, restoreState.moreResults);
-            }
-        } else {
-            lastQuery = null;
-            lastResults = null;
-            lastMoreResults = null;
-            lastOffTopicQuip = null;
-            input.requestFocus();
-            input.post(() -> {
-                InputMethodManager imm =
-                        (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
-                }
-            });
+        if (state.aiProgressBar != null) {
+            state.aiProgressBar.setVisibility(View.GONE);
         }
-
         if (modelUnavailable) {
             showUnavailable(ui);
+            prepareLocalSearch(state.context);
+            refreshLocalUi(ui);
         } else if (!modelReady) {
+            if (state.aiStatusView != null) {
+                state.aiStatusView.setVisibility(View.GONE);
+            }
             checkModelStatus(ui);
+        } else if (state.aiStatusView != null) {
+            state.aiStatusView.setVisibility(View.GONE);
+        }
+    }
+
+    static void detachSearch(DialogState state) {
+        cancelPendingRun();
+        activeRequestId++;
+        clearPendingGemini();
+        downloadError = null;
+        currentUi = null;
+        hideSearchStatusViews(state);
+    }
+
+    static void onSearchQueryChanged(DialogState state, String rawQuery) {
+        cancelPendingRun();
+        activeRequestId++;
+        clearPendingGemini();
+        clearLastResults();
+        if (rawQuery != null && !rawQuery.trim().isEmpty()) {
+            downloadError = null;
+        }
+        if (state.aiProgressBar != null) {
+            state.aiProgressBar.setVisibility(View.GONE);
+        }
+        AssistantUi ui = currentUi;
+        if (ui != null) {
+            hideLookingStatus(ui);
+            updateLocalStatus(ui);
+        }
+        if (!isEnabled(state.context)) {
+            return;
+        }
+        String trimmed = rawQuery != null ? rawQuery.trim() : "";
+        if (countWords(trimmed) < MIN_TYPING_AI_WORDS) {
+            return;
+        }
+        if (ui == null || ui.state != state) {
+            attachSearch(state);
+            ui = currentUi;
+        }
+        if (ui == null || !ui.isActive()) {
+            return;
+        }
+        final int reqId = activeRequestId;
+        final AssistantUi targetUi = ui;
+        Runnable task = () -> {
+            pendingSearchRun = null;
+            if (reqId != activeRequestId || !targetUi.isActive()) {
+                return;
+            }
+            if (!trimmed.equals(currentTrimmedQuery(state))) {
+                return;
+            }
+            runSearch(targetUi, trimmed, reqId);
+        };
+        pendingSearchRun = task;
+        MAIN_HANDLER.postDelayed(task, TYPING_DELAY_MS);
+    }
+
+    static void submitSearch(DialogState state, String rawQuery) {
+        if (!isEnabled(state.context)) {
+            return;
+        }
+        String query = rawQuery != null ? rawQuery.trim() : "";
+        if (query.isEmpty()) {
+            return;
+        }
+        cancelPendingRun();
+        clearPendingGemini();
+        if (currentUi == null || currentUi.state != state) {
+            attachSearch(state);
+        }
+        AssistantUi ui = currentUi;
+        if (ui == null || !ui.isActive()) {
+            return;
+        }
+        hideLookingStatus(ui);
+        runSearch(ui, query, ++activeRequestId);
+    }
+
+    private static void runSearch(AssistantUi ui, String query, int reqId) {
+        if (modelReady && !modelUnavailable && modelFutures != null) {
+            setLoading(ui, true);
+            if (inFlightGeminiCallId != 0) {
+                pendingGeminiUi = ui;
+                pendingGeminiQuery = query;
+                pendingGeminiReqId = reqId;
+                return;
+            }
+            runModelQuery(ui, query, reqId);
+        } else if (modelUnavailable && AssistantLocalModel.isSearchReady()) {
+            runLocalSearch(ui, query, reqId);
+        } else {
+            renderKeywordResults(ui, query, reqId, false);
+        }
+    }
+
+    static void onToggleChanged(DialogState state) {
+        if (!isEnabled(state.context)) {
+            boolean showDeletePrompt = AssistantLocalModel.isModelInstalled(state.context);
+            detachSearch(state);
+            clearLastResults();
+            AssistantLocalModel.cancelDownload();
+            AssistantLocalModel.resetSearch();
+            AssistantLocalModel.closeEngine();
+            if (showDeletePrompt) {
+                showDeleteDialog(state.context);
+            }
+        } else {
+            BinocularsMods.putStoredBoolean(PREF_DOWNLOAD_DECLINED, false);
+            if (state.searching) {
+                attachSearch(state);
+            }
+        }
+    }
+
+    private static void cancelPendingRun() {
+        if (pendingSearchRun != null) {
+            MAIN_HANDLER.removeCallbacks(pendingSearchRun);
+            pendingSearchRun = null;
+        }
+    }
+
+    private static void clearPendingGemini() {
+        pendingGeminiUi = null;
+        pendingGeminiQuery = null;
+        pendingGeminiReqId = 0;
+    }
+
+    private static void runPendingGemini() {
+        if (inFlightGeminiCallId != 0) {
+            return;
+        }
+        AssistantUi ui = pendingGeminiUi;
+        String query = pendingGeminiQuery;
+        int reqId = pendingGeminiReqId;
+        clearPendingGemini();
+        if (ui == null || query == null) {
+            return;
+        }
+        if (reqId != activeRequestId || !ui.isActive()) {
+            return;
+        }
+        if (!query.equals(currentTrimmedQuery(ui.state))) {
+            setLoading(ui, false);
+            return;
+        }
+        runSearch(ui, query, reqId);
+    }
+
+    private static int countWords(String trimmed) {
+        if (trimmed.isEmpty()) {
+            return 0;
+        }
+        return trimmed.split("\\s+").length;
+    }
+
+    private static String currentTrimmedQuery(DialogState state) {
+        if (state.searchInput == null || state.searchInput.getText() == null) {
+            return "";
+        }
+        return state.searchInput.getText().toString().trim();
+    }
+
+    private static void hideSearchStatusViews(DialogState state) {
+        if (state.aiStatusView != null) {
+            state.aiStatusView.setVisibility(View.GONE);
+        }
+        if (state.aiProgressBar != null) {
+            state.aiProgressBar.setVisibility(View.GONE);
         }
     }
 
     static void onDialogDismissed() {
+        cancelPendingRun();
         activeRequestId++;
+        clearPendingGemini();
+        inFlightGeminiCallId = 0;
+        downloadError = null;
         currentUi = null;
-        lastQuery = null;
-        lastResults = null;
-        lastMoreResults = null;
-        lastOffTopicQuip = null;
+        clearLastResults();
         downloadInProgress = false;
         lastDownloadPercent = -1;
         modelReady = false;
         modelUnavailable = false;
         closeQuietly();
+        AssistantLocalModel.resetSearch();
+        AssistantLocalModel.closeEngine();
     }
 
     private static void closeQuietly() {
@@ -743,45 +955,519 @@ final class SettingsAssistant {
         modelUnavailable = true;
         BinocularsMods.putStoredString(PREF_LAST_STATUS, STATUS_UNAVAILABLE);
         showUnavailable(ui);
+        prepareLocalSearch(ui.state.context);
+        refreshLocalUi(ui);
     }
 
     private static void showUnavailable(AssistantUi ui) {
-        if (!ui.isActive()) {
+        if (ui.isActive() && ui.statusView != null) {
+            ui.statusView.setVisibility(View.GONE);
+        }
+    }
+
+    private static void refreshLocalUi(AssistantUi ui) {
+        if (ui == null || !ui.isActive()) {
             return;
         }
-        showStatusText(ui, BinocularsMods.getString(ui.state.context, "bin0culars_assistant_unavailable"));
+        updateLocalStatus(ui);
+        if (ui.guideDownloadButton != null) {
+            updateGuideButtonView(ui.state.context, ui.guideDownloadButton);
+        } else if (currentTrimmedQuery(ui.state).isEmpty() && !isGuideDismissed()) {
+            BinocularsMods.renderSearchResults(ui.state, "");
+        }
+    }
+
+    private static void updateLocalStatus(AssistantUi ui) {
+        if (ui == null || !ui.isActive() || ui.statusView == null) {
+            return;
+        }
+        if (!modelUnavailable || !AssistantLocalModel.isSupported()) {
+            return;
+        }
+        Context context = ui.state.context;
+        if (AssistantLocalModel.isDownloading()) {
+            String msg;
+            if (AssistantLocalModel.isDownloadVerifying()) {
+                msg = BinocularsMods.getString(context, "bin0culars_ai_model_verifying");
+            } else {
+                String template = BinocularsMods.getString(context, "bin0culars_ai_model_downloading");
+                msg = !template.isEmpty()
+                        ? String.format(Locale.getDefault(), template,
+                                Math.max(0, AssistantLocalModel.getDownloadPercent()))
+                        : "";
+            }
+            if (!msg.isEmpty()) {
+                showStatusText(ui, msg);
+            } else {
+                ui.statusView.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (AssistantLocalModel.isSearchPreparing() || AssistantLocalModel.getSearchPreparePercent() >= 0) {
+            String template = BinocularsMods.getString(context, "bin0culars_ai_model_preparing");
+            int percent = Math.max(0, AssistantLocalModel.getSearchPreparePercent());
+            String msg = !template.isEmpty()
+                    ? String.format(Locale.getDefault(), template, percent)
+                    : "";
+            if (!msg.isEmpty()) {
+                showStatusText(ui, msg);
+            } else {
+                ui.statusView.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (downloadError != null && !downloadError.isEmpty()) {
+            showStatusText(ui, downloadError);
+            return;
+        }
+        ui.statusView.setVisibility(View.GONE);
+    }
+
+    private static void updateGuideButtonView(Context context, Button button) {
+        if (shouldShowDownloadButton(context)) {
+            String template = BinocularsMods.getString(context, "bin0culars_ai_model_download_button");
+            String size = AssistantLocalModel.formatSize(
+                    context, AssistantLocalModel.getDownloadSizeBytes());
+            button.setText(!template.isEmpty()
+                    ? String.format(Locale.getDefault(), template, size)
+                    : size);
+            button.setVisibility(View.VISIBLE);
+        } else {
+            button.setVisibility(View.GONE);
+        }
+    }
+
+    private static boolean shouldShowDownloadButton(Context context) {
+        return modelUnavailable
+                && AssistantLocalModel.isSupported()
+                && !AssistantLocalModel.isModelInstalled(context)
+                && !AssistantLocalModel.isDownloading()
+                && (!canStartAutomaticDownload(context) || downloadError != null);
+    }
+
+    private static boolean canStartAutomaticDownload(Context context) {
+        if (!isEnabled(context)
+                || !AssistantLocalModel.isSupported()
+                || BinocularsMods.getStoredBoolean(PREF_DOWNLOAD_DECLINED, false)
+                || AssistantLocalModel.isModelInstalled(context)) {
+            return false;
+        }
+        int failures = BinocularsMods.getStoredInt(PREF_DOWNLOAD_FAILURES, 0);
+        long lastFailure = BinocularsMods.getStoredLong(PREF_LAST_DOWNLOAD_FAILURE, 0L);
+        if (failures >= MAX_QUICK_DOWNLOAD_RETRIES
+                && System.currentTimeMillis() - lastFailure < DOWNLOAD_RETRY_INTERVAL_MS) {
+            return false;
+        }
+        if (!AssistantLocalModel.isOnUnmeteredNetwork(context)) {
+            return false;
+        }
+        PowerManager powerManager = context.getSystemService(PowerManager.class);
+        return powerManager == null || !powerManager.isPowerSaveMode();
+    }
+
+    private static void prepareLocalSearch(Context context) {
+        if (!isEnabled(context)
+                || !modelUnavailable
+                || !AssistantLocalModel.isSupported()
+                || AssistantLocalModel.isSearchFailed()) {
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        if (!AssistantLocalModel.isModelInstalled(appContext)) {
+            if (AssistantLocalModel.hasExistingFiles(appContext)) {
+                if (!AssistantLocalModel.isDownloading()) {
+                    AssistantLocalModel.adoptExistingDownload(
+                            appContext,
+                            new LocalDownloadListener(appContext),
+                            () -> {
+                                startAutomaticDownloadIfAllowed(appContext);
+                                refreshLocalUi(currentUi);
+                            });
+                }
+                return;
+            }
+            startAutomaticDownloadIfAllowed(appContext);
+            return;
+        }
+        if (AssistantLocalModel.isSearchReady() || AssistantLocalModel.isSearchPreparing()) {
+            return;
+        }
+        List<AssistantLocalModel.SearchDocument> documents = buildDocuments(appContext);
+        if (!documents.isEmpty()) {
+            AssistantLocalModel.prepareSearch(appContext, documents, PREPARE_LISTENER);
+        }
+    }
+
+    private static void startAutomaticDownloadIfAllowed(Context context) {
+        if (AssistantLocalModel.isDownloading() || !canStartAutomaticDownload(context)) {
+            return;
+        }
+        startLocalDownload(context, true);
+    }
+
+    private static void startManualDownload(Context context) {
+        BinocularsMods.putStoredBoolean(PREF_DOWNLOAD_DECLINED, false);
+        startLocalDownload(context, false);
+    }
+
+    private static void startLocalDownload(Context context, boolean automatic) {
+        downloadError = null;
+        AssistantLocalModel.resetSearch();
+        Context appContext = context.getApplicationContext();
+        AssistantLocalModel.startDownload(appContext, automatic, new LocalDownloadListener(appContext));
+        refreshLocalUi(currentUi);
+    }
+
+    private static void removeDownload(Context context) {
+        BinocularsMods.putStoredBoolean(PREF_DOWNLOAD_DECLINED, true);
+        AssistantLocalModel.cancelDownload();
+        AssistantLocalModel.deleteModel(context);
+        refreshLocalUi(currentUi);
+    }
+
+    private static void showDownloadDialog(Context context) {
+        if (context == null) {
+            return;
+        }
+        String size = AssistantLocalModel.formatSize(
+                context, AssistantLocalModel.getDownloadSizeBytes());
+        new AlertDialog.Builder(context)
+                .setTitle(BinocularsMods.getString(context, "bin0culars_ai_model_download_title"))
+                .setMessage(String.format(Locale.getDefault(),
+                        BinocularsMods.getString(context, "bin0culars_ai_model_download_message"),
+                        size))
+                .setPositiveButton(BinocularsMods.getString(context, "bin0culars_ai_model_download"),
+                        (d, w) -> startManualDownload(context))
+                .setNegativeButton(BinocularsMods.getString(context, "bin0culars_ai_model_cancel"), null)
+                .show();
+    }
+
+    private static void showDeleteDialog(Context context) {
+        if (context == null) {
+            return;
+        }
+        String size = AssistantLocalModel.formatSize(
+                context, AssistantLocalModel.getDownloadSizeBytes());
+        new AlertDialog.Builder(context)
+                .setTitle(BinocularsMods.getString(context, "bin0culars_ai_model_remove_title"))
+                .setMessage(String.format(Locale.getDefault(),
+                        BinocularsMods.getString(context, "bin0culars_ai_model_remove_message"),
+                        size))
+                .setPositiveButton(BinocularsMods.getString(context, "bin0culars_ai_model_remove"),
+                        (d, w) -> removeDownload(context))
+                .setNegativeButton(BinocularsMods.getString(context, "bin0culars_ai_model_keep"), null)
+                .show();
+    }
+
+    private static final class LocalDownloadListener implements AssistantLocalModel.DownloadListener {
+        private final Context context;
+
+        LocalDownloadListener(Context context) {
+            this.context = context.getApplicationContext();
+        }
+
+        @Override
+        public void onProgress(int percent) {
+            refreshLocalUi(currentUi);
+        }
+
+        @Override
+        public void onVerifying() {
+            refreshLocalUi(currentUi);
+        }
+
+        @Override
+        public void onCompleted() {
+            BinocularsMods.putStoredInt(PREF_DOWNLOAD_FAILURES, 0);
+            BinocularsMods.putStoredLong(PREF_LAST_DOWNLOAD_FAILURE, 0L);
+            downloadError = null;
+            AssistantUi ui = currentUi;
+            if (ui != null && ui.isActive() && modelUnavailable) {
+                prepareLocalSearch(context);
+            } else {
+                List<AssistantLocalModel.SearchDocument> documents = buildDocuments(context);
+                if (!documents.isEmpty()) {
+                    AssistantLocalModel.indexInBackground(context, documents, INDEX_LISTENER);
+                }
+            }
+            refreshLocalUi(ui);
+        }
+
+        @Override
+        public void onFailed(String message) {
+            if (message != null && !message.isEmpty()) {
+                downloadError = message;
+                BinocularsMods.putStoredInt(
+                        PREF_DOWNLOAD_FAILURES,
+                        BinocularsMods.getStoredInt(PREF_DOWNLOAD_FAILURES, 0) + 1);
+                BinocularsMods.putStoredLong(
+                        PREF_LAST_DOWNLOAD_FAILURE, System.currentTimeMillis());
+            }
+            refreshLocalUi(currentUi);
+        }
+
+        @Override
+        public void onPaused() {
+            refreshLocalUi(currentUi);
+        }
+    }
+
+    private static final AssistantLocalModel.PrepareListener INDEX_LISTENER =
+            new AssistantLocalModel.PrepareListener() {
+                @Override
+                public void onProgress(int percent) {
+                    refreshLocalUi(currentUi);
+                }
+
+                @Override
+                public void onReady() {
+                    AssistantUi ui = currentUi;
+                    if (ui != null && ui.isActive() && modelUnavailable) {
+                        prepareLocalSearch(ui.state.context);
+                    }
+                    refreshLocalUi(ui);
+                }
+
+                @Override
+                public void onFailed() {
+                    refreshLocalUi(currentUi);
+                }
+            };
+
+    private static final AssistantLocalModel.PrepareListener PREPARE_LISTENER =
+            new AssistantLocalModel.PrepareListener() {
+                @Override
+                public void onProgress(int percent) {
+                    refreshLocalUi(currentUi);
+                }
+
+                @Override
+                public void onReady() {
+                    refreshLocalUi(currentUi);
+                }
+
+                @Override
+                public void onFailed() {
+                    refreshLocalUi(currentUi);
+                }
+            };
+
+    private static List<AssistantLocalModel.SearchDocument> buildDocuments(Context context) {
+        List<SettingEntry> entries = BinocularsMods.getEntries();
+        List<AssistantLocalModel.SearchDocument> documents =
+                new ArrayList<>(entries.size() + BuiltInSettings.ENTRIES.size());
+        for (SettingEntry entry : entries) {
+            String title = BinocularsMods.getString(context, "bin0culars_" + entry.key + "_title");
+            if (title.isEmpty()) {
+                continue;
+            }
+            String text = buildModSearchText(context, entry, title);
+            documents.add(new AssistantLocalModel.SearchDocument(
+                    entry.key, AssistantLocalModel.buildDocumentText(title, text)));
+        }
+        for (BuiltInSettings.Entry builtIn : BuiltInSettings.ENTRIES) {
+            String title = BuiltInSettings.getTitle(context, builtIn);
+            if (title.isEmpty()) {
+                continue;
+            }
+            String text = buildBuiltInSearchText(context, builtIn);
+            documents.add(new AssistantLocalModel.SearchDocument(
+                    BuiltInSettings.KEY_PREFIX + builtIn.id,
+                    AssistantLocalModel.buildDocumentText(title, text)));
+        }
+        return documents;
+    }
+
+    private static String buildModSearchText(Context context, SettingEntry entry, String title) {
+        List<String> parts = new ArrayList<>();
+        String summary = BinocularsMods.getString(context, "bin0culars_" + entry.key + "_summary");
+        if (!summary.isEmpty()) {
+            parts.add(summary);
+        }
+        if (entry.customRowClass != null) {
+            String customSummary = BinocularsMods.getCustomRowSummary(context, entry);
+            if (!customSummary.isEmpty() && !customSummary.equals(summary)) {
+                parts.add(customSummary);
+            }
+        }
+        for (String choiceVal : entry.choiceValues) {
+            String label = BinocularsMods.getString(
+                    context, "bin0culars_" + entry.key + "_choice_" + choiceVal);
+            String effective = !label.isEmpty() ? label : choiceVal;
+            if (!effective.isEmpty()) {
+                parts.add(effective);
+            }
+        }
+        String keyWords = entry.key.replace('_', ' ').trim();
+        if (!keyWords.isEmpty()) {
+            parts.add(keyWords);
+        }
+        String aiHint = BinocularsMods.getString(context, "bin0culars_" + entry.key + "_ai_hint");
+        if (!aiHint.isEmpty()) {
+            parts.add(aiHint);
+        }
+        String sectionTitle = BinocularsMods.getString(context, "bin0culars_section_" + entry.sectionId);
+        String pagePath = !sectionTitle.isEmpty() ? sectionTitle : entry.sectionId;
+        if (entry.groupId != null) {
+            String groupTitle = BinocularsMods.getString(context, "bin0culars_group_" + entry.groupId);
+            if (!groupTitle.isEmpty()) {
+                pagePath = pagePath + " \u203A " + groupTitle;
+            }
+        }
+        if (!pagePath.isEmpty()) {
+            parts.add(pagePath);
+        }
+        String text = String.join(". ", parts);
+        String synonyms = buildSynonymText(title + " " + text);
+        return synonyms.isEmpty() ? text : text + ". " + synonyms;
+    }
+
+    private static String buildBuiltInSearchText(Context context, BuiltInSettings.Entry builtIn) {
+        List<String> parts = new ArrayList<>();
+        String path = BuiltInSettings.getPath(context, builtIn);
+        if (!path.isEmpty()) {
+            parts.add(path);
+        }
+        String does = BuiltInSettings.getDoes(context, builtIn);
+        if (!does.isEmpty()) {
+            parts.add(does);
+        }
+        if (builtIn.keywords.length > 0) {
+            String keywordText = String.join(", ", builtIn.keywords);
+            if (!keywordText.isEmpty()) {
+                parts.add(keywordText);
+            }
+        }
+        return String.join(". ", parts);
+    }
+
+    private static String buildSynonymText(String text) {
+        String normalized = normalizeText(text);
+        Set<String> extra = new LinkedHashSet<>();
+        for (String[] group : CONCEPT_GROUPS) {
+            if (group == AUTOPLAY_GROUP) {
+                continue;
+            }
+            boolean mentioned = false;
+            for (String term : group) {
+                if (matchesWholeTerm(normalized, term)) {
+                    mentioned = true;
+                    break;
+                }
+            }
+            if (!mentioned) {
+                continue;
+            }
+            for (String term : group) {
+                if (!matchesWholeTerm(normalized, term)) {
+                    extra.add(term);
+                }
+            }
+        }
+        return String.join(", ", extra);
+    }
+
+    private static void runLocalSearch(AssistantUi ui, String query, int reqId) {
+        Context context = ui.state.context;
+        AssistantLocalModel.search(query, new AssistantLocalModel.SearchListener() {
+            @Override
+            public void onResults(List<AssistantLocalModel.SearchHit> hits) {
+                if (reqId != activeRequestId || !ui.isActive()
+                        || !query.equals(currentTrimmedQuery(ui.state))) {
+                    return;
+                }
+                List<MatchResult> goodHits = new ArrayList<>();
+                List<MatchResult> looseHits = new ArrayList<>();
+                List<BuiltInResult> builtInMatches = new ArrayList<>();
+                Set<String> seenBuiltInKeys = new HashSet<>();
+
+                for (AssistantLocalModel.SearchHit hit : hits) {
+                    if (hit.key.startsWith(BuiltInSettings.KEY_PREFIX)) {
+                        BuiltInSettings.Entry builtIn = BuiltInSettings.findByKey(hit.key);
+                        if (builtIn != null
+                                && !BuiltInSettings.getTitle(context, builtIn).isEmpty()
+                                && hit.score >= LOCAL_SEARCH_MIN_SCORE
+                                && builtInMatches.size() < MAX_BUILTIN_RESULTS
+                                && seenBuiltInKeys.add(hit.key)) {
+                            builtInMatches.add(new BuiltInResult(builtIn, null));
+                        }
+                        continue;
+                    }
+                    SettingEntry entry = BinocularsMods.findEntry(hit.key);
+                    if (entry == null
+                            || BinocularsMods.getString(context, "bin0culars_" + entry.key + "_title").isEmpty()) {
+                        continue;
+                    }
+                    if (hit.score >= LOCAL_SEARCH_GOOD_SCORE) {
+                        goodHits.add(new MatchResult(entry, null));
+                    } else if (hit.score >= LOCAL_SEARCH_MIN_SCORE) {
+                        looseHits.add(new MatchResult(entry, null));
+                    }
+                }
+                for (BuiltInResult kw : scoreBuiltIns(context, query)) {
+                    if (builtInMatches.size() >= MAX_BUILTIN_RESULTS) {
+                        break;
+                    }
+                    if (seenBuiltInKeys.add(BuiltInSettings.KEY_PREFIX + kw.entry.id)) {
+                        builtInMatches.add(kw);
+                    }
+                }
+
+                List<KeywordCandidate> scored = scoreKeywordCandidates(context, query);
+                // Every query has a closest setting, so a weak match with no keyword or app word
+                // is treated as unrelated to the app.
+                AssistantLocalModel.SearchHit bestModHit = null;
+                for (AssistantLocalModel.SearchHit hit : hits) {
+                    if (!hit.key.startsWith(BuiltInSettings.KEY_PREFIX)) {
+                        bestModHit = hit;
+                        break;
+                    }
+                }
+                boolean weak = bestModHit == null || bestModHit.score < LOCAL_SEARCH_MIN_SCORE;
+                if ((bestModHit == null || (weak && scored.isEmpty() && !hasAppWord(query)))
+                        && builtInMatches.isEmpty()) {
+                    renderOffTopic(ui, query, pickCannedQuip(context, query));
+                    return;
+                }
+
+                int split = Math.min(MAX_RESULTS, goodHits.size());
+                List<MatchResult> exact = split > 0
+                        ? addLinkedSettings(context, new ArrayList<>(goodHits.subList(0, split)))
+                        : Collections.emptyList();
+                List<MatchResult> more = new ArrayList<>();
+                for (int i = split; i < goodHits.size() && more.size() < LOCAL_SEARCH_MORE_RESULTS; i++) {
+                    more.add(goodHits.get(i));
+                }
+                for (int i = 0; i < looseHits.size() && more.size() < LOCAL_SEARCH_MORE_RESULTS; i++) {
+                    more.add(looseHits.get(i));
+                }
+                boolean weakOnly = exact.isEmpty() && more.isEmpty()
+                        && selectTopKeywords(context, scored).isEmpty()
+                        && !scored.isEmpty();
+                more.addAll(selectMoreKeywords(context, query, scored, weakOnly));
+                renderResults(ui, query, exact, filterOutSeen(exact, more), builtInMatches);
+            }
+
+            @Override
+            public void onError() {
+                if (reqId == activeRequestId && ui.isActive()
+                        && query.equals(currentTrimmedQuery(ui.state))) {
+                    renderKeywordResults(ui, query, reqId, false);
+                }
+            }
+        });
     }
 
     private static void showStatusText(AssistantUi ui, String text) {
-        if (!ui.isActive() || text == null || text.isEmpty()) {
+        if (!ui.isActive() || ui.statusView == null || text == null || text.isEmpty()) {
             return;
         }
         ui.statusView.setText(text);
         ui.statusView.setVisibility(View.VISIBLE);
     }
 
-    private static void submitQuery(AssistantUi ui) {
-        if (!ui.isActive()) {
-            return;
-        }
-        String query = ui.input.getText() != null ? ui.input.getText().toString().trim() : "";
-        if (query.isEmpty()) {
-            return;
-        }
-        DialogState state = ui.state;
-        BinocularsMods.hideKeyboard(state, ui.input);
-        final int reqId = ++activeRequestId;
-
-        if (modelReady && !modelUnavailable && modelFutures != null) {
-            setLoading(ui, true);
-            runModelQuery(ui, query, reqId);
-        } else {
-            renderKeywordResults(ui, query, reqId, false);
-        }
-    }
-
     private static void hideLookingStatus(AssistantUi ui) {
-        if (ui.isActive() && modelReady && !modelUnavailable) {
+        if (ui.isActive() && ui.statusView != null && modelReady && !modelUnavailable) {
             ui.statusView.setVisibility(View.GONE);
         }
     }
@@ -789,32 +1475,71 @@ final class SettingsAssistant {
     private static final class CandidateBundle {
         final String details;
         final Set<String> keys;
+        final Set<String> builtInKeys;
 
-        CandidateBundle(String details, Set<String> keys) {
+        CandidateBundle(String details, Set<String> keys, Set<String> builtInKeys) {
             this.details = details;
             this.keys = keys;
+            this.builtInKeys = builtInKeys;
         }
     }
 
-    private static void runModelQuery(AssistantUi ui, String query, int reqId) {
-        DialogState state = ui.state;
-        String pageMap = BinocularsMods.getPageMap(state.context);
-        Map<String, String> pageTitles = parsePageTitles(pageMap);
-        String routePrompt = buildRoutePrompt(pageMap, query);
+    private interface GeminiResponseHandler {
+        void onSuccess(GenerateContentResponse response);
+
+        void onFailure();
+    }
+
+    private static void executeGeminiRequest(
+            AssistantUi ui,
+            int reqId,
+            GenerateContentRequest request,
+            GeminiResponseHandler handler) {
+        final int callId = ++geminiCallSeq;
+        inFlightGeminiCallId = callId;
         try {
             ListenableFuture<GenerateContentResponse> future =
-                    modelFutures.generateContent(buildSteadyRequest(routePrompt));
+                    modelFutures.generateContent(request);
             future.addListener(() -> {
+                if (inFlightGeminiCallId == callId) {
+                    inFlightGeminiCallId = 0;
+                }
                 if (reqId != activeRequestId || !ui.isActive()) {
+                    runPendingGemini();
                     return;
                 }
                 GenerateContentResponse response;
                 try {
                     response = future.get();
                 } catch (Throwable ignored) {
-                    renderKeywordResults(ui, query, reqId, false);
+                    handler.onFailure();
+                    runPendingGemini();
                     return;
                 }
+                handler.onSuccess(response);
+                runPendingGemini();
+            }, mainExecutor(ui.state.context));
+        } catch (Throwable ignored) {
+            if (inFlightGeminiCallId == callId) {
+                inFlightGeminiCallId = 0;
+            }
+            if (reqId != activeRequestId || !ui.isActive()) {
+                runPendingGemini();
+                return;
+            }
+            handler.onFailure();
+            runPendingGemini();
+        }
+    }
+
+    private static void runModelQuery(AssistantUi ui, String query, int reqId) {
+        DialogState state = ui.state;
+        String pageMap = buildAssistantPageMap(state.context);
+        Map<String, String> pageTitles = parsePageTitles(pageMap);
+        String routePrompt = buildRoutePrompt(pageMap, query);
+        executeGeminiRequest(ui, reqId, buildSteadyRequest(routePrompt), new GeminiResponseHandler() {
+            @Override
+            public void onSuccess(GenerateContentResponse response) {
                 String replyText = extractResponseText(response);
                 if (isOffTopicReply(replyText)) {
                     runQuipQuery(ui, query, reqId, 0);
@@ -832,45 +1557,36 @@ final class SettingsAssistant {
                     showStatusText(ui, String.format(Locale.getDefault(), lookingTpl, firstPageTitle));
                 }
                 CandidateBundle bundle = buildCandidateDetails(state.context, query, chosenPages);
-                if (bundle.details.isEmpty() || bundle.keys.isEmpty()) {
+                if (bundle.details.isEmpty() || (bundle.keys.isEmpty() && bundle.builtInKeys.isEmpty())) {
                     renderKeywordResults(ui, query, reqId, true);
                     return;
                 }
                 runDetailQuery(ui, query, reqId, bundle);
-            }, mainExecutor(state.context));
-        } catch (Throwable ignored) {
-            if (reqId != activeRequestId || !ui.isActive()) {
-                return;
             }
-            renderKeywordResults(ui, query, reqId, false);
-        }
+
+            @Override
+            public void onFailure() {
+                renderKeywordResults(ui, query, reqId, false);
+            }
+        });
     }
 
     private static void runDetailQuery(
             AssistantUi ui, String query, int reqId, CandidateBundle bundle) {
         DialogState state = ui.state;
         String detailPrompt = buildDetailPrompt(bundle.details, query);
-        try {
-            ListenableFuture<GenerateContentResponse> future =
-                    modelFutures.generateContent(buildSteadyRequest(detailPrompt));
-            future.addListener(() -> {
-                if (reqId != activeRequestId || !ui.isActive()) {
-                    return;
-                }
-                GenerateContentResponse response;
-                try {
-                    response = future.get();
-                } catch (Throwable ignored) {
-                    renderKeywordResults(ui, query, reqId, true);
-                    return;
-                }
+        executeGeminiRequest(ui, reqId, buildSteadyRequest(detailPrompt), new GeminiResponseHandler() {
+            @Override
+            public void onSuccess(GenerateContentResponse response) {
                 String replyText = extractResponseText(response);
                 if (isOffTopicReply(replyText)) {
                     runQuipQuery(ui, query, reqId, 0);
                     return;
                 }
-                List<MatchResult> matches = parseModelReply(bundle.keys, replyText);
-                if (matches.isEmpty()) {
+                ModelReply parsed = parseModelReply(bundle, replyText);
+                List<MatchResult> matches = parsed.mods;
+                List<BuiltInResult> builtIns = parsed.builtIns;
+                if (matches.isEmpty() && builtIns.isEmpty()) {
                     renderKeywordResults(ui, query, reqId, true);
                     return;
                 }
@@ -881,40 +1597,43 @@ final class SettingsAssistant {
                 matches = addLinkedSettings(state.context, matches);
                 List<MatchResult> more = filterOutSeen(
                         matches, selectMoreKeywords(state.context, query, null, false));
-                renderResults(ui, query, matches, more);
-            }, mainExecutor(state.context));
-        } catch (Throwable ignored) {
-            if (reqId != activeRequestId || !ui.isActive()) {
-                return;
+                if (builtIns.isEmpty()) {
+                    builtIns = scoreBuiltIns(state.context, query);
+                }
+                renderResults(ui, query, matches, more, builtIns);
             }
-            renderKeywordResults(ui, query, reqId, true);
-        }
+
+            @Override
+            public void onFailure() {
+                renderKeywordResults(ui, query, reqId, true);
+            }
+        });
     }
 
     private static void runQuipQuery(
             AssistantUi ui, String query, int reqId, int attempt) {
-        DialogState state = ui.state;
         boolean includeRecent = attempt < 2;
         String quipPrompt = buildQuipPrompt(query, includeRecent);
+        GenerateContentRequest request;
         try {
-            GenerateContentRequest.Builder builder = GenerateContentRequest.Companion.builder(new TextPart(quipPrompt));
+            GenerateContentRequest.Builder builder =
+                    GenerateContentRequest.Companion.builder(new TextPart(quipPrompt));
             builder.setTemperature(QUIP_TEMPERATURE);
             builder.setTopK(QUIP_TOP_K);
-            builder.setSeed(QUIP_RANDOM.nextInt());
+            builder.setSeed(QUIP_RANDOM.nextInt(Integer.MAX_VALUE));
             builder.setMaxOutputTokens(QUIP_MAX_OUTPUT_TOKENS);
-            GenerateContentRequest request = builder.build();
-            ListenableFuture<GenerateContentResponse> future = modelFutures.generateContent(request);
-            future.addListener(() -> {
-                if (reqId != activeRequestId || !ui.isActive()) {
-                    return;
-                }
-                GenerateContentResponse response;
-                try {
-                    response = future.get();
-                } catch (Throwable ignored) {
-                    handleQuipFailure(ui, query, reqId, attempt);
-                    return;
-                }
+            request = builder.build();
+        } catch (Throwable ignored) {
+            if (reqId != activeRequestId || !ui.isActive()) {
+                runPendingGemini();
+                return;
+            }
+            handleQuipFailure(ui, query, reqId, attempt);
+            return;
+        }
+        executeGeminiRequest(ui, reqId, request, new GeminiResponseHandler() {
+            @Override
+            public void onSuccess(GenerateContentResponse response) {
                 String quip = parseQuipReply(extractResponseText(response), includeRecent);
                 if (quip.isEmpty()) {
                     handleQuipFailure(ui, query, reqId, attempt);
@@ -923,13 +1642,13 @@ final class SettingsAssistant {
                 recordRecentQuip(quip);
                 setLoading(ui, false);
                 renderOffTopic(ui, query, quip);
-            }, mainExecutor(state.context));
-        } catch (Throwable ignored) {
-            if (reqId != activeRequestId || !ui.isActive()) {
-                return;
             }
-            handleQuipFailure(ui, query, reqId, attempt);
-        }
+
+            @Override
+            public void onFailure() {
+                handleQuipFailure(ui, query, reqId, attempt);
+            }
+        });
     }
 
     private static void handleQuipFailure(
@@ -939,13 +1658,25 @@ final class SettingsAssistant {
             return;
         }
         setLoading(ui, false);
-        renderOffTopic(ui, query, "");
+        renderOffTopic(ui, query, pickCannedQuip(ui.state.context, query));
     }
 
     private static GenerateContentRequest buildSteadyRequest(String prompt) {
         GenerateContentRequest.Builder builder = GenerateContentRequest.Companion.builder(new TextPart(prompt));
         builder.setTemperature(STEADY_TEMPERATURE);
         return builder.build();
+    }
+
+    private static String buildAssistantPageMap(Context context) {
+        String modPages = BinocularsMods.getPageMap(context);
+        String builtInTitles = BuiltInSettings.getCatalogTitles(context);
+        if (builtInTitles.isEmpty()) {
+            return modPages;
+        }
+        String redditLine = BuiltInSettings.PAGE_ID
+                + " | Reddit's own settings (not mods) | "
+                + builtInTitles;
+        return modPages.isEmpty() ? redditLine : modPages + "\n" + redditLine;
     }
 
     private static CandidateBundle buildCandidateDetails(
@@ -955,6 +1686,9 @@ final class SettingsAssistant {
         Set<String> seenKeys = new HashSet<>();
 
         for (String pageId : chosenPages) {
+            if (BuiltInSettings.PAGE_ID.equals(pageId)) {
+                continue;
+            }
             int slash = pageId.indexOf('/');
             String sectionId = slash >= 0 ? pageId.substring(0, slash) : pageId;
             String groupId = slash >= 0 ? pageId.substring(slash + 1) : null;
@@ -992,21 +1726,52 @@ final class SettingsAssistant {
         StringBuilder sb = new StringBuilder();
         Set<String> includedKeys = new HashSet<>();
         for (SettingEntry entry : ordered) {
-            String detail = BinocularsMods.getSettingDetail(context, entry);
-            if (detail.isEmpty()) {
-                continue;
-            }
-            int extra = sb.length() > 0 ? 2 + detail.length() : detail.length();
-            if (sb.length() > 0 && sb.length() + extra > MAX_DETAIL_CHARS) {
+            appendCandidateDetail(
+                    sb, BinocularsMods.getSettingDetail(context, entry), entry.key, includedKeys);
+        }
+
+        boolean redditRouted = chosenPages.contains(BuiltInSettings.PAGE_ID);
+        Set<String> includedBuiltInKeys = new HashSet<>();
+        for (BuiltInSettings.Entry entry : collectBuiltInCandidates(context, query, redditRouted)) {
+            if (!appendCandidateDetail(
+                    sb,
+                    BuiltInSettings.getDetail(context, entry),
+                    BuiltInSettings.KEY_PREFIX + entry.id,
+                    includedBuiltInKeys)) {
                 break;
             }
-            if (sb.length() > 0) {
-                sb.append("\n\n");
-            }
-            sb.append(detail);
-            includedKeys.add(entry.key);
         }
-        return new CandidateBundle(sb.toString(), includedKeys);
+        return new CandidateBundle(sb.toString(), includedKeys, includedBuiltInKeys);
+    }
+
+    private static boolean appendCandidateDetail(
+            StringBuilder sb, String detail, String key, Set<String> includedKeys) {
+        if (detail.isEmpty()) {
+            return true;
+        }
+        int extra = sb.length() > 0 ? 2 + detail.length() : detail.length();
+        if (sb.length() > 0 && sb.length() + extra > MAX_DETAIL_CHARS) {
+            return false;
+        }
+        if (sb.length() > 0) {
+            sb.append("\n\n");
+        }
+        sb.append(detail);
+        includedKeys.add(key);
+        return true;
+    }
+
+    private static List<BuiltInSettings.Entry> collectBuiltInCandidates(
+            Context context, String query, boolean redditRouted) {
+        if (redditRouted) {
+            return BuiltInSettings.ENTRIES;
+        }
+        List<BuiltInResult> matched = scoreBuiltIns(context, query);
+        List<BuiltInSettings.Entry> entries = new ArrayList<>(matched.size());
+        for (BuiltInResult item : matched) {
+            entries.add(item.entry);
+        }
+        return entries;
     }
 
     private static void renderKeywordResults(
@@ -1014,8 +1779,9 @@ final class SettingsAssistant {
         Context context = ui.state.context;
         List<KeywordCandidate> scored = scoreKeywordCandidates(context, query);
         List<MatchResult> top = selectTopKeywords(context, scored);
+        List<BuiltInResult> builtIns = scoreBuiltIns(context, query);
         boolean weakOnly = top.isEmpty() && !scored.isEmpty();
-        if (top.isEmpty() && scored.isEmpty() && !hasAppWord(query)) {
+        if (top.isEmpty() && scored.isEmpty() && builtIns.isEmpty() && !hasAppWord(query)) {
             if (modelPath) {
                 runQuipQuery(ui, query, reqId, 0);
             } else {
@@ -1032,7 +1798,7 @@ final class SettingsAssistant {
         top = addLinkedSettings(context, top);
         List<MatchResult> more = filterOutSeen(
                 top, selectMoreKeywords(context, query, scored, weakOnly));
-        renderResults(ui, query, top, more);
+        renderResults(ui, query, top, more, builtIns);
     }
 
     private static List<MatchResult> filterOutSeen(
@@ -1054,9 +1820,9 @@ final class SettingsAssistant {
     }
 
     private static void setLoading(AssistantUi ui, boolean loading) {
-        ui.sendButton.setEnabled(!loading);
-        ui.sendButton.setAlpha(loading ? 0.4f : 1.0f);
-        ui.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+        if (ui.progressBar != null) {
+            ui.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
     }
 
     private static List<MatchResult> mergeKeywordFallbacks(
@@ -1082,6 +1848,7 @@ final class SettingsAssistant {
                 + "Pages, one per line: id | page | settings on it\n" + pageMap + "\n"
                 + "Request: " + userQuery + "\n"
                 + "Reply with the ids of 1 to 4 pages that could hold the answer, best first, one per line. Include pages for every part of the request.\n"
+                + "Pick reddit only for things Reddit's own settings control; still list mod pages that could help.\n"
                 + "If the request is not about using or changing a Reddit app at all, reply exactly: offtopic\n"
                 + "If no page fits, reply exactly: none";
     }
@@ -1105,7 +1872,8 @@ final class SettingsAssistant {
                 + "Request: " + userQuery + "\n"
                 + "Some requests need two settings used together (one turns a feature on, another arranges or tunes it). List every setting that is part of the answer.\n"
                 + "Only pick a setting whose 'does' text does what the request asks. A different property of the same thing does not count.\n"
-                + "Reply with 0 to 5 lines, best first, each exactly:\n"
+                + "Settings whose key starts with builtin_ are in Reddit's own settings; for those, say what to pick there.\n"
+                + "Reply with 0 to 7 lines, best first, each exactly:\n"
                 + "key | what to do with it for this request, under 16 words: name the option to pick or the steps (for example: pick Never; add Search, then drag it between Home and Inbox). Say 'already on' if it is already set. Never just repeat the request.\n"
                 + "If none fit, reply exactly: none";
     }
@@ -1281,17 +2049,19 @@ final class SettingsAssistant {
         return ids;
     }
 
-    private static List<MatchResult> parseModelReply(Set<String> validKeys, String replyText) {
+    private static ModelReply parseModelReply(CandidateBundle bundle, String replyText) {
         if (replyText == null) {
-            return Collections.emptyList();
+            return new ModelReply(Collections.emptyList(), Collections.emptyList());
         }
         String trimmed = replyText.trim();
         String normalizedNone = trimmed.replaceAll("[\\p{Punct}\\s]+$", "");
         if (trimmed.isEmpty() || "none".equalsIgnoreCase(normalizedNone)) {
-            return Collections.emptyList();
+            return new ModelReply(Collections.emptyList(), Collections.emptyList());
         }
-        Set<String> seen = new HashSet<>();
-        List<MatchResult> results = new ArrayList<>();
+        Set<String> seenMods = new HashSet<>();
+        Set<String> seenBuiltIns = new HashSet<>();
+        List<MatchResult> mods = new ArrayList<>();
+        List<BuiltInResult> builtIns = new ArrayList<>();
         String[] lines = trimmed.split("\\r?\\n");
         for (String rawLine : lines) {
             String line = rawLine.trim();
@@ -1303,21 +2073,30 @@ final class SettingsAssistant {
                 continue;
             }
             String key = cleanReplyKey(line.substring(0, pipe));
-            if (!validKeys.contains(key) || seen.contains(key)) {
-                continue;
-            }
-            SettingEntry entry = BinocularsMods.findEntry(key);
-            if (entry == null) {
-                continue;
-            }
             String reason = line.substring(pipe + 1).trim();
-            seen.add(key);
-            results.add(new MatchResult(entry, reason));
-            if (results.size() >= MAX_RESULTS) {
-                break;
+            if (key.startsWith(BuiltInSettings.KEY_PREFIX)) {
+                if (builtIns.size() >= MAX_BUILTIN_RESULTS
+                        || !bundle.builtInKeys.contains(key)
+                        || !seenBuiltIns.add(key)) {
+                    continue;
+                }
+                BuiltInSettings.Entry entry = BuiltInSettings.findByKey(key);
+                if (entry != null) {
+                    builtIns.add(new BuiltInResult(entry, reason));
+                }
+            } else {
+                if (mods.size() >= MAX_RESULTS
+                        || !bundle.keys.contains(key)
+                        || !seenMods.add(key)) {
+                    continue;
+                }
+                SettingEntry entry = BinocularsMods.findEntry(key);
+                if (entry != null) {
+                    mods.add(new MatchResult(entry, reason));
+                }
             }
         }
-        return results;
+        return new ModelReply(mods, builtIns);
     }
 
     private static String cleanReplyKey(String rawKey) {
@@ -1487,6 +2266,101 @@ final class SettingsAssistant {
         }
         candidates.sort((a, b) -> Integer.compare(b.score, a.score));
         return candidates;
+    }
+
+    private static boolean isBuiltInFiller(QueryConcept concept) {
+        if (BUILTIN_FILLER_WORDS.contains(concept.displayTerm)) {
+            return true;
+        }
+        for (String term : concept.matchTerms) {
+            if (BUILTIN_FILLER_WORDS.contains(term)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isBuiltInTitleMatch(
+            Context context, String query, BuiltInSettings.Entry entry) {
+        String rawTitle = BuiltInSettings.getTitle(context, entry);
+        if (rawTitle.isEmpty()) {
+            return false;
+        }
+        String title = normalizeText(rawTitle);
+        boolean hasCounted = false;
+        for (QueryConcept concept : extractQueryConcepts(query)) {
+            if (concept.isArrange || concept.isGeneric || isBuiltInFiller(concept)) {
+                continue;
+            }
+            hasCounted = true;
+            if (!matchesAnyTerm(title, concept.matchTerms)) {
+                return false;
+            }
+        }
+        return hasCounted;
+    }
+
+    private static List<BuiltInResult> scoreBuiltIns(Context context, String query) {
+        List<QueryConcept> concepts = extractQueryConcepts(query);
+        if (concepts.isEmpty()) {
+            return Collections.emptyList();
+        }
+        int countedConcepts = 0;
+        for (QueryConcept concept : concepts) {
+            if (!concept.isArrange && !concept.isGeneric && !isBuiltInFiller(concept)) {
+                countedConcepts++;
+            }
+        }
+        int requiredCoverage = Math.min(countedConcepts, 2);
+        List<BuiltInCandidate> candidates = new ArrayList<>();
+        for (BuiltInSettings.Entry entry : BuiltInSettings.ENTRIES) {
+            String rawTitle = BuiltInSettings.getTitle(context, entry);
+            if (rawTitle.isEmpty()) {
+                continue;
+            }
+            String title = normalizeText(rawTitle);
+            String keywords = normalizeText(String.join("\n", entry.keywords));
+            int score = 0;
+            int genericScore = 0;
+            int coveredCount = 0;
+            for (QueryConcept concept : concepts) {
+                if (concept.isArrange) {
+                    continue;
+                }
+                int delta = 0;
+                boolean matchedTitle = matchesAnyTerm(title, concept.matchTerms);
+                if (matchedTitle) {
+                    delta = 3;
+                } else if (matchesAnyTerm(keywords, concept.matchTerms)) {
+                    delta = 2;
+                }
+                if (delta > 0) {
+                    if (concept.isGeneric) {
+                        if (matchedTitle) {
+                            score += delta;
+                        } else {
+                            genericScore = 1;
+                        }
+                    } else {
+                        score += delta;
+                        if (!isBuiltInFiller(concept)) {
+                            coveredCount++;
+                        }
+                    }
+                }
+            }
+            score += genericScore;
+            if (score >= 2 && coveredCount >= requiredCoverage) {
+                candidates.add(new BuiltInCandidate(entry, score));
+            }
+        }
+        candidates.sort((a, b) -> Integer.compare(b.score, a.score));
+        int count = Math.min(MAX_BUILTIN_RESULTS, candidates.size());
+        List<BuiltInResult> results = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            results.add(new BuiltInResult(candidates.get(i).entry, null));
+        }
+        return results;
     }
 
     private static List<MatchResult> selectTopKeywords(
@@ -1708,70 +2582,125 @@ final class SettingsAssistant {
             AssistantUi ui,
             String query,
             List<MatchResult> matches,
-            List<MatchResult> moreMatches) {
-        if (!ui.isActive()) {
+            List<MatchResult> moreMatches,
+            List<BuiltInResult> builtIns) {
+        if (!ui.isActive() || !query.equals(currentTrimmedQuery(ui.state))) {
             return;
         }
         hideLookingStatus(ui);
         lastQuery = query;
         lastResults = new ArrayList<>(matches);
         lastMoreResults = moreMatches != null ? new ArrayList<>(moreMatches) : Collections.emptyList();
+        lastBuiltInResults = builtIns != null ? new ArrayList<>(builtIns) : Collections.emptyList();
         lastOffTopicQuip = null;
-        DialogState state = ui.state;
+        BinocularsMods.renderSearchResults(ui.state, query);
+    }
+
+    static Set<String> renderAiResults(DialogState state, LinearLayout container, String query) {
+        Set<String> shownKeys = new HashSet<>();
+        if (lastOffTopicQuip != null) {
+            container.addView(buildOffTopicCard(state, lastOffTopicQuip));
+            return shownKeys;
+        }
+
         Context context = state.context;
-        state.viewHolders.clear();
-        ui.resultsContainer.removeAllViews();
+        List<MatchResult> matches = lastResults != null ? lastResults : Collections.emptyList();
+        List<MatchResult> moreMatches = lastMoreResults != null ? lastMoreResults : Collections.emptyList();
+        List<BuiltInResult> builtIns = lastBuiltInResults != null ? lastBuiltInResults : Collections.emptyList();
+
+        boolean hasBuiltInTitleMatch = false;
+        List<BuiltInResult> orderedBuiltIns = builtIns;
+        if (!builtIns.isEmpty()) {
+            List<BuiltInResult> titleBuiltIns = new ArrayList<>();
+            List<BuiltInResult> otherBuiltIns = new ArrayList<>();
+            for (BuiltInResult item : builtIns) {
+                if (isBuiltInTitleMatch(context, query, item.entry)) {
+                    titleBuiltIns.add(item);
+                } else {
+                    otherBuiltIns.add(item);
+                }
+            }
+            if (!titleBuiltIns.isEmpty()) {
+                hasBuiltInTitleMatch = true;
+                orderedBuiltIns = new ArrayList<>(builtIns.size());
+                orderedBuiltIns.addAll(titleBuiltIns);
+                orderedBuiltIns.addAll(otherBuiltIns);
+            }
+        }
 
         if (matches.isEmpty()) {
-            ui.resultsContainer.addView(buildNoMatchBanner(state, query));
-            return;
-        }
+            if (orderedBuiltIns.isEmpty()) {
+                container.addView(buildNoMatchBanner(state, query));
+            } else {
+                renderBuiltInSection(state, container, orderedBuiltIns);
+            }
+        } else {
+            if (hasBuiltInTitleMatch) {
+                renderBuiltInSection(state, container, orderedBuiltIns);
+            }
 
-        int rowStartPad = BinocularsMods.dp(context, 16);
-        int reasonBottomPad = BinocularsMods.dp(context, 8);
-        for (MatchResult match : matches) {
-            ui.resultsContainer.addView(BinocularsMods.buildSettingRow(state, match.entry, true));
-            if (match.reason != null && !match.reason.isEmpty()) {
-                TextView reasonView = new TextView(context);
-                reasonView.setLayoutParams(new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                ));
-                reasonView.setPaddingRelative(rowStartPad, 0, rowStartPad, reasonBottomPad);
-                reasonView.setText(match.reason);
-                reasonView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                if (state.textColorSecondary != 0) {
-                    reasonView.setTextColor(state.textColorSecondary);
+            int rowStartPad = BinocularsMods.dp(context, 16);
+            int reasonBottomPad = BinocularsMods.dp(context, 8);
+            for (MatchResult match : matches) {
+                shownKeys.add(match.entry.key);
+                container.addView(BinocularsMods.buildSettingRow(state, match.entry, true));
+                if (match.reason != null && !match.reason.isEmpty()) {
+                    TextView reasonView = new TextView(context);
+                    reasonView.setLayoutParams(new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                    ));
+                    reasonView.setPaddingRelative(rowStartPad, 0, rowStartPad, reasonBottomPad);
+                    reasonView.setText(match.reason);
+                    reasonView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                    if (state.textColorSecondary != 0) {
+                        reasonView.setTextColor(state.textColorSecondary);
+                    }
+                    container.addView(reasonView);
                 }
-                ui.resultsContainer.addView(reasonView);
+            }
+
+            if (!hasBuiltInTitleMatch && !orderedBuiltIns.isEmpty()) {
+                renderBuiltInSection(state, container, orderedBuiltIns);
             }
         }
 
-        if (moreMatches != null && !moreMatches.isEmpty()) {
+        if (!moreMatches.isEmpty()) {
             String moreTitle = BinocularsMods.getString(context, "bin0culars_assistant_more");
             if (!moreTitle.isEmpty()) {
-                TextView moreHeader = new TextView(context);
-                LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-                headerParams.topMargin = BinocularsMods.dp(context, 16);
-                moreHeader.setLayoutParams(headerParams);
-                moreHeader.setText(moreTitle);
-                moreHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                if (state.colorAccent != 0) {
-                    moreHeader.setTextColor(state.colorAccent);
-                }
-                moreHeader.setPaddingRelative(
-                        rowStartPad, 0, rowStartPad, BinocularsMods.dp(context, 4));
-                ui.resultsContainer.addView(moreHeader);
+                container.addView(buildSectionHeader(state, moreTitle));
             }
             for (MatchResult extra : moreMatches) {
-                ui.resultsContainer.addView(BinocularsMods.buildSettingRow(state, extra.entry, true));
+                shownKeys.add(extra.entry.key);
+                container.addView(BinocularsMods.buildSettingRow(state, extra.entry, true));
             }
         }
-        BinocularsMods.updateSubSwitches(state.viewHolders);
+        return shownKeys;
+    }
 
+    static void appendAiFooter(DialogState state, LinearLayout container, String query) {
+        if (lastOffTopicQuip != null) {
+            Button githubButton = buildGitHubTextButton(
+                    state,
+                    BinocularsMods.getString(state.context, "bin0culars_assistant_offtopic_github"),
+                    query);
+            githubButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            if (state.textColorSecondary != 0) {
+                githubButton.setTextColor(state.textColorSecondary);
+            }
+            int sideMargin = BinocularsMods.dp(state.context, 16);
+            LinearLayout.LayoutParams btnParams = (LinearLayout.LayoutParams) githubButton.getLayoutParams();
+            btnParams.setMarginStart(sideMargin);
+            btnParams.setMarginEnd(sideMargin);
+            githubButton.setLayoutParams(btnParams);
+            container.addView(githubButton);
+            return;
+        }
+        if (lastResults == null || lastResults.isEmpty()) {
+            return;
+        }
+        Context context = state.context;
+        int rowStartPad = BinocularsMods.dp(context, 16);
         LinearLayout footer = new LinearLayout(context);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1789,22 +2718,126 @@ final class SettingsAssistant {
         footer.addView(requestButton);
         footer.addView(buildGitHubHelpText(state, 0));
 
-        ui.resultsContainer.addView(footer);
+        container.addView(footer);
+    }
+
+    private static TextView buildSectionHeader(DialogState state, String title) {
+        Context context = state.context;
+        int rowStartPad = BinocularsMods.dp(context, 16);
+        TextView header = new TextView(context);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        headerParams.topMargin = rowStartPad;
+        header.setLayoutParams(headerParams);
+        header.setText(title);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        if (state.colorAccent != 0) {
+            header.setTextColor(state.colorAccent);
+        }
+        header.setPaddingRelative(rowStartPad, 0, rowStartPad, BinocularsMods.dp(context, 4));
+        return header;
+    }
+
+    private static void renderBuiltInSection(
+            DialogState state, LinearLayout container, List<BuiltInResult> builtIns) {
+        Context context = state.context;
+        int rowStartPad = BinocularsMods.dp(context, 16);
+        String headerTitle = BinocularsMods.getString(context, "bin0culars_assistant_builtin_header");
+        if (!headerTitle.isEmpty()) {
+            container.addView(buildSectionHeader(state, headerTitle));
+        }
+        String cdFormat = BinocularsMods.getString(context, "bin0culars_assistant_builtin_open_cd");
+        for (BuiltInResult item : builtIns) {
+            String title = BuiltInSettings.getTitle(context, item.entry);
+            if (title.isEmpty()) {
+                continue;
+            }
+            LinearLayout row = new LinearLayout(context);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setMinimumHeight(BinocularsMods.dp(context, 56));
+            row.setPaddingRelative(
+                    rowStartPad,
+                    BinocularsMods.dp(context, 12),
+                    rowStartPad,
+                    BinocularsMods.dp(context, 12));
+            row.setClickable(true);
+            row.setFocusable(true);
+            BinocularsMods.applySelectableBackground(
+                    context, row, android.R.attr.selectableItemBackground);
+            row.setContentDescription(!cdFormat.isEmpty()
+                    ? String.format(Locale.getDefault(), cdFormat, title)
+                    : title);
+            row.setOnClickListener(v -> BuiltInSettings.open(state, item.entry));
+
+            TextView titleView = new TextView(context);
+            titleView.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+            titleView.setText(title);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            if (state.textColorPrimary != 0) {
+                titleView.setTextColor(state.textColorPrimary);
+            }
+            row.addView(titleView);
+
+            String path = BuiltInSettings.getPath(context, item.entry);
+            if (!path.isEmpty()) {
+                row.addView(buildSecondaryLine(state, path, 2));
+            }
+            String does = BuiltInSettings.getDoes(context, item.entry);
+            if (!does.isEmpty()) {
+                row.addView(buildSecondaryLine(state, does, 2));
+            }
+            if (item.reason != null && !item.reason.isEmpty()) {
+                row.addView(buildSecondaryLine(state, item.reason, 4));
+            }
+            container.addView(row);
+        }
+        String helpText = BinocularsMods.getString(context, "bin0culars_assistant_builtin_help");
+        if (!helpText.isEmpty()) {
+            TextView helpView = buildSecondaryLine(state, helpText, 0);
+            helpView.setPaddingRelative(
+                    rowStartPad, BinocularsMods.dp(context, 4), rowStartPad, BinocularsMods.dp(context, 8));
+            container.addView(helpView);
+        }
+    }
+
+    private static TextView buildSecondaryLine(DialogState state, String text, int topMarginDp) {
+        TextView view = new TextView(state.context);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        if (topMarginDp > 0) {
+            params.topMargin = BinocularsMods.dp(state.context, topMarginDp);
+        }
+        view.setLayoutParams(params);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        if (state.textColorSecondary != 0) {
+            view.setTextColor(state.textColorSecondary);
+        }
+        return view;
     }
 
     private static void renderOffTopic(AssistantUi ui, String query, String quip) {
-        if (!ui.isActive()) {
+        if (!ui.isActive() || !query.equals(currentTrimmedQuery(ui.state))) {
             return;
         }
         hideLookingStatus(ui);
         lastQuery = query;
         lastResults = Collections.emptyList();
         lastMoreResults = Collections.emptyList();
+        lastBuiltInResults = Collections.emptyList();
         lastOffTopicQuip = quip;
-        DialogState state = ui.state;
-        state.viewHolders.clear();
-        ui.resultsContainer.removeAllViews();
-        ui.resultsContainer.addView(buildOffTopicBanner(state, query, quip));
+        BinocularsMods.renderSearchResults(ui.state, query);
     }
 
     private static LinearLayout buildBannerCard(DialogState state, String titleText) {
@@ -1821,7 +2854,7 @@ final class SettingsAssistant {
         banner.setOrientation(LinearLayout.VERTICAL);
         int pad = BinocularsMods.dp(context, 16);
         banner.setPaddingRelative(pad, pad, pad, pad);
-        banner.setBackground(buildTintedBackground(state, 16f, true, 26));
+        banner.setBackground(buildTintedBackground(state, 16f, 26));
 
         if (titleText != null && !titleText.isEmpty()) {
             TextView titleView = new TextView(context);
@@ -1857,15 +2890,8 @@ final class SettingsAssistant {
         return banner;
     }
 
-    private static View buildOffTopicBanner(DialogState state, String query, String quip) {
+    private static View buildOffTopicCard(DialogState state, String quip) {
         Context context = state.context;
-        LinearLayout wrapper = new LinearLayout(context);
-        wrapper.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-
         LinearLayout banner = buildBannerCard(state, quip);
         TextView noteView = new TextView(context);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
@@ -1882,24 +2908,7 @@ final class SettingsAssistant {
             noteView.setTextColor(state.textColorSecondary);
         }
         banner.addView(noteView);
-        wrapper.addView(banner);
-
-        Button githubButton = buildGitHubTextButton(
-                state,
-                BinocularsMods.getString(context, "bin0culars_assistant_offtopic_github"),
-                query);
-        githubButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        if (state.textColorSecondary != 0) {
-            githubButton.setTextColor(state.textColorSecondary);
-        }
-        int sideMargin = BinocularsMods.dp(context, 16);
-        LinearLayout.LayoutParams btnParams = (LinearLayout.LayoutParams) githubButton.getLayoutParams();
-        btnParams.setMarginStart(sideMargin);
-        btnParams.setMarginEnd(sideMargin);
-        githubButton.setLayoutParams(btnParams);
-        wrapper.addView(githubButton);
-
-        return wrapper;
+        return banner;
     }
 
     private static Button buildGitHubTextButton(DialogState state, String label, String query) {
@@ -1950,17 +2959,38 @@ final class SettingsAssistant {
                 .appendQueryParameter("title", title)
                 .appendQueryParameter("description", description)
                 .build();
-        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-        Activity activity = state.activity;
+        startExternalIntent(context, state.activity, new Intent(Intent.ACTION_VIEW, uri));
+    }
+
+    static void startExternalIntent(Context context, Activity activity, Intent intent) {
+        if (context == null || intent == null) {
+            return;
+        }
+        Activity host = activity != null ? activity : findActivity(context);
         try {
-            if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
-                activity.startActivity(intent);
+            if (host != null && !host.isFinishing() && !host.isDestroyed()) {
+                host.startActivity(intent);
             } else {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 context.startActivity(intent);
             }
         } catch (Exception ignored) {
         }
+    }
+
+    private static Activity findActivity(Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper) {
+            if (current instanceof Activity) {
+                return (Activity) current;
+            }
+            Context base = ((ContextWrapper) current).getBaseContext();
+            if (base == current) {
+                break;
+            }
+            current = base;
+        }
+        return null;
     }
 
     private static String buildIssueTitle(String query) {
@@ -1998,8 +3028,8 @@ final class SettingsAssistant {
     }
 
     private static GradientDrawable buildTintedBackground(
-            DialogState state, float cornerDp, boolean useAccent, int alpha) {
-        int base = useAccent && state.colorAccent != 0 ? state.colorAccent : state.textColorPrimary;
+            DialogState state, float cornerDp, int alpha) {
+        int base = state.colorAccent != 0 ? state.colorAccent : state.textColorPrimary;
         int tint = base != 0
                 ? Color.argb(alpha, Color.red(base), Color.green(base), Color.blue(base))
                 : 0x14888888;

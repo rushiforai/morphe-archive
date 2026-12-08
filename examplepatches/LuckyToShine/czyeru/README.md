@@ -15,15 +15,43 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;182 patches total
+> **[v1.15.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;206 patches total
 <details open>
-<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;171 patches</summary>
+<summary>📦 Simple Time Tracker&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 48.0.2 |
-| :---: |
+| 1.62 | 1.60 |
+| :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [AMOLED dark theme](#amoled-dark-theme) | Replaces dark-mode grey backgrounds, dialogs, bottom sheets, and system bar scrims with true AMOLED black. | • Card and dialog surface color<br>• Activity card brightness in dark mode |
+| [Custom font](#custom-font) | Replaces the app font with your own .ttf or .otf file. | • Font file |
+| [Custom icons](#custom-icons) | Adds custom vector (.xml, .svg) and full-color image (.png, .webp) icons from Android/data/com.razeeman.util.simpletimetracker/files/custom_icons to the icon picker with filename search. |  |
+| [Expanded activity palette](#expanded-activity-palette) | Adds 12 OLED neon, pastel, and dark slate swatches to the activity color picker. |  |
+| [Hide Rate Us](#hide-rate-us) | Removes the Rate Us Play Store row from Settings while keeping version and feedback entries. |  |
+| [Material 3 bottom sheets](#material-3-bottom-sheets) | Gives bottom sheets 28dp Material 3 top corners and a drag handle in place of the chevron. |  |
+| [Material 3 navigation pill](#material-3-navigation-pill) | Draws a Material 3 pill behind the selected tab of the main navigation bar, at the top or the bottom. |  |
+| [Material You](#material-you) | Wallpaper colors on Android 12+ (including dialogs, charts, notifications and the splash screen), Material 3 components and expressive shapes. Each part except the splash color can be turned off in Settings > Morphe. |  |
+| [Material You widgets](#material-you-widgets) | Wallpaper colors and the launcher's corner radius for the home screen widgets on Android 12+. |  |
+| [Morphe settings](#morphe-settings) | Adds a Morphe row to Settings, in place of Rate Us, to turn the theme patches on and off. |  |
+| [Readable text on bright colors](#readable-text-on-bright-colors) | Turns activity card text black when the card color is too bright for white text. |  |
+| [True activity colors](#true-activity-colors) | Shows activity colors exactly as picked in dark mode instead of dimming them to 80% brightness. |  |
+| [Use system emojis](#use-system-emojis) | Removes the bundled 10.8 MB Noto Color Emoji font and uses your phone's system emojis. |  |
+| [Wallpaper colors in color picker](#wallpaper-colors-in-color-picker) | Adds a row of 9 wallpaper colors to the activity color picker on Android 12+. A picked color is saved as a fixed color and does not change with later wallpapers. |  |
+
+</details>
+
+<details open>
+<summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;172 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 48.1.3 | 48.0.2 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -74,6 +102,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Enable non-personalized search](#enable-non-personalized-search) | Uses TikTok's non-personalized search mode instead of its saved account choice. |  |
 | [Enable voice comments](#enable-voice-comments) | Enables TikTok's native voice-comment recording and publishing entry points. |  |
 | [Expand activity list](#expand-activity-list) | Shows the whole Activity and New followers lists in the Inbox, so you don't have to tap View all. Starts off. Turn it on in Erudite settings > Hushfeed features. |  |
+| [Export a collection](#export-a-collection) | Adds Export to the menu you get by holding a collection card. It saves that collection to Downloads as a CSV or JSON file, read live, or from the last favorites scan when TikTok does not answer. |  |
 | [Export your favorites](#export-your-favorites) | Adds a button in Erudite settings > Collections that saves your scanned favorites to Downloads as a CSV or JSON file. |  |
 | [Favorite playlists grid](#favorite-playlists-grid) | Adds an option to show favorite playlists in a 3-column 8pt grid with square covers. |  |
 | [Favorite playlists search V1](#favorite-playlists-search-v1) | Adds an option to show a search bar on the favorite playlists page that instantly filters your playlists by name, loading the remaining pages in the background while you search. |  |
@@ -202,7 +231,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>📦 Conexión Lince UVM&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 Conexión Lince UVM&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -215,8 +244,10 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [AMOLED dark theme](#amoled-dark-theme) | Turns on the dark theme that is inside the app and makes its background black. Text and backgrounds that the app sets by itself are changed too. Pictures are not changed. | • Background color |
 | [Allow screenshots](#allow-screenshots) | Lets you take screenshots and screen recordings in the app, for example of your student ID. |  |
 | [Disable forced update](#disable-forced-update) | Reports a newer app version to the school's server and hides the store update pop-up, so the app keeps working instead of getting stuck loading when a new version comes out. | • App version |
+| [Disable screen transitions](#disable-screen-transitions) | Opens every screen at once, without the sliding or fading animation between screens. |  |
 | [Hide survey pop-ups](#hide-survey-pop-ups) | Stops the pop-up with an image, a text and a button that the app shows on the home screen for surveys and notices, including forms you already answered. |  |
 | [Keep session open](#keep-session-open) | Asks the school's login server for an offline session, so the app does not sign you out and send you back to the Microsoft login after about 30 minutes. The server must allow offline sessions. |  |
+| [Skip splash animation](#skip-splash-animation) | Ends the logo animation at start-up after its first frame instead of 2.4 seconds. The app still checks your session before it opens. |  |
 
 </details>
 
@@ -226,7 +257,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 3.37.0 |
+| 3.43.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -236,17 +267,24 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>📦 Simple Time Tracker&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 The Battle Cats&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 1.60 |
+| 🧪&nbsp;15.7.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Custom icons](#custom-icons) | Adds your own vector icons (.xml files) to the icon picker. Put the files in Android/data/com.razeeman.util.simpletimetracker/files/custom_icons, then open the icon picker. They are at the end of the list and show in your activity color. |  |
+| [Ad blocker](#ad-blocker) | Stops the banner ads and the ironSource and Tapjoy ad services from starting. Rewarded ads and Tapjoy offers stop working unless you keep them. | • Block ads<br>• Keep rewarded ads |
+| [Battle pillarbox HUD](#battle-pillarbox-hud) | Adds a time and frame counter, a cannon timer you start yourself, and repeated deploy taps at positions you choose. Any touch stops the taps. |  |
+| [Bulk Normal Ticket roller](#bulk-normal-ticket-roller) | Adds a button to the Normal Capsule and storage screens that repeats taps at positions you choose. Any touch stops it. |  |
+| [Custom Officer's Club card](#custom-officer-s-club-card) | Uses your own pictures for the card background and avatar of the Officers' Club. Choose them here or later inside the game, on the club screen. | • Card background (PNG)<br>• Avatar (PNG) |
+| [Custom audio and logo](#custom-audio-and-logo) | Replaces the startup logo and the music files stored inside the app. Music that the game downloads is not affected. | • Logo<br>• snd000.ogg<br>• snd034.ogg<br>• snd062.ogg<br>• snd164.ogg<br>• snd165.ogg<br>• snd166.ogg<br>• snd171.ogg<br>• snd172.ogg<br>• snd173.ogg<br>• snd174.ogg<br>• snd175.ogg<br>• snd176.ogg<br>• snd177.ogg<br>• snd178.ogg<br>• snd179.ogg<br>• snd180.ogg<br>• snd181.ogg<br>• snd182.ogg<br>• snd183.ogg<br>• snd184.ogg<br>• snd185.ogg<br>• snd186.ogg<br>• snd187.ogg<br>• snd193.ogg<br>• snd195.ogg |
+| [Deck screenshot and presets](#deck-screenshot-and-presets) | Adds a screenshot button and named deck notes to the Equip screen. Notes are plain text on this phone. They do not read or change your real deck. |  |
+| [Inline stat inspector](#inline-stat-inspector) | Adds a searchable window with cat, enemy and stage stats, read from the game files. |  |
+| [Upgrade MAX button](#upgrade-max-button) | Adds +10 and MAX buttons to the upgrade screen. They tap the game's own Level Up button at a normal speed. Drag a marker onto Level Up once before the first use. |  |
 
 </details>
 

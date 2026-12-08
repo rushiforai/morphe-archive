@@ -83,8 +83,17 @@ public final class NetEngine extends Engine {
         }
         try {
             InetAddress addr = InetAddress.getByName(host);
-            if (!addr.isSiteLocalAddress() && !addr.isLoopbackAddress() && !addr.isLinkLocalAddress()) {
+            if (!isLanAddress(addr)) {
                 Utils.log("Computer Stockfish: refusing non-LAN host " + host);
+                return false;
+            }
+            if (port < 1 || port > 65535) {
+                Utils.log("Computer Stockfish: refusing invalid port " + port);
+                return false;
+            }
+            String token = BridgeSettings.token();
+            if (!isValidToken(token)) {
+                Utils.log("Computer Stockfish: refusing malformed bridge token");
                 return false;
             }
             Socket opened = new Socket();
@@ -99,10 +108,12 @@ public final class NetEngine extends Engine {
                 new OutputStreamWriter(opened.getOutputStream(), StandardCharsets.UTF_8), true);
 
             String greeting = reader.readLine();
-            if (greeting == null) throw new IOException("the bridge said nothing");
+            if (!isBridgeGreeting(greeting)) {
+                throw new IOException(greeting == null ? "the bridge said nothing" : "unexpected service greeting");
+            }
             int cores = coresIn(greeting);
             if (cores > 0) hostCores = cores;
-            writer.println("auth " + BridgeSettings.token());
+            writer.println("auth " + token);
             String answer = reader.readLine();
             if (!"auth ok".equals(answer)) {
                 throw new IOException(answer == null ? "the bridge hung up" : "the bridge refused the token");
@@ -116,7 +127,7 @@ public final class NetEngine extends Engine {
             BridgeSettings.setPort(port);
             BridgeSettings.remember(host, port);
             return true;
-        } catch (IOException e) {
+        } catch (IOException | SecurityException e) {
             Utils.logError("Computer Stockfish did not connect to " + candidate, e);
             quit();
             return false;
@@ -169,6 +180,33 @@ public final class NetEngine extends Engine {
         return 0;
     }
 
+    /** Rejects empty tokens and any whitespace, ASCII control, or non-ASCII/Unicode line-break characters. */
+    public static boolean isValidToken(String token) {
+        if (token == null || token.isEmpty()) return false;
+        for (int i = 0; i < token.length(); i++) {
+            char c = token.charAt(i);
+            if (c <= 0x20 || c >= 0x7F) return false;
+        }
+        return true;
+    }
+
+    /** Verifies the peer identifies itself as sf-bridge before sending the auth token in plaintext. */
+    public static boolean isBridgeGreeting(String greeting) {
+        return greeting != null && greeting.startsWith("sf-bridge");
+    }
+
+    /** Returns true only for RFC1918 site-local, loopback, or non-metadata link-local LAN addresses (blocks SSRF). */
+    public static boolean isLanAddress(InetAddress addr) {
+        if (addr == null || addr.isAnyLocalAddress() || addr.isMulticastAddress()) return false;
+        byte[] raw = addr.getAddress();
+        if (raw != null && raw.length == 4
+                && (raw[0] & 0xFF) == 169 && (raw[1] & 0xFF) == 254
+                && (raw[2] & 0xFF) == 169 && (raw[3] & 0xFF) == 254) {
+            return false; // Explicitly deny cloud metadata endpoint 169.254.169.254
+        }
+        return addr.isSiteLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress();
+    }
+
     /**
      * Asks the computer whether it is there: connects, sends the token and waits for Stockfish's
      * uciok. Null when all is well, otherwise what is wrong, in words the settings screen can show.
@@ -178,11 +216,18 @@ public final class NetEngine extends Engine {
         String host = BridgeSettings.host();
         int port = BridgeSettings.port();
         if (host.isEmpty()) return "Set your computer's address first";
-        if (BridgeSettings.token().isEmpty()) return "Set the bridge token first";
+        if (port < 1 || port > 65535) return "Invalid bridge port: " + port;
+        String token = BridgeSettings.token();
+        if (token.isEmpty()) return "Set the bridge token first";
+        if (!isValidToken(token)) return "Invalid bridge token";
 
         Socket opened = new Socket();
         try {
-            opened.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
+            InetAddress addr = InetAddress.getByName(host);
+            if (!isLanAddress(addr)) {
+                return "Refused non-LAN host: " + host;
+            }
+            opened.connect(new InetSocketAddress(addr, port), CONNECT_TIMEOUT_MS);
             opened.setSoTimeout(AUTH_TIMEOUT_MS);
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(opened.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
@@ -190,8 +235,12 @@ public final class NetEngine extends Engine {
                 new OutputStreamWriter(opened.getOutputStream(), StandardCharsets.UTF_8), true);
 
             String greeting = reader.readLine();
-            if (greeting == null) return "The bridge said nothing at " + host + ":" + port;
-            writer.println("auth " + BridgeSettings.token());
+            if (!isBridgeGreeting(greeting)) {
+                return greeting == null
+                    ? "The bridge said nothing at " + host + ":" + port
+                    : "Host at " + host + ":" + port + " is not an sf-bridge server";
+            }
+            writer.println("auth " + token);
             String answer = reader.readLine();
             if (!"auth ok".equals(answer)) {
                 return answer == null ? "The bridge hung up" : "The bridge refused the token";
@@ -207,7 +256,7 @@ public final class NetEngine extends Engine {
                 }
             }
             return "Connected, but Stockfish did not answer";
-        } catch (IOException e) {
+        } catch (IOException | SecurityException e) {
             return "No bridge at " + host + ":" + port + " (" + e.getMessage() + ")";
         } finally {
             try {

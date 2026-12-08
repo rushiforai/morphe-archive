@@ -48,6 +48,7 @@ import app.zaxor.extension.threads.shared.settings.Setting;
 import app.zaxor.extension.threads.system.ConsciousUsageGate;
 import app.zaxor.extension.threads.system.FontScaleController;
 import app.zaxor.extension.threads.system.HdrClampHook;
+import app.zaxor.extension.threads.system.LocalNotesVault;
 import app.zaxor.extension.threads.system.MediaCacheCleaner;
 import app.zaxor.extension.threads.system.ThreadsAppLock;
 import app.zaxor.extension.threads.system.ThreadsProxy;
@@ -110,7 +111,7 @@ public class ThreadsX0rUnitTest {
 
     @Test
     public void patchFamilyStatusMethodsAndUniqueOwnership() throws Exception {
-        assertTrue("Expected at least 66 PatchFamily entries", PatchFamily.values().length >= 66);
+        assertTrue("Expected at least 68 PatchFamily entries", PatchFamily.values().length >= 68);
         Set<String> seenKeys = new HashSet<>();
         for (PatchFamily family : PatchFamily.values()) {
             Field f = PatchFamily.class.getDeclaredField("statusMethod");
@@ -665,5 +666,41 @@ public class ThreadsX0rUnitTest {
         assertEquals("Xóa EXIF & tọa độ GPS khi đăng ảnh", vi.get("Strip photo EXIF & GPS on upload"));
         assertEquals("Ẩn số lượt tương tác (Chế độ Zen)", vi.get("Hide engagement counts (Zen mode)"));
         assertEquals("Hồ sơ nhanh (1 chạm)", vi.get("Quick profiles"));
+    }
+
+    @Test
+    public void waveJGrayscaleSaturationAndLocalNotesVault() {
+        assertEquals(0.0f, ThreadsWindowController.computeGrayscaleSaturation("100"), 0.0001f);
+        assertEquals(0.3f, ThreadsWindowController.computeGrayscaleSaturation("70"), 0.0001f);
+        assertEquals(0.6f, ThreadsWindowController.computeGrayscaleSaturation("40"), 0.0001f);
+        assertEquals(0.0f, ThreadsWindowController.computeGrayscaleSaturation("999"), 0.0001f);
+        assertEquals(1.0f, ThreadsWindowController.computeGrayscaleSaturation("-10"), 0.0001f);
+        assertEquals(0.0f, ThreadsWindowController.computeGrayscaleSaturation("bad"), 0.0001f);
+
+        LocalNotesVault.resetForTests();
+        assertNull(LocalNotesVault.add("draft", "   "));
+        LocalNotesVault.Note n1 = LocalNotesVault.add("idea\u0007", "Line 1\nLine 2\u202E clean");
+        assertNotNull(n1);
+        assertEquals("idea", n1.tag);
+        assertEquals("Line 1\nLine 2 clean", n1.body);
+        LocalNotesVault.Note n2 = LocalNotesVault.add("quote", "Ship fast, verify everything.");
+        assertNotNull(n2);
+        assertEquals(1, LocalNotesVault.search("verify").size());
+        assertEquals(1, LocalNotesVault.search("idea").size());
+        assertEquals(2, LocalNotesVault.search("").size());
+        assertTrue(LocalNotesVault.exportPlainText().contains("[quote] Ship fast, verify everything."));
+        assertTrue(LocalNotesVault.remove(n1.id));
+        assertFalse(LocalNotesVault.remove(999_999L));
+
+        for (int i = 0; i < 75; i++) {
+            LocalNotesVault.add("t" + i, "Draft body " + i);
+        }
+        assertEquals(LocalNotesVault.MAX_NOTES, LocalNotesVault.list().size());
+        LocalNotesVault.clearAll();
+        assertTrue(LocalNotesVault.list().isEmpty());
+
+        Map<String, String> vi = L10nTranslations.of("vi");
+        assertEquals("Chế độ đọc đơn sắc (Đen trắng / E-ink)", vi.get("Grayscale monochrome reading mode"));
+        assertEquals("Kho bản nháp & Ghi chú bài viết cục bộ", vi.get("Local draft & thread notes vault"));
     }
 }

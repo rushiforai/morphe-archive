@@ -729,6 +729,9 @@ public final class GboardRamblerEnglishG2P {
             }
             if (rem >= 2 && w.startsWith("ng", i)) {
                 add(out, "NG", false);
+                if (isHardNgFollowedByG(w, i, n)) {
+                    add(out, "G", false);
+                }
                 i += 2;
                 continue;
             }
@@ -1213,7 +1216,6 @@ public final class GboardRamblerEnglishG2P {
         switch (v) {
             case "AA":
             case "AH": return "\u09be"; // া
-            case "AO": return "";       // inherent অ
             case "EH":
             case "EY": return "\u09c7"; // ে
             case "IH":
@@ -1229,7 +1231,6 @@ public final class GboardRamblerEnglishG2P {
         switch (v) {
             case "AA":
             case "AH": return "\u0986"; // আ
-            case "AO": return "\u0985"; // অ
             case "EH":
             case "EY": return "\u098f"; // এ
             case "IH":
@@ -1331,9 +1332,85 @@ public final class GboardRamblerEnglishG2P {
         return false;
     }
 
+    /**
+     * Returns true when {@code ng} at {@code i} represents hard {@code /ŋɡ/} (e.g. {@code finger},
+     * {@code linger}, {@code hunger}, {@code hungry}, {@code anger}, {@code angry}, {@code longer},
+     * {@code single}, {@code english}, {@code mango}) rather than bare {@code /ŋ/}.
+     */
+    private static boolean isHardNgFollowedByG(String w, int i, int n) {
+        if (i + 2 >= n) {
+            return false;
+        }
+        char after = w.charAt(i + 2);
+        if (after == 'r' || after == 'l') {
+            return true; // angry, hungry, english, single, angle, jungle, mingle
+        }
+        return w.startsWith("finger")
+                || w.startsWith("linger")
+                || w.startsWith("hunger")
+                || w.startsWith("anger")
+                || w.startsWith("longer")
+                || w.startsWith("longest")
+                || w.startsWith("stronger")
+                || w.startsWith("strongest")
+                || w.startsWith("younger")
+                || w.startsWith("youngest")
+                || w.startsWith("monger")
+                || w.startsWith("mango")
+                || w.startsWith("tango")
+                || w.startsWith("bingo")
+                || w.startsWith("lingo")
+                || w.startsWith("django")
+                || w.startsWith("mongo")
+                || w.startsWith("hungary");
+    }
+
+    /**
+     * Returns true when {@code g} before {@code e/i/y} is a Romance soft-G ({@code /dʒ/} -> জ,
+     * e.g. {@code forge}, {@code page}, {@code giant}, {@code suggest}), and false for Germanic /
+     * everyday hard-G ({@code /g/} -> গ, e.g. {@code target}, {@code begin}, {@code burger},
+     * {@code hamburger}, {@code get}, {@code give}, {@code gear}, {@code girl}, {@code gift},
+     * {@code eager}, {@code tiger}, {@code forget}, {@code forgive}, {@code together}, and
+     * doubled {@code gg} such as {@code trigger}, {@code debugger}, {@code logger}, {@code bigger},
+     * {@code dagger}, {@code stagger}).
+     */
     private static boolean isRomanceSoftG(String w, int i) {
+        // Doubled 'gg' (collapsed one step earlier so w.charAt(i - 1) == 'g') is hard /g/
+        // in Germanic words (trigger, debugger, logger, bigger, dagger, stagger, giggle),
+        // except Romance suggest* and exagger*.
+        if (i > 0 && w.charAt(i - 1) == 'g') {
+            return w.startsWith("suggest") || w.startsWith("exagger");
+        }
         if (i == 0 && (w.startsWith("get") || w.startsWith("giv") || w.startsWith("gir")
-                || w.startsWith("gig") || w.startsWith("git"))) {
+                || w.startsWith("gif") || w.startsWith("gea") || w.startsWith("gig")
+                || w.startsWith("git") || w.startsWith("gee") || w.startsWith("gey")
+                || w.startsWith("gid") || w.startsWith("gil") || w.startsWith("gim")
+                || w.startsWith("giz"))) {
+            return false;
+        }
+        // Non-initial Germanic hard-G stems (note: "forge" stays true -> soft জ!)
+        if (w.startsWith("target")
+                || w.startsWith("retarget")
+                || w.startsWith("begin")
+                || w.startsWith("burger")
+                || w.contains("burger")
+                || w.startsWith("eager")
+                || w.startsWith("tiger")
+                || w.startsWith("forget")
+                || w.startsWith("unforget")
+                || w.startsWith("forgiv")
+                || w.startsWith("together")
+                || w.startsWith("altogether")
+                || w.startsWith("lager")
+                || w.startsWith("meager")
+                || w.startsWith("auger")
+                || w.startsWith("beget")
+                || w.startsWith("misgiv")
+                || w.startsWith("regift")) {
+            return false;
+        }
+        // Compound stems containing hard-G gear/gift (e.g. headgear, switchgear, gearbox)
+        if (w.startsWith("gear", i) || w.startsWith("gift", i)) {
             return false;
         }
         return true;

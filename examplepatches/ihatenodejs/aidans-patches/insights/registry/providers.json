@@ -1,0 +1,341 @@
+{
+  "documentType": "provider-registry",
+  "providers": [
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "adjoe",
+      "name": "adjoe",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "adjust",
+      "name": "Adjust",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "airship",
+      "name": "Airship",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "amazon",
+      "name": "Amazon",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "amplitude",
+      "name": "Amplitude",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "applovin",
+      "name": "AppLovin",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "appsflyer",
+      "name": "AppsFlyer",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "bidmachine",
+      "name": "BidMachine",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "blaze",
+      "name": "Blaze",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "braintree",
+      "name": "Braintree",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "branch",
+      "name": "Branch",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "braze",
+      "name": "Braze",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "brightcove",
+      "name": "Brightcove",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "datadog",
+      "name": "Datadog",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "digital-turbine",
+      "name": "Digital Turbine",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "fullstory",
+      "name": "FullStory",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "gainsight",
+      "name": "Gainsight",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "google",
+      "name": "Google",
+      "officialLinks": [
+        "https://about.google/"
+      ]
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "huawei",
+      "name": "Huawei",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "inbrain",
+      "name": "InBrain",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "instana",
+      "name": "Instana",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "ironsource",
+      "name": "IronSource",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "iterable",
+      "name": "Iterable",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "jailmonkey",
+      "name": "JailMonkey",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "kochava",
+      "name": "Kochava",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "meta",
+      "name": "Meta",
+      "officialLinks": [
+        "https://about.meta.com/"
+      ]
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "microsoft",
+      "name": "Microsoft",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "mintegral",
+      "name": "Mintegral",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "mitek",
+      "name": "Mitek",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "moloco",
+      "name": "Moloco",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "mparticle",
+      "name": "mParticle",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "new-relic",
+      "name": "New Relic",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "noknok",
+      "name": "NokNok",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "notifee",
+      "name": "Notifee",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "onesignal",
+      "name": "OneSignal",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "onetrust",
+      "name": "OneTrust",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "pendo",
+      "name": "Pendo",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "qualtrics",
+      "name": "Qualtrics",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "rokt",
+      "name": "Rokt",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "rootbeer",
+      "name": "RootBeer",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "segment",
+      "name": "Segment",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "sentry",
+      "name": "Sentry",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "sidelineswap",
+      "name": "SidelineSwap",
+      "officialLinks": [
+        "https://sidelineswap.com/"
+      ]
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "thanks",
+      "name": "Thanks",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "threatmetrix",
+      "name": "ThreatMetrix",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "unity",
+      "name": "Unity",
+      "officialLinks": []
+    },
+    {
+      "aliases": [],
+      "corporateRelationships": [],
+      "id": "vungle",
+      "name": "Vungle",
+      "officialLinks": []
+    }
+  ],
+  "schemaVersion": 1
+}

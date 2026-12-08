@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.materialtidal.patches.shared.COMPATIBILITY_TIDAL
+import dev.materialtidal.patches.shared.EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS
 import dev.materialtidal.patches.shared.EXTENSION_PATH
 import dev.materialtidal.patches.shared.MATERIAL_YOU_CONFIG_CLASS
 import dev.materialtidal.patches.shared.MATERIAL_YOU_ENGINE_CLASS
@@ -352,7 +353,7 @@ val materialYouThemePatch = patch(
             m.addInstructions(
                 firstBoxIdx,
                 """
-                    invoke-static/range { v$colorReg .. v$colorRegHigh }, $MATERIAL_YOU_ENGINE_CLASS->resolveSurfaceBaseCompose(J)J
+                    invoke-static/range { v$colorReg .. v$colorRegHigh }, $MATERIAL_YOU_ENGINE_CLASS->resolveCollectionTopBarStartCompose(J)J
                     move-result-wide v$colorReg
                 """,
             )
@@ -464,7 +465,7 @@ val materialYouThemePatch = patch(
             val incomingFragReg = replaceInsn.registerE
             val tagReg = replaceInsn.registerF
 
-            val activityGetInsn = m.instructions.firstOrNull { insn ->
+            val activityGetInsn = m.instructions.subList(0, setAnimIdx).lastOrNull { insn ->
                 insn.opcode == Opcode.IGET_OBJECT &&
                     ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.type == "Lcom/aspiro/wamp/MainActivity;"
             } as? TwoRegisterInstruction
@@ -712,5 +713,37 @@ val materialYouThemePatch = patch(
                 m.addInstructions(idx, smali)
             }
         }
+
+        // 5. Hook ShapeableImageView.onDraw(Canvas) to render Material 3 Expressive scalloped
+        //    cover shapes (plus continuous rotation & morphing for currently playing artwork).
+        val sivClass = mutableClassDefBy("Lcom/google/android/material/imageview/ShapeableImageView;")
+        val sivOnDraw = sivClass.methods.singleOrNull {
+            it.name == "onDraw" && it.parameterTypes == listOf("Landroid/graphics/Canvas;") && it.returnType == "V"
+        } ?: throw PatchException("Missing ShapeableImageView.onDraw(Canvas)V")
+        val p0 = sivOnDraw.p0Register
+        if (p0 < 1) {
+            throw PatchException("Need at least 1 local register in ShapeableImageView.onDraw, got p0=$p0")
+        }
+        val superOnDrawRef = (sivOnDraw.instructions.firstOrNull { insn ->
+            (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.name == "onDraw" && it.parameterTypes == listOf("Landroid/graphics/Canvas;")
+                } == true
+        } as? ReferenceInstruction)?.reference as? MethodReference
+            ?: throw PatchException("Missing super.onDraw(Canvas) in ShapeableImageView.onDraw")
+        val p1 = p0 + 1
+        sivOnDraw.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { v$p0 .. v$p1 }, $EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS->beginShapeClip(Landroid/view/View;Landroid/graphics/Canvas;)Z
+                move-result v0
+                if-eqz v0, :mt_default_siv_draw
+                invoke-super/range { v$p0 .. v$p1 }, ${superOnDrawRef.definingClass}->${superOnDrawRef.name}(Landroid/graphics/Canvas;)V
+                invoke-static/range { v$p0 .. v$p1 }, $EXPRESSIVE_COVER_SHAPE_VIEWS_CLASS->endShapeClip(Landroid/view/View;Landroid/graphics/Canvas;)V
+                return-void
+                :mt_default_siv_draw
+                nop
+            """.trimIndent(),
+        )
     }
 }

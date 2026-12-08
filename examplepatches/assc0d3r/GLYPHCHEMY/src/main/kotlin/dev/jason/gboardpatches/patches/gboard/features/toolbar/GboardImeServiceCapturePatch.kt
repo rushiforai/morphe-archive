@@ -14,7 +14,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 // 18.8 renamed the Latin IME service to Lafae;. It still directly extends InputMethodService and
 // declares a single public final onCreate()V, which is where the extension learns the live service,
 // and a single public final onDestroy()V, which is where that reference is released again.
-private const val LATIN_IME_SERVICE_CLASS = "Lafae;"
+private const val LATIN_IME_SERVICE_CLASS = "Lpki;"
 private const val INPUT_METHOD_SERVICE_CLASS = "Landroid/inputmethodservice/InputMethodService;"
 private const val ON_CREATE_NAME = "onCreate"
 private const val ON_CREATE_DESCRIPTOR = "$LATIN_IME_SERVICE_CLASS->onCreate()V"

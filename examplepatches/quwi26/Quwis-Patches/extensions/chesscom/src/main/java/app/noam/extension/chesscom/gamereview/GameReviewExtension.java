@@ -70,6 +70,33 @@ public final class GameReviewExtension {
         }
     }
 
+    /** CEE experiment: the review repository the review screen built, for its CEE engine. */
+    public static void noteCeeRepository(Object repository) {
+        try {
+            CeeProbe.noteRepository(repository);
+        } catch (Throwable t) {
+            Log.e(TAG, "noteCeeRepository failed", t);
+        }
+    }
+
+    /** CEE experiment: the coach text id, locale and asset JSON the app loads. */
+    public static void noteCoachAssets(String textId, String locale, String json) {
+        try {
+            CeeProbe.noteCoachAssets(textId, locale, json);
+        } catch (Throwable t) {
+            Log.e(TAG, "noteCoachAssets failed", t);
+        }
+    }
+
+    /** CEE experiment: a coach request the app sends (it carries the text asset). */
+    public static void noteCoachRequest(Object request) {
+        try {
+            CeeProbe.noteCoachRequest(request);
+        } catch (Throwable t) {
+            Log.e(TAG, "noteCoachRequest failed", t);
+        }
+    }
+
     public static boolean getAnalysisPermission(boolean defaultValue, String permissionName) {
         return GameReview.localPermissions() || defaultValue;
     }

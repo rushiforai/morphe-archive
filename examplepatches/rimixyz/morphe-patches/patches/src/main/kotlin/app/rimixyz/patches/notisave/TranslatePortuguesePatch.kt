@@ -8,7 +8,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val translatePortugueseInNotisavePatch = patch(
     name = "Translate to Brazilian Portuguese",
-    description = "Adds Brazilian Portuguese translations for Notisave when the device language is Portuguese (Brazil).",
+    description = "Adds Brazilian Portuguese translations when the device language is set to Portuguese (Brazil).",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_NOTISAVE)

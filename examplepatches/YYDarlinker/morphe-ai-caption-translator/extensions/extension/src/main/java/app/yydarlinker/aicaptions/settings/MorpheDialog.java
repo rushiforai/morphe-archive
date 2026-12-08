@@ -417,7 +417,7 @@ public final class MorpheDialog extends Dialog {
         int gap = dp(8);
         boolean stack = count > 1 && !fixed && natural + gap * (count - 1) > cardWidth() - dp(24) * 2;
         LinearLayout footer = new LinearLayout(host);
-        footer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        CaptionTextResolver.direction(footer, false);
         footer.setBaselineAligned(false);
         footer.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         for (int i = 0; i < count; i++) {
@@ -428,8 +428,8 @@ public final class MorpheDialog extends Dialog {
                 buttonParams = new LinearLayout.LayoutParams(MATCH_PARENT, dp(36));
             } else {
                 buttonParams = new LinearLayout.LayoutParams(0, dp(36), fixed ? 1 : naturalWidth(button));
-                buttonParams.leftMargin = i == 0 ? 0 : gap / 2;
-                buttonParams.rightMargin = i == count - 1 ? 0 : gap - gap / 2;
+                buttonParams.setMarginStart(i == 0 ? 0 : gap / 2);
+                buttonParams.setMarginEnd(i == count - 1 ? 0 : gap - gap / 2);
             }
             footer.addView(button, buttonParams);
         }
@@ -448,6 +448,7 @@ public final class MorpheDialog extends Dialog {
         button.setId(action.id());
         button.setAllCaps(false);
         button.setText(action.label());
+        CaptionTextResolver.direction(button, false);
         button.setTextSize(14);
         button.setSingleLine(true);
         button.setEllipsize(TextUtils.TruncateAt.END);

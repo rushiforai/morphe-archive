@@ -107,7 +107,8 @@ public final class LocketCleanWidget {
     /** Broadcasts an immediate widget update so live toggle changes appear on the home screen right away. */
     public static void requestWidgetRefresh(Context context) {
         if (context == null || (!LocketPatchesSettings.isApplied(LocketPatchFeature.CLEAN_MINIMAL_WIDGET)
-                && !LocketPatchesSettings.isApplied(LocketPatchFeature.VIP_WIDGET_STUDIO))) {
+                && !LocketPatchesSettings.isApplied(LocketPatchFeature.VIP_WIDGET_STUDIO)
+                && !LocketPatchesSettings.isApplied(LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP))) {
             return;
         }
         try {

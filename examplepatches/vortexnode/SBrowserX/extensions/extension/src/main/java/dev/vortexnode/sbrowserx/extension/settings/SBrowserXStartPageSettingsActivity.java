@@ -553,14 +553,47 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     }
 
     private void launchPhoneWallpaperPicker() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("image/*");
+        Intent gallery = new Intent(Intent.ACTION_PICK);
+        gallery.setDataAndType(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
+
+        boolean galleryIsFileExplorer = false;
         try {
-            startActivityForResult(i, REQ_PICK_WALLPAPER);
-        } catch (Throwable t) {
-            Toast.makeText(this, "Picker unavailable", Toast.LENGTH_SHORT).show();
+            android.content.ComponentName cn = gallery.resolveActivity(getPackageManager());
+            if (cn == null) {
+                galleryIsFileExplorer = true;
+            } else {
+                String pkg = cn.getPackageName() != null ? cn.getPackageName().toLowerCase(java.util.Locale.ROOT) : "";
+                if (pkg.contains("documentsui") || pkg.contains("filemanager") || pkg.contains("myfiles")) {
+                    galleryIsFileExplorer = true;
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        Intent docs = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        docs.addCategory(Intent.CATEGORY_OPENABLE);
+        docs.setType("image/*");
+
+        java.util.ArrayList<Intent> candidates = new java.util.ArrayList<>(3);
+        if (!galleryIsFileExplorer) {
+            candidates.add(gallery);
         }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            Intent photoPicker = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
+            photoPicker.setType("image/*");
+            candidates.add(photoPicker);
+        }
+        if (galleryIsFileExplorer) {
+            candidates.add(gallery);
+        }
+        candidates.add(docs);
+
+        for (Intent i : candidates) {
+            try {
+                startActivityForResult(i, REQ_PICK_WALLPAPER);
+                return;
+            } catch (Throwable ignored) {}
+        }
+        Toast.makeText(this, "Picker unavailable", Toast.LENGTH_SHORT).show();
     }
 
     private void fetchNextWallpaperAsync() {

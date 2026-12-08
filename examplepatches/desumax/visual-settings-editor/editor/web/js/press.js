@@ -14,12 +14,19 @@ import { liveScenario, playScenario, stopScenario } from "./stories/section-orde
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress,
-  setPicker, setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose,
-  listAdd, listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop,
-  runActionRow, FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED,
-  toggleGlide, modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap,
-  DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
+import { renderBar, chooseCard, groupTogglePut } from "./list.js";
+import { markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress, setPicker, setStageStale,
+  renderStage } from "./list-menu.js";
+import { sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove,
+  listSet } from "./list-controls.js";
+import { blockerOf, availKeys } from "./list-needs.js";
+import { choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
+import { FILE_PICK, slideLine } from "./list-fit.js";
+import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
+import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide } from "./list-glide.js";
+import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
+import { setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom } from "./list-popups.js";
+import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
 import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
   ensureMod, coerce, quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -52,11 +59,11 @@ function down(e) {
   // holding only does something for settings it can switch (on/off, or a short list it can step
   // through); for a slider, colour or text field the hold ring would charge up to nothing
   if (!canToggle(k)) { press = { el, k, from, x: e.clientX, y: e.clientY, long: false }; return; }
-  // A finger that lands to scroll the list must not light up the hold (Max, Nov 24: the hold ring flashed
+  // A finger that lands to scroll the list must not light up the hold (the hold ring flashed
   // on every fling). With touch the ring shows only once the finger has stayed put a moment; it then
   // runs the rest of the hold from nothing (--press-dur), so it still completes at LONG. (It used to start a
   // quarter of the way in: a swipe that began slowly popped a quarter of the hold line, and of a hidden part
-  // in the preview, into view and out again, the flashing Max saw while scrolling, Nov 26.)
+  // in the preview, into view and out again, the flashing seen while scrolling.)
   const lead = e.pointerType === "touch" ? PRESS_LEAD : 0;
   const show = () => {
     if (!press || press.el !== el) return;
@@ -125,7 +132,7 @@ $("list").addEventListener("change", e => {
 function setTray(open) {
   const old = !open && $("stage").querySelector(".tray"), ghost = old && old.cloneNode(true);
   // (the selection is only put back on the new drawing: no flash, or a part over the whole preview, such as
-  // Player controls background, lit up the whole preview at every press of the pill: Max, Dec 2)
+  // Player controls background, lit up the whole preview at every press of the pill)
   setTrayOpen(open); renderStage(); if (selected) highlight(selected, false);
   const pill = $("stage").querySelector("[data-tray]");
   if (open) { const t = $("stage").querySelector(".tray"); if (t) { t.style.animation = "none"; popFrom(t, pill, true); } }
@@ -174,7 +181,7 @@ $("list").addEventListener("click", e => {
   const nm = e.target.closest(".lchc"); if (nm) { const k = nm.closest("[data-lst]").dataset.lst, name = nm.querySelector("[data-lch]")?.dataset.lch; if (name && SCN[k]) { setLchPeek({ k, name, t: performance.now() }); if (selected !== k) select(k, "list"); else playScenario(k); } return; }
   // restoring the default list asks first, so a stray tap can't wipe a list someone built up
   const rs = e.target.closest("[data-lreset]"); if (rs) {
-    // the list already is Morphe's own: nothing to restore, so no question either (Max, Dec 1)
+    // the list already is Morphe's own: nothing to restore, so no question either
     if (rs.disabled || JSON.stringify(listItems(rs.dataset.lreset)) === JSON.stringify(listItems(rs.dataset.lreset, defaults[rs.dataset.lreset]))) return;
     const k = rs.dataset.lreset, def = listItems(k, defaults[k]), num = listNumeric(k);
     openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Restore the default list?</h2><p>${esc(shownTitle(k))} goes back to Morphe's own list${def.length ? ":" : "."}</p>${def.length ? `<p class="t2">${def.map(t => esc(t) + (num ? "×" : "")).join(", ")}</p>` : ""}<div class="acts"><button class="dbtn tonal" data-dlg-cancel>Cancel</button><button class="dbtn primary" data-dlg-ok>Restore</button></div>`);
@@ -185,7 +192,7 @@ $("list").addEventListener("click", e => {
   }
   const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`), v = inp ? inp.value : ""; afterTyping(() => listMsg(k, listAdd(k, v))); }
 });
-// Enter adds the entry and puts the keyboard away: typing again takes a new press on the box (Max, Dec 1)
+// Enter adds the entry and puts the keyboard away: typing again takes a new press on the box
 $("list").addEventListener("keydown", e => {
   const inp = e.target.closest("[data-lin], input[type=text][data-set]"); if (!inp || e.key !== "Enter") return;
   e.preventDefault();
@@ -193,12 +200,12 @@ $("list").addEventListener("keydown", e => {
   inp.blur(); // (a text setting keeps its value on change, which the blur sends)
 });
 
-// ---- typing in the list (Max, Dec 1: "you can never see where you're typing because the box gets covered by
+// ---- typing in the list ("you can never see where you're typing because the box gets covered by
 // the keyboard ... the whole pill gets moved to the very top of the page, on top of the live preview, under the
 // top bar ... It must all be nicely animated"). Every text box in the list (a text setting's box, a list's Add
 // field): while it has the keyboard, its whole card glides up to just under the top bar, over the preview, and
 // glides back when the keyboard goes. Only a press on the box itself opens the keyboard: a box that appears or
-// slides under the finger (a switch above it opening it) or a hold does not take it (Max, Dec 1: Add report
+// slides under the finger (a switch above it opening it) or a hold does not take it (Add report
 // entry to video menu opened the keyboard on Submitter name).
 const TYPE_FIELDS = "#list input[type=text][data-set], #list input.lin";
 let typing = null, typedDown = null, typedHeld = false, typingAfter = [];
@@ -210,7 +217,7 @@ const typingTop = () => {
   return ($("app").classList.contains("barhidden") || !bar ? sc : Math.max(sc, bar.getBoundingClientRect().bottom)) + TYPE_GAP;
 };
 const TYPE_GAP = 8;
-// ---- the keyboard (Max, Dec 2: "instead of adjusting to top bar, they are adjusted to the keyboard top edge ...
+// ---- the keyboard ("instead of adjusting to top bar, they are adjusted to the keyboard top edge ...
 // dynamic ... many different keyboard apps, keyboard heights" and "they don't go back down automatically on
 // keyboard close"). The page learns the keyboard from the space it leaves: the app shrinks the page to end at the
 // keyboard's top edge (WebEditorDialog's insets), a browser shrinks its visual viewport. So any keyboard app at any
@@ -229,7 +236,7 @@ function kbCheck() {
   if (e < kbBase - KB_MIN) { kbUp = true; kbMoved(); }
   else if (kbUp) { kbUp = false; kbGone(f, inText); }
 }
-// The keyboard's height, learnt each time it comes up and kept for the next time (Max, Dec 2: a text box popped up,
+// The keyboard's height, learnt each time it comes up and kept for the next time (a text box popped up,
 // then rode up again when the keyboard came, two motions): a dialog that takes the keyboard as it opens goes
 // straight to where that keyboard will leave it, in the same motion as its pop, and only the difference is left when
 // the keyboard arrives. Before any keyboard was seen, a touch screen guesses 40% of the page.
@@ -275,7 +282,7 @@ function typingPlace(still) {
   t.card.style.setProperty("--type-y", (typeGoal(r.height, t.y0 ?? at, t.waited) - at).toFixed(1) + "px");
   if (still) requestAnimationFrame(() => t.card.classList.remove("typestill"));
 }
-// The card keeps its own look while it rides up (Max, Dec 1, Speed whitelist: it turned another colour). A card is
+// The card keeps its own look while it rides up (Speed whitelist: it turned another colour). A card is
 // see-through: its colour is its own tint over the phone's background behind it. So the lifted card carries, under
 // its own fill, the part of the phone's background it rests on (the phone's layers placed as seen from where the card
 // rests), and looks the same over the preview as in its place.
@@ -338,7 +345,7 @@ $("list").addEventListener("focusout", e => {
   typingDrop();
 });
 // A text field in one of the editor's dialogs (a text setting's dialog, Import / Export) gets the same snap to the
-// top (Max, Dec 1): while it has the keyboard the dialog glides up to just under the top bar and glides back when
+// top: while it has the keyboard the dialog glides up to just under the top bar and glides back when
 // the keyboard goes. The dialog's own grow and shrink move `transform`; this moves `translate`, so the two add up.
 // The colour picker's dialog sits under the preview on purpose: it ends on the keyboard's edge instead (lowFit).
 const DLG_FIELDS = "#dlg:not(.low) #dlgBox :is(input[type=text], textarea)";
@@ -347,7 +354,7 @@ function dlgTypePlace(resized) {
   const dlg = $("dlg"), box = $("dlgBox"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
   const rest = D.top + box.offsetTop * k; // where it rests, whatever motion is running
   // the keyboard coming up (or going) resizes the page and the dialog's resting place moves with it at once: the
-  // glide carries on from where the dialog is seen, not from a jump (Max, Dec 1: boxes like API endpoint and
+  // glide carries on from where the dialog is seen, not from a jump (boxes like API endpoint and
   // Submitter name are to move with the keyboard as it opens)
   if (resized && box._typeRest != null && Math.abs(rest - box._typeRest) > .5) {
     const seen = parseFloat(String(getComputedStyle(box).translate).split(/\s+/)[1]) || 0;
@@ -370,7 +377,7 @@ function dlgTypeDrop(now) {
   box.classList.add("dtypeback"); box.style.setProperty("--dlg-type-y", "0px");
   motion.transition(box, "translate", 460).then(() => { if (!dlgTyping) box.classList.remove("dtyping", "dtypeback"); });
 }
-// A text setting's dialog takes the keyboard as it opens (Max, Dec 2, Music app package name: the box popped up, then
+// A text setting's dialog takes the keyboard as it opens (Music app package name: the box popped up, then
 // a second press on the field was needed for the keyboard; "we can save a click"): the press that opened it counts as
 // a press on the field, so the guard below lets the focus in, and the caret goes after the text. Focused in the same
 // press, so the phone's keyboard is allowed to come up.
@@ -459,7 +466,7 @@ $("list").addEventListener("input", e => {
   // a number box applies each keystroke straight away (the box keeps focus), like a slider does
   const num = t.type === "number" && t.value !== "" && isFinite(t.value);
   // a value wheel turns like a slider whether its hidden input is a range or (no range known) a number: its
-  // comparison follows every value while it turns, not only once it rests (Max, Dec 2: Tap and hold playback
+  // comparison follows every value while it turns, not only once it rests (Tap and hold playback
   // speed showed the new speed only after the wheel stopped or the edit pill was accepted)
   const slid = t.type === "range" || (num && t.classList.contains("wsrc"));
   if (t.type === "range" || t.type === "color" || num) {
@@ -473,7 +480,7 @@ $("list").addEventListener("input", e => {
     if (LIVE_HUD[k] && selected === k) LIVE_HUD[k]();
     // (the preview under a comparison that follows the slider is covered by it, so it catches up when the
     // comparison closes, as for a selection (select.js): redrawing it at every value made the wheel lag,
-    // Quick actions top margin, Max, Nov 25)
+    // Quick actions top margin)
     else if (SCN[k] && slid && selected === k && $("canvas").classList.contains("show")) setStageStale(true);
     else if (DRAWS_NOTHING.has(k)) { if (selected !== k) { stopScenario(); setSelected(k); } }
     else { if (selected !== k) stopScenario(); setSelected(k); renderStage(); highlight(k, false); if (LIVE_HUD[k]) LIVE_HUD[k](); }
@@ -481,10 +488,10 @@ $("list").addEventListener("input", e => {
   }
 });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.color, "list"); colorPop(b.dataset.color); } });
-// A colour while it is picked (colorPop, list.js): saved and drawn at once, like a slider's steps; done: the
+// A colour while it is picked (colorPop, list-dialogs.js): saved and drawn at once, like a slider's steps; done: the
 // picker closed (OK, or the colour put back), which saves it for good and settles the preview.
 // The other dialogs that hold a value until OK (text, buttons order) draw it the same way while it is edited
-// (Max, Dec 2: the preview must follow a value as it changes, not once it is accepted).
+// (the preview must follow a value as it changes, not once it is accepted).
 let colRaf = 0, colNext = null;
 // a dialog that ends with its own afterChange drops the redraw still waiting for the next frame
 function liveDrop() { cancelAnimationFrame(colRaf); colRaf = 0; colNext = null; }
@@ -531,7 +538,7 @@ const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives th
     const t = e.target.closest("[data-tab]");
     // In the Glass design a hold drives the liquid glass along the row (liquid.js; at the row's ends it scrolls it), so
     // it does not pick the tab up to move it: both at once moved the tabs under the glass, the words jumped and the
-    // picked-up tab's outline stayed (Max, Dec 2)
+    // picked-up tab's outline stayed
     const glass = liquidTier() >= 0;
     st = { x: e.clientX, sl: box.scrollLeft, t, mode: null, id: e.pointerId, glass };
     if (t) st.hold = setTimeout(() => { if (!st || st.mode) return; if (st.glass) { st.mode = "glass"; return; } st.mode = "lift"; t.classList.add("lift"); box.setPointerCapture(st.id); tapFeel("lift"); }, glass ? TAB_GLASS_HOLD : 450);
@@ -563,7 +570,7 @@ const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives th
   box.addEventListener("touchmove", e => { if (st && (st.mode === "lift" || st.mode === "glass")) e.preventDefault(); }, { passive: false }); // a lifted tab or the held glass moves, the strip doesn't
 })();
 // a selection left from before (a field, the export's JSON) goes as soon as the finger lands anywhere else, so its handles
-// never stay over a card or menu opened next (Max, Dec 4)
+// never stay over a card or menu opened next
 $("phone").addEventListener("pointerdown", e => {
   const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
   if (e.target.closest && e.target.closest("input, textarea, [contenteditable], #json")) return;
@@ -573,7 +580,7 @@ $("pickScrim").onclick = () => setPicker(false);
 $("pickGrid").addEventListener("click", e => {
   if (pickSuppress) return;
   const dz = e.target.closest("[data-design]");
-  // the sample opens with the change, growing out of the picked option (Max, Nov 30: it came 420 ms later)
+  // the sample opens with the change, growing out of the picked option (it came 420 ms later)
   if (dz) { if (dz.dataset.design === design) return; seg3Snap(undefined, dz.closest(".seg3")); setDesign(dz.dataset.design); renderBar(); renderList(); store.save();
     const nb = document.querySelector(`#pickGrid [data-design="${design}"]`); if (nb) setCardTap({ el: nb, t: performance.now() }); designPopup(); return; }
   const ui = e.target.closest("[data-ui]");
@@ -596,7 +603,7 @@ $("pickGrid").addEventListener("click", e => {
   const b = e.target.closest("[data-sec]"); if (!b) return; setReturnTo(null); chooseCard();
   if (menuCovers()) { quickSection(b.dataset.sec); setPicker(false); } else { setPicker(false); switchSection(b.dataset.sec); } });
 // Disable: from the menu's top bar (list.js #barOff, outside the menu's grid: listening on the grid only, the button
-// did nothing, Max, Dec 1)
+// did nothing)
 function askEditorOff() {
     openDialog(`<div class="di">${I("power")}</div><h2 id="dlgTitle">Disable the new design?</h2><p>Morphe's settings open in their original look. You can turn the new design back on from the top of Morphe's settings. Your settings are not changed.</p><div class="acts"><button class="dbtn primary" data-dlg-ok>Disable</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
     $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
@@ -622,9 +629,9 @@ function setMode(m) {
 document.querySelector(".appbar .seg").onclick = () => setMode(mode === "orig" ? "mod" : "orig");
 
 // ------------------------------------------------------------------ value wheels and the edit pill
-// Settings that hold a number (Max, Nov 25: "a list wheel / 3D rotating picker first", after detent.hayder.sh):
+// Settings that hold a number ("a list wheel / 3D rotating picker first", after detent.hayder.sh):
 // the values sit on a drum turning about its level axis, standing at the right side of the setting's card and
-// almost as tall as the card (Max, 14:35: upright on the right, not a new line that made every card taller).
+// almost as tall as the card (upright on the right, not a new line that made every card taller).
 // The value in the middle is the setting's value, smaller ones above, larger below. Drag up or down on it to
 // turn it (it coasts and clicks into place, a light tick per value); the list scrolls everywhere else. How far
 // a value is depends on the range: a 0 to 50 setting turns half as fast as a 0 to 100 one (wheelPx). Tap a
@@ -658,11 +665,11 @@ function wheelItems(min, max, step, pos) {
 const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d.min), max: Number(d.max), step: Number(d.step), n: isFinite(Number(d.max)) ? Math.round((Number(d.max) - Number(d.min)) / Number(d.step)) : Infinity }; };
 // The wheel's glass motion lens: while the numbers turn, its copy of the drum (.wmag) is bent at the band's
 // edges, more the faster it turns, and the bend dies away within a moment of it stopping, so a resting
-// number is never bent (Max, Nov 29 PM: "it's not supposed to refract when static"). layout.js lensMap/lensInstance.
+// number is never bent ("it's not supposed to refract when static"). layout.js lensMap/lensInstance.
 // On Full glass the turning numbers also split red and blue, and the band's edge with them, as the liquid glass press
-// does (Max, Dec 2: "the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
+// does ("the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
 // (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
-// (the split and the rim colours at 24.5%: halved, then 30% less twice, as the bend grew, Max, Dec 2)
+// (the split and the rim colours at 24.5%: halved, then 30% less twice, as the bend grew)
 const WHEEL_SPLIT = .245, WHEEL_AB = .245, WHEEL_SETTLE = 380; // (ms: the bend's ease-out into the resting number)
 function wheelRim(L, band, k) {
   if (!L.rim) return; const o = (1.6 * ABERR * WHEEL_AB * k).toFixed(2);
@@ -672,7 +679,7 @@ function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
   const dt = Math.max(1, now - L.t), v = Math.abs(pos - L.pos) / dt; L.pos = pos; L.t = now;
   if (!motionLensOK() || el.classList.contains("off")) return;
-  L.v = Math.min(1, v / .006); // a value every ~170 ms bends fully (an unhurried turn shows the bend too, Max, Dec 2)
+  L.v = Math.min(1, v / .006); // a value every ~170 ms bends fully (an unhurried turn shows the bend too)
   if (L.raf) return;
   let band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
   const tick = () => {
@@ -687,7 +694,7 @@ function wheelLens(el, pos) {
     const t = performance.now();
     // no turn this frame: the speed falls away. The bend follows a turn quickly and, once the wheel stops, eases out
     // into the resting number along a half cosine over WHEEL_SETTLE ms (it dropped off in ~150 ms and snapped onto
-    // it, Max, Dec 2)
+    // it)
     if (t - L.t > 40) L.v = 0;
     if (L.v > 0) { L.k += (L.v - L.k) * .3; L.fade = null; }
     else { if (!L.fade) L.fade = { k: L.k, t }; const x = Math.min(1, (t - L.fade.t) / WHEEL_SETTLE); L.k = L.fade.k * (1 + Math.cos(Math.PI * x)) / 2; if (x >= 1) L.k = 0; }
@@ -732,7 +739,7 @@ $("list").addEventListener("input", e => {
 }, true);
 const wheelClamp = (w, p) => Math.max(0, Math.min(w.n, p));
 // over: how far (in values) a fling carries past the value it comes to rest on before it settles back
-// (Max, Nov 28: a little more overshoot from flings); always under half a value, so it never ticks on to
+// (a little more overshoot from flings); always under half a value, so it never ticks on to
 // the next one. The ease is a "back" curve whose peak is exactly that far: 4c^3 / (27 (c + 1)^2) of the turn.
 const backPeak = c => 4 * c ** 3 / (27 * (c + 1) ** 2);
 function backFor(frac) { let lo = 0, hi = 12; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (backPeak(m) < frac) lo = m; else hi = m; } return lo; }
@@ -758,7 +765,7 @@ function wheelGlide(el, to, done, over = 0) {
     g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, p0: Number(el.dataset.pos), on: false, pts: [[performance.now(), e.clientY]], t: performance.now() };
     // the first press on a wheel selects its setting and flashes its part; later presses on it don't
     // (a later press is not a tap on the card either: the comparison playing for it carries on, as it does while the
-    // wheel turns, instead of starting over each time the wheel is taken again: Max, Dec 1, Max comment length)
+    // wheel turns, instead of starting over each time the wheel is taken again: Max comment length)
     if (selected === el.dataset.wheel) selectQuiet(el.dataset.wheel); else select(el.dataset.wheel, "list");
   });
   list.addEventListener("pointermove", e => {

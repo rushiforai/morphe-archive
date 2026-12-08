@@ -2,11 +2,11 @@
 
 ## Scope
 
-- Target: NeoFilm 1.6.5 (build 52), package `com.zerodev.neofilm`.
-- FilmCraft version: 1.3.0.
+- Released targets: NeoFilm 1.6.5 (build 52), 1.6.6 (build 53), and 1.7.1 (build 55), package `com.zerodev.neofilm`.
+- FilmCraft version: 1.4.0 (released December 6, 2026).
 - Integration branch: `dev`.
 - Work on a separate branch and open a pull request into `dev`. Do not force-push protected branches or publish without maintainer approval.
-- Keep support for newer NeoFilm versions separate from the stable release.
+- Preserve all three released targets. Treat additional NeoFilm versions as unverified until compatibility checks and device evidence support adding them to a release.
 - Read the [user guide](docs/USER_GUIDE.md), [technical notes](docs/HOOK_MAP.md) and [testing report](docs/TESTING.md).
 
 ## Verification
@@ -18,6 +18,8 @@ scripts/test-color-lab.sh
 scripts/test-analog.sh
 ./gradlew buildAndroid checkAndroidApi --no-daemon
 ```
+
+Run regression checks on all three released targets when changing shared hooks. See [compatibility](docs/COMPATIBILITY.md) for version-specific differences.
 
 Compilation and host tests are not proof of application startup, device compatibility or billing behavior. Report device tests separately, and distinguish observed results from assumptions.
 

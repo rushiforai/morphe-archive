@@ -1,3 +1,9 @@
+## [1.2.9](https://github.com/shahfahad19/morphe-patches/compare/v1.2.8...v1.2.9) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* removed some patches ([95754d5](https://github.com/shahfahad19/morphe-patches/commit/95754d59347815c3d541ac9c9731fc3ae4579387))
+
 ## [1.2.8](https://github.com/shahfahad19/morphe-patches/compare/v1.2.7...v1.2.8) (2026-12-05)
 
 ### 🐛 Bug Fixes

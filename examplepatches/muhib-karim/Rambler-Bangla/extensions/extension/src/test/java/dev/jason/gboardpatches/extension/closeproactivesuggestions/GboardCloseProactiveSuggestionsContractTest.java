@@ -70,12 +70,16 @@ public final class GboardCloseProactiveSuggestionsContractTest {
                 enabled -> { });
 
         Assert.assertEquals("Dismiss Suggestions Button", feature.getEntryTitle());
-        Assert.assertEquals("", feature.getEntrySummary());
+        Assert.assertEquals(
+                "Show a quick button to dismiss proactive suggestion banners.",
+                feature.getEntrySummary());
         Assert.assertEquals(1, screen.getRows().size());
         GboardPatchesSettingsContract.ToggleRow row =
                 (GboardPatchesSettingsContract.ToggleRow) screen.getRows().get(0);
         Assert.assertTrue(row.isChecked());
-        Assert.assertEquals("", row.getSummary());
+        Assert.assertEquals(
+                "Show a quick button to dismiss proactive suggestion banners.",
+                row.getSummary());
         Assert.assertEquals(1, row.getPreviewSpec().getMediaItems().size());
         GboardPatchesSettingsContract.PreviewImage preview =
                 (GboardPatchesSettingsContract.PreviewImage)

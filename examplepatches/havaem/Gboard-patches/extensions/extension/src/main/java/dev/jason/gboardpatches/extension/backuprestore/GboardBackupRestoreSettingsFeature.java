@@ -153,7 +153,10 @@ public final class GboardBackupRestoreSettingsFeature
                     module.getModuleId(), module.getModuleName())
                     + " (" + module.getKeys().size() + ")";
             values[index] = module.getModuleId();
-            selected[index] = true;
+            // These two open the phone to the network; a shared backup must not turn them on
+            // unless the user ticks them.
+            selected[index] = !"gboard-patches.lan-ftp".equals(module.getModuleId())
+                    && !"gboard-patches.web-clipboard".equals(module.getModuleId());
         }
         GboardPatchesSettingsContract.showMultiChoiceDialog(host,
                 text(host.getContext(), R.string.gboard_patches_backup_restore_modules_title),

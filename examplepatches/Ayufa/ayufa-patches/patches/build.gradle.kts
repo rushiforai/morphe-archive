@@ -3,7 +3,7 @@ group = "app.ayufa"
 patches {
     about {
         name = "Ayufa Patches"
-        description = "Custom Morphe patches by Ayufa for various apps (currently Simeji: in-app settings with runtime toggles, ad and promotion removal, VIP utilities and more)"
+        description = "Custom Morphe patches by Ayufa for various apps (Simeji, Yahoo! Transit and KakaoTalk: in-app settings with runtime toggles, ad and promotion removal, VIP utilities and more)"
         source = "git@github.com:Ayufa/ayufa-patches.git"
         author = "Ayufa"
         contact = "https://github.com/Ayufa/ayufa-patches/issues"
@@ -17,7 +17,23 @@ patches {
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 dependencies {
-    compileOnly(libs.gson)
+    // Used by JsonGenerator.
+    implementation(libs.gson)
+    implementation(kotlin("metadata-jvm"))
+
+    // Required due to smali, or build fails. Can be removed once smali is bumped.
+    implementation(libs.guava)
+
+    implementation(libs.morphe.patches.library) {
+        // The patcher-provided classpath supplies the matching Smali revision.
+        exclude(group = "com.github.MorpheApp.smali")
+    }
+
+    implementation(libs.apksig)
+
+    // ELF symbol lookup for native patches.
+    implementation(libs.jelf)
+
     patchListGeneratorClasspath(libs.gson)
 }
 

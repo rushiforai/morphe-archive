@@ -524,6 +524,57 @@ public class IosBarsTest {
         assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
     }
 
+    static final class CountingFrame extends FrameLayout {
+        int redraws;
+
+        CountingFrame(android.content.Context context) {
+            super(context);
+        }
+
+        @Override public void invalidate() {
+            redraws++;
+            super.invalidate();
+        }
+    }
+
+    /**
+     * #279: back on the chat list the band over the status bar kept the chat's colour until the list scrolled. The chat's
+     * screen goes out of sight without leaving the window, which draws its own parent again but not the view holding the
+     * band, so the band is drawn again the frame the top bar goes, and again when it comes back.
+     */
+    @Config(sdk = 36)
+    @Test public void theBandIsDrawnAgainTheFrameTheChatGoesOrComesBack() {
+        on();
+        buildChat(true);
+        activity.getWindow().requestFeature(android.view.Window.FEATURE_NO_TITLE);
+        CountingFrame content = new CountingFrame(activity);
+        content.setBackground(new ColorDrawable(0xFF000000));
+        FrameLayout screen = new FrameLayout(activity);
+        FrameLayout.LayoutParams below = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT);
+        below.topMargin = STRIP;
+        screen.addView(chat, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT));
+        content.addView(screen, below);
+        activity.setContentView(content);
+        showChat(true);
+        idle();
+        assertTrue(content.getBackground() instanceof IosBars.StripFrost);
+
+        content.redraws = 0;
+        IosBars.upkeep(chat);
+        assertEquals("A frame with nothing new draws nothing again", 0, content.redraws);
+        screen.setVisibility(View.GONE);
+        IosBars.upkeep(chat);
+        assertEquals("The frame the chat goes, the band goes back to the parent's own colour", 1, content.redraws);
+        IosBars.upkeep(chat);
+        assertEquals(1, content.redraws);
+        screen.setVisibility(View.VISIBLE);
+        IosBars.upkeep(chat);
+        assertEquals("The chat coming back frosts the band again", 2, content.redraws);
+        assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
+    }
+
     /** A view at the top that doesn't touch the chat's top bar isn't the status bar's strip, and stays as it is. */
     @Config(sdk = 36)
     @Test public void aStripThatDoesntTouchTheTopBarIsLeftAlone() {

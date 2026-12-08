@@ -35,6 +35,7 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
@@ -56,7 +57,6 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -135,6 +135,10 @@ public final class M3NavigationFilter {
     public static final IntegerSetting MINI_ART_RADIUS_DP =
             new IntegerSetting("morphe_music_m3_navigation_mini_art_radius_dp", 8, false,
                     Setting.parentsAll(ENABLED, SHOW_ALBUM_ART));
+    public static final IntegerSetting BAR_OUTER_ROUNDNESS_PCT =
+            new IntegerSetting("morphe_music_m3_navigation_bar_outer_roundness_pct", 100, false, Setting.parent(ENABLED));
+    public static final IntegerSetting BAR_INNER_ROUNDNESS_PCT =
+            new IntegerSetting("morphe_music_m3_navigation_bar_inner_roundness_pct", 28, false, Setting.parent(ENABLED));
 
     // Fallback track when no previously played song is stored
     static final String DEFAULT_FALLBACK_TITLE = "Ek Pal Ka Jeena";
@@ -172,12 +176,16 @@ public final class M3NavigationFilter {
     static int prefSearchBlurRadiusDp = 40;
     static int prefAmbientIntensityPct = 65;
     static int prefMiniArtRadiusDp = 8;
+    static int prefBarOuterRoundnessPct = 100;
+    static int prefBarInnerRoundnessPct = 28;
 
     private static boolean officialAvailabilityHooked = false;
     private static final Map<String, Setting<?>> MANAGED_OFFICIAL_SETTINGS = new HashMap<>();
 
     // Verified YouTube Music Resource IDs
     private static final int MINI_PLAYER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "mini_player");
+    private static final int MINI_METADATA_ID = ResourceUtils.getIdentifier(ResourceType.ID, "mini_player_metadata");
+    private static final int MINI_VIEW_PAGER_CONTAINER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "mini_player_view_pager_container");
     private static final int PLAYER_TOP_SECTION_ID = ResourceUtils.getIdentifier(ResourceType.ID, "player_top_section");
     private static final int PLAYER_BOTTOM_LAYER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "player_page_bottom_layer");
     private static final int MINI_SPACER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "mini_player_watch_fragment_spacer");
@@ -256,16 +264,32 @@ public final class M3NavigationFilter {
     private static WeakReference<Drawable> searchIconDrawableRef = new WeakReference<>(null);
     private static WeakReference<Drawable> libraryIconDrawableRef = new WeakReference<>(null);
 
-    // WatchWhileLayout "bv" field + idempotent album art alignment, scaling & corner-clip state
-    @Nullable private static Field wwlBvField = null;
-    private static boolean wwlBvInspected = false;
+    // Version-independent WatchWhileLayout collapse tracking + idempotent album art alignment, scaling & corner-clip state
     private static final M3NavigationViews.PlayerPageOutlineProvider playerOutlineProvider =
             new M3NavigationViews.PlayerPageOutlineProvider();
     private static final M3NavigationViews.PlayerPageOutlineProvider artOutlineProvider =
             new M3NavigationViews.PlayerPageOutlineProvider();
     private static boolean nativeMiniStyled = false;
     private static int origMiniHeight = -1;
+    private static int origTopSectionHeight = -1;
+    static boolean isForwardingMiniTouch = false;
+    private static final int[] tmpTouchLoc = new int[2];
+    private static WeakReference<View> activeMiniSwipeTargetRef = new WeakReference<>(null);
+    private static float activeMiniSwipeBaseX = 0f;
+    private static float activeMiniSwipeBaseY = 0f;
+    private static WeakReference<ViewGroup> activeMiniDragWwlRef = new WeakReference<>(null);
+    private static float activeMiniDragAnchorX = 0f;
+    private static float activeMiniDragAnchorY = 0f;
+    private static int activeMiniDragStartPageTop = Integer.MIN_VALUE;
     private static float restingCollapsedTop = -1f;
+    private static int lastCollapsedTrackOverlayH = -1;
+    private static int lastCollapsedTrackPivotTop = -1;
+    private static int lastCollapsedTrackMiniH = -1;
+    private static int lastObservedPageTop = Integer.MIN_VALUE;
+    private static long pageTopStableSinceMs = 0L;
+    private static int pageTopStableFrames = 0;
+    private static long lastSettleScheduleMs = 0L;
+    private static final Runnable SETTLE_CHECK_RUNNABLE = M3NavigationFilter::runSettleCheck;
     private static float lastRawArtTx = Float.NaN;
     private static float lastRawArtTy = Float.NaN;
     private static float lastSetArtTx = Float.NaN;
@@ -357,6 +381,7 @@ public final class M3NavigationFilter {
     @Nullable private static Runnable pendingListPadTask = null;
 
     static long lastScrollActivityMs = 0L;
+    static boolean isTouchDown = false;
     static boolean isScrollHidden = false;
     private static float scrollHideProgress = 0f;
     private static ValueAnimator activeScrollAnimator;
@@ -425,8 +450,11 @@ public final class M3NavigationFilter {
         prefSearchBlurRadiusDp = SEARCH_BLUR_RADIUS_DP.get();
         prefAmbientIntensityPct = AMBIENT_INTENSITY_PCT.get();
         prefMiniArtRadiusDp = MINI_ART_RADIUS_DP.get();
+        prefBarOuterRoundnessPct = BAR_OUTER_ROUNDNESS_PCT.get();
+        prefBarInnerRoundnessPct = BAR_INNER_ROUNDNESS_PCT.get();
 
         backdropBlurDirty = true;
+        resetCollapsedTracking();
         M3NavigationViews.M3NavCapsulesView liveOverlay = overlayViewRef.get();
         if (liveOverlay != null) {
             liveOverlay.invalidate();
@@ -712,6 +740,8 @@ public final class M3NavigationFilter {
         SEARCH_BLUR_RADIUS_DP.resetToDefault();
         AMBIENT_INTENSITY_PCT.resetToDefault();
         MINI_ART_RADIUS_DP.resetToDefault();
+        BAR_OUTER_ROUNDNESS_PCT.resetToDefault();
+        BAR_INNER_ROUNDNESS_PCT.resetToDefault();
         if (wasEnabled && !ENABLED.get()) {
             restoreOfficialHarmonySettings(context);
         }
@@ -750,6 +780,16 @@ public final class M3NavigationFilter {
                 Runtime.getRuntime().exit(0);
             }
         } catch (Throwable ignored) {}
+    }
+
+    static float resolveBarOuterCornerPx(float pillHeightPx) {
+        float pct = Math.max(0, Math.min(100, prefBarOuterRoundnessPct)) / 100f;
+        return Math.max(0f, pillHeightPx * 0.5f * pct);
+    }
+
+    static float resolveBarInnerCornerPx(float pillHeightPx) {
+        float pct = Math.max(0, Math.min(100, prefBarInnerRoundnessPct)) / 100f;
+        return Math.max(0f, pillHeightPx * 0.5f * pct);
     }
 
     // Keep native full-width miniplayer layout when enabled so capsule clipping is exact
@@ -932,7 +972,51 @@ public final class M3NavigationFilter {
         }
     }
 
+    private static void runSettleCheck() {
+        lastSettleScheduleMs = 0L;
+        View pp = playerPageRef.get();
+        if (pp != null && pp.isAttachedToWindow()) {
+            pp.invalidate();
+        }
+        M3NavigationViews.M3NavCapsulesView ov = overlayViewRef.get();
+        if (ov != null && ov.isAttachedToWindow()) {
+            ov.invalidate();
+        }
+    }
+
+    private static void resetCollapsedTracking() {
+        restingCollapsedTop = -1f;
+        lastCollapsedTrackOverlayH = -1;
+        lastCollapsedTrackPivotTop = -1;
+        lastCollapsedTrackMiniH = -1;
+        lastObservedPageTop = Integer.MIN_VALUE;
+        pageTopStableSinceMs = 0L;
+        pageTopStableFrames = 0;
+        lastSettleScheduleMs = 0L;
+    }
+
     private static void bindStockMiniplayerViews(ViewGroup miniPlayer) {
+        if (stockMiniplayerRef.get() != miniPlayer) {
+            origMiniHeight = -1;
+            origTopSectionHeight = -1;
+            resetCollapsedTracking();
+            lastRawArtTx = Float.NaN;
+            lastRawArtTy = Float.NaN;
+            lastSetArtTx = Float.NaN;
+            lastSetArtTy = Float.NaN;
+            hasStockRestArt = false;
+            lastRawArtScale = 1f;
+            lastSetArtScale = Float.NaN;
+            lastPlayerOutlineL = Integer.MIN_VALUE;
+            lastArtOutlineL = Integer.MIN_VALUE;
+            playerPageRef = new WeakReference<>(null);
+            watchWhileLayoutRef = new WeakReference<>(null);
+            pivotBarRef = new WeakReference<>(null);
+            styledTitleTvRef = new WeakReference<>(null);
+            styledSubtitleTvRef = new WeakReference<>(null);
+            lastTintedPlayBtnRef = new WeakReference<>(null);
+            cachedProgressBarRef = new WeakReference<>(null);
+        }
         stockMiniplayerRef = new WeakReference<>(miniPlayer);
         if (origMiniHeight < 0 && miniPlayer.getLayoutParams() != null && miniPlayer.getLayoutParams().height > 0) {
             origMiniHeight = miniPlayer.getLayoutParams().height;
@@ -1016,7 +1100,6 @@ public final class M3NavigationFilter {
         while (p instanceof ViewGroup vg) {
             if (vg.getClass().getName().contains("WatchWhileLayout")) {
                 watchWhileLayoutRef = new WeakReference<>(vg);
-                inspectWwlBvField(vg);
                 return vg;
             }
             p = vg.getParent();
@@ -1024,29 +1107,57 @@ public final class M3NavigationFilter {
         return null;
     }
 
-    private static void inspectWwlBvField(ViewGroup wwl) {
-        if (wwlBvInspected) return;
-        wwlBvInspected = true;
-        try {
-            for (Class<?> c = wwl.getClass(); c != null && c != ViewGroup.class && c != View.class; c = c.getSuperclass()) {
-                for (Field f : c.getDeclaredFields()) {
-                    if (!Modifier.isStatic(f.getModifiers()) && f.getType() == float.class && "bv".equals(f.getName())) {
-                        f.setAccessible(true);
-                        wwlBvField = f;
-                        return;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {}
+    private static int computeRelativeTop(@Nullable View child, @Nullable View ancestor) {
+        if (child == null || ancestor == null) return Integer.MIN_VALUE;
+        int top = child.getTop();
+        ViewParent p = child.getParent();
+        int hops = 0;
+        while (p instanceof View pv && pv != ancestor && hops < 12) {
+            top += pv.getTop() - pv.getScrollY();
+            p = pv.getParent();
+            hops++;
+        }
+        return (p == ancestor) ? top : Integer.MIN_VALUE;
     }
 
-    private static float readRawBv(@Nullable ViewGroup wwl) {
-        if (wwl == null || wwlBvField == null) return Float.NaN;
-        try {
-            return wwlBvField.getFloat(wwl);
-        } catch (Throwable ignored) {
-            return Float.NaN;
+    private static int computeRelativeLeft(@Nullable View child, @Nullable View ancestor) {
+        if (child == null || ancestor == null) return Integer.MIN_VALUE;
+        int left = child.getLeft();
+        ViewParent p = child.getParent();
+        int hops = 0;
+        while (p instanceof View pv && pv != ancestor && hops < 12) {
+            left += pv.getLeft() - pv.getScrollX();
+            p = pv.getParent();
+            hops++;
         }
+        return (p == ancestor) ? left : Integer.MIN_VALUE;
+    }
+
+    private static int resolvePivotTopInParent(
+            @Nullable ViewGroup pivotBar,
+            @Nullable View playerParent,
+            int overlayH,
+            boolean hasParentScreenY,
+            int parentScreenY
+    ) {
+        int parentH = (playerParent != null && playerParent.getHeight() > 0) ? playerParent.getHeight() : overlayH;
+        if (pivotBar != null && pivotBar.isAttachedToWindow()) {
+            int relTop = computeRelativeTop(pivotBar, playerParent);
+            if (relTop > parentH * 0.5f) {
+                return relTop;
+            }
+            if (hasParentScreenY) {
+                pivotBar.getLocationOnScreen(tmpLoc);
+                int screenRelTop = Math.round((tmpLoc[1] - pivotBar.getTranslationY()) - parentScreenY);
+                if (screenRelTop > parentH * 0.5f && screenRelTop <= parentH) {
+                    return screenRelTop;
+                }
+            }
+            if (pivotBar.getTop() > overlayH * 0.5f) {
+                return pivotBar.getTop();
+            }
+        }
+        return parentH - Dim.dp(48);
     }
 
     @Nullable
@@ -1359,9 +1470,21 @@ public final class M3NavigationFilter {
         TextView stockTitle = stockTitleRef.get();
         TextView stockSubtitle = stockSubtitleRef.get();
 
-        int pivotTop = (pivotBar != null && pivotBar.getTop() > overlayH * 0.5f)
-                ? pivotBar.getTop()
-                : (overlayH - Dim.dp(48));
+        int parentOffsetX = 0;
+        int parentOffsetY = 0;
+        boolean hasParentScreenY = false;
+        int parentScreenY = 0;
+        View playerParentView = (playerPage != null && playerPage.getParent() instanceof View pv) ? pv : wwl;
+        if (playerParentView != null) {
+            overlay.getLocationOnScreen(tmpLoc);
+            playerParentView.getLocationOnScreen(tmpLoc2);
+            parentOffsetX = tmpLoc2[0] - tmpLoc[0];
+            parentOffsetY = tmpLoc2[1] - tmpLoc[1];
+            parentScreenY = tmpLoc2[1];
+            hasParentScreenY = true;
+        }
+
+        int pivotTop = resolvePivotTopInParent(pivotBar, playerParentView, overlayH, hasParentScreenY, parentScreenY);
         // When Now Playing is expanded or opening, never misclassify transient miniplayer height/title gaps as parked-empty
         boolean isPlayerExpandedOrOpening = (playerPage != null)
                 && playerPage.getVisibility() == View.VISIBLE
@@ -1478,27 +1601,64 @@ public final class M3NavigationFilter {
             searchL = searchR - searchSize;
         }
 
-        // Collapse ratio combining playerPage.getTop() and WatchWhileLayout "bv"
+        // Version-independent collapse ratio & resting-top tracker (immune to R8 field renames and stock miniplayer height changes)
+        int currentMiniH = (stockMini.getHeight() > 0) ? stockMini.getHeight() : Math.round(pillH);
+        float expectedCollapsedTop = Math.max(dpToPx(64f), pivotTop - currentMiniH);
         float collapseRatio = 1f;
+        float collapseBaseTop = expectedCollapsedTop;
         if (playerPage != null && !showFallbackMini) {
+            if (overlayH != lastCollapsedTrackOverlayH
+                    || pivotTop != lastCollapsedTrackPivotTop
+                    || currentMiniH != lastCollapsedTrackMiniH) {
+                lastCollapsedTrackOverlayH = overlayH;
+                lastCollapsedTrackPivotTop = pivotTop;
+                lastCollapsedTrackMiniH = currentMiniH;
+                restingCollapsedTop = -1f;
+                lastObservedPageTop = Integer.MIN_VALUE;
+                pageTopStableFrames = 0;
+                pageTopStableSinceMs = 0L;
+            }
+
             int pageTop = playerPage.getTop();
-            float rawBv = readRawBv(wwl);
+            long nowMs = SystemClock.uptimeMillis();
+            if (Math.abs(pageTop - lastObservedPageTop) <= 1) {
+                if (pageTopStableFrames < 100) pageTopStableFrames++;
+            } else {
+                lastObservedPageTop = pageTop;
+                pageTopStableFrames = 0;
+                pageTopStableSinceMs = nowMs;
+            }
+            boolean pageTopSettled = pageTopStableFrames >= 1 && (nowMs - pageTopStableSinceMs) >= 45L;
+
+            float nearExpectedTol = dpToPx(2f);
+            float collapsedBandMin = Math.max(overlayH * 0.55f, expectedCollapsedTop - dpToPx(72f));
+            float collapsedBandMax = pivotTop - dpToPx(12f);
+
             if (pageTop <= dpToPx(4f)) {
                 collapseRatio = 0f;
-            } else if (!Float.isNaN(rawBv) && rawBv >= 0.9995f && pageTop > overlayH * 0.45f) {
+            } else if (!isTouchDown && Math.abs(pageTop - expectedCollapsedTop) <= nearExpectedTol && pageTop < collapsedBandMax) {
                 restingCollapsedTop = pageTop;
                 collapseRatio = 1f;
-            } else if (!Float.isNaN(rawBv) && rawBv >= 0f && rawBv <= 1f) {
-                collapseRatio = rawBv;
             } else {
-                if (pageTop > overlayH * 0.55f && restingCollapsedTop < 0f) {
+                if (!isTouchDown && pageTopSettled && pageTop >= collapsedBandMin && pageTop < collapsedBandMax) {
                     restingCollapsedTop = pageTop;
                 }
-                float denom = (restingCollapsedTop > 0f) ? restingCollapsedTop : (pivotTop - pillH);
+                float denom = (restingCollapsedTop > 0f) ? restingCollapsedTop : expectedCollapsedTop;
                 collapseRatio = Math.max(0f, Math.min(1f, pageTop / Math.max(1f, denom)));
+                if (!isTouchDown && !pageTopSettled && pageTop >= collapsedBandMin && pageTop < collapsedBandMax
+                        && Math.abs(pageTop - denom) > 1f
+                        && (nowMs - lastSettleScheduleMs) >= 60L) {
+                    lastSettleScheduleMs = nowMs;
+                    playerPage.postOnAnimationDelayed(SETTLE_CHECK_RUNNABLE, 48L);
+                }
             }
             if (collapseRatio < 0.0005f) collapseRatio = 0f;
             if (collapseRatio > 0.9995f) collapseRatio = 1f;
+            collapseBaseTop = (restingCollapsedTop > 0f) ? restingCollapsedTop : expectedCollapsedTop;
+        } else {
+            lastObservedPageTop = Integer.MIN_VALUE;
+            pageTopStableFrames = 0;
+            pageTopStableSinceMs = 0L;
         }
 
         boolean isMinimized = showFallbackMini || collapseRatio >= 0.99f;
@@ -1543,6 +1703,7 @@ public final class M3NavigationFilter {
         if (playerPage != null) {
             applyNativeMiniplayerStyling(
                     decorView, playerPage, stockMini, overlayW, overlayH,
+                    parentOffsetX, parentOffsetY, collapseBaseTop,
                     miniL, miniR, rowTop, pillH, barScrollShiftY, collapseRatio,
                     overlay.currentContainerColor, overlay.currentContentColor,
                     trackProgress, isPlaying, showFallbackMini, blurUpdatedThisFrame
@@ -1554,7 +1715,14 @@ public final class M3NavigationFilter {
                 ? Math.max(0f, Math.min(1f, (collapseRatio - 0.72f) / 0.28f))
                 : 1f;
         if (navReveal <= 0.01f) {
-            if (overlay.getVisibility() != View.GONE) {
+            if (overlay.isTrackingNativeMiniTouch()) {
+                if (overlay.getVisibility() != View.VISIBLE) {
+                    overlay.setVisibility(View.VISIBLE);
+                }
+                if (overlay.getAlpha() != 0f) {
+                    overlay.setAlpha(0f);
+                }
+            } else if (overlay.getVisibility() != View.GONE) {
                 overlay.setVisibility(View.GONE);
             }
             restoreAllNativeFabs();
@@ -1628,6 +1796,9 @@ public final class M3NavigationFilter {
             ViewGroup stockMini,
             int overlayW,
             int overlayH,
+            int parentOffsetX,
+            int parentOffsetY,
+            float collapseBaseTop,
             float miniL,
             float miniR,
             float rowTop,
@@ -1643,27 +1814,32 @@ public final class M3NavigationFilter {
     ) {
         nativeMiniStyled = true;
 
+        int pageW = (playerPage.getWidth() > 0) ? playerPage.getWidth() : overlayW;
+        float pageLeftInOverlay = parentOffsetX + playerPage.getLeft();
+        float localMiniL = Math.max(0f, Math.min(pageW, miniL - pageLeftInOverlay));
+        float localMiniR = Math.max(localMiniL, Math.min(pageW, miniR - pageLeftInOverlay));
+
         // Keep an empty parked player_page hidden so the fallback capsule draws cleanly
         if (isPlayerParkedEmpty) {
             if (playerPage.getAlpha() != 0f) playerPage.setAlpha(0f);
             if (playerPage.getTranslationY() != 0f) playerPage.setTranslationY(0f);
         } else {
             if (playerPage.getAlpha() != 1f) playerPage.setAlpha(1f);
-            float baseTop = (restingCollapsedTop > 0f) ? restingCollapsedTop : playerPage.getTop();
-            float baseDeltaY = rowTop - baseTop;
+            float baseTopInOverlay = parentOffsetY + collapseBaseTop;
+            float baseDeltaY = rowTop - baseTopInOverlay;
             float targetTy = (baseDeltaY + barScrollShiftY) * collapseRatio;
             if (Math.abs(playerPage.getTranslationY() - targetTy) > 0.25f) {
                 playerPage.setTranslationY(targetTy);
             }
         }
 
-        // 1. Smoothly clip player_page from [miniL, 0, miniR, pillH] (8dp corners) -> full screen (0dp corners)
+        // 1. Smoothly clip player_page from [localMiniL, 0, localMiniR, pillH] (configured inner corners) -> full screen (0dp corners)
         if (collapseRatio > 0.005f) {
             int fullPageH = Math.max(overlayH, playerPage.getHeight());
-            int cl = Math.round(lerp(0f, miniL, collapseRatio));
-            int cr = Math.round(lerp(overlayW, miniR, collapseRatio));
+            int cl = Math.round(lerp(0f, localMiniL, collapseRatio));
+            int cr = Math.round(lerp(pageW, localMiniR, collapseRatio));
             int cb = Math.round(lerp(fullPageH, pillH, collapseRatio));
-            float corner = lerp(0f, dpToPx(INNER_CORNER_DP), collapseRatio);
+            float corner = lerp(0f, resolveBarInnerCornerPx(pillH), collapseRatio);
             boolean outlineChanged = cl != lastPlayerOutlineL || cr != lastPlayerOutlineR
                     || cb != lastPlayerOutlineB || Math.abs(corner - lastPlayerOutlineCorner) > 0.1f;
             boolean providerChanged = playerPage.getOutlineProvider() != playerOutlineProvider;
@@ -1739,14 +1915,28 @@ public final class M3NavigationFilter {
 
         // 5. Restyle native @id/mini_player geometry, buttons, title, and injected wave seekbar
         int pillHPx = Math.round(pillH);
+        View topSection = (PLAYER_TOP_SECTION_ID != 0) ? playerPage.findViewById(PLAYER_TOP_SECTION_ID) : null;
+        if (topSection != null && topSection.getLayoutParams() != null) {
+            ViewGroup.LayoutParams tslp = topSection.getLayoutParams();
+            if (tslp.height > 0) {
+                if (origTopSectionHeight < 0) {
+                    origTopSectionHeight = tslp.height;
+                }
+                int wantTopH = Math.max(origTopSectionHeight, pillHPx);
+                if (tslp.height != wantTopH) {
+                    tslp.height = wantTopH;
+                    topSection.setLayoutParams(tslp);
+                }
+            }
+        }
         ViewGroup.LayoutParams mlp = stockMini.getLayoutParams();
         if (mlp != null && mlp.height != pillHPx) {
             mlp.height = pillHPx;
             stockMini.setLayoutParams(mlp);
         }
         int expandedSidePad = Dim.dp(8);
-        int padL = Math.max(0, Math.round(lerp(expandedSidePad, miniL, collapseRatio)));
-        int padR = Math.max(0, Math.round(lerp(expandedSidePad, overlayW - miniR, collapseRatio)));
+        int padL = Math.max(0, Math.round(lerp(expandedSidePad, localMiniL, collapseRatio)));
+        int padR = Math.max(0, Math.round(lerp(expandedSidePad, Math.max(0f, pageW - localMiniR), collapseRatio)));
         if (stockMini.getPaddingLeft() != padL || stockMini.getPaddingRight() != padR
                 || stockMini.getPaddingTop() != 0 || stockMini.getPaddingBottom() != 0) {
             stockMini.setPadding(padL, 0, padR, 0);
@@ -1969,8 +2159,12 @@ public final class M3NavigationFilter {
                         ? Math.max(0.08f, Math.min(4.0f, artSize / (float) miniSide))
                         : 1f;
                 float visualSide = (miniSide > 0) ? (miniSide * targetMinScale) : artSize;
-                float targetMinTx = miniL + artInset - artContainer.getLeft() - miniCropL * targetMinScale;
-                float targetMinTy = Math.max(0f, (pillH - visualSide) * 0.5f) - artContainer.getTop() - miniCropT * targetMinScale;
+                int relArtLeft = computeRelativeLeft(artContainer, playerPage);
+                int relArtTop = computeRelativeTop(artContainer, playerPage);
+                int artBaseLeft = (relArtLeft != Integer.MIN_VALUE) ? relArtLeft : artContainer.getLeft();
+                int artBaseTop = (relArtTop != Integer.MIN_VALUE) ? relArtTop : artContainer.getTop();
+                float targetMinTx = localMiniL + artInset - artBaseLeft - miniCropL * targetMinScale;
+                float targetMinTy = Math.max(0f, (pillH - visualSide) * 0.5f) - artBaseTop - miniCropT * targetMinScale;
 
                 // Record WatchWhileLayout's true settled resting transform only once collapseRatio reaches 1.0
                 if (collapseRatio >= 0.9995f) {
@@ -2220,6 +2414,7 @@ public final class M3NavigationFilter {
     private static void restoreNativeMiniplayer(@Nullable View playerPage, ViewGroup stockMini) {
         if (!nativeMiniStyled) return;
         nativeMiniStyled = false;
+        resetCollapsedTracking();
         lastRawArtTx = Float.NaN;
         lastRawArtTy = Float.NaN;
         lastSetArtTx = Float.NaN;
@@ -2270,6 +2465,14 @@ public final class M3NavigationFilter {
         if (origMiniHeight > 0 && stockMini.getLayoutParams() != null) {
             stockMini.getLayoutParams().height = origMiniHeight;
             stockMini.requestLayout();
+        }
+        if (origTopSectionHeight > 0 && playerPage != null && PLAYER_TOP_SECTION_ID != 0) {
+            View topSection = playerPage.findViewById(PLAYER_TOP_SECTION_ID);
+            if (topSection != null && topSection.getLayoutParams() != null
+                    && topSection.getLayoutParams().height != origTopSectionHeight) {
+                topSection.getLayoutParams().height = origTopSectionHeight;
+                topSection.requestLayout();
+            }
         }
         setViewVisibilityById(stockMini, MEDIA_ROUTE_CONTAINER_ID, View.VISIBLE);
         setViewVisibilityById(stockMini, PREV_BTN_ID,
@@ -3357,6 +3560,327 @@ public final class M3NavigationFilter {
         if (fallbackTab != null && fallbackTab.isAttachedToWindow()) {
             fallbackTab.performClick();
         }
+    }
+
+    /**
+     * Routes a confirmed tap on the floating native miniplayer directly to Play/Pause or Now Playing
+     * expand, preventing WatchWhileLayout's untranslated hit-box from dropping touches through to browse content.
+     */
+    static boolean handleNativeMiniTap(float rawX, float rawY) {
+        ViewGroup stockMini = stockMiniplayerRef.get();
+        View playerPage = playerPageRef.get();
+        if (stockMini == null && playerPage == null) return false;
+
+        ImageView playBtn = stockPlayPauseRef.get();
+        if (isPlayPauseHit(playBtn, rawX, rawY)) {
+            if (playBtn.hasOnClickListeners() && playBtn.performClick()) {
+                return true;
+            }
+            if (dispatchLocalTap(playBtn, rawX, rawY)) {
+                return true;
+            }
+            return playBtn.performClick();
+        }
+
+        return triggerNativeMiniExpand(playerPage, stockMini, rawX, rawY);
+    }
+
+    private static boolean isPlayPauseHit(@Nullable ImageView playBtn, float rawX, float rawY) {
+        if (playBtn == null || !playBtn.isAttachedToWindow()
+                || playBtn.getVisibility() != View.VISIBLE
+                || !playBtn.isEnabled()
+                || playBtn.getWidth() <= 0 || playBtn.getHeight() <= 0) {
+            return false;
+        }
+        playBtn.getLocationOnScreen(tmpTouchLoc);
+        float slackX = dpToPx(6f);
+        float slackY = dpToPx(8f);
+        float left = tmpTouchLoc[0] - slackX;
+        float right = tmpTouchLoc[0] + playBtn.getWidth() + dpToPx(10f);
+        float top = tmpTouchLoc[1] - slackY;
+        float bottom = tmpTouchLoc[1] + playBtn.getHeight() + slackY;
+        return rawX >= left && rawX <= right && rawY >= top && rawY <= bottom;
+    }
+
+    private static boolean triggerNativeMiniExpand(
+            @Nullable View playerPage,
+            @Nullable ViewGroup stockMini,
+            float rawX,
+            float rawY
+    ) {
+        ImageView playBtn = stockPlayPauseRef.get();
+
+        // 1. Primary native expand target: @id/mini_player_metadata
+        View miniMeta = null;
+        if (MINI_METADATA_ID != 0) {
+            if (stockMini != null) miniMeta = stockMini.findViewById(MINI_METADATA_ID);
+            if (miniMeta == null && playerPage != null) miniMeta = playerPage.findViewById(MINI_METADATA_ID);
+        }
+        if (miniMeta != null && miniMeta.isAttachedToWindow() && miniMeta.isShown()
+                && miniMeta.isEnabled() && miniMeta.hasOnClickListeners()) {
+            if (miniMeta.performClick()) return true;
+        }
+
+        // 2. Hit-test any visible clickable descendant inside mini_player / player_top_section (handles v9.49+ layout shifts)
+        View topSection = (PLAYER_TOP_SECTION_ID != 0 && playerPage != null)
+                ? playerPage.findViewById(PLAYER_TOP_SECTION_ID) : stockMini;
+        View hitClickable = findClickableMiniTargetAt(topSection != null ? topSection : stockMini, playBtn, rawX, rawY, 0);
+        if (hitClickable != null && hitClickable != miniMeta && hitClickable.hasOnClickListeners()) {
+            if (hitClickable.performClick()) return true;
+        }
+
+        // 3. Click listeners directly on stockMini or player_page
+        if (stockMini != null && stockMini.isAttachedToWindow() && stockMini.isEnabled()
+                && stockMini.hasOnClickListeners() && stockMini.performClick()) {
+            return true;
+        }
+        if (playerPage != null && playerPage.isAttachedToWindow() && playerPage.isEnabled()
+                && playerPage.hasOnClickListeners() && playerPage.performClick()) {
+            return true;
+        }
+
+        // 4. Native untranslated WatchWhileLayout tap (temporarily aligns playerPage translationY=0 synchronously
+        // so WatchWhileLayout, GestureDetector, and player_page/mini_player hit-boxes match identically with zero flicker)
+        ViewGroup wwl = (stockMini != null) ? resolveWatchWhileLayout(stockMini) : watchWhileLayoutRef.get();
+        if (wwl != null && playerPage != null && wwl.isAttachedToWindow()) {
+            if (dispatchUntranslatedWwlTap(wwl, playerPage, stockMini, rawX, rawY)) {
+                return true;
+            }
+        }
+
+        // 5. Final direct local synthetic tap into mini_player_metadata / stockMini / player_page
+        if (miniMeta != null && miniMeta.isAttachedToWindow() && miniMeta.isShown()
+                && dispatchLocalTap(miniMeta, rawX, rawY)) {
+            return true;
+        }
+        if (stockMini != null && stockMini.isAttachedToWindow() && stockMini.isShown()
+                && dispatchLocalTap(stockMini, rawX, rawY)) {
+            return true;
+        }
+        if (playerPage != null && playerPage.isAttachedToWindow() && playerPage.isShown()
+                && dispatchLocalTap(playerPage, rawX, rawY)) {
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean dispatchUntranslatedWwlTap(
+            ViewGroup wwl,
+            View playerPage,
+            @Nullable ViewGroup stockMini,
+            float rawX,
+            float rawY
+    ) {
+        wwl.getLocationOnScreen(tmpTouchLoc);
+        float localX = clampFloat(rawX - tmpTouchLoc[0], 1f, Math.max(1f, wwl.getWidth() - 1f));
+        float localY = resolveUntranslatedMiniAnchorY(wwl, playerPage, stockMini, rawY - tmpTouchLoc[1]);
+        long now = SystemClock.uptimeMillis();
+        float prevTy = playerPage.getTranslationY();
+        if (prevTy != 0f) {
+            playerPage.setTranslationY(0f);
+        }
+        try {
+            boolean downHandled = dispatchSyntheticTouch(wwl, now, now, MotionEvent.ACTION_DOWN, localX, localY);
+            if (!downHandled) return false;
+            dispatchSyntheticTouch(wwl, now, now + 16L, MotionEvent.ACTION_UP, localX, localY);
+            return true;
+        } finally {
+            if (playerPage.getTranslationY() != prevTy) {
+                playerPage.setTranslationY(prevTy);
+            }
+        }
+    }
+
+    @Nullable
+    private static View findClickableMiniTargetAt(
+            @Nullable View view,
+            @Nullable View excludePlayBtn,
+            float rawX,
+            float rawY,
+            int depth
+    ) {
+        if (view == null || depth > 8 || view.getVisibility() != View.VISIBLE || !view.isShown()) return null;
+        if (isExcludedMiniTapView(view, excludePlayBtn)) return null;
+        if (view.getWidth() <= 0 || view.getHeight() <= 0) return null;
+
+        view.getLocationOnScreen(tmpTouchLoc);
+        float left = tmpTouchLoc[0];
+        float top = tmpTouchLoc[1];
+        float right = left + view.getWidth();
+        float bottom = top + view.getHeight();
+        if (rawX < left || rawX > right || rawY < top || rawY > bottom) return null;
+
+        if (view instanceof ViewGroup vg) {
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                View childHit = findClickableMiniTargetAt(vg.getChildAt(i), excludePlayBtn, rawX, rawY, depth + 1);
+                if (childHit != null) return childHit;
+            }
+        }
+        return (view.isClickable() && view.isEnabled()) ? view : null;
+    }
+
+    private static boolean isExcludedMiniTapView(View v, @Nullable View excludePlayBtn) {
+        if (v == excludePlayBtn
+                || v instanceof M3NavigationViews.MiniBlurBackdropView
+                || v instanceof M3NavigationViews.MiniWaveSeekBarView
+                || M3NowPlayingAmbientController.isAmbientView(v)) {
+            return true;
+        }
+        int id = v.getId();
+        return id != View.NO_ID && (id == PLAY_PAUSE_ID || id == PREV_BTN_ID
+                || id == NEXT_BTN_ID || id == MEDIA_ROUTE_CONTAINER_ID);
+    }
+
+    private static boolean dispatchLocalTap(@Nullable View target, float rawX, float rawY) {
+        if (target == null || target.getWidth() <= 0 || target.getHeight() <= 0) return false;
+        target.getLocationOnScreen(tmpTouchLoc);
+        float localX = clampFloat(rawX - tmpTouchLoc[0], 1f, Math.max(1f, target.getWidth() - 1f));
+        float localY = clampFloat(rawY - tmpTouchLoc[1], 1f, Math.max(1f, target.getHeight() - 1f));
+        long now = SystemClock.uptimeMillis();
+        boolean downHandled = dispatchSyntheticTouch(target, now, now, MotionEvent.ACTION_DOWN, localX, localY);
+        if (!downHandled) return false;
+        dispatchSyntheticTouch(target, now, now + 16L, MotionEvent.ACTION_UP, localX, localY);
+        return true;
+    }
+
+    static void dispatchNativeMiniHorizontalSwipe(
+            MotionEvent event,
+            long downTimeMs,
+            float downRawX,
+            float downRawY,
+            boolean isFirstMove
+    ) {
+        View target = isFirstMove ? null : activeMiniSwipeTargetRef.get();
+        if (isFirstMove || target == null || !target.isAttachedToWindow()) {
+            View playerPage = playerPageRef.get();
+            ViewGroup stockMini = stockMiniplayerRef.get();
+            target = resolveMiniHorizontalSwipeTarget(playerPage, stockMini);
+            if (target == null || target.getWidth() <= 0 || target.getHeight() <= 0) return;
+            target.getLocationOnScreen(tmpTouchLoc);
+            activeMiniSwipeTargetRef = new WeakReference<>(target);
+            activeMiniSwipeBaseX = clampFloat(downRawX - tmpTouchLoc[0], 1f, Math.max(1f, target.getWidth() - 1f));
+            activeMiniSwipeBaseY = clampFloat(downRawY - tmpTouchLoc[1], 1f, Math.max(1f, target.getHeight() - 1f));
+            dispatchSyntheticTouch(target, downTimeMs, downTimeMs, MotionEvent.ACTION_DOWN,
+                    activeMiniSwipeBaseX, activeMiniSwipeBaseY);
+        }
+        float curX = activeMiniSwipeBaseX + (event.getRawX() - downRawX);
+        float curY = activeMiniSwipeBaseY + (event.getRawY() - downRawY);
+        dispatchSyntheticTouch(target, downTimeMs, event.getEventTime(), event.getActionMasked(), curX, curY);
+    }
+
+    @Nullable
+    private static View resolveMiniHorizontalSwipeTarget(@Nullable View playerPage, @Nullable ViewGroup stockMini) {
+        if (playerPage != null && MINI_VIEW_PAGER_CONTAINER_ID != 0) {
+            View pager = playerPage.findViewById(MINI_VIEW_PAGER_CONTAINER_ID);
+            if (pager != null && pager.isAttachedToWindow() && pager.getVisibility() == View.VISIBLE
+                    && pager.getWidth() > 0 && pager.getHeight() > 0) {
+                return pager;
+            }
+        }
+        if (playerPage != null && PLAYER_TOP_SECTION_ID != 0) {
+            View topSection = playerPage.findViewById(PLAYER_TOP_SECTION_ID);
+            if (topSection != null && topSection.isAttachedToWindow() && topSection.getVisibility() == View.VISIBLE
+                    && topSection.getWidth() > 0 && topSection.getHeight() > 0) {
+                return topSection;
+            }
+        }
+        return (stockMini != null && stockMini.isAttachedToWindow()) ? stockMini : playerPage;
+    }
+
+    static void dispatchNativeMiniVerticalDrag(
+            MotionEvent event,
+            long downTimeMs,
+            float downRawX,
+            float downRawY,
+            boolean isFirstMove
+    ) {
+        ViewGroup stockMini = stockMiniplayerRef.get();
+        View playerPage = playerPageRef.get();
+        ViewGroup wwl = isFirstMove ? null : activeMiniDragWwlRef.get();
+        float dx = event.getRawX() - downRawX;
+        float dy = event.getRawY() - downRawY;
+        int action = event.getActionMasked();
+        if (isFirstMove || wwl == null || !wwl.isAttachedToWindow()) {
+            wwl = (stockMini != null) ? resolveWatchWhileLayout(stockMini) : watchWhileLayoutRef.get();
+            if (wwl == null || playerPage == null || !wwl.isAttachedToWindow()) return;
+            wwl.getLocationOnScreen(tmpTouchLoc);
+            activeMiniDragWwlRef = new WeakReference<>(wwl);
+            activeMiniDragAnchorX = clampFloat(downRawX - tmpTouchLoc[0], 1f, Math.max(1f, wwl.getWidth() - 1f));
+            activeMiniDragAnchorY = resolveUntranslatedMiniAnchorY(wwl, playerPage, stockMini, downRawY - tmpTouchLoc[1]);
+            activeMiniDragStartPageTop = playerPage.getTop();
+            float prevTy = playerPage.getTranslationY();
+            if (prevTy != 0f) {
+                playerPage.setTranslationY(0f);
+            }
+            try {
+                dispatchSyntheticTouch(wwl, downTimeMs, downTimeMs, MotionEvent.ACTION_DOWN,
+                        activeMiniDragAnchorX, activeMiniDragAnchorY);
+                dispatchSyntheticTouch(wwl, downTimeMs, event.getEventTime(), action,
+                        activeMiniDragAnchorX + dx, activeMiniDragAnchorY + dy);
+            } finally {
+                if (playerPage.getTranslationY() != prevTy) {
+                    playerPage.setTranslationY(prevTy);
+                }
+            }
+        } else {
+            dispatchSyntheticTouch(wwl, downTimeMs, event.getEventTime(), action,
+                    activeMiniDragAnchorX + dx, activeMiniDragAnchorY + dy);
+        }
+
+        // If user clearly swiped upward to expand but WatchWhileLayout did not move player_page, open cleanly
+        if (action == MotionEvent.ACTION_UP && dy < -dpToPx(44f)
+                && playerPage != null && activeMiniDragStartPageTop != Integer.MIN_VALUE
+                && Math.abs(playerPage.getTop() - activeMiniDragStartPageTop) <= dpToPx(6f)) {
+            triggerNativeMiniExpand(playerPage, stockMini, downRawX, downRawY);
+        }
+    }
+
+    static void resetNativeMiniGestureState() {
+        activeMiniSwipeTargetRef = new WeakReference<>(null);
+        activeMiniDragWwlRef = new WeakReference<>(null);
+        activeMiniDragStartPageTop = Integer.MIN_VALUE;
+    }
+
+    private static float resolveUntranslatedMiniAnchorY(
+            ViewGroup wwl,
+            View playerPage,
+            @Nullable ViewGroup stockMini,
+            float localRawY
+    ) {
+        int miniH = (stockMini != null && stockMini.getHeight() > 0)
+                ? stockMini.getHeight() : Math.round(dpToPx(prefBarHeightDp));
+        int relTop = computeRelativeTop(playerPage, wwl);
+        float pageTop = (relTop != Integer.MIN_VALUE) ? relTop : playerPage.getTop();
+        float minBandY = pageTop + Math.min(4f, miniH * 0.25f);
+        float maxBandY = pageTop + Math.max(minBandY - pageTop, miniH - 4f);
+        float untranslated = localRawY - playerPage.getTranslationY();
+        return clampFloat(untranslated, minBandY, maxBandY);
+    }
+
+    private static boolean dispatchSyntheticTouch(
+            View target,
+            long downTime,
+            long eventTime,
+            int action,
+            float x,
+            float y
+    ) {
+        MotionEvent synthetic = MotionEvent.obtain(downTime, eventTime, action, x, y, 0);
+        boolean prevForwarding = isForwardingMiniTouch;
+        isForwardingMiniTouch = true;
+        try {
+            return target.dispatchTouchEvent(synthetic);
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            isForwardingMiniTouch = prevForwarding;
+            synthetic.recycle();
+        }
+    }
+
+    private static float clampFloat(float value, float min, float max) {
+        if (max < min) return min;
+        return Math.max(min, Math.min(max, value));
     }
 
     @Nullable

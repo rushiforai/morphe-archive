@@ -9,6 +9,7 @@ import android.view.View;
 import java.lang.ref.WeakReference;
 
 import dev.materialtidal.extension.tidal.navbar.ExpressiveViewFactory;
+import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
 /**
  * Bridge connecting TIDAL's obfuscated Compose {@code MyCollectionScreenKt.MyCollectionItems}
@@ -115,6 +116,19 @@ public final class ExpressiveCollectionBridge {
         } catch (Throwable t) {
             Log.e(TAG, "Error dispatching collection navigation event key=" + effectiveKey, t);
         }
+    }
+
+    /** Replaces {@code BorderKt.border(modifier, width, color, shape)} with a borderless modifier. */
+    public static Object stripBorder(Object modifier, float widthDp, long colorCompose, Object shape) {
+        return modifier;
+    }
+
+    /** Returns the M3 Expressive corner radius (dp) for Recent Activity artwork cards on Collection. */
+    public static float getRecentActivityArtworkRadiusDp() {
+        if (!MaterialYouConfig.isExpressiveCollectionEnabled()) {
+            return 8f;
+        }
+        return Math.max(16f, MaterialYouConfig.getHomeCoverCornerRadiusDp());
     }
 
     private static void nativeMountCollectionAndroidView(Object factory, Object update, Object composer) {

@@ -19,16 +19,18 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardFlagStoreSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private final String entryTitle;
+    private final String entrySummary;
 
     public GboardFlagStoreSettingsFeature(Context context) {
         entryTitle = text(context, R.string.gboard_flag_store_replacement_title);
+        entrySummary = text(context, R.string.gboard_flag_store_replacement_summary);
     }
 
     @Override
     public String getEntryTitle() { return entryTitle; }
 
     @Override
-    public String getEntrySummary() { return null; }
+    public String getEntrySummary() { return entrySummary; }
 
     @Override
     public boolean isAvailable(Context context) {
@@ -63,7 +65,7 @@ public final class GboardFlagStoreSettingsFeature
                 canStageReplacement(status),
                 () -> chooseReplacement(featureHost)));
         return new GboardPatchesSettingsContract.Screen(
-                entryTitle, "Gboard Patches", entryTitle, null, statusBlocks,
+                entryTitle, text(context, R.string.gboard_patches_header_badge), entryTitle, entrySummary, statusBlocks,
                 List.of(
                         new GboardPatchesSettingsContract.Section(
                                 text(context,

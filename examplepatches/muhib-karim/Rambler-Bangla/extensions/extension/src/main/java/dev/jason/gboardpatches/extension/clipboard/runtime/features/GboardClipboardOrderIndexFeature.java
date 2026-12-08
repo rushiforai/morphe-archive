@@ -1,8 +1,10 @@
 package dev.jason.gboardpatches.extension.clipboard;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 final class GboardClipboardOrderIndexFeature {
+    private static final Pattern DIGITS_PATTERN = Pattern.compile("\\d+");
     private final GboardClipboardRuntimeSupport support;
 
     GboardClipboardOrderIndexFeature(GboardClipboardRuntimeSupport support) {
@@ -48,6 +50,6 @@ final class GboardClipboardOrderIndexFeature {
     }
 
     boolean isToken(String token) {
-        return token != null && token.matches("\\d+");
+        return token != null && DIGITS_PATTERN.matcher(token).matches();
     }
 }

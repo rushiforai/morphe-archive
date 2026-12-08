@@ -187,7 +187,7 @@ public final class GboardRamblerLoanSpell {
       "hear", "\u09b9\u09bf\u09af\u09bc\u09be\u09b0",
       "mail", "\u09ae\u09c7\u0987\u09b2",
       "bangladesh", "\u09ac\u09be\u0982\u09b2\u09be\u09a6\u09c7\u09b6",
-      "keyboard", "\u0995\u09c0\u09ac\u09cb\u09b0\u09cd\u09a1",
+      "keyboard", "\u0995\u09bf\u09ac\u09cb\u09b0\u09cd\u09a1",
       "number", "\u09a8\u09be\u09ae\u09cd\u09ac\u09be\u09b0",
       "degree", "\u09a1\u09bf\u0997\u09cd\u09b0\u09bf",
       "corporation", "\u0995\u09b0\u09cd\u09aa\u09cb\u09b0\u09c7\u09b6\u09a8",
@@ -632,11 +632,7 @@ public final class GboardRamblerLoanSpell {
       "permissions", "পারমিশনস",
       "priority", "প্রায়োরিটি",
       "utilize", "ইউটিলাইজ",
-      "utilized", "ইউটিলাইজড",
-      "gemini", "জেমিনি",
-      "colab", "কোল্যাব",
-      "chatgpt", "চ্যাটজিপিটি",
-      "openai", "ওপেনএআই");
+      "utilized", "ইউটিলাইজড");
 
   /**
    * English-context loanword overrides for collision words (present in {@code COLLISION_BANGLA})
@@ -719,14 +715,14 @@ public final class GboardRamblerLoanSpell {
   private static final ThreadLocal<Long> COLD_WAIT_DEADLINE_NS = new ThreadLocal<>();
 
   private static final class Snapshot {
-    final HashMap<String, String> loanTable;
-    final HashSet<String> loanOutputs;
-    final HashMap<String, String> banglishTable;
+    final GboardRamblerLoanRepair.CompactUtf8Map loanTable;
+    final GboardRamblerLoanRepair.CompactUtf8ValueSet loanOutputs;
+    final GboardRamblerLoanRepair.CompactUtf8Map banglishTable;
 
     Snapshot(
-        HashMap<String, String> loanTable,
-        HashSet<String> loanOutputs,
-        HashMap<String, String> banglishTable) {
+        GboardRamblerLoanRepair.CompactUtf8Map loanTable,
+        GboardRamblerLoanRepair.CompactUtf8ValueSet loanOutputs,
+        GboardRamblerLoanRepair.CompactUtf8Map banglishTable) {
       this.loanTable = loanTable;
       this.loanOutputs = loanOutputs;
       this.banglishTable = banglishTable;
@@ -787,7 +783,7 @@ public final class GboardRamblerLoanSpell {
       }
     }
     Snapshot snap = snapshot;
-    HashSet<String> outputs = snap == null ? null : snap.loanOutputs;
+    GboardRamblerLoanRepair.CompactUtf8ValueSet outputs = snap == null ? null : snap.loanOutputs;
     return outputs != null && outputs.contains(word) && !GboardRamblerBanglaLexicon.isValid(word);
   }
 
@@ -946,12 +942,13 @@ public final class GboardRamblerLoanSpell {
       }
       long t0 = System.nanoTime();
       try {
-        HashMap<String, String> loanMap = loadGzipTsv(GboardRamblerLoanTableData.gzipBase64Chunks(), 32768);
-        HashMap<String, String> bnMap = loadGzipTsv(GboardRamblerBanglishData.gzipBase64Chunks(), 65536);
-        int outCap = (int) ((loanMap.size() + CURATED_OUTPUTS.size()) / 0.75f) + 64;
-        HashSet<String> allOutputs = new HashSet<>(outCap);
-        allOutputs.addAll(CURATED_OUTPUTS);
-        allOutputs.addAll(loanMap.values());
+        GboardRamblerLoanRepair.CompactUtf8Map loanMap =
+            GboardRamblerLoanRepair.CompactUtf8Map.fromGzipTsvChunks(
+                GboardRamblerLoanTableData.gzipBase64Chunks(), 20700, 620000);
+        GboardRamblerLoanRepair.CompactUtf8Map bnMap =
+            GboardRamblerLoanRepair.CompactUtf8Map.fromGzipTsvChunks(
+                GboardRamblerBanglishData.gzipBase64Chunks(), 25200, 700000);
+        GboardRamblerLoanRepair.CompactUtf8ValueSet allOutputs = loanMap.buildValueSet();
         snapshot = new Snapshot(loanMap, allOutputs, bnMap);
         loadMs = (System.nanoTime() - t0) / 1000000L;
         lastLoadFailureMs = 0L;
@@ -964,24 +961,6 @@ public final class GboardRamblerLoanSpell {
         READY.countDown();
       }
     }
-  }
-
-  private static HashMap<String, String> loadGzipTsv(String[] chunks, int initialCapacity) throws Exception {
-    byte[] gz = GboardRamblerBanglaLexicon.decodeBase64Chunks(chunks);
-    HashMap<String, String> m = new HashMap<>(initialCapacity);
-    try (java.io.BufferedReader br = new java.io.BufferedReader(
-        new java.io.InputStreamReader(
-            new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(gz), 32768),
-            java.nio.charset.StandardCharsets.UTF_8), 32768)) {
-      String line;
-      while ((line = br.readLine()) != null) {
-        int tab = line.indexOf('\t');
-        if (tab > 0 && tab + 1 < line.length()) {
-          m.put(line.substring(0, tab), line.substring(tab + 1));
-        }
-      }
-    }
-    return m;
   }
 
   /**
@@ -1077,8 +1056,8 @@ public final class GboardRamblerLoanSpell {
       addAll(s, GboardRamblerSentenceLang.BN_CONTENT);
       addAll(s, GboardRamblerSentenceLang.DEMOTION_EXEMPT);
       addAll(s, GboardRamblerSentenceLang.RETRO);
-      addAll(s, GboardRamblerSentenceLang.H.BANGLA_FUNC);
-      addAll(s, GboardRamblerSentenceLang.H.PROTECT_BN);
+      addAll(s, GboardRamblerSegmentLock.BANGLA_FUNC);
+      addAll(s, GboardRamblerSegmentLock.PROTECT_BN);
     } catch (Throwable e) {
       bumpDiagFailures();
       return null;
@@ -1239,7 +1218,21 @@ public final class GboardRamblerLoanSpell {
       for (int i = 0; i < out.length() && !bn; i++) { char c = out.charAt(i); bn = c >= '\u0980' && c <= '\u09ff'; }
       if (!bn || java.text.Normalizer.isNormalized(out, java.text.Normalizer.Form.NFC)) return out;
       HashSet<String> keep = new HashSet<>();
-      if (in != null) for (String t : in.split("\\s+")) { for (int i = 0; i < t.length(); i++) { char c = t.charAt(i); if (c >= '\u0980' && c <= '\u09ff') { keep.add(t); break; } } }
+      if (in != null) {
+        int inLen = in.length();
+        int idx = 0;
+        while (idx < inLen) {
+          while (idx < inLen && Character.isWhitespace(in.charAt(idx))) idx++;
+          int tokStart = idx;
+          boolean tokHasBn = false;
+          while (idx < inLen && !Character.isWhitespace(in.charAt(idx))) {
+            char c = in.charAt(idx);
+            if (c >= '\u0980' && c <= '\u09ff') tokHasBn = true;
+            idx++;
+          }
+          if (tokHasBn && idx > tokStart) keep.add(in.substring(tokStart, idx));
+        }
+      }
       StringBuilder sb = new StringBuilder(out.length() + 8);
       int i = 0, n = out.length();
       while (i < n) {

@@ -132,7 +132,16 @@ public final class MapsVietnamAlerts {
         for (int i = 0; i < installed.size(); i++) {
             if (i > 0) sb.append(", ");
             String p = installed.get(i);
-            sb.append(displayName(p)).append(offersAlertBridge(ctx, p) ? " [API]" : "");
+            sb.append(displayName(p));
+            if (PKG_VIETMAP.equals(p)) {
+                if (MapsVietmapWidget.isWidgetBound(ctx)) {
+                    sb.append(" [Widget Live]");
+                } else if (MapsVietmapWidget.isWidgetAvailable(ctx)) {
+                    sb.append(" [Widget Ready]");
+                }
+            } else if (offersAlertBridge(ctx, p)) {
+                sb.append(" [API]");
+            }
         }
         return sb.toString();
     }

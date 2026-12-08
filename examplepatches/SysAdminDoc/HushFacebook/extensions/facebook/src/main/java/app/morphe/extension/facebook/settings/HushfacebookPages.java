@@ -354,6 +354,11 @@ final class HushfacebookPages {
         if (build.contains(PatchFamily.APP_ICON)) {
             // Asked as Facebook goes to the background, so a change shows once you leave it (#467).
             appearance.addPreference(HushfacebookPreferenceFragment.appIconRow(context));
+            // Asked each time Facebook makes its task's description, so a change shows on the next
+            // screen it opens (#697).
+            appearance.addPreference(toggle(context, Settings.APP_ICON_IN_RECENTS,
+                    L10n.t("The recent apps screen shows your home screen icon on Facebook's card, in place of "
+                            + "Facebook's gray logo. It shows from the next screen Facebook opens.")));
         }
         if (build.contains(PatchFamily.HEADER_TEXT)) {
             // Facebook builds the Home header once, so a change waits for a restart.
@@ -418,8 +423,8 @@ final class HushfacebookPages {
             }
             if (build.contains(PatchFamily.RESTORE_TRUST)) {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.RESTORE_TRUST.staysWhilePaused),
-                        L10n.t("On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes "
-                                + "that.")),
+                        L10n.t("A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this "
+                                + "Facebook, and Instagram and Threads links open in a patched Instagram or Threads.")),
                         SettingsIcons.BUILD));
             }
             if (build.contains(PatchFamily.INSTALL_BESIDE_META_APPS)) {
@@ -439,8 +444,9 @@ final class HushfacebookPages {
     }
 
     /**
-     * Export settings and Import settings, rows of the page itself right under the search box, so a
-     * backup before trying a new switch is one tap from opening the settings (#608).
+     * Export settings and Import settings, rows of the main page itself, so a backup before trying
+     * a new switch is one tap from it (#608). The list shows them near its end, after Switches that
+     * are on (SettingsNavigation.addBottom). They sat under the search box until 0.27.0.
      */
     static void backup(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context) {
         // Morphe Manager can export the patch choices and the signing key, not these switches.
@@ -462,7 +468,7 @@ final class HushfacebookPages {
         // Named for its rows: the screen's own title already says Hushfacebook.
         PreferenceCategory hushfacebook = category(screen, L10n.t("Pause, backup and diagnostics"));
         String stays = PatchFamily.staysWhilePausedSummary(build);
-        // Export and Import lead the main list (backup() below). Reset and its undo stay here.
+        // Export and Import are rows of the main list (backup() above). Reset and its undo stay here.
         subheading(hushfacebook, L10n.t("Backup and restore"));
         // At once and with no dialog, since Undo the reset right below takes it back.
         hushfacebook.addPreference(mark(new BackupRow(page, context, SettingsBackupPreference.RESET,

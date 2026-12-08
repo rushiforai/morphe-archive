@@ -74,4 +74,10 @@ All device tests executed strictly through `scripts/device_coordinator.py` under
 | Full-Session Logcat Audit (Threads X0R Wave 4) | **PASS** (`fatal=0`, `verify_err=0`, `anr=0`, `25` extension/lifecycle log lines) |
 
 ### 3B. Physical ARM64 Android 15 Device (`49d8c506`, Xiaomi 12T Pro `22081212G`, API 35, `arm64-v8a`)
-*(Physical phone was disconnected during Wave 4; Wave 4 `arm64-v8a` clone `927f9412...` (`63/63` patches, `23/23` DEX) passed all 4 static/DEX/`d8`/signature gates, building on Wave 2 live ARM64 E2E `pid=22741/24776`, `0` fatals, stock `com.instagram.barcelona` untouched.)*
+
+| Gate | Wave 4 ARM64 Clone (`com.instagram.barcelona.zaxor`, `63/63` patches, `927F9412...39D1`, job `threads-wave4-arm64-23429dbccf`) |
+| :--- | :--- |
+| Streamed Install (`adb install -r`) | **PASS** (`16.31s`, `Success`, stock `com.instagram.barcelona` untouched) |
+| On-Device ART `dex2oat` (`cmd package compile -m verify -f`) | **PASS** (`Success`, all 23 DEXes verified) |
+| Cold Launch & `zaxor-threads://settings` Deep Link (100% Vietnamese) | **PASS** (PID `8751`, `Threads X0R` Vietnamese Hub rendered cleanly) |
+| Memory & Full-Session Logcat Audit | **PASS** (`PSS = 334.1 MB`, `fatal=0`, `verify_err=0`, `anr=0`) |

@@ -94,6 +94,7 @@ public final class Shapes {
     public static boolean flockAvoidPatched() { return false; }
     public static boolean wazeAlertsPatched() { return false; }
     public static boolean playingMediaPatched() { return false; }
+    public static boolean debugLogExportPatched() { return false; }
     /** Offline saved places, saving to the phone (not microG Maps', which saves to the account). */
     public static boolean localSavedPatched() { return false; }
     /** Add microG support: microG Maps, which signs in through microG. */
@@ -311,6 +312,13 @@ public final class Shapes {
     }
 
     public static final String KEY_HIDE_SCREENSHOT_SHARE = "hide_screenshot_share";
+
+    /** Zero-scratch View hiding helper called by HideSectionTitlePatch. */
+    public static void hideView(android.view.View view) {
+        if (view != null) {
+            view.setVisibility(android.view.View.GONE);
+        }
+    }
 
     public static boolean hideScreenshotShareEnabled(Context c) {
         return screenshotSharePatched() && prefs(c).getBoolean(KEY_HIDE_SCREENSHOT_SHARE, true);

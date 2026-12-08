@@ -41,8 +41,9 @@ public final class LanFtpUserManager implements UserManager {
         passwordBytes = safePassword.getBytes(StandardCharsets.UTF_8);
 
         user = createUser(this.username, readOnly, idleTimeoutSeconds, maxSessions);
+        // No password means anyone on the network: never let them change files.
         anonymousUser = createUser(
-                ANONYMOUS_USERNAME, readOnly, idleTimeoutSeconds, maxSessions);
+                ANONYMOUS_USERNAME, true, idleTimeoutSeconds, maxSessions);
     }
 
     private static User createUser(String username, boolean readOnly,

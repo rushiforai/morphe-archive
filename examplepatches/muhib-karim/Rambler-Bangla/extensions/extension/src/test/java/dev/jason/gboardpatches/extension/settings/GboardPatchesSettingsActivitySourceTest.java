@@ -73,6 +73,11 @@ public final class GboardPatchesSettingsActivitySourceTest {
         Assert.assertTrue(source.contains("R.plurals.gboard_patches_restart_action_pending"));
         Assert.assertTrue(source.contains("WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS"));
         Assert.assertTrue(source.contains("row.isMasterToggleExplicit()"));
+        Assert.assertFalse(
+                "buildMasterSwitchCard must not leak Chinese prefix on arbitrary <=2-char labels",
+                source.contains("title.length() <= 2"));
+        Assert.assertTrue(source.contains("buildTrailingBadge("));
+        Assert.assertTrue(source.contains("buildRootVersionFooter()"));
     }
 
     @Test

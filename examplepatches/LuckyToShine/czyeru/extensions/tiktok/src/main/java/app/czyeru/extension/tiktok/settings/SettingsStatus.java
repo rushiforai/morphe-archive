@@ -52,6 +52,7 @@ public class SettingsStatus {
     public static boolean collectionTotalsEnabled = false;
     public static boolean alreadySavedEnabled = false;
     public static boolean exportFavoritesEnabled = false;
+    public static boolean exportCollectionEnabled = false;
     public static boolean findDuplicatesEnabled = false;
     public static boolean collectionVideoSortEnabled = false;
     public static boolean randomCollectionVideoEnabled = false;
@@ -255,6 +256,10 @@ public class SettingsStatus {
 
     public static void enableExportFavorites() {
         exportFavoritesEnabled = true;
+    }
+
+    public static void enableExportCollection() {
+        exportCollectionEnabled = true;
     }
 
     public static void enableFindDuplicates() {

@@ -655,6 +655,94 @@ public enum NetflixPatchFeature {
             "Biometric & PIN app lock",
             "Yêu cầu vân tay, khuôn mặt hoặc mã PIN thiết bị khi mở lại Netflix sau thời gian rời ứng dụng.",
             "Requires Android BiometricPrompt or Device PIN authentication when returning to Netflix."
+    ),
+    DOUBLE_BACK_EXIT(
+            "double_back_exit",
+            "nf_double_back_exit",
+            true,
+            Section.APPEARANCE,
+            false,
+            "Nhấn Back 2 lần để thoát ứng dụng",
+            "Double-Back to exit app",
+            "Chống thoát nhầm ở màn hình chính Netflix (yêu cầu bấm Back 2 lần trong 2 giây; hỗ trợ Predictive Back Android 13+, không ảnh hưởng nút Back trong trình phát hay trang chi tiết).",
+            "Prevents accidental exits from Netflix's root screen by requiring a second Back press within 2 seconds (Android 13+ Predictive Back compatible)."
+    ),
+    EAR_HEALTH_GUARD(
+            "ear_health_guard",
+            "nf_ear_health_guard",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Bảo vệ thính giác & Âm lượng cao",
+            "Ear Health & Safe Listening Guard",
+            "Theo dõi thời gian nghe tai nghe/Bluetooth ở mức âm lượng >= 80% hoàn toàn cục bộ và nhắc nghỉ hoặc tự hạ nhẹ -15%.",
+            "Locally tracks continuous high-volume (>= 80%) headphone/Bluetooth playback and alerts or gently steps down -15%."
+    ),
+    PER_DEVICE_AUDIO_PROFILES(
+            "per_device_audio_profiles",
+            "nf_per_device_audio_profiles",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Tự đổi cấu hình Âm thanh theo Thiết bị",
+            "Per-Device Audio Profiles",
+            "Tự động chuyển mức Boost dB & chế độ Cinema DSP riêng cho Bluetooth, Tai nghe dây/USB và Loa ngoài.",
+            "Automatically switches saved Boost dB and Cinema DSP presets per output route (Bluetooth, Wired/USB, Speaker)."
+    ),
+    AUTO_PAUSE_NOISY(
+            "auto_pause_noisy",
+            "nf_auto_pause_noisy",
+            true,
+            Section.PLAYBACK,
+            false,
+            "Tự tạm dừng khi ngắt tai nghe / Bluetooth",
+            "Auto-pause on headphone disconnect",
+            "Tự động gửi lệnh tạm dừng phát khi tai nghe dây bị rút hoặc Bluetooth bị ngắt đột ngột.",
+            "Automatically pauses active playback when wired headphones are unplugged or Bluetooth audio disconnects."
+    ),
+    VOLUME_KEY_SEEK(
+            "volume_key_seek",
+            "nf_volume_key_seek",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Nhấn giữ phím Âm lượng để tua phim",
+            "Volume-key long-press seek",
+            "Nhấn giữ Volume+ / Volume- trong trình phát để tua tiến/lùi theo bước tua đã chọn (hoạt động cả khi bật Khóa cảm ứng / OLED Blackout).",
+            "Long-press Volume Up/Down in PlayerActivity to seek forward/backward by your seek step (works even under Touch Lock / OLED Blackout)."
+    ),
+    SCENE_BOOKMARKS(
+            "scene_bookmarks",
+            "nf_scene_bookmarks",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Đánh dấu phân cảnh nhiều mốc thời gian (Scene Bookmarks)",
+            "Multi-timestamp scene bookmarks",
+            "Lưu nhanh nhiều mốc thời gian yêu thích ngay trong Hộp công cụ X0R và chạm 1 lần để nhảy lại chính xác từng giây.",
+            "Save multiple favorite timestamps directly inside the X0R Quick Toolbox and tap any bookmark to jump back instantly."
+    ),
+    AUDIO_CHANNEL_BALANCE(
+            "audio_channel_balance",
+            "nf_audio_channel_balance",
+            false,
+            Section.PLAYBACK,
+            false,
+            "Cân bằng kênh âm thanh Trái/Phải (Stereo Balance)",
+            "Stereo audio balance (Left / Right)",
+            "Chỉnh cân bằng kênh Trái/Phải (-100% Trái đến +100% Phải) trực tiếp trên AudioTrack cho tai nghe 1 bên hoặc trợ năng thính giác.",
+            "Adjusts Left/Right stereo channel balance (-100% Left to +100% Right) live on ExoPlayer's AudioTrack for single-earbud listening."
+    ),
+    WATCHLIST_NOTES(
+            "watchlist_notes",
+            "nf_watchlist_notes",
+            false,
+            Section.APPEARANCE,
+            false,
+            "Sổ tay phim & Ghi chú tập đang xem (Ngoại tuyến)",
+            "Local watchlist & episode notes",
+            "Lưu tối đa 64 ghi chú phim/tập phim, chấm điểm 1–5 sao và thẻ xem lại hoàn toàn cục bộ trên máy, kèm tìm kiếm và xuất TXT 1 chạm.",
+            "Stores up to 64 offline show/episode notes, 1–5 star personal ratings, and rewatch reminders locally with search and 1-tap text export."
     );
 
     public enum Section {

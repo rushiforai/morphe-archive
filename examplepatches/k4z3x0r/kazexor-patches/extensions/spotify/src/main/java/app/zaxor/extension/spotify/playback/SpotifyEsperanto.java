@@ -33,6 +33,7 @@ public final class SpotifyEsperanto {
         public String trackUid;
         public String trackTitle;
         public String artistName;
+        public String coverArtUrl;
         public String mediaType;
         public String queueRevision;
         public final List<String> artistUris = new ArrayList<>();
@@ -44,6 +45,11 @@ public final class SpotifyEsperanto {
         public long durationMs;
         public long positionMs;
         public long parsedAtMonoMs;
+        public byte[] playbackId;
+        public final java.util.Set<String> noSeeking = new java.util.LinkedHashSet<>();
+        public final java.util.Set<String> noPlayNext = new java.util.LinkedHashSet<>();
+        public final java.util.Set<String> noQueueView = new java.util.LinkedHashSet<>();
+        public final List<QueuedTrack> next = new ArrayList<>();
 
         public long currentPositionMs() {
             return currentPositionMs(System.nanoTime() / 1_000_000L);
@@ -55,6 +61,11 @@ public final class SpotifyEsperanto {
             long est = Math.max(0L, positionMs) + elapsed;
             return durationMs > 0L ? Math.min(durationMs, est) : est;
         }
+    }
+
+    public static final class QueuedTrack {
+        public String uri;
+        public long durationMs;
     }
 
     public static final class PlaylistPage {
@@ -76,20 +87,50 @@ public final class SpotifyEsperanto {
                 case 2:
                     state.contextUri = reader.string();
                     break;
+                case 4:
+                    readRestrictions(reader.message(), state);
+                    break;
                 case 7:
                     readProvidedTrack(reader.message(), state);
                     break;
+                case 8:
+                    state.playbackId = reader.bytes();
+                    break;
                 case 10:
-                    state.positionMs = reader.varint();
+                    if (reader.type() == 0) {
+                        state.positionMs = reader.varint();
+                    } else {
+                        reader.skip();
+                    }
                     break;
                 case 11:
-                    state.durationMs = reader.varint();
+                    if (reader.type() == 2) {
+                        state.positionMs = readOptionalInt64(reader.message());
+                    } else if (reader.type() == 0) {
+                        state.durationMs = reader.varint();
+                    } else {
+                        reader.skip();
+                    }
+                    break;
+                case 12:
+                    if (reader.type() == 2) {
+                        state.durationMs = readOptionalInt64(reader.message());
+                    } else {
+                        reader.skip();
+                    }
                     break;
                 case 13:
+                    // Real Spotify ContextPlayerState field 13 = bool is_playing (NEVER paused!)
+                    reader.varint();
+                    break;
+                case 14:
                     state.paused = reader.varint() != 0L;
                     break;
                 case 18:
-                    readOptions(reader.message(), state);
+                    readOptionsOrRestrictions(reader.message(), state);
+                    break;
+                case 21:
+                    state.next.add(readQueuedTrack(reader.message()));
                     break;
                 case 25:
                     state.queueRevision = reader.string();
@@ -102,14 +143,84 @@ public final class SpotifyEsperanto {
         return state;
     }
 
-    private static void readOptions(SpotifyWire.Reader options, PlayerState state) throws IOException {
-        while (options.next()) {
-            if (options.field() == 3) {
-                state.repeatingTrack = options.varint() != 0L;
+    private static long readOptionalInt64(SpotifyWire.Reader optional) throws IOException {
+        long val = 0L;
+        while (optional.next()) {
+            if (optional.field() == 1 && optional.type() == 0) {
+                val = optional.varint();
             } else {
-                options.skip();
+                optional.skip();
             }
         }
+        return val;
+    }
+
+    private static void readRestrictions(SpotifyWire.Reader restrictions, PlayerState state) throws IOException {
+        while (restrictions.next()) {
+            if (restrictions.type() != 2) {
+                restrictions.skip();
+                continue;
+            }
+            switch (restrictions.field()) {
+                case 3:
+                    state.noSeeking.add(restrictions.string());
+                    break;
+                case 15:
+                case 22:
+                case 27:
+                case 31:
+                    state.noPlayNext.add(restrictions.string());
+                    break;
+                case 37:
+                    state.noQueueView.add(restrictions.string());
+                    break;
+                default:
+                    restrictions.skip();
+            }
+        }
+    }
+
+    private static void readOptionsOrRestrictions(SpotifyWire.Reader msg, PlayerState state) throws IOException {
+        while (msg.next()) {
+            int f = msg.field();
+            if (f == 3 && msg.type() == 0) {
+                state.repeatingTrack = msg.varint() != 0L;
+            } else if (f == 3 && msg.type() == 2) {
+                state.noSeeking.add(msg.string());
+            } else if ((f == 15 || f == 22 || f == 27 || f == 31) && msg.type() == 2) {
+                state.noPlayNext.add(msg.string());
+            } else if (f == 37 && msg.type() == 2) {
+                state.noQueueView.add(msg.string());
+            } else {
+                msg.skip();
+            }
+        }
+    }
+
+    private static QueuedTrack readQueuedTrack(SpotifyWire.Reader providedTrack) throws IOException {
+        QueuedTrack queued = new QueuedTrack();
+        while (providedTrack.next()) {
+            if (providedTrack.field() != 1) {
+                providedTrack.skip();
+                continue;
+            }
+            SpotifyWire.Reader track = providedTrack.message();
+            Map<String, String> metadata = new TreeMap<>();
+            while (track.next()) {
+                if (track.field() == 1) {
+                    queued.uri = track.string();
+                } else if (track.field() == 3) {
+                    readMetadataEntry(track.message(), metadata);
+                } else {
+                    track.skip();
+                }
+            }
+            String dur = metadata.get("duration");
+            if (dur != null && dur.matches("\\d{1,12}")) {
+                queued.durationMs = Long.parseLong(dur);
+            }
+        }
+        return queued;
     }
 
     private static void readProvidedTrack(SpotifyWire.Reader providedTrack, PlayerState state) throws IOException {
@@ -146,6 +257,10 @@ public final class SpotifyEsperanto {
         }
         state.trackTitle = metadata.get("title");
         state.artistName = metadata.get("artist_name");
+        String art = metadata.get("image_xlarge_url");
+        if (art == null || art.isEmpty()) art = metadata.get("image_large_url");
+        if (art == null || art.isEmpty()) art = metadata.get("image_url");
+        state.coverArtUrl = art;
         state.mediaType = metadata.get("media.type");
         state.advertisement = "true".equals(metadata.get("is_advertisement"));
         state.explicit = "true".equals(metadata.get("is_explicit"));
@@ -194,6 +309,32 @@ public final class SpotifyEsperanto {
         return w.toByteArray();
     }
 
+    /** SeekToRequest{1 options{4 only_for_playback_id}, 3 position} (spicetify GPL-3.0 parity). */
+    public static byte[] seekTo(long positionMs, byte[] playbackId) {
+        SpotifyWire.Writer req = new SpotifyWire.Writer();
+        if (playbackId != null && playbackId.length > 0) {
+            SpotifyWire.Writer opts = new SpotifyWire.Writer();
+            opts.bytes(4, playbackId);
+            req.message(1, opts);
+        }
+        req.varint(3, Math.max(0L, positionMs));
+        return req.toByteArray();
+    }
+
+    /** PlayAsNextInQueueRequest{1 tracks*{1 uri}} (spicetify GPL-3.0 parity). */
+    public static byte[] playNext(List<String> uris) {
+        SpotifyWire.Writer req = new SpotifyWire.Writer();
+        if (uris != null) {
+            for (String uri : uris) {
+                if (uri == null || uri.isEmpty()) continue;
+                SpotifyWire.Writer track = new SpotifyWire.Writer();
+                track.string(1, uri);
+                req.message(1, track);
+            }
+        }
+        return req.toByteArray();
+    }
+
     public static byte[] setRepeatingTrack(boolean repeating) {
         SpotifyWire.Writer w = new SpotifyWire.Writer();
         w.bool(1, repeating);
@@ -201,11 +342,17 @@ public final class SpotifyEsperanto {
     }
 
     public static byte[] getState() {
+        return getState(0);
+    }
+
+    public static byte[] getState(int maxNext) {
         SpotifyWire.Writer none = new SpotifyWire.Writer();
         none.varint(1, 0);
+        SpotifyWire.Writer after = new SpotifyWire.Writer();
+        after.varint(1, Math.max(0, maxNext));
         SpotifyWire.Writer request = new SpotifyWire.Writer();
         request.message(1, none);
-        request.message(2, none);
+        request.message(2, after);
         return request.toByteArray();
     }
 

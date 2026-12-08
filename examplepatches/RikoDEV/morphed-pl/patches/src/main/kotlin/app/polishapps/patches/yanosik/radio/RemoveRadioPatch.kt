@@ -7,6 +7,8 @@ import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.forceInstanceOf
+import app.polishapps.patches.shared.methodFingerprint
+import app.polishapps.patches.shared.prependReturn
 import app.polishapps.patches.shared.replaceBody
 import app.polishapps.patches.shared.targetsFor
 
@@ -22,7 +24,20 @@ private val configurationSwitch = FeatureSwitch(
     """,
 )
 
+/** The background service that owns the player, its `RadioSession` media session and audio focus. */
+private sealed interface PlayerService
+
+/** 26.10.0: `RadioService`, a subclass of [serviceBase] that sets everything up in `onCreate`. */
+private data class LifecycleService(val serviceBase: String) : PlayerService
+
+/** From 26.11.0: a coroutine service, started by its suspending `b(Continuation)`. */
+private data class CoroutineService(val definingClass: String, val unit: String) : PlayerService
+
+private const val RADIO_SERVICE = "Lpl/neptis/libraries/radio/domain/RadioService;"
+
 private data class RadioTargets(
+    /** Null where the service has not been checked against the APK, which leaves it running. */
+    val playerService: PlayerService?,
     val featureSwitch: FeatureSwitch,
     /** The result forced onto the navigation state check. */
     val radioNavigationStateResult: Boolean,
@@ -39,6 +54,7 @@ private fun navigationModels(definingClass: String) =
 
 private val targetsByVersion = mapOf(
     YANOSIK_26_9_0 to RadioTargets(
+        playerService = null,
         featureSwitch = configurationSwitch,
         radioNavigationStateResult = true,
         navigationModels = navigationModels("Luy1;"),
@@ -46,6 +62,7 @@ private val targetsByVersion = mapOf(
         radioButton = MethodTarget("Luvg;", "c", listOf("Lwof;", "Lu1c;", "Ly93;", "I"), "V"),
     ),
     YANOSIK_26_10_0 to RadioTargets(
+        playerService = LifecycleService("La6;"),
         featureSwitch = configurationSwitch,
         radioNavigationStateResult = true,
         navigationModels = navigationModels("Lfz1;"),
@@ -55,6 +72,7 @@ private val targetsByVersion = mapOf(
     // 26.11.0 dropped the configuration class. The feature (`Lkd5;`) now counts as available only if one
     // of the fragment classes it lists exists, so it lists none.
     YANOSIK_26_11_0 to RadioTargets(
+        playerService = CoroutineService("Lw0h;", unit = "Ljjm;"),
         featureSwitch = FeatureSwitch(
             MethodTarget("Lkd5;", "a", returnType = "Ljava/util/List;"),
             """
@@ -73,7 +91,7 @@ private val targetsByVersion = mapOf(
 /**
  * Removes the built-in "Radio Yanosik" from the main screen and the map.
  *
- * Three independent code paths are removed:
+ * Four independent code paths are removed:
  *
  * 1. The dashboard pack feature. Every entry point resolves it through the feature registry, which
  *    skips unavailable features, so making it unavailable (see [FeatureSwitch]) removes the
@@ -86,11 +104,17 @@ private val targetsByVersion = mapOf(
  * 3. The map RADIO button composable (`uvg.c` in 26.9.0). It draws a `Surface` button labelled with the
  *    "Radio" string and is the observed on-screen button above the settings cog. Replacing its body
  *    with `return-void` renders nothing, which is what actually hides the button.
+ *
+ * 4. The player service (see [PlayerService]). It starts with the app even if the radio is never
+ *    opened, and creates the player, the `RadioSession` media session and its media button receiver,
+ *    so Android lists Yanosik as a music player that can take over the media controls. It now starts
+ *    nothing. Radio commands posted by other code then have no subscriber. Not done for 26.9.0.
  */
 @Suppress("unused")
 val removeRadioPatch = bytecodePatch(
     name = "Remove Yanosik radio",
-    description = "Removes the built-in Radio Yanosik from the main screen and the map button.",
+    description = "Removes the built-in Radio Yanosik from the main screen and the map button, and stops " +
+        "its player, so the app no longer takes over the media controls (the player stays on 26.9.0).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YANOSIK)
@@ -107,5 +131,27 @@ val removeRadioPatch = bytecodePatch(
 
         // 3. Render nothing for the map "Radio" button composable.
         targets.radioButton.fingerprint().method.replaceBody("return-void")
+
+        // 4. Never create the player and its media session.
+        when (val service = targets.playerService) {
+            is LifecycleService -> listOf("onCreate", "onDestroy").forEach { lifecycle ->
+                methodFingerprint(RADIO_SERVICE, lifecycle, returnType = "V").method.prependReturn(
+                    """
+                        invoke-super {p0}, ${service.serviceBase}->$lifecycle()V
+                        return-void
+                    """,
+                )
+            }
+
+            is CoroutineService ->
+                methodFingerprint(service.definingClass, "b", listOf("L"), "Ljava/lang/Object;").method.prependReturn(
+                    """
+                        sget-object v0, ${service.unit}->a:${service.unit}
+                        return-object v0
+                    """,
+                )
+
+            null -> Unit
+        }
     }
 }

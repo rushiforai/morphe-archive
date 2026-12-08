@@ -16,10 +16,10 @@
     "baseline_signer_sha256": "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
   },
   "suite": {
-    "total_patches": 95,
-    "default_patches": 91,
+    "total_patches": 108,
+    "default_patches": 104,
     "opt_in_patches": 4,
-    "canonical_feature_ids": 94,
+    "canonical_feature_ids": 107,
     "settings_menu_patch": 1,
     "categories": 11,
     "kotlin_patch_files": 14,
@@ -34,49 +34,54 @@
   },
   "built_artifacts_verified": [
     {
-      "variant": "DEFAULT91_VI",
+      "variant": "WAVE4_J_UNIFIED_DEFAULT104",
       "package": "com.instagram.android",
       "version_code": 386314341,
-      "patches_applied": 91,
-      "size_bytes": 179338913,
-      "sha256": "D8E08DF7176D0B8F19243647D547FEA4CFE08BD646DEE72979C359EB4965730B",
+      "patches_applied": 104,
+      "size_bytes": 176918275,
+      "sha256": "22C8BC7BD1237F80CD3A9859843B066A732EE32DD2DD23D5D85898D35A7C56C7",
       "apksigner_rc": 0,
       "dexdump_passed": "36/36"
     },
     {
-      "variant": "DEFAULT91_EN",
-      "package": "com.instagram.android",
-      "version_code": 386314341,
-      "patches_applied": 91,
-      "size_bytes": 179338913,
-      "sha256": "FA55A64B87AD2C2B58EE38B0345BED4BFB700FAF0009E75E07FD9719B02866CF",
-      "apksigner_rc": 0,
-      "dexdump_passed": "36/36"
-    },
-    {
-      "variant": "ALL95_CLONE",
+      "variant": "WAVE4_J_UNIFIED_ALL108_CLONE",
       "package": "com.instagram.x0r",
       "version_code": 2147483647,
       "label": "Insta X0R",
-      "patches_applied": 95,
-      "size_bytes": 179900065,
-      "sha256": "0E79FD450A9E208A29C9E4A18F93BA0986ACB480112922C4330CA9B81CF483D4",
+      "patches_applied": 108,
+      "size_bytes": 177532734,
+      "sha256": "5965FBE7192700E6061FAEE4B94047AB91B8931207109D0391A6FC928F8C99B6",
       "apksigner_rc": 0,
-      "dexdump_passed": "36/36",
-      "distinct_extension_targets": 122,
-      "host_call_sites": 912,
-      "populated_bytecode_stubs": "17/17",
-      "silent_zero_hit_hooks": 0,
-      "shared_app_providers_with_main": 0,
-      "shared_permissions_with_main": 0
+      "dexdump_passed": "37/37"
+    },
+    {
+      "variant": "WAVE4_HARDWARE_E2E_DEFAULT102",
+      "package": "com.instagram.android",
+      "version_code": 386314341,
+      "patches_applied": 102,
+      "size_bytes": 176893699,
+      "sha256": "2E94823B0738C7D057813B9C5B5A91C9CA797DFB8EC5D24F4979C9F976BA522C",
+      "apksigner_rc": 0,
+      "dexdump_passed": "36/36"
+    },
+    {
+      "variant": "WAVE4_HARDWARE_E2E_ALL106_CLONE",
+      "package": "com.instagram.x0r",
+      "version_code": 2147483647,
+      "label": "Insta X0R",
+      "patches_applied": 106,
+      "size_bytes": 177508158,
+      "sha256": "8258615E45F848023C11A298D03C27F22D17EB5DC214808FB85B762880A9162F",
+      "apksigner_rc": 0,
+      "dexdump_passed": "37/37"
     }
   ],
   "verification": {
-    "gradle_extension_unit_tests": "12/12 PASS",
-    "gradle_patches_sync_tests": "PASS",
+    "gradle_extension_unit_tests": "PASS (all Wave 1-4 + Wave J suites, 107/107 features)",
+    "gradle_patches_sync_tests": "PASS (108 patches / 107 Feature IDs)",
     "animalsniffer_violations": 0,
-    "independent_code_review": "PASS (Wave 1: 23/23 + Wave 2: 21/21 findings resolved)",
-    "independent_security_audit": "PASS (Wave 1: 11/11 + Wave 2: 13/13 findings resolved)",
+    "independent_code_review": "PASS (Wave 1: 23/23 + Wave 2: 21/21 + Wave 3: 21/21 + Wave 4: 11/11 findings resolved)",
+    "independent_security_audit": "PASS (Wave 1: 11/11 + Wave 2: 13/13 + Wave 3: 11/11 + Wave 4: 7/7 findings resolved)",
     "devices": [
       {
         "serial": "49d8c506",
@@ -84,11 +89,13 @@
         "android": "15 (SDK 35)",
         "abi": "arm64-v8a",
         "genuine_non_root": false,
-        "main_default91_vi_pass": true,
-        "main_applied_patches_runtime": 90,
-        "main_pss_kb": 301134,
-        "clone_all95_side_by_side_pass": true,
-        "clone_runtime_applied_patches": 94,
+        "wave4_clone_all106_pass": true,
+        "wave4_clone_applied_patches_runtime": 105,
+        "wave4_clone_deeplink_ms": 528,
+        "wave4_clone_pss_mb": 378.8,
+        "wave4_clone_p90_ms": 15,
+        "wave4_clone_jank_pct": 3.29,
+        "stock_instagram_untouched": "457.0.0.55.73",
         "fatal_count": 0
       },
       {
@@ -98,14 +105,13 @@
         "abi": "x86_64",
         "which_su": "NO_SU",
         "genuine_non_root": true,
-        "main_default91_vi_pass": true,
-        "main_applied_patches_runtime": 90,
-        "main_licenses_gpl_ok": true,
-        "main_pin_proxy_modal_ok": true,
-        "main_pss_kb": 250663,
-        "main_idle_cpu_percent": 1.6,
-        "clone_side_by_side_install_and_dexopt_pass": true,
-        "clone_emulator_note": "houdini x86_64 translator faults in stock libbreakpad.so for renamed arm64-v8a package com.instagram.x0r; native arm64-v8a verified PASS (94 patches applied, 0 fatals)",
+        "wave4_main_default102_pass": true,
+        "wave4_main_applied_patches_runtime": 101,
+        "wave4_main_cold_launch_ms": 1370,
+        "wave4_main_deeplink_ms": 148,
+        "wave4_main_pss_mb": 223.7,
+        "wave4_main_jank_pct": 0.0,
+        "wave4_clone_side_by_side_install_and_dexopt_pass": true,
         "fatal_count": 0
       }
     ]

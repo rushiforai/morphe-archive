@@ -29,8 +29,18 @@ public final class GboardManualIncognitoRuntime {
             GboardManualIncognitoSettings.RequestedPolicy.defaults();
     private static volatile WeakReference<InputMethodService> activeInputMethodService =
             new WeakReference<>(null);
+    private static volatile Handler mainHandler;
 
     private GboardManualIncognitoRuntime() {
+    }
+
+    private static Handler mainHandlerFor(Looper looper) {
+        Handler handler = mainHandler;
+        if (handler == null || handler.getLooper() != looper) {
+            handler = new Handler(looper);
+            mainHandler = handler;
+        }
+        return handler;
     }
 
     public static void onInputStarting(Object inputMethodService, EditorInfo editorInfo) {
@@ -48,7 +58,7 @@ public final class GboardManualIncognitoRuntime {
                 || !KEYBOARD_REOPEN_AFTER_HIDE_PENDING.compareAndSet(true, false)) {
             return;
         }
-        new Handler(service.getMainLooper()).post(() -> {
+        mainHandlerFor(service.getMainLooper()).post(() -> {
             try {
                 requestShowSelf(service);
             } catch (Throwable failure) {
@@ -210,7 +220,7 @@ public final class GboardManualIncognitoRuntime {
         if (Looper.myLooper() == service.getMainLooper()) {
             hide.run();
         } else {
-            new Handler(service.getMainLooper()).post(hide);
+            mainHandlerFor(service.getMainLooper()).post(hide);
         }
     }
 

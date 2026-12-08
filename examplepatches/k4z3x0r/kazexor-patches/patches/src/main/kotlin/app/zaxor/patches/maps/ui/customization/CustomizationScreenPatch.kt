@@ -109,6 +109,10 @@ val customizationScreenPatch = bytecodePatch(
             buildCustomization2647()
             return@execute
         }
+        if (packageMetadata.versionName == "26.49.00.1032234246") {
+            buildCustomization2649()
+            return@execute
+        }
         // 1. A row builder of our own on the sheet's row holder, built the way Maps builds
         //    "Your data in Maps" (olr.a()), so the sheet's own rows are left alone -- this
         //    used to take that row's builder over, which forced Trim account menu on
@@ -376,4 +380,108 @@ private val modernSettingsRowFingerprint2647 = Fingerprint(
         methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "Lbwzs;", name = "i", location = MatchAfterImmediately()),
     ),
     custom = { method, _ -> method.definingClass == "Loim;" },
+)
+
+/** 26.49's account sheet: row holder `opj`, row `brnx` built by `brnv`, list `bxcc`. */
+context(context: BytecodePatchContext)
+private fun buildCustomization2649() {
+    val rowHolder = context.mutableClassDefBy("Lopj;")
+    val template = rowHolder.methods.single {
+        it.name == "a" && it.returnType == "Lbrnx;" && it.parameterTypes.isEmpty()
+    }
+    val templateRefs = template.implementation!!.instructions.mapNotNull {
+        (it as? ReferenceInstruction)?.reference?.toString()
+    }
+    listOf(
+        "Lopj;->a:Loaf;",
+        "Lfzs;->aO(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;",
+        "Lbrnx;->a()Lbrnv;",
+        "Lbrnv;->c(I)V", "Lbrnv;->d(Ljava/lang/String;)V", "Lbrnv;->f(I)V",
+        "Lbrnv;->e(Landroid/view/View${'$'}OnClickListener;)V", "Lbrnv;->a()Lbrnx;",
+    ).forEach { if (it !in templateRefs) throw PatchException("account sheet row builder no longer uses $it") }
+    rowHolder.methods.add(
+        ImmutableMethod(
+            rowHolder.type, "uaCustomizationRow", emptyList(), "Lbrnx;",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, MutableMethodImplementation(6),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    iget-object v0, p0, Lopj;->a:Loaf;
+                    const v1, 0x7f080b83
+                    invoke-static { v0, v1 }, Lfzs;->aO(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;
+                    move-result-object v1
+                    invoke-static { }, Lbrnx;->a()Lbrnv;
+                    move-result-object v3
+                    invoke-static { }, Landroid/view/View;->generateViewId()I
+                    move-result v4
+                    invoke-virtual { v3, v4 }, Lbrnv;->c(I)V
+                    iput-object v1, v3, Lbrnv;->a:Landroid/graphics/drawable/Drawable;
+                    const-string v4, "$TITLE"
+                    invoke-virtual { v3, v4 }, Lbrnv;->d(Ljava/lang/String;)V
+                    const v4, 0x161a8
+                    invoke-virtual { v3, v4 }, Lbrnv;->f(I)V
+                    new-instance v2, $OPEN
+                    invoke-direct { v2, v0 }, $OPEN-><init>(Landroid/content/Context;)V
+                    invoke-virtual { v3, v2 }, Lbrnv;->e(Landroid/view/View${'$'}OnClickListener;)V
+                    sget-object v4, Lbrnu;->b:Lbrnu;
+                    iput-object v4, v3, Lbrnv;->d:Lbrnu;
+                    invoke-virtual { v3 }, Lbrnv;->a()Lbrnx;
+                    move-result-object v0
+                    return-object v0
+                """,
+            )
+        },
+    )
+
+    fun addAfterSettings2649(fp: Fingerprint) {
+        val method = fp.method
+        val instructions = method.implementation!!.instructions
+        val build = fp.instructionMatches[0].index
+        val add = fp.instructionMatches[2].index
+        val listener = instructions.subList(0, build).lastOrNull {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r ->
+                r.definingClass == "Lopi;" && r.name == "<init>"
+            } == true
+        } as? Instruction35c ?: throw PatchException("Settings row listener not found in ${method.definingClass}")
+        val holder = listener.registerD
+        val row = (instructions[fp.instructionMatches[1].index] as OneRegisterInstruction).registerA
+        val list = (instructions[add] as Instruction35c).registerC
+        if (holder > 15 || row > 15) throw PatchException("Settings row registers out of move-object range: v$holder, v$row")
+        method.addInstructionsAtLabel(
+            add + 1,
+            """
+                move-object v$row, v$holder
+                check-cast v$row, Lopj;
+                invoke-virtual { v$row }, Lopj;->uaCustomizationRow()Lbrnx;
+                move-result-object v$row
+                invoke-virtual { v$list, v$row }, Lbxcc;->i(Ljava/lang/Object;)V
+            """,
+        )
+    }
+    addAfterSettings2649(modernSettingsRowFingerprint2649)
+    addAfterSettings2649(settingsRowFingerprint2649)
+}
+
+/** 26.49's account-sheet builders: `ojk.Q(Laguj;)` and `opm.a(Z)`. */
+private val settingsRowFingerprint2649 = Fingerprint(
+    returnType = "Lbrgr;",
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_STATIC, definingClass = "Lbqxe;", name = "aG"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "Lbxcc;", name = "i", location = MatchAfterImmediately()),
+    ),
+    custom = { method, _ -> method.definingClass == "Lopm;" },
+)
+
+private val modernSettingsRowFingerprint2649 = Fingerprint(
+    returnType = "Lbrim;",
+    parameters = listOf("Laguj;"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_STATIC, definingClass = "Lbqxe;", name = "aG"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "Lbxcc;", name = "i", location = MatchAfterImmediately()),
+    ),
+    custom = { method, _ -> method.definingClass == "Lojk;" },
 )

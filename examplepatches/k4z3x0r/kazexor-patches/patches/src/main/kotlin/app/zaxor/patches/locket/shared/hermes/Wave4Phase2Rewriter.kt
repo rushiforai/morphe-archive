@@ -36,9 +36,9 @@ import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT
  * - [applyAntiUnsend]: preserves remote-unsent DM messages in `conversationsStateReducer`'s two
  *   `deletedMessageUids` closures and soft-deleted Group Chat rows in SQLite `pageMessages` + its
  *   row mapper, optionally prefixing `[unsent] ` via `RNFBConfigModule["deletedAt"]`.
- * - [applyCopyText]: attaches live long-press copy (`VolumeKeyModule.addListener("locket:copy:...")`)
- *   to `DynamicAnimatedText` (used exclusively by `Caption`) and extends `getBodyText` for group
- *   moment captions.
+ * - [applyCopyText]: attaches passive touch-hold copy (`VolumeKeyModule.addListener("locket:copy:...")`)
+ *   to `BasicCaptionOverlayWrapperForSentOverlayItem` (received/sent moments only, leaving camera
+ *   `Captions` picker buttons untouched) and extends `getBodyText` for group moment captions.
  * - [applyAvatarSave]: wraps `AvatarV2InnerCircle`'s `profile_picture_url` `FastImage` element in
  *   a passive `<View onTouchStart=...>` -> `VolumeKeyModule.addListener("locket:avatar:<url>")`
  *   paired with `MainActivity.dispatchTouchEvent` hold-and-cancel tracking so short taps on parent
@@ -1706,12 +1706,19 @@ internal object Wave4Phase2Rewriter {
         mutation: HermesMutation.CopyText,
     ): RelocationResult {
         val sites = ArrayList<AppliedSite>(2)
-        sites.addAll(patchDynamicAnimatedText(doc, stringIds, mutation).sites)
+        sites.addAll(patchSentCaptionOverlay(doc, stringIds, mutation).sites)
         sites.addAll(patchGetBodyText(doc, stringIds, mutation).sites)
         return RelocationResult(sites)
     }
 
-    private fun patchDynamicAnimatedText(
+    /**
+     * Attaches PASSIVE `onTouchStart` / `onTouchEnd` / `onTouchCancel` observers onto the outer
+     * `<View style={...} children={captionElem}>` inside `BasicCaptionOverlayWrapperForSentOverlayItem`.
+     *
+     * Never touches `DynamicAnimatedText`, so Camera `Captions` picker pills (`Fit check`,
+     * `Coffee run`, `Now Playing`, etc.) remain 100% stock with zero touch-responder interception.
+     */
+    private fun patchSentCaptionOverlay(
         doc: HbcDocument,
         stringIds: Map<String, Int>,
         mutation: HermesMutation.CopyText,
@@ -1719,97 +1726,139 @@ internal object Wave4Phase2Rewriter {
         val orig = RNFBConfigGuardRewriter.findUniqueTarget(
             doc = doc,
             stringIds = stringIds,
-            functionName = "DynamicAnimatedText",
-            requiredStrings = listOf("isAnimated", "children", "Text", "FadeIn", "FadeOut"),
+            functionName = "BasicCaptionOverlayWrapperForSentOverlayItem",
+            requiredStrings = listOf("Caption", "View", "style", "children"),
         )
-        require(!orig.overflowed) { "DynamicAnimatedText fn#${orig.index} uses overflowed header." }
-        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) { "DynamicAnimatedText fn#${orig.index} carries debug info." }
+        require(!orig.overflowed) { "BasicCaptionOverlayWrapperForSentOverlayItem fn#${orig.index} uses overflowed header." }
+        require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "BasicCaptionOverlayWrapperForSentOverlayItem fn#${orig.index} carries debug info."
+        }
 
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+        val viewId = stringIds.getValue("View")
         val childrenId = stringIds.getValue("children")
+        val propsId = stringIds.getValue("props")
+        val textId = stringIds.getValue("text")
+        val stringWordId = stringIds.getValue("string")
+        val onTouchStartId = stringIds.getValue("onTouchStart")
+        val onTouchEndId = stringIds.getValue("onTouchEnd")
+        val onTouchCancelId = stringIds.getValue("onTouchCancel")
+        val locketId = stringIds.getValue("locket")
+        val colonId = stringIds.getValue(":")
+        val copyTagId = stringIds.getValue("copy")
+        val addListenerId = stringIds.getValue("addListener")
+        val applyId = stringIds.getValue("apply")
+        val bindId = stringIds.getValue("bind")
 
-        // Find both `PutOwnByVal rProps, rChildren, rKey('children')` -> `Call3 rOut, rJsx, rUndef, rTextComp, rProps`.
-        val sites = findDynamicTextJsxCallSites(origCode, childrenId)
-        require(sites.size == 2) {
-            "Expected 2 jsx(Text, props) call sites in DynamicAnimatedText, found ${sites.size}."
-        }
-
-        // Insert two 5-byte JmpLong placeholders (from highest PC to lowest so earlier PCs stay valid).
-        // NOTE: DynamicAnimatedText contains CallBuiltin -> frameSize MUST remain orig.frameSize (21)!
+        val site = findSentCaptionViewJsxSite(origCode, viewId, childrenId)
         val excHandlers = HbcRelocator.readExceptionHandlers(doc, orig)
-        val deadPerSite = sites.map { site ->
-            MomentSaveShareRewriter.findDeadLowRegisters(
-                code = origCode,
-                atPc = site.callPc,
-                frameSize = orig.frameSize,
-                exclude = setOf(site.propsReg, site.childrenReg, site.jsxReg, site.undefReg, site.compReg),
-                count = 4,
-                exceptionHandlers = excHandlers,
-            ).also { regs ->
-                // Call3 uses 9 outgoing slots; with frameSize=21, locals must stay in r0..r11 (<= 11).
-                require(regs.all { it <= orig.frameSize - CALL3_OUTGOING_SLOTS - 1 }) {
-                    "DynamicAnimatedText dead regs $regs exceed Call3 local budget (frameSize=${orig.frameSize})."
-                }
-            }
+        // NOTE: BasicCaptionOverlayWrapperForSentOverlayItem contains `Construct` (stack-top call) ->
+        // frameSize MUST remain orig.frameSize! Use 7 dead low registers below Call3's 9 outgoing slots.
+        val dead = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = site.callPc,
+            frameSize = orig.frameSize,
+            exclude = setOf(site.propsReg, site.childrenReg, site.jsxReg, site.undefReg, site.viewReg),
+            count = 7,
+            exceptionHandlers = excHandlers,
+        )
+        require(dead.all { it <= orig.frameSize - CALL3_OUTGOING_SLOTS - 1 }) {
+            "BasicCaptionOverlayWrapperForSentOverlayItem dead regs $dead exceed Call3 local budget (frameSize=${orig.frameSize})."
         }
+        val (s0, s1, s2, s3) = Quad(dead[0], dead[1], dead[2], dead[3])
+        val s4 = dead[4]
+        val s5 = dead[5]
+        val s6 = dead[6]
 
         val placeholder = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        // Insert higher site first, then lower site (mapped through ins1 in case pre-site0 short jumps widened).
-        val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
             origCode = origCode,
-            insertOff = sites[1].callPc,
+            insertOff = site.callPc,
             insertedBlock = placeholder,
-            label = "${mutation.label}:DynamicAnimatedText#1",
+            label = "${mutation.label}:SentCaptionOverlay",
+            redirectTargetsAtInsertOff = false,
         )
-        val site0Pc1 = ins1.origToNewPc.getValue(sites[0].callPc)
-        val ins0 = HbcRelocator.insertAndAdjustJumpsWithMap(
-            origCode = ins1.code,
-            insertOff = site0Pc1,
-            insertedBlock = placeholder,
-            label = "${mutation.label}:DynamicAnimatedText#0",
-        )
-
-        val newBody = ins0.code
-        val jmpPc0 = ins0.insertedAtPc
-        val callMovedPc0 = ins0.origToNewPc.getValue(site0Pc1)
-        val jmpPc1 = ins0.origToNewPc.getValue(ins1.insertedAtPc)
-        val callMovedPc1 = ins0.origToNewPc.getValue(ins1.origToNewPc.getValue(sites[1].callPc))
+        val newBody = inserted.code
+        val jmpPc = inserted.insertedAtPc
+        val resumePc = inserted.origToNewPc.getValue(site.callPc)
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(newBody)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = newBody.size + 360)
         asm.emitRaw(newBody)
 
-        val trampPcs = IntArray(2)
-        val movedCallPcs = intArrayOf(callMovedPc0, callMovedPc1)
-        for (i in 0..1) {
-            val site = sites[i]
-            val (s0, s1, s2, s3) = Quad(deadPerSite[i][0], deadPerSite[i][1], deadPerSite[i][2], deadPerSite[i][3])
-            trampPcs[i] = asm.pc
-            emitAttachBridgeLongPressTrampoline(
-                asm = asm,
-                doc = doc,
-                stringIds = stringIds,
-                propsReg = site.propsReg,
-                payloadReg = site.childrenReg,
-                tagStrId = stringIds.getValue("copy"),
-                requireNoExistingHandler = true,
-                s0 = s0,
-                s1 = s1,
-                s2 = s2,
-                s3 = s3,
-                returnPc = movedCallPcs[i],
-            )
-        }
+        val trampPc = asm.pc
+        val lblBack = asm.createLabel("sentCopyBack")
+        val lblHaveMod = asm.createLabel("sentCopyHaveMod")
+
+        // Extract displayed caption text from the memoized <Caption> React element: s0 = child.props.text
+        asm.jmpFalse(site.childrenReg, lblBack)
+        asm.getById(s0, site.childrenReg, propsId)
+        asm.jmpFalse(s0, lblBack)
+        asm.getById(s0, s0, textId)
+        asm.typeOf(s1, s0)
+        asm.loadConstString(s2, stringWordId)
+        asm.jStrictNotEqual(s1, s2, lblBack)
+        asm.jmpFalse(s0, lblBack)
+
+        emitLoadVolumeKeyModule(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            rMod = s1,
+            rTmp0 = s2,
+            rTmp1 = s3,
+            onLoaded = lblHaveMod,
+            onMissing = lblBack,
+        )
+
+        asm.bind(lblHaveMod)
+        // s6 = "locket:copy:" (cancel signal), s2 = "locket:copy:" + text (start passive hold signal)
+        asm.loadConstString(s6, locketId)
+        asm.loadConstString(s3, colonId)
+        asm.add(s6, s6, s3)
+        asm.loadConstString(s4, copyTagId)
+        asm.add(s6, s6, s4)
+        asm.add(s6, s6, s3)
+        asm.add(s2, s6, s0)
+
+        // Wrap single-arg arrays so Function.prototype.apply drops RN's trailing SyntheticEvent.
+        asm.newArray(s0, 1)
+        asm.putOwnByIndex(s0, s2, 0)
+        asm.newArray(s4, 1)
+        asm.putOwnByIndex(s4, s6, 0)
+
+        // s1 = mod.addListener.apply.bind(mod.addListener, mod)
+        asm.getById(s2, s1, addListenerId)
+        asm.jmpFalse(s2, lblBack)
+        asm.getById(s3, s2, applyId)
+        asm.jmpFalse(s3, lblBack)
+        asm.getById(s5, s3, bindId)
+        asm.jmpFalse(s5, lblBack)
+        asm.call3(s1, s5, s3, s2, s1)
+
+        // s3 = boundStart("locket:copy:" + text), s6 = boundCancel("locket:copy:")
+        asm.getById(s5, s1, bindId)
+        asm.jmpFalse(s5, lblBack)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, s2)
+        asm.call3(s3, s5, s1, s2, s0)
+        asm.call3(s6, s5, s1, s2, s4)
+
+        // Attach passive touch observers directly onto the outer <View> props using PutByVal
+        // (idempotent overwrite even if upstream adds onTouchStart/End/Cancel on future releases).
+        asm.loadConstString(s2, onTouchStartId)
+        asm.putByVal(site.propsReg, s2, s3)
+        asm.loadConstString(s2, onTouchEndId)
+        asm.putByVal(site.propsReg, s2, s6)
+        asm.loadConstString(s2, onTouchCancelId)
+        asm.putByVal(site.propsReg, s2, s6)
+
+        asm.bind(lblBack)
+        val backPc = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resumePc - backPc)
 
         val finalCode = asm.finish()
-        HbcOpcodes.writeU32Le(finalCode, jmpPc0 + 1, (trampPcs[0] - jmpPc0).toLong() and 0xffffffffL)
-        HbcOpcodes.writeU32Le(finalCode, jmpPc1 + 1, (trampPcs[1] - jmpPc1).toLong() and 0xffffffffL)
-
-        // Compose exception handler map if any (DynamicAnimatedText has none, but stay general).
-        val composedMap = HashMap<Int, Int>(ins1.origToNewPc.size)
-        for ((k, v) in ins1.origToNewPc) {
-            ins0.origToNewPc[v]?.let { composedMap[k] = it }
-        }
+        HbcOpcodes.writeU32Le(finalCode, jmpPc + 1, (trampPc - jmpPc).toLong() and 0xffffffffL)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -1817,8 +1866,8 @@ internal object Wave4Phase2Rewriter {
             newCode = finalCode,
             newFrameSize = orig.frameSize,
             newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
-            siteLabel = "${mutation.label}:DynamicAnimatedText",
-            exceptionHandlerMap = composedMap,
+            siteLabel = "${mutation.label}:BasicCaptionOverlayWrapperForSentOverlayItem",
+            exceptionHandlerMap = inserted.origToNewPc,
         )
     }
 
@@ -3168,92 +3217,6 @@ internal object Wave4Phase2Rewriter {
         asm.jmp(onLoaded)
     }
 
-    private fun emitAttachBridgeLongPressTrampoline(
-        asm: HbcAssembler,
-        doc: HbcDocument,
-        stringIds: Map<String, Int>,
-        propsReg: Int,
-        payloadReg: Int,
-        tagStrId: Int,
-        requireNoExistingHandler: Boolean,
-        s0: Int,
-        s1: Int,
-        s2: Int,
-        s3: Int,
-        returnPc: Int,
-    ) {
-        val lblBack = asm.createLabel("copyBack")
-        val lblHaveMod = asm.createLabel("copyHaveMod")
-        val stringWordId = stringIds.getValue("string")
-        val onLongPressId = stringIds.getValue("onLongPress")
-        val locketId = stringIds.getValue("locket")
-        val colonId = stringIds.getValue(":")
-        val addListenerId = stringIds.getValue("addListener")
-        val applyId = stringIds.getValue("apply")
-        val bindId = stringIds.getValue("bind")
-
-        // Require typeof payloadReg === "string" && payloadReg.length > 0 (truthy)
-        asm.typeOf(s0, payloadReg)
-        asm.loadConstString(s1, stringWordId)
-        asm.jStrictNotEqual(s0, s1, lblBack)
-        asm.jmpFalse(payloadReg, lblBack)
-
-        if (requireNoExistingHandler) {
-            asm.loadConstString(s1, onLongPressId)
-            asm.getByVal(s0, propsReg, s1)
-            asm.jmpTrue(s0, lblBack)
-        }
-
-        emitLoadVolumeKeyModule(
-            asm = asm,
-            doc = doc,
-            stringIds = stringIds,
-            rMod = s0,
-            rTmp0 = s1,
-            rTmp1 = s2,
-            onLoaded = lblHaveMod,
-            onMissing = lblBack,
-        )
-
-        asm.bind(lblHaveMod)
-        // Step 1: s0 = mod.addListener.apply.bind(mod.addListener, mod)
-        // Using Function.prototype.apply discards RN's trailing SyntheticEvent so TurboModule addListener(String)
-        // always receives exactly 1 argument instead of crashing with "called with 2 arguments (expected: 1)".
-        asm.getById(s1, s0, addListenerId)
-        asm.jmpFalse(s1, lblBack)
-        asm.getById(s2, s1, applyId)
-        asm.jmpFalse(s2, lblBack)
-        asm.getById(s3, s2, bindId)
-        asm.jmpFalse(s3, lblBack)
-        asm.call3(s0, s3, s2, s1, s0)
-
-        // Step 2: s1 = "locket:<tag>:" + payloadReg; s2 = [s1]
-        asm.loadConstString(s1, locketId)
-        asm.loadConstString(s2, colonId)
-        asm.add(s1, s1, s2)
-        asm.loadConstString(s3, tagStrId)
-        asm.add(s1, s1, s3)
-        asm.add(s1, s1, s2)
-        asm.add(s1, s1, payloadReg)
-        asm.newArray(s2, 1)
-        asm.putOwnByIndex(s2, s1, 0)
-
-        // Step 3: s1 = step1.bind(undefined, [payload])
-        asm.getById(s3, s0, bindId)
-        asm.jmpFalse(s3, lblBack)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, s1)
-        asm.call3(s1, s3, s0, s1, s2)
-
-        // props["onLongPress"] = handler
-        asm.loadConstString(s2, onLongPressId)
-        asm.putByVal(propsReg, s2, s1)
-
-        asm.bind(lblBack)
-        val backPc = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(returnPc - backPc)
-    }
-
     private fun guardWithFallback(
         doc: HbcDocument,
         stringIds: Map<String, Int>,
@@ -3443,56 +3406,51 @@ internal object Wave4Phase2Rewriter {
         return found
     }
 
-    private data class DynamicTextCallSite(
+    private data class SentCaptionViewSite(
         val callPc: Int,
         val jsxReg: Int,
         val undefReg: Int,
-        val compReg: Int,
+        val viewReg: Int,
         val propsReg: Int,
         val childrenReg: Int,
     )
 
-    private fun findDynamicTextJsxCallSites(code: ByteArray, childrenId: Int): List<DynamicTextCallSite> {
-        val result = ArrayList<DynamicTextCallSite>(2)
+    private fun findSentCaptionViewJsxSite(
+        code: ByteArray,
+        viewId: Int,
+        childrenId: Int,
+    ): SentCaptionViewSite {
         var pos = 0
-        var lastChildrenKeyReg = -1
+        var lastViewReg = -1
         var lastPropsReg = -1
         var lastChildrenReg = -1
+        var found: SentCaptionViewSite? = null
 
         while (pos < code.size) {
             val op = code[pos]
             val len = HbcOpcodes.stepInstruction(code, pos, code.size)
-            if (op == HbcOpcodes.OP_LOAD_CONST_STRING) {
-                val dst = code[pos + 1].toInt() and 0xff
-                val sid = HbcOpcodes.readU16Le(code, pos + 2)
-                if (sid == childrenId) lastChildrenKeyReg = dst
-            } else if (op == HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX) {
-                val dst = code[pos + 1].toInt() and 0xff
-                val sid = HbcOpcodes.readI32Le(code, pos + 2)
-                if (sid == childrenId) lastChildrenKeyReg = dst
-            } else if (op == 0x46.toByte()) { // PutOwnByVal obj, val, key, enum
-                val obj = code[pos + 1].toInt() and 0xff
-                val value = code[pos + 2].toInt() and 0xff
-                val key = code[pos + 3].toInt() and 0xff
-                if (key == lastChildrenKeyReg) {
-                    lastPropsReg = obj
-                    lastChildrenReg = value
-                }
-            } else if (op == OP_CALL3 && lastPropsReg >= 0) {
+            val getSid = readGetByIdStringId(code, pos)
+            if (getSid == viewId) {
+                lastViewReg = code[pos + 1].toInt() and 0xff
+            }
+            val putSid = readPutNewOwnByIdStringId(code, pos)
+            if (putSid == childrenId) {
+                lastPropsReg = code[pos + 1].toInt() and 0xff
+                lastChildrenReg = code[pos + 2].toInt() and 0xff
+            } else if (op == OP_CALL3 && lastPropsReg >= 0 && lastViewReg >= 0) {
                 val jsxReg = code[pos + 2].toInt() and 0xff
                 val undefReg = code[pos + 3].toInt() and 0xff
                 val compReg = code[pos + 4].toInt() and 0xff
                 val arg1 = code[pos + 5].toInt() and 0xff
-                if (arg1 == lastPropsReg) {
-                    result.add(
-                        DynamicTextCallSite(
-                            callPc = pos,
-                            jsxReg = jsxReg,
-                            undefReg = undefReg,
-                            compReg = compReg,
-                            propsReg = lastPropsReg,
-                            childrenReg = lastChildrenReg,
-                        ),
+                if (compReg == lastViewReg && arg1 == lastPropsReg) {
+                    require(found == null) { "Ambiguous outer jsx(View, { children }) site in sent caption wrapper." }
+                    found = SentCaptionViewSite(
+                        callPc = pos,
+                        jsxReg = jsxReg,
+                        undefReg = undefReg,
+                        viewReg = compReg,
+                        propsReg = lastPropsReg,
+                        childrenReg = lastChildrenReg,
                     )
                     lastPropsReg = -1
                     lastChildrenReg = -1
@@ -3500,7 +3458,9 @@ internal object Wave4Phase2Rewriter {
             }
             pos += len
         }
-        return result
+        return requireNotNull(found) {
+            "Could not locate outer jsx(View, { style, children }) call site in BasicCaptionOverlayWrapperForSentOverlayItem."
+        }
     }
 
     private data class AvatarFastImageSite(

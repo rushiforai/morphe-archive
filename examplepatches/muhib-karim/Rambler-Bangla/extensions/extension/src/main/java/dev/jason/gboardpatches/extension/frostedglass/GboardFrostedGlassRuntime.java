@@ -58,6 +58,135 @@ public final class GboardFrostedGlassRuntime {
     private static final long HIDE_RESTORE_MS = 500L;
     private static final int TARGET_SURFACE = 1;
     private static final int TARGET_KEY = 2;
+    private static volatile Field cachedRenderNodeField;
+    private static volatile Method cachedGetViewRootImplMethod;
+    private static volatile Class<?> cachedViewRootClass;
+    private static volatile Method cachedCreateBlurDrawableMethod;
+    private static volatile RenderNodeMethods cachedRenderNodeMethods;
+    private static volatile BlurDrawableMethods cachedBlurDrawableMethods;
+
+    private static final class RenderNodeMethods {
+        final Class<?> owner;
+        final Method setMode;
+        final Method setRadius;
+        final Method setScale;
+        final Method setPath;
+        final Method setEnhance;
+
+        RenderNodeMethods(Class<?> owner, Method setMode, Method setRadius,
+                Method setScale, Method setPath, Method setEnhance) {
+            this.owner = owner;
+            this.setMode = setMode;
+            this.setRadius = setRadius;
+            this.setScale = setScale;
+            this.setPath = setPath;
+            this.setEnhance = setEnhance;
+        }
+    }
+
+    private static final class BlurDrawableMethods {
+        final Class<?> owner;
+        final Method setVisible;
+        final Method setRadius;
+        final Method setFourCorners;
+        final Method setOneCorner;
+
+        BlurDrawableMethods(Class<?> owner, Method setVisible, Method setRadius,
+                Method setFourCorners, Method setOneCorner) {
+            this.owner = owner;
+            this.setVisible = setVisible;
+            this.setRadius = setRadius;
+            this.setFourCorners = setFourCorners;
+            this.setOneCorner = setOneCorner;
+        }
+    }
+
+    private static Field resolveRenderNodeField() throws NoSuchFieldException {
+        Field field = cachedRenderNodeField;
+        if (field == null) {
+            field = View.class.getDeclaredField("mRenderNode");
+            field.setAccessible(true);
+            cachedRenderNodeField = field;
+        }
+        return field;
+    }
+
+    private static Method resolveGetViewRootImplMethod() throws NoSuchMethodException {
+        Method method = cachedGetViewRootImplMethod;
+        if (method == null) {
+            method = View.class.getDeclaredMethod("getViewRootImpl");
+            method.setAccessible(true);
+            cachedGetViewRootImplMethod = method;
+        }
+        return method;
+    }
+
+    private static Method resolveCreateBlurDrawableMethod(Class<?> viewRootClass)
+            throws NoSuchMethodException {
+        Method method = cachedCreateBlurDrawableMethod;
+        if (method == null || cachedViewRootClass != viewRootClass) {
+            method = viewRootClass.getDeclaredMethod("createBackgroundBlurDrawable");
+            method.setAccessible(true);
+            cachedViewRootClass = viewRootClass;
+            cachedCreateBlurDrawableMethod = method;
+        }
+        return method;
+    }
+
+    private static RenderNodeMethods resolveRenderNodeMethods(Class<?> renderNodeClass)
+            throws NoSuchMethodException {
+        RenderNodeMethods cached = cachedRenderNodeMethods;
+        if (cached != null && cached.owner == renderNodeClass) {
+            return cached;
+        }
+        Method setMode = renderNodeClass.getDeclaredMethod("setBackgroundBlurMode", int.class);
+        Method setRadius = renderNodeClass.getDeclaredMethod("setBackgroundBlurRadius", int.class);
+        Method setScale = renderNodeClass.getDeclaredMethod("setBackgroundBlurScaleRatio", float.class);
+        Method setPath = renderNodeClass.getDeclaredMethod("setMiBackgroundBlurPath", Path.class);
+        setMode.setAccessible(true);
+        setRadius.setAccessible(true);
+        setScale.setAccessible(true);
+        setPath.setAccessible(true);
+        Method setEnhance = null;
+        try {
+            setEnhance = renderNodeClass.getDeclaredMethod(
+                    "setMiBackgroundBlurEnhanceFlag", int.class);
+            setEnhance.setAccessible(true);
+        } catch (Throwable ignored) {
+            // Enhancement is optional; mode + radius own the effect.
+        }
+        RenderNodeMethods resolved = new RenderNodeMethods(
+                renderNodeClass, setMode, setRadius, setScale, setPath, setEnhance);
+        cachedRenderNodeMethods = resolved;
+        return resolved;
+    }
+
+    private static BlurDrawableMethods resolveBlurDrawableMethods(Class<?> drawableClass)
+            throws NoSuchMethodException {
+        BlurDrawableMethods cached = cachedBlurDrawableMethods;
+        if (cached != null && cached.owner == drawableClass) {
+            return cached;
+        }
+        Method setVisible = drawableClass.getDeclaredMethod(
+                "setVisible", boolean.class, boolean.class);
+        setVisible.setAccessible(true);
+        Method setRadius = drawableClass.getDeclaredMethod("setBlurRadius", int.class);
+        setRadius.setAccessible(true);
+        Method setFourCorners = null;
+        Method setOneCorner = null;
+        try {
+            setFourCorners = drawableClass.getDeclaredMethod("setCornerRadius",
+                    float.class, float.class, float.class, float.class);
+            setFourCorners.setAccessible(true);
+        } catch (NoSuchMethodException ignored) {
+            setOneCorner = drawableClass.getDeclaredMethod("setCornerRadius", float.class);
+            setOneCorner.setAccessible(true);
+        }
+        BlurDrawableMethods resolved = new BlurDrawableMethods(
+                drawableClass, setVisible, setRadius, setFourCorners, setOneCorner);
+        cachedBlurDrawableMethods = resolved;
+        return resolved;
+    }
     private static final int TARGET_ACTION_KEY = 4;
     // Gboard paints its own strip in InputView from this SDK; below it the strip is the
     // system-drawn Window navigation color (ewx.ak and rra.f share this gate).
@@ -892,25 +1021,12 @@ public final class GboardFrostedGlassRuntime {
             if (rootDecor == null) {
                 return false;
             }
-            Field renderNodeField = View.class.getDeclaredField("mRenderNode");
-            renderNodeField.setAccessible(true);
+            Field renderNodeField = resolveRenderNodeField();
             Object renderNode = renderNodeField.get(rootDecor);
             if (renderNode == null) {
                 return false;
             }
-            Class<?> renderNodeClass = renderNode.getClass();
-            Method setMode = renderNodeClass.getDeclaredMethod(
-                    "setBackgroundBlurMode", int.class);
-            Method setRadius = renderNodeClass.getDeclaredMethod(
-                    "setBackgroundBlurRadius", int.class);
-            Method setScale = renderNodeClass.getDeclaredMethod(
-                    "setBackgroundBlurScaleRatio", float.class);
-            Method setPath = renderNodeClass.getDeclaredMethod(
-                    "setMiBackgroundBlurPath", Path.class);
-            setMode.setAccessible(true);
-            setRadius.setAccessible(true);
-            setScale.setAccessible(true);
-            setPath.setAccessible(true);
+            RenderNodeMethods rnMethods = resolveRenderNodeMethods(renderNode.getClass());
             int[] keyboardLocation = new int[2];
             int[] decorLocation = new int[2];
             keyboardRoot.getLocationInWindow(keyboardLocation);
@@ -921,17 +1037,17 @@ public final class GboardFrostedGlassRuntime {
             // Save before the first mutation so even a partially failing OEM call is cleaned up.
             state.localBlurView = rootDecor;
             state.localRenderNode = renderNode;
-            boolean modeApplied = Boolean.TRUE.equals(setMode.invoke(renderNode, 1));
-            boolean radiusApplied = Boolean.TRUE.equals(setRadius.invoke(renderNode, radiusPx));
-            setScale.invoke(renderNode, 0.5f);
-            setPath.invoke(renderNode, blurPath);
-            try {
-                Method enhance = renderNodeClass.getDeclaredMethod(
-                        "setMiBackgroundBlurEnhanceFlag", int.class);
-                enhance.setAccessible(true);
-                enhance.invoke(renderNode, 1);
-            } catch (Throwable ignored) {
-                // Enhancement is optional; mode + radius own the effect.
+            boolean modeApplied = Boolean.TRUE.equals(rnMethods.setMode.invoke(renderNode, 1));
+            boolean radiusApplied = Boolean.TRUE.equals(
+                    rnMethods.setRadius.invoke(renderNode, radiusPx));
+            rnMethods.setScale.invoke(renderNode, 0.5f);
+            rnMethods.setPath.invoke(renderNode, blurPath);
+            if (rnMethods.setEnhance != null) {
+                try {
+                    rnMethods.setEnhance.invoke(renderNode, 1);
+                } catch (Throwable ignored) {
+                    // Enhancement is optional; mode + radius own the effect.
+                }
             }
             // Xiaomi's RenderNode path only becomes a backdrop sample when the Window
             // compositor blur is enabled as well. The path above clips it to the keyboard root.
@@ -959,23 +1075,19 @@ public final class GboardFrostedGlassRuntime {
             GboardFrostedGlassShape shape)
             throws ReflectiveOperationException {
         if (BLUR_DRAW_FAILURES.get() >= MAX_BLUR_DRAW_FAILURES) return null;
-        Method getViewRoot = View.class.getDeclaredMethod("getViewRootImpl");
-        getViewRoot.setAccessible(true);
+        Method getViewRoot = resolveGetViewRootImplMethod();
         Object viewRoot = getViewRoot.invoke(target);
         if (viewRoot == null) {
             return null;
         }
-        Method create = viewRoot.getClass().getDeclaredMethod("createBackgroundBlurDrawable");
-        create.setAccessible(true);
+        Method create = resolveCreateBlurDrawableMethod(viewRoot.getClass());
         Object drawable = create.invoke(viewRoot);
         if (!(drawable instanceof Drawable)) {
             return null;
         }
-        configureBlurDrawable(drawable, radiusPx, shape);
-        Method setVisible = drawable.getClass().getDeclaredMethod(
-                "setVisible", boolean.class, boolean.class);
-        setVisible.setAccessible(true);
-        setVisible.invoke(drawable, true, false);
+        BlurDrawableMethods methods = resolveBlurDrawableMethods(drawable.getClass());
+        configureBlurDrawable(drawable, radiusPx, shape, methods);
+        methods.setVisible.invoke(drawable, true, false);
         return drawable;
     }
 
@@ -991,20 +1103,22 @@ public final class GboardFrostedGlassRuntime {
 
     private static void configureBlurDrawable(Object drawable, int radiusPx,
             GboardFrostedGlassShape shape) throws ReflectiveOperationException {
-        Method setRadius = drawable.getClass().getDeclaredMethod("setBlurRadius", int.class);
-        setRadius.setAccessible(true);
-        setRadius.invoke(drawable, radiusPx);
-        try {
-            Method setCorners = drawable.getClass().getDeclaredMethod("setCornerRadius",
-                    float.class, float.class, float.class, float.class);
-            setCorners.setAccessible(true);
-            setCorners.invoke(drawable, shape.topLeft, shape.topRight,
+        configureBlurDrawable(drawable, radiusPx, shape,
+                resolveBlurDrawableMethods(drawable.getClass()));
+    }
+
+    private static void configureBlurDrawable(Object drawable, int radiusPx,
+            GboardFrostedGlassShape shape, BlurDrawableMethods methods)
+            throws ReflectiveOperationException {
+        methods.setRadius.invoke(drawable, radiusPx);
+        if (methods.setFourCorners != null) {
+            methods.setFourCorners.invoke(drawable, shape.topLeft, shape.topRight,
                     shape.bottomLeft, shape.bottomRight);
-        } catch (NoSuchMethodException unavailable) {
-            if (!shape.isUniform()) throw unavailable;
-            Method setCorner = drawable.getClass().getDeclaredMethod("setCornerRadius", float.class);
-            setCorner.setAccessible(true);
-            setCorner.invoke(drawable, shape.topLeft);
+        } else {
+            if (!shape.isUniform()) {
+                throw new NoSuchMethodException("setCornerRadius(float, float, float, float)");
+            }
+            methods.setOneCorner.invoke(drawable, shape.topLeft);
         }
     }
 
@@ -1383,10 +1497,18 @@ public final class GboardFrostedGlassRuntime {
     private static void clearRenderNode(State state) throws ReflectiveOperationException {
         if (state.localRenderNode == null) return;
         Class<?> type = state.localRenderNode.getClass();
-        Method radius = type.getDeclaredMethod("setBackgroundBlurRadius", int.class);
-        Method mode = type.getDeclaredMethod("setBackgroundBlurMode", int.class);
-        radius.setAccessible(true);
-        mode.setAccessible(true);
+        RenderNodeMethods cached = cachedRenderNodeMethods;
+        Method radius;
+        Method mode;
+        if (cached != null && cached.owner == type) {
+            radius = cached.setRadius;
+            mode = cached.setMode;
+        } else {
+            radius = type.getDeclaredMethod("setBackgroundBlurRadius", int.class);
+            mode = type.getDeclaredMethod("setBackgroundBlurMode", int.class);
+            radius.setAccessible(true);
+            mode.setAccessible(true);
+        }
         radius.invoke(state.localRenderNode, 0);
         mode.invoke(state.localRenderNode, 0);
         state.localRenderNode = null;

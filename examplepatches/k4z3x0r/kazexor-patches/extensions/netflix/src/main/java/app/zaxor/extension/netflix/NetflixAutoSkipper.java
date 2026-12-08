@@ -122,6 +122,9 @@ public final class NetflixAutoSkipper {
      * Respects DisableAutoplay (stop next ep) and DisablePostPlayShrink so features never conflict.
      */
     public static void onNextEpisodeCta(final Object onClick) {
+        if (NetflixRuntime.consumeEndOfEpisodeSleepTimer()) {
+            return;
+        }
         if (onClick == null
                 || !NetflixSettings.isActive(NetflixPatchFeature.AUTO_SKIP)
                 || !NetflixSettings.isAutoNextEpisode()) {

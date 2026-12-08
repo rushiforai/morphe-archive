@@ -1,0 +1,106 @@
+{
+  "app": "Tinder",
+  "package": "com.tinder",
+  "brand": "Tinder X0R",
+  "suite_version": "1.56.0",
+  "patch_count": 36,
+  "default_on_count": 25,
+  "opt_in_count": 11,
+  "feature_id_count": 35,
+  "non_root_compatible": true,
+  "hardcoded_obfuscated_descriptors": 0,
+  "hardcoded_hex_resource_ids": 0,
+  "animalsniffer_api26_violations": 0,
+  "stock_baselines": [
+    {
+      "version": "17.45.0",
+      "version_code": 17450019,
+      "min_sdk": 32,
+      "target_sdk": 36,
+      "abi": "arm64-v8a",
+      "bundle_format": "4-split .apks",
+      "bundle_bytes": 144107749,
+      "sha256": "8AFBA4BF4A7C40D3ED78C56729D9D1E4497B8CBF3D036BE15E88CC02F2CA7364",
+      "publisher_cert_sha256": "8ab14fd750b820574d20c35441ea14a9b5d1959a31040cec12b46bb290f4da1b"
+    }
+  ],
+  "verified_patched_artifacts": {
+    "configA_default25_vi": {
+      "package": "com.tinder",
+      "applied": "25/25",
+      "bytes": 108340560,
+      "sha256": "2d08230944358787d656321f261057c053865b79292953eba2af6f3647927dd0",
+      "dexdump": "13/13 PASS (0 errors)",
+      "apksigner": "PASS (v2)"
+    },
+    "configB_all35_stockpkg_vi": {
+      "package": "com.tinder",
+      "applied": "35/35",
+      "bytes": 108471632,
+      "sha256": "6bab513571004e82d4f3902d6592237adc229839d76dc745110ecf26911e6a76",
+      "dexdump": "13/13 PASS (0 errors)",
+      "apksigner": "PASS (v2)"
+    },
+    "configC_all36_clone_vi": {
+      "package": "com.tinder.x0r",
+      "applied": "36/36",
+      "bytes": 108471632,
+      "sha256": "d37bc41d3525fd88035eeeb41e59baeca5c5e50264a6af87004768c07aed8a9e",
+      "dexdump": "13/13 PASS (0 errors)",
+      "apksigner": "PASS (v2)"
+    }
+  },
+  "upstream_sources_integrated": [
+    "WaggBR/Wagg13Patch_Morphe (GPL-3.0, 13 patches, 17.45.0)",
+    "Kirby1997/morphe-patches (GPL-3.0, 15 patches, 17.41.0 -> migrated to 17.45.0)",
+    "AWTMODS/AWT-Patches (GPL-3.0)"
+  ],
+  "devices_verified": [
+    {
+      "serial": "127.0.0.1:16544",
+      "model": "ASUS_AI2205_A",
+      "android": "12 (SDK 32)",
+      "su_status": "NO_SU",
+      "genuine_non_root": true,
+      "configs_verified": ["configB_all35_stockpkg_vi", "configA_default25_vi"],
+      "live_hook_hits": {
+        "block_trackers": 1,
+        "spoof_signature": 1,
+        "floating_settings_pill": 3,
+        "high_refresh_rate": 8,
+        "disable_play_auto_updates": 3
+      },
+      "studios_verified": "8/8",
+      "vi_en_leaks": 0,
+      "fatals": 0,
+      "verify_errors": 0,
+      "status": "PASS"
+    },
+    {
+      "serial": "49d8c506",
+      "model": "Xiaomi 12T Pro (22081212G)",
+      "android": "15 (SDK 35)",
+      "abi": "arm64-v8a",
+      "configs_verified": ["configC_all36_clone_vi"],
+      "coexistence_package": "com.tinder.x0r",
+      "user_stock_tinder_preserved": true,
+      "fatals": 0,
+      "verify_errors": 0,
+      "status": "PASS"
+    }
+  ],
+  "independent_audits": {
+    "code_reviewer": "APPROVE (Pass 1 6C/10H/6M/2L fixed + Pass 2B 4/4 fixed + final dexlib2 confirmation -> 0C/0H/0M/0L)",
+    "security_auditor": "PASS (Pass 1 0C/6H/5M/2L fixed + Low SAF/PIN/JSON-auth polish -> 0C/0H/0M/0 Non-Root)"
+  },
+  "tasks": [
+    { "id": "TND-T1", "title": "Pull stock Tinder 17.45.0 (vc 17450019), verify cert SHA-256 & audit WaggBR/Kirby1997/AWTMODS", "status": "DONE" },
+    { "id": "TND-T2", "title": "Complete 13-DEX 17.45.0 RE & design zero-R8-hardcoding anchors", "status": "DONE" },
+    { "id": "TND-T3", "title": "Implement Java extension extensions/tinder (16 classes + 14 JUnit 4 tests)", "status": "DONE" },
+    { "id": "TND-T4", "title": "Implement 36 non-root Kotlin Morphe patches (25 default + 11 opt-in) & TinderExtensionSyncTest", "status": "DONE" },
+    { "id": "TND-T5", "title": "Build & verify Config A/B/C APKs (--validate, apksigner v2, 13/13 DEX dexdump -c)", "status": "DONE" },
+    { "id": "TND-T6", "title": "Resolve 100% of Pass 1/Pass 2 adversarial code & security review findings + live ART fra0.b() dexlib2 fix", "status": "DONE" },
+    { "id": "TND-T7", "title": "Pass final dual-device FIFO E2E (49d8c506 Android 15 Clone + 127.0.0.1:16544 Non-Root SU=NO_SU, 0 fatals/VerifyErrors)", "status": "DONE" },
+    { "id": "TND-T8", "title": "Sync atop origin/main v1.55.0 (926 -> 962 patches across 11 apps / 12 extensions), update all registries/docs & push", "status": "DONE" }
+  ]
+}

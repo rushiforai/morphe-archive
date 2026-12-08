@@ -35,12 +35,32 @@ internal object ExploreSheetStateFingerprint2647 : Fingerprint(
     ),
 )
 
+/** 26.49: the same resolver, renamed to `agol.bc()`, reading the sheet state from `agwx.a`. */
+internal object ExploreSheetStateFingerprint2649 : Fingerprint(
+    name = "bc",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = "Lagwx;", name = "a", type = "Lpjb;"),
+        opcode(Opcode.NEW_INSTANCE, MatchAfterImmediately()),
+    ),
+)
+
 /** 26.47: the same bind, from `agqf.u(ViewGroup)` into `aghs.de`. */
 internal object BottomTabStripBindFingerprint2647 : Fingerprint(
     filters = listOf(
         methodCall(definingClass = "Lagqf;", name = "u", opcode = Opcode.INVOKE_INTERFACE),
         opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
         fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "Laghs;", name = "de", location = MatchAfterImmediately()),
+    ),
+)
+
+/** 26.49: the same bind, from `agwu.u(ViewGroup)` into `agol.de`. */
+internal object BottomTabStripBindFingerprint2649 : Fingerprint(
+    filters = listOf(
+        methodCall(definingClass = "Lagwu;", name = "u", opcode = Opcode.INVOKE_INTERFACE),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "Lagol;", name = "de", location = MatchAfterImmediately()),
     ),
 )
 

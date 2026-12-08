@@ -5,8 +5,8 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.getFreeRegisterProvider
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -161,8 +161,7 @@ internal fun prepareCaptionQuickToggle(): () -> Unit {
 
     return {
         shortsReturns.reversed().forEach { index ->
-            shortsSetter.replaceInstruction(index, "invoke-static {}, $QUICK_TOGGLE->onShortsStateChanged()V")
-            shortsSetter.addInstructions(index + 1, "return-void")
+            shortsSetter.addInstructionsAtControlFlowLabel(index, "invoke-static {}, $QUICK_TOGGLE->onShortsStateChanged()V")
         }
         // The extension calls Morphe's checked inflater through a public bridge in its own class.
         val bridge = ImmutableMethod(
@@ -213,7 +212,7 @@ internal fun prepareCaptionQuickToggle(): () -> Unit {
         val invoke = "invoke-static {v$panelArg, v$indexArg}, $QUICK_TOGGLE->onMenu(${OBJECT}I)I"
         val insertion = copies + invoke + "move-result v$indexRegister\nif-lez v$indexRegister, :after_divider"
         menuBody.replaceInstruction(guard, insertion.first())
-        menuBody.addInstructionsWithLabels(
+        menuBody.addInstructions(
             guard + 1,
             insertion.drop(1).joinToString("\n"),
             ExternalLabel("after_divider", afterDivider),

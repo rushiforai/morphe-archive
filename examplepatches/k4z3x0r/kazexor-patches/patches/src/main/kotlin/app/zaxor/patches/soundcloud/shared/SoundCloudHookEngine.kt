@@ -57,6 +57,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -85,6 +86,7 @@ private class SoundCloudRunState {
     var idleDiscoverStopped = false
     var mediaPlaybackStateHooked = false
     var playerPageBindHooked = false
+    var mainActivityInputHooked = false
 }
 
 private val runStates = WeakHashMap<Any, SoundCloudRunState>()
@@ -267,6 +269,9 @@ internal fun MutableMethod.insertGuard(
     index: Int = 0,
     labelName: String = "zaxor_original",
 ) {
+    if (localRegisterCount() < 1) {
+        throw PatchException("insertGuard requires >=1 local register in $definingClass->$name")
+    }
     addInstructionsWithLabels(
         index,
         listOf(prelude, call, "${exit.readAnswer} v0", fires.skip("v0", labelName), exit.smali)
@@ -531,6 +536,9 @@ internal fun ensureProgressChangedHooked() {
         returnType = "V",
         parameters = listOf(progressEvent),
     )
+    if (method.localRegisterCount() < 5) {
+        throw PatchException("ensureProgressChangedHooked requires >=5 locals in ${method.definingClass}->${method.name}")
+    }
     method.addInstructions(
         0,
         """
@@ -1196,11 +1204,18 @@ internal fun ensureMediaSessionPlaybackStateHooked() {
             else -> -1 to -1
         }
         if (sessionReg >= 0 && stateReg >= 0) {
-            if (sessionReg <= 15 && stateReg <= 15) {
+            if (raw is RegisterRangeInstruction) {
+                method.replaceInstruction(
+                    setIdx,
+                    "invoke-static/range { v$sessionReg .. v$stateReg }, $PLAY_MODE_CLASS->setPlaybackState(Ljava/lang/Object;Ljava/lang/Object;)V",
+                )
+            } else if (sessionReg <= 15 && stateReg <= 15) {
                 method.replaceInstruction(
                     setIdx,
                     "invoke-static { v$sessionReg, v$stateReg }, $PLAY_MODE_CLASS->setPlaybackState(Ljava/lang/Object;Ljava/lang/Object;)V",
                 )
+            } else {
+                throw PatchException("Cannot replace setPlaybackState with non-contiguous high registers v$sessionReg, v$stateReg")
             }
             method.addInstruction(
                 setIdx + 1,
@@ -1232,4 +1247,142 @@ internal fun ensurePlayerPageBindHooked() {
         "invoke-static/range { p1 .. p2 }, $PLAYER_EXTRAS_CLASS->onBindPlayerPage(Ljava/lang/Object;Ljava/lang/Object;)V",
     )
     state.playerPageBindHooked = true
+}
+
+/**
+ * Idempotently hooks SoundCloud MainActivity's hierarchy for Double-Back Exit (`onBackPressed()V`)
+ * and foreground Volume-Key Track Skip (`dispatchKeyEvent(KeyEvent)Z`).
+ * Walks superclasses first so we never synthesize an illegal override of a final ancestor method.
+ */
+internal fun ensureMainActivityInputHooked() {
+    val state = currentState()
+    if (state.mainActivityInputHooked) return
+    ensureSoundCloudLifecycleHooked()
+
+    val mainActivityDesc = "${SC_ROOT}ui/main/MainActivity;"
+    fun findInHierarchy(name: String, params: List<String>, ret: String): Pair<String, MutableMethod>? {
+        var cur: String? = mainActivityDesc
+        var hops = 0
+        while (cur != null && hops++ < 12 && cur != "Landroid/app/Activity;" && cur != "Ljava/lang/Object;") {
+            val def = classDefByOrNull(cur) ?: break
+            val hit = def.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.name == name && it.parameterTypes.map(CharSequence::toString) == params &&
+                    it.returnType == ret && it.implementation != null
+            }
+            if (hit != null) {
+                val mut = mutableClassDefBy(def.type).methods.single {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.name == name && it.parameterTypes.map(CharSequence::toString) == params && it.returnType == ret
+                }
+                return def.type to mut
+            }
+            cur = def.superclass
+        }
+        return null
+    }
+
+    val mainAct = mutableClassDefByOrNull(mainActivityDesc)
+        ?: throw PatchException("SoundCloud: MainActivity not found ($mainActivityDesc)")
+
+    // 1. onBackPressed()V — prefer direct MainActivity override unless already declared on MainActivity or final in an ancestor
+    val backHit = findInHierarchy("onBackPressed", emptyList(), "V")
+    val mustHookBackExisting = backHit != null &&
+        (backHit.first == mainAct.type || AccessFlags.FINAL.isSet(backHit.second.accessFlags))
+    if (mustHookBackExisting) {
+        val (ownerType, backMethod) = backHit!!
+        if (backMethod.localRegisterCount() >= 1) {
+            val first = backMethod.getInstruction(0)
+            backMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p0 }, $RUNTIME_CLASS->shouldBlockFirstBackPress(Landroid/app/Activity;)Z
+                    move-result v0
+                    if-eqz v0, :zaxor_allow_back
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("zaxor_allow_back", first),
+            )
+        } else {
+            throw PatchException("SoundCloud: final/MainActivity onBackPressed()V in $ownerType lacks a local register")
+        }
+    } else {
+        val superCls = mainAct.superclass ?: "Landroid/app/Activity;"
+        val synth = ImmutableMethod(
+            mainAct.type,
+            "onBackPressed",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable()
+        synth.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $RUNTIME_CLASS->shouldBlockFirstBackPress(Landroid/app/Activity;)Z
+                move-result v0
+                if-eqz v0, :zaxor_allow_back
+                return-void
+                :zaxor_allow_back
+                invoke-super { p0 }, $superCls->onBackPressed()V
+                return-void
+            """.trimIndent(),
+        )
+        mainAct.methods.add(synth)
+    }
+
+    // 2. dispatchKeyEvent(Landroid/view/KeyEvent;)Z — prefer direct MainActivity override unless already on MainActivity or final
+    val keyEvent = "Landroid/view/KeyEvent;"
+    val keyHit = findInHierarchy("dispatchKeyEvent", listOf(keyEvent), "Z")
+    val mustHookKeyExisting = keyHit != null &&
+        (keyHit.first == mainAct.type || AccessFlags.FINAL.isSet(keyHit.second.accessFlags))
+    if (mustHookKeyExisting) {
+        val (ownerType, keyMethod) = keyHit!!
+        if (keyMethod.localRegisterCount() < 1) {
+            throw PatchException("SoundCloud: final/MainActivity dispatchKeyEvent(KeyEvent)Z in $ownerType lacks local register")
+        }
+        val first = keyMethod.getInstruction(0)
+        keyMethod.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, $RUNTIME_CLASS->onDispatchKeyEvent(Landroid/app/Activity;$keyEvent)Z
+                move-result v0
+                if-eqz v0, :zaxor_pass_key
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+            ExternalLabel("zaxor_pass_key", first),
+        )
+    } else {
+        val superCls = mainAct.superclass ?: "Landroid/app/Activity;"
+        val synth = ImmutableMethod(
+            mainAct.type,
+            "dispatchKeyEvent",
+            listOf(ImmutableMethodParameter(keyEvent, null, "event")),
+            "Z",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3),
+        ).toMutable()
+        synth.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, $RUNTIME_CLASS->onDispatchKeyEvent(Landroid/app/Activity;$keyEvent)Z
+                move-result v0
+                if-eqz v0, :zaxor_pass_key
+                const/4 v0, 0x1
+                return v0
+                :zaxor_pass_key
+                invoke-super { p0, p1 }, $superCls->dispatchKeyEvent($keyEvent)Z
+                move-result v0
+                return v0
+            """.trimIndent(),
+        )
+        mainAct.methods.add(synth)
+    }
+
+    state.mainActivityInputHooked = true
 }

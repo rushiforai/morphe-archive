@@ -2,6 +2,7 @@ package id.ikuradachi.patches.crunchyroll.privacy.telemetry
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -27,10 +28,20 @@ private fun MutableMethod.returnNullAtZero() = addInstructions(
     """.trimIndent(),
 )
 
+private fun MutableMethod.returnNullTaskAtZero() = addInstructions(
+    0,
+    """
+        const/4 v0, 0x0
+        invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
+        move-result-object v0
+        return-object v0
+    """.trimIndent(),
+)
+
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Blocks Segment initialization, Mux events, advertising ID lookup, Firebase Analytics pre-init, Crashlytics NDK native loading, Braze session and push flush alarms, and Datadog uploads; disables Firebase Analytics after consent updates, denies automatic Crashlytics uploads, and selects disabled Datadog setup.",
+    description = "Blocks Segment initialization, Singular attribution, Mux events, advertising ID lookup, Firebase Analytics pre-init, Firebase SDK heartbeats, Crashlytics Java/NDK init, Braze session and push flush alarms, and Datadog uploads; disables Firebase Analytics after consent updates, denies automatic Crashlytics uploads, and selects disabled Datadog setup.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
@@ -137,7 +148,7 @@ val disableTelemetryPatch = bytecodePatch(
                 Opcode.MOVE_OBJECT, Opcode.SPUT_OBJECT,
             )
             check(
-                implementation.registerCount == 63 && register in 0..15 && branch.registerA == register && validBranch,
+                implementation.registerCount >= 16 && register in 0..15 && branch.registerA == register && validBranch,
             ) { "Unexpected Datadog disabled branch" }
             match.method.replaceInstruction(condition.index, "const/4 v$register, 0x0")
         }
@@ -155,5 +166,35 @@ val disableTelemetryPatch = bytecodePatch(
 
         // Target 15: Datadog continuous in-memory upload thread starter
         DatadogUploadSchedulerStartFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+
+        // Singular attribution SDK (called directly post-consent, independent of Segment)
+        SingularInitFingerprint.matchAll(1..1).single().method.returnFalseAtZero()
+
+        // Braze push-delivery flush AlarmManager scheduler
+        BrazeFlushPushAlarmSchedulerFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+
+        // Crashlytics Java background init & uncaught exception handler (preserve settingsProvider field)
+        val crashlyticsExMatch = CrashlyticsEnableExceptionHandlingFingerprint.matchAll(1..1).single()
+        crashlyticsExMatch.method.addInstruction(
+            crashlyticsExMatch.instructionMatches.single().index + 1,
+            "return-void",
+        )
+        CrashlyticsDoBackgroundInitFingerprint.matchAll(1..1).single().method.returnNullTaskAtZero()
+
+        // Firebase SDK heartbeat recording
+        FirebaseHeartBeatRegisterFingerprint.matchAll(1..1).single().method.returnNullTaskAtZero()
+
+        // Mux 100ms playhead polling Timer thread during playback (Timer field is null-checked on release)
+        run {
+            val match = MuxStats100msTimerFingerprint.matchAll(1..1).single()
+            val startIdx = match.instructionMatches[2].index
+            val endIdx = match.instructionMatches.last().index
+            val instructions = requireNotNull(match.method.implementation).instructions
+            check(
+                endIdx - startIdx == 8 &&
+                    (startIdx..endIdx).all { instructions[it].location.labels.isEmpty() },
+            ) { "Unexpected MuxStats 100ms Timer block: $startIdx..$endIdx" }
+            match.method.removeInstructions(startIdx, endIdx - startIdx + 1)
+        }
     }
 }

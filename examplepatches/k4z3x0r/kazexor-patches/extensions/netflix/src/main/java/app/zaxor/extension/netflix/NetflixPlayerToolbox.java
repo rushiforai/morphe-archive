@@ -56,8 +56,10 @@ public final class NetflixPlayerToolbox {
     private static volatile String seekMethodName = "";
     private static volatile Method cachedSeekMethod;
 
+    private static volatile Handler mainHandler;
     // A-B Loop runtime state (milliseconds, -1 = unset)
     private static volatile long currentPosMs = -1L;
+    private static volatile long lastPlayedPosMs = -1L;
     private static volatile long loopStartMs = -1L;
     private static volatile long loopEndMs = -1L;
     private static volatile long lastLoopSeekAtMs;
@@ -73,6 +75,15 @@ public final class NetflixPlayerToolbox {
     private static volatile int lastGuardMilestoneMinutes;
 
     private NetflixPlayerToolbox() {
+    }
+
+    private static Handler getMainHandler() {
+        Handler h = mainHandler;
+        if (h == null) {
+            h = new Handler(Looper.getMainLooper());
+            mainHandler = h;
+        }
+        return h;
     }
 
     public static void configureSeekMethodName(String name) {
@@ -109,11 +120,15 @@ public final class NetflixPlayerToolbox {
     public static void onPlayerPaused(Activity activity) {
         flushWatchSeconds();
         lastHeartbeatUptimeMs = 0L;
+        NetflixEarHealthGuard.onPlaybackPaused();
     }
 
     public static void onPlayerDestroyed(Activity activity) {
         flushWatchSeconds();
         lastHeartbeatUptimeMs = 0L;
+        currentPosMs = -1L;
+        lastPlayedPosMs = -1L;
+        NetflixEarHealthGuard.onPlaybackPaused();
         blackoutActive = false;
         touchLockActive = false;
         pillDragging = false;
@@ -147,13 +162,15 @@ public final class NetflixPlayerToolbox {
         if (posMs < 0) {
             return;
         }
+        long prevPos = lastPlayedPosMs;
         currentPosMs = posMs;
+        lastPlayedPosMs = posMs;
 
-        // Track local watch-time accurately (only counts realistic 0.5s..5s intervals while playing)
+        // Track local watch-time accurately (only counts realistic 0.4s..5s intervals while position advances)
         long now = SystemClock.elapsedRealtime();
         long prev = lastHeartbeatUptimeMs;
         lastHeartbeatUptimeMs = now;
-        if (prev > 0) {
+        if (prev > 0 && prevPos >= 0L && posMs != prevPos) {
             long deltaMs = now - prev;
             if (deltaMs >= 400 && deltaMs <= 5000) {
                 int sec = (int) Math.max(1L, Math.round(deltaMs / 1000.0));
@@ -163,6 +180,7 @@ public final class NetflixPlayerToolbox {
                     flushWatchSeconds();
                 }
                 checkWatchTimeGuard();
+                NetflixEarHealthGuard.onPlaybackTick(sec);
             }
         }
 
@@ -178,6 +196,50 @@ public final class NetflixPlayerToolbox {
                 seekActivePlayerTo(a);
             }
         }
+    }
+
+    public static boolean hasRecentPlaybackHeartbeat() {
+        long prev = lastHeartbeatUptimeMs;
+        if (prev <= 0L) {
+            return false;
+        }
+        long now = SystemClock.elapsedRealtime();
+        return now >= prev && (now - prev) <= 3_500L;
+    }
+
+    /** Seeks active player forward/backward by deltaSeconds with a brief localized toast. */
+    public static boolean seekRelativeSeconds(final Activity activity, final int deltaSeconds) {
+        if (deltaSeconds == 0 || currentPosMs < 0L || NetflixAppLock.isLocked()) {
+            return false;
+        }
+        long target = NetflixVolumeKeySeek.computeRelativeSeekTargetMs(currentPosMs, deltaSeconds);
+        if (target < 0L) {
+            return false;
+        }
+        boolean ok = seekActivePlayerTo(target);
+        if (ok) {
+            currentPosMs = target;
+            lastPlayedPosMs = target;
+            if (activity != null && !activity.isFinishing() && !activity.isDestroyed() && !NetflixAppLock.isLocked()) {
+                final Context appCtx = activity.getApplicationContext() != null
+                        ? activity.getApplicationContext() : activity;
+                final String sign = deltaSeconds > 0 ? "+" : "";
+                final String msg = sign + deltaSeconds + "s  →  " + formatMs(target);
+                getMainHandler().post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (NetflixAppLock.isLocked()) {
+                            return;
+                        }
+                        try {
+                            Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
+        }
+        return ok;
     }
 
     public static boolean seekActivePlayerTo(long targetMs) {
@@ -272,6 +334,13 @@ public final class NetflixPlayerToolbox {
         }
         if (loopStartMs >= 0) {
             return "A " + formatMs(loopStartMs) + "…";
+        }
+        if (NetflixRuntime.isSleepAtEndOfEpisode()) {
+            return "X0R · EndEp";
+        }
+        int sleepRem = NetflixRuntime.getSleepTimerRemainingMinutes();
+        if (sleepRem > 0) {
+            return "X0R · " + sleepRem + "m";
         }
         return "X0R";
     }
@@ -593,10 +662,13 @@ public final class NetflixPlayerToolbox {
             ViewGroup root = (ViewGroup) content;
             View existing = root.findViewWithTag(TAG_TOOLBOX_PILL);
             boolean anyToolboxFeature = NetflixSettings.isActive(NetflixPatchFeature.PLAYER_AB_LOOP)
+                    || NetflixSettings.isActive(NetflixPatchFeature.SCENE_BOOKMARKS)
                     || NetflixSettings.isActive(NetflixPatchFeature.CINEMA_NIGHT_FILTER)
                     || NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)
                     || NetflixSettings.isActive(NetflixPatchFeature.PLAYER_TOUCH_LOCK)
-                    || NetflixSettings.isActive(NetflixPatchFeature.PLAYER_ORIENTATION);
+                    || NetflixSettings.isActive(NetflixPatchFeature.PLAYER_ORIENTATION)
+                    || NetflixRuntime.isSleepAtEndOfEpisode()
+                    || NetflixRuntime.getSleepTimerRemainingMinutes() > 0;
             boolean show = anyToolboxFeature && NetflixSettings.isShowPlayerToolboxPill();
             if (!show) {
                 if (existing != null) {
@@ -702,7 +774,7 @@ public final class NetflixPlayerToolbox {
     }
 
     public static void showQuickToolboxDialog(final Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || NetflixAppLock.isLocked()) {
             return;
         }
         final AlertDialog[] holder = new AlertDialog[1];
@@ -742,6 +814,73 @@ public final class NetflixPlayerToolbox {
                     });
                 }
 
+                // 1b. Scene Bookmarks (gated strictly on active SCENE_BOOKMARKS)
+                if (NetflixSettings.isActive(NetflixPatchFeature.SCENE_BOOKMARKS)) {
+                    final java.util.List<NetflixSceneBookmarks.Bookmark> bms = NetflixSceneBookmarks.list();
+                    addSectionTitle(activity, container,
+                            NetflixI18n.t("Đánh dấu cảnh phim", "Scene Bookmarks") + " (" + bms.size() + ")");
+                    java.util.List<String> bmLabels = new java.util.ArrayList<>();
+                    java.util.List<Runnable> bmActions = new java.util.ArrayList<>();
+                    final long savePos = Math.max(0L, currentPosMs);
+                    bmLabels.add("+ " + NetflixI18n.t("Lưu @ ", "Save @ ") + formatMs(savePos));
+                    bmActions.add(new Runnable() {
+                        @Override
+                        public void run() {
+                            NetflixSceneBookmarks.add(savePos, null);
+                            rebuildRef[0].run();
+                        }
+                    });
+                    int shown = Math.min(bms.size(), 6);
+                    for (int i = 0; i < shown; i++) {
+                        final NetflixSceneBookmarks.Bookmark bm = bms.get(i);
+                        bmLabels.add("▶ " + formatMs(bm.positionMs));
+                        bmActions.add(new Runnable() {
+                            @Override
+                            public void run() {
+                                seekActivePlayerTo(bm.positionMs);
+                                if (holder[0] != null) holder[0].dismiss();
+                            }
+                        });
+                    }
+                    if (!bms.isEmpty()) {
+                        bmLabels.add(NetflixI18n.t("Xóa hết", "Clear"));
+                        bmActions.add(new Runnable() {
+                            @Override
+                            public void run() {
+                                NetflixSceneBookmarks.clearAll();
+                                rebuildRef[0].run();
+                            }
+                        });
+                    }
+                    addChipRow(activity, container,
+                            bmLabels.toArray(new String[0]),
+                            bmActions.toArray(new Runnable[0]));
+                }
+
+                // 1c. Live Playback Speed Chips (gated on applied PERSISTENT_PLAYBACK_SPEED)
+                if (NetflixSettings.isApplied(NetflixPatchFeature.PERSISTENT_PLAYBACK_SPEED)) {
+                    final int curSpdX100 = NetflixSettings.getPersistentSpeedX100();
+                    addSectionTitle(activity, container,
+                            NetflixI18n.t("Tốc độ phát nhanh", "Quick Playback Speed")
+                                    + String.format(Locale.US, " (%.2fx)", curSpdX100 / 100.0f));
+                    final float[] speeds = new float[]{0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
+                    String[] spLabels = new String[speeds.length];
+                    Runnable[] spActions = new Runnable[speeds.length];
+                    for (int i = 0; i < speeds.length; i++) {
+                        final float spd = speeds[i];
+                        final int x100 = Math.round(spd * 100f);
+                        spLabels[i] = (curSpdX100 == x100 ? "● " : "") + spd + "x";
+                        spActions[i] = new Runnable() {
+                            @Override
+                            public void run() {
+                                NetflixRuntime.applyLivePlaybackSpeed(spd);
+                                rebuildRef[0].run();
+                            }
+                        };
+                    }
+                    addChipRow(activity, container, spLabels, spActions);
+                }
+
                 // 2. Audio Boost & Night DRC
                 if (NetflixSettings.isApplied(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
                     final String curDsp = NetflixSettings.getAudioDspPreset();
@@ -764,6 +903,27 @@ public final class NetflixPlayerToolbox {
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_NIGHT_DRC); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_DIALOGUE); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
                             new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true); NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_CINEMA_BASS); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
+                    });
+                }
+
+                // 2b. Stereo Channel Balance (gated on applied AUDIO_CHANNEL_BALANCE)
+                if (NetflixSettings.isApplied(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE)) {
+                    final int curBal = NetflixSettings.getAudioBalancePct();
+                    final boolean balOn = NetflixSettings.isActive(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE);
+                    addSectionTitle(activity, container, NetflixI18n.t("Cân bằng kênh Trái/Phải", "Stereo Balance")
+                            + " (" + (balOn ? NetflixAudioDsp.formatBalanceLabel(curBal) : NetflixI18n.t("Tắt", "Off")) + ")");
+                    addChipRow(activity, container, new String[]{
+                            (balOn && curBal == -100 ? "● " : "") + "100% L",
+                            (balOn && curBal == -50 ? "● " : "") + "50% L",
+                            (!balOn || curBal == 0 ? "● " : "") + NetflixI18n.t("Giữa", "Center"),
+                            (balOn && curBal == 50 ? "● " : "") + "50% R",
+                            (balOn && curBal == 100 ? "● " : "") + "100% R",
+                    }, new Runnable[]{
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE, true); NetflixSettings.setAudioBalancePct(-100); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE, true); NetflixSettings.setAudioBalancePct(-50); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE, false); NetflixSettings.setAudioBalancePct(0); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE, true); NetflixSettings.setAudioBalancePct(50); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE, true); NetflixSettings.setAudioBalancePct(100); NetflixAudioDsp.refresh(); rebuildRef[0].run(); } },
                     });
                 }
 
@@ -821,19 +981,59 @@ public final class NetflixPlayerToolbox {
                     });
                 }
 
-                // 4. Sleep Timer
+                // 4. Sleep Timer (Minutes + End of Episode + Extend)
                 int rem = NetflixRuntime.getSleepTimerRemainingMinutes();
-                addSectionTitle(activity, container, NetflixI18n.t("Hẹn giờ ngủ", "Sleep Timer")
-                        + (rem > 0 ? " (" + rem + "m)" : ""));
+                boolean endEp = NetflixRuntime.isSleepAtEndOfEpisode();
+                String sleepSuffix = endEp
+                        ? " (" + NetflixI18n.t("Hết tập", "End of Ep") + ")"
+                        : (rem > 0 ? " (" + rem + "m)" : "");
+                addSectionTitle(activity, container, NetflixI18n.t("Hẹn giờ ngủ", "Sleep Timer") + sleepSuffix);
                 addChipRow(activity, container, new String[]{
-                        NetflixI18n.t("Tắt", "Off"), "15m", "30m", "45m", "60m"
+                        (!endEp && rem <= 0 ? "● " : "") + NetflixI18n.t("Tắt", "Off"),
+                        "15m",
+                        "30m",
+                        "60m",
+                        "+10m",
+                        (endEp ? "● " : "") + NetflixI18n.t("Hết tập", "End of Ep"),
                 }, new Runnable[]{
-                        new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(45); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); updatePillLabel(); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); updatePillLabel(); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); updatePillLabel(); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); updatePillLabel(); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.extendSleepTimer(10); updatePillLabel(); rebuildRef[0].run(); } },
+                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAtEndOfEpisode(); updatePillLabel(); rebuildRef[0].run(); } },
                 });
+
+                // 4b. Wave B Studios (Per-Device Audio & Ear Health Guard)
+                if (NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)
+                        || NetflixSettings.isApplied(NetflixPatchFeature.EAR_HEALTH_GUARD)) {
+                    java.util.List<String> wLabels = new java.util.ArrayList<>();
+                    java.util.List<Runnable> wActions = new java.util.ArrayList<>();
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)) {
+                        wLabels.add(NetflixI18n.t("🎧 Hồ sơ Âm thanh", "🎧 Device Audio"));
+                        wActions.add(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (holder[0] != null) holder[0].dismiss();
+                                NetflixDeviceAudioProfile.showDialog(activity, null);
+                            }
+                        });
+                    }
+                    if (NetflixSettings.isApplied(NetflixPatchFeature.EAR_HEALTH_GUARD)) {
+                        wLabels.add(NetflixI18n.t("🛡 Bảo vệ thính giác", "🛡 Ear Health"));
+                        wActions.add(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (holder[0] != null) holder[0].dismiss();
+                                NetflixEarHealthGuard.showDialog(activity, null);
+                            }
+                        });
+                    }
+                    addSectionTitle(activity, container, NetflixI18n.t("Âm thanh & An toàn tai nghe", "Audio & Ear Safety"));
+                    addChipRow(activity, container,
+                            wLabels.toArray(new String[0]),
+                            wActions.toArray(new Runnable[0]));
+                }
 
                 // 5. Full Settings shortcut
                 addChipRow(activity, container, new String[]{
@@ -853,12 +1053,29 @@ public final class NetflixPlayerToolbox {
         };
 
         rebuildRef[0].run();
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setView(scroll)
                 .setNegativeButton(NetflixI18n.t("Đóng", "Close"), null)
                 .create();
         holder[0] = dialog;
+        activeToolboxDialog = new java.lang.ref.WeakReference<>(dialog);
+        NetflixAppLock.secureAndTrackDialog(dialog);
         dialog.show();
+    }
+
+    private static volatile java.lang.ref.WeakReference<AlertDialog> activeToolboxDialog;
+
+    /** Dismisses any open player toolbox dialog (invoked when App Lock engages). */
+    public static void dismissActiveDialog() {
+        java.lang.ref.WeakReference<AlertDialog> ref = activeToolboxDialog;
+        activeToolboxDialog = null;
+        AlertDialog d = ref != null ? ref.get() : null;
+        if (d != null && d.isShowing()) {
+            try {
+                d.dismiss();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     public static void flushWatchSeconds() {
@@ -938,6 +1155,7 @@ public final class NetflixPlayerToolbox {
 
     static void resetForTest() {
         currentPosMs = -1L;
+        lastPlayedPosMs = -1L;
         loopStartMs = -1L;
         loopEndMs = -1L;
         lastLoopSeekAtMs = 0L;

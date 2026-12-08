@@ -33,6 +33,7 @@ class RamblerEnhancementsPatchTest {
             val gboardCompat = patch.compatibility!!.single()
             assertEquals(GBOARD_PACKAGE, gboardCompat.packageName)
             val targets = gboardCompat.targets
+            assertEquals(2, targets.size)
             assertTrue(
                 "Patch ${patch.name} should declare stable verified target $VERIFIED_GBOARD_18_8_3_VERSION",
                 targets.any { it.version == VERIFIED_GBOARD_18_8_3_VERSION && !it.isExperimental },
@@ -40,10 +41,6 @@ class RamblerEnhancementsPatchTest {
             assertTrue(
                 "Patch ${patch.name} should declare stable verified target $VERIFIED_GBOARD_VERSION",
                 targets.any { it.version == VERIFIED_GBOARD_VERSION && !it.isExperimental },
-            )
-            assertTrue(
-                "Patch ${patch.name} should declare experimental target $EXPERIMENTAL_GBOARD_VERSION",
-                targets.any { it.version == EXPERIMENTAL_GBOARD_VERSION && it.isExperimental },
             )
             assertTrue(
                 "Patch ${patch.name} should have a concise non-blank description",

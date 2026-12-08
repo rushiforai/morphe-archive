@@ -18,6 +18,7 @@ import app.zaxor.patches.locket.camera.selfieScreenFlashPatch
 import app.zaxor.patches.locket.camera.videoPlaybackControlPatch
 import app.zaxor.patches.locket.camera.vietnameseCaptionPresetsPatch
 import app.zaxor.patches.locket.history.iosSmoothHistoryBoostPatch
+import app.zaxor.patches.locket.history.keepReactionAnimationsPatch
 import app.zaxor.patches.locket.history.monthlyRewind247Patch
 import app.zaxor.patches.locket.misc.uploadSizeDebugPatch
 import app.zaxor.patches.locket.network.bypassSslPinningPatch
@@ -178,6 +179,7 @@ class CommunityIntegratedPatchesTest {
             TaggedMutation("Unlock Catch Up deck", HermesMutation.UnlockCatchUpPreview()),
             TaggedMutation("Unmirror front camera", HermesMutation.UnmirrorFrontCameraSelfie()),
             TaggedMutation("Fix reactions in History", HermesMutation.FixHistoryReactionPayload()),
+            TaggedMutation("Keep reaction animations", HermesMutation.KeepReactionAnimations),
             TaggedMutation("Faster camera shutter", HermesMutation.BypassCaptureMethodTakePhoto()),
             TaggedMutation("Default back camera", HermesMutation.GuardInitialCameraFacing()),
             TaggedMutation("Smooth camera UI render", HermesMutation.ReturnTrueFromAsyncCaptureOverrides),

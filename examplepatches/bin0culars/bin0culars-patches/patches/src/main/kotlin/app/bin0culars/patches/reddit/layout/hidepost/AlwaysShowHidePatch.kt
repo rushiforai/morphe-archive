@@ -34,6 +34,7 @@ val alwaysShowHidePatch =
                     section = POSTS,
                     title = "Always show Hide",
                     summary = "Keeps Hide in a post's ⋮ menu on Home. Reddit sometimes replaces it with \"Show fewer posts like this\" and \"Why was I recommended this?\"; those stay too.",
+                    aiHint = "Keep the dismiss post action visible in the three-dot menu",
                     default = false,
                 ),
             )

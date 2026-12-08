@@ -10,7 +10,7 @@ import { fading } from "../scenes/sections.js";
 import { VE, DEVICE_VOLUME_LEVELS } from "../stories/version.js";
 import { LOOP_MS, demoStep, setDemoStep, DEMO_TYPE, demoOnGhost, setDemoOnGhost, dT, dEvery, onDemoStop, stopDemo,
   label, finger, keepRest, toRest, place, hideF, tapAt, fmt, setSeek, showPill, nothing7 } from "./engine.js";
-import { stageHold } from "../list.js";
+import { stageHold } from "../list-menu.js";
 
 const DEMOS = {
   morphe_tap_to_seek(on) {
@@ -92,7 +92,7 @@ const DEMOS = {
     tapAt(W * .45, 170); dT(() => tapAt(W * .45, 170), 180);
     const h = $("heart");
     // the like itself shows where it lands: the Like button turns on (filled, popping), then the next round
-    // starts unliked (Max, Nov 24: "the like button doesn't get triggered"); 12K stays 12K, as YouTube rounds
+    // starts unliked ("the like button doesn't get triggered"); 12K stays 12K, as YouTube rounds
     const lb = document.querySelector('#stage [data-k="morphe_hide_shorts_like_button"]'), lbtn = lb && lb.querySelector(".pbtn");
     const unlike = () => { if (lbtn) lbtn.classList.remove("liked7"); };
     if (!disabled && h) {
@@ -103,7 +103,7 @@ const DEMOS = {
     else { label("Double-tap: does nothing, no accidental likes", true); dT(() => nothing7(800), 300); }
   },
   morphe_disable_like_subscribe_glow(disabled) {
-    // YouTube's glow, from descriptions of the real thing rather than a guess (Max, round 138): "a quick zip
+    // YouTube's glow, from descriptions of the real thing rather than a guess: "a quick zip
     // of red/orange/yellow around the Subscribe button" that "lasts just a second or two" (Tubefilter, Sep
     // 2023; 9to5Google: "a splash of color ... for a couple of seconds"). Morphe removes it as the element
     // "animated_button_border". So: a warm arc, yellow at its head through orange to red at its tail, runs
@@ -137,7 +137,7 @@ const DEMOS = {
 const argb = (v, fallback) => { const m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(v || "")); if (!m) return fallback; const a = m[1] ? parseInt(m[1], 16) / 255 : 1; const n = parseInt(m[2], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(2)})`; };
 function swipeZones(ms = 900, labels = false) {
   const st = $("stage").firstElementChild; if (!st) return;
-  // a timed preview (ms) fades in and out completely (Max, Nov 29: the loop flashed on and off, and the
+  // a timed preview (ms) fades in and out completely (the loop flashed on and off, and the
   // fade out was cut short by the next play); a zone still fading out finishes its fade under the new one
   st.querySelectorAll(".zones").forEach(z => { if (!ms) { z.remove(); return; } zoneOut(z); });
   const zw = slid("morphe_swipe_zone_width");
@@ -164,7 +164,7 @@ const ZONE_FADE_MS = 600; // the same as .zones' opacity transition in preview.c
 // fades a zone layer out and takes it away once the fade is over; a plain timer, not the demo clock, so
 // a demo starting again never cancels the removal and leaves a half faded layer behind
 function zoneOut(z) { if (z._out) return; z._out = true; z.classList.add("out"); motion.transition(z, "opacity", ZONE_FADE_MS).then(() => z.remove()); } // gone once faded out (motion.js)
-// The zone preview's flash (Max, Nov 29 17:11: faster, and dimming, never fading out completely): the zones
+// The zone preview's flash (faster, and dimming, never fading out completely): the zones
 // stay on the player and brighten twice a loop, ZONE_PULSE ms each, dimming to .zones.dim between
 const ZONE_PULSE = 380;
 function zonePulse() {
@@ -248,14 +248,14 @@ function speedNum(fr) {
   return Math.min(8, 1 + n * step);
 }
 // written as Morphe writes it on the bar (formatSpeedStringX(speed, 2, false)): two decimals and no "x", so the
-// number keeps its width and the pill does not jump sideways on every step (Max, Dec 2: the Speed animation was broken)
+// number keeps its width and the pill does not jump sideways on every step (the Speed animation was broken)
 const speedAt = fr => speedNum(fr).toFixed(2);
 // the speed bar as Morphe fills it (SwipeControlsOverlayLayout.showSpeedFeedbackView): where the speed sits between
-// 0.25x and 8x, so a less sensitive swipe fills less of it (Max, Dec 2: Speed swipe sensitivity changed nothing in
+// 0.25x and 8x, so a less sensitive swipe fills less of it (Speed swipe sensitivity changed nothing in
 // the animation; the bar went from a fifth to nine tenths whatever the speed)
 const speedFill = fr => Math.max(0, Math.min(1, (speedNum(fr) - .25) / (8 - .25)));
 // Every other swipe story (a zone set to Speed, the colours, the shared settings) swipes on up to 8x, so the bar fills
-// to its end like the volume and brightness ones (Max, Dec 2: "the animation must reach 8x...to reach the bar, like
+// to its end like the volume and brightness ones ("the animation must reach 8x...to reach the bar, like
 // on the others"); still in "Speed step" steps. Only Speed step and Speed swipe sensitivity keep Morphe's distance
 // per step (swipeDemo real), since how far the swipe gets is what they show.
 function speedToMax(fr) {
@@ -304,7 +304,7 @@ function startDemo(k) {
     try { fn(demoOnGhost ? !isHideKey(k) : V(k)); } catch (err) { hintFailed(k, err); return stopDemo(); }
     setDemoStep(demoStep + 1);
   };
-  // at once, in this same turn (Max, Nov 24: the finger came late and flickered); while a hidden part is
+  // at once, in this same turn (the finger came late and flickered); while a hidden part is
   // still folding away the preview is about to be redrawn, and the redraw starts the demo (stageHold)
   if (!stageHold) run();
   clock.every("demo", LOOP_MS, run);

@@ -26,6 +26,7 @@ public final class GboardClipboardSelectAllRuntime {
     private static final AtomicBoolean LOADING_SETTINGS = new AtomicBoolean();
     private static volatile Preferences preferences;
     private static volatile Snapshot snapshot;
+    private static volatile Handler mainHandler;
     private static final SharedPreferences.OnSharedPreferenceChangeListener REFRESH =
             (changed, key) -> {
                 if (key == null || GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED.equals(key)
@@ -122,7 +123,12 @@ public final class GboardClipboardSelectAllRuntime {
                     // Await initial disk loads here. Later reads use these in-memory stores.
                     clipboard.getAll();
                     ui.getAll();
-                    Handler main = new Handler(Looper.getMainLooper());
+                    Looper mainLooper = Looper.getMainLooper();
+                    Handler main = mainHandler;
+                    if (main == null || main.getLooper() != mainLooper) {
+                        main = new Handler(mainLooper);
+                        mainHandler = main;
+                    }
                     if (!main.post(() -> registerSettings(clipboard, ui))) {
                         LOADING_SETTINGS.set(false);
                     }

@@ -1,13 +1,13 @@
 # Non-Root Production Compatibility Guarantee — Threads X0R (`com.instagram.barcelona`)
 
-Every single one of the **58** patches in **Threads X0R** is engineered from the ground up to run **100% inside the standard Android application sandbox** with **zero root dependency**.
+Every single one of the **69** patches in **Threads X0R** is engineered from the ground up to run **100% inside the standard Android application sandbox** with **zero root dependency**.
 
 ## 1. Strict Non-Root Runtime Invariants
 
 | Requirement | Enforcement Mechanism | Status |
 | :--- | :--- | :---: |
-| Zero `su` / Magisk / KernelSU / Zygisk / Xposed / LSPosed calls | Static extension audit across `extensions/threads/src/main/java` — zero root binaries or Xposed hooks | Verified |
-| Zero ADB-only runtime commands | All 58 patches run solely via Android public SDK / bytecode hooks inside the APK process | Verified |
+| Zero `su` / Magisk / KernelSU / Zygisk / Xposed / LSPosed calls | Static extension audit (`ThreadsExtensionSyncTest` + `portfolio_quality_gate.py`) across `extensions/threads/src/main/java` — zero root binaries or Xposed hooks | Verified |
+| Zero ADB-only runtime commands | All 69 patches run solely via Android public SDK / bytecode hooks inside the APK process | Verified |
 | Standard Android API Compatibility | Compiled with `minSdk 28` and verified by Gradle `:patches:checkAndroidApi` (AnimalSniffer API 26, `0` violations) | Verified |
 | Non-Root Storage & Downloads | Uses scoped storage (`MediaStore` / `Download` / SAF `ACTION_CREATE_DOCUMENT` & `ACTION_OPEN_DOCUMENT`) for photo/video saves, `.ttf`/`.otf` fonts, JSON backups, and diagnostics | Verified |
 | Non-Root Biometric & PIN Security | Uses Android's standard `BiometricPrompt` (API 28+) and local salted SHA-256 PIN stored in app-private `SharedPreferences` (excluded from backups/exports) | Verified |

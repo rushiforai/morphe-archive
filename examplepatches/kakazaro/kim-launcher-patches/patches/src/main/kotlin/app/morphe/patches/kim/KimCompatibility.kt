@@ -16,6 +16,6 @@ internal val compatibility = Compatibility(
     appIconColor = 0x1C2218,
     signatures = setOf(KIM_CERT_SHA256),
     targets = listOf(
-        AppTarget(version = "1.0.2811", isExperimental = false, minSdk = 24),
+        AppTarget(version = "1.0.2818", isExperimental = false, minSdk = 24),
     ),
 )

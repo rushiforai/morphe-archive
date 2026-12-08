@@ -76,9 +76,9 @@ Tài liệu tiếng Việt đầy đủ dành cho **Messenger X0R** (`com.facebo
 33. **Hỏi xác nhận trước khi nhắn người lạ** (`Tùy chọn` • Bật/tắt tức thì) — Giữ lại lần bấm Gửi đầu tiên trong đoạn chat 1-1 với người chưa kết bạn; bấm lại trong 5 giây mới gửi đi.
 34. **Ẩn nút gọi thoại & video** (`Tùy chọn` • Bật/tắt tức thì) — Gỡ bỏ nút gọi thoại và gọi video trên thanh tiêu đề đoạn chat, chat doanh nghiệp và màn tạo tin mới để tránh bấm nhầm.
 35. **Hỏi xác nhận trước khi gọi** (`Tùy chọn` • Bật/tắt tức thì) — Hiện hộp thoại xác nhận trước khi đổ chuông mỗi khi bấm nút gọi thoại hoặc gọi video.
-36. **Đánh dấu đã đọc chỉ trên máy này** (`Tùy chọn` • Bật/tắt tức thì) — Bấm Đánh dấu đã đọc ngoài danh sách chat chỉ xóa in đậm và số chưa đọc trên máy mà không gửi báo Đã xem lên máy chủ.
-37. **Tự xóa chữ in đậm khi mở xem (vẫn ẩn Đã xem)** (`Tùy chọn` • Bật/tắt tức thì) — Khi mở đọc một đoạn chat lúc đang bật Ẩn trạng thái đã xem, tự xóa chữ in đậm và số chưa đọc trên máy mà không gửi báo Đã xem.
-38. **Nút gửi Đã xem thủ công trên thanh chat** (`Mặc định BẬT` • Bật/tắt tức thì) — Thêm biểu tượng phong bì trên thanh đầu khung chat khi đang ẩn Đã xem để bạn tự quyết định lúc nào gửi Đã xem.
+36. **Đánh dấu đã đọc chỉ trên máy này** (`Mặc định BẬT` • Bật/tắt tức thì) — Bấm Đánh dấu đã đọc ngoài danh sách chat chỉ xóa in đậm và số chưa đọc trên máy mà không gửi báo Đã xem lên máy chủ.
+37. **Tự đánh dấu đã đọc cục bộ khi mở chat** (`Mặc định BẬT` • Bật/tắt tức thì) — Tự động đánh dấu đoạn chat đã đọc ngay trên máy (xóa chữ in đậm và giảm số chưa đọc) khi mở xem mà không gửi báo Đã xem lên máy chủ.
+38. **Nút dấu tích xanh đánh dấu đã đọc cục bộ** (`Mặc định BẬT` • Bật/tắt tức thì) — Thêm nút dấu tích xanh nổi trong đoạn chat: bấm để đánh dấu đã đọc cục bộ không gửi Đã xem, hoặc nhấn giữ để xác nhận gửi Đã xem lên máy chủ.
 39. **Theo dõi Liên hệ đặc biệt** (`Tùy chọn` • Bật/tắt tức thì) — Thêm mục Theo dõi người này khi nhấn giữ đoạn chat 1-1 để ghi lại lịch sử trực tuyến, đang gõ và cho phép xuyên Chế độ Yên lặng.
 40. **Khôi phục nút Xóa liên hệ (không cần chặn)** (`Mặc định BẬT` • Bật/tắt tức thì) — Hiện lại tùy chọn Xóa liên hệ cho người chưa kết bạn để gỡ khỏi danh bạ Messenger mà không cần chặn.
 41. **Huy hiệu tin chưa báo Đã xem & tin đã gỡ** (`Tùy chọn` • Bật/tắt tức thì) — Hiển thị ký hiệu nhỏ gọn cạnh bong bóng tin nhắn đến khi bạn chưa gửi báo Đã xem lên máy chủ hoặc tin bị thu hồi.

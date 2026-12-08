@@ -43,19 +43,19 @@ internal fun frostedGlassTargets(context: BytecodePatchContext): FrostedGlassTar
 
 private val FROSTED_GLASS_18_8 = FrostedGlassTargets(
     configure = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "onConfigureWindow",
         parameterTypes = listOf("Landroid/view/Window;", "Z", "Z"),
         returnType = "V",
     ),
     shown = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "onWindowShown",
         parameterTypes = emptyList(),
         returnType = "V",
     ),
     hidden = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "onWindowHidden",
         parameterTypes = emptyList(),
         returnType = "V",

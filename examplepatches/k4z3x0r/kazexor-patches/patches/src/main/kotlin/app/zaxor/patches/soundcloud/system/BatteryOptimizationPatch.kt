@@ -6,6 +6,7 @@ package app.zaxor.patches.soundcloud.system
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.soundcloud.settings.soundCloudSettingsMenuPatch
@@ -17,6 +18,7 @@ import app.zaxor.patches.soundcloud.shared.SoundCloudFeatureId
 import app.zaxor.patches.soundcloud.shared.exactMethodOrNull
 import app.zaxor.patches.soundcloud.shared.indexOfFirstOrThrow
 import app.zaxor.patches.soundcloud.shared.markSoundCloudFeatureApplied
+import app.zaxor.patches.soundcloud.shared.methodRefOrNull
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -31,7 +33,7 @@ val batteryOptimizationPatch = patch(
     dependsOn(soundCloudSettingsMenuPatch)
 
     execute {
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.BATTERY_OPTIMIZATION)
+        var patched = 0
 
         // 1. Slow 30s unread-messages background polling to user-selected cadence (default 180s).
         exactMethodOrNull(
@@ -46,26 +48,43 @@ val batteryOptimizationPatch = patch(
                 method.addInstructions(
                     periodIdx + 1,
                     """
-                        invoke-static { v$reg, v${reg + 1} }, $RUNTIME_CLASS->inboxPollSeconds(J)J
+                        invoke-static/range { v$reg .. v${reg + 1} }, $RUNTIME_CLASS->inboxPollSeconds(J)J
                         move-result-wide v$reg
                     """.trimIndent(),
                 )
+                patched++
             }
         }
 
         // 2. Release unnecessary ExoPlayer Wi-Fi wake lock when Battery Optimization is active.
-        // Hook Media3 WifiLockManager.setStayAwake(Z)V directly (its unique single-boolean method),
-        // avoiding brittle ExoPlayerImpl method matching when release() also calls WifiLockManager.
-        mutableClassDefByOrNull("Landroidx/media3/common/util/WifiLockManager;")?.methods?.singleOrNull { m ->
-            m.returnType == "V" && m.parameterTypes == listOf("Z")
-        }?.let { method ->
-            method.addInstructions(
-                0,
-                """
-                    invoke-static { p1 }, $RUNTIME_CLASS->keepWifiAwake(Z)Z
-                    move-result p1
-                """.trimIndent(),
-            )
+        // Prefer setStayAwake(Z)V or the boolean method that directly drives WifiLock acquire/release;
+        // compare parameterTypes via CharSequence::toString for reliable DEX type matching.
+        mutableClassDefByOrNull("Landroidx/media3/common/util/WifiLockManager;")?.let { cls ->
+            val boolMethods = cls.methods.filter { m ->
+                m.returnType == "V" && m.parameterTypes.map(CharSequence::toString) == listOf("Z")
+            }
+            val target = boolMethods.firstOrNull { it.name == "setStayAwake" }
+                ?: boolMethods.singleOrNull()
+                ?: boolMethods.lastOrNull { m ->
+                    m.implementation?.instructions?.any { insn ->
+                        insn.methodRefOrNull()?.definingClass == "Landroid/net/wifi/WifiManager\$WifiLock;"
+                    } == true
+                }
+            target?.let { method ->
+                method.addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p1 .. p1 }, $RUNTIME_CLASS->keepWifiAwake(Z)Z
+                        move-result p1
+                    """.trimIndent(),
+                )
+                patched++
+            }
         }
+
+        if (patched == 0) {
+            throw PatchException("Battery optimization patch matched 0 hooks (neither inbox polling nor WifiLockManager found).")
+        }
+        markSoundCloudFeatureApplied(SoundCloudFeatureId.BATTERY_OPTIMIZATION)
     }
 }

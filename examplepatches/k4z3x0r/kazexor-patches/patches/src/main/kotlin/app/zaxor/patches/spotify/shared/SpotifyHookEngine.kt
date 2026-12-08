@@ -39,6 +39,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -473,9 +474,53 @@ internal fun hookRemoteConfigBooleanFlag(
  * (e.g. `"create_button_enabled"`) and whose `<init>` loads the initial boolean via
  * `invoke-interface (<KeyType>, Z)Z` -> `move-result vR` -> `Boolean.valueOf(Z)`.
  */
+private fun Instruction.referencesRegister(reg: Int): Boolean = when (this) {
+    is FiveRegisterInstruction ->
+        listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount).contains(reg)
+    is RegisterRangeInstruction -> reg in startRegister until (startRegister + registerCount)
+    is ThreeRegisterInstruction -> registerA == reg || registerB == reg || registerC == reg
+    is TwoRegisterInstruction -> registerA == reg || registerB == reg
+    is OneRegisterInstruction -> registerA == reg
+    else -> false
+}
+
+private fun isFlowRegSafeToOverwrite(insns: List<Instruction>, afterIdx: Int, reg: Int): Boolean {
+    var sawBranch = false
+    for (k in afterIdx until insns.size) {
+        val insn = insns[k]
+        val op = insn.opcode
+        if (!sawBranch) {
+            val pureOverwrite = when (op) {
+                Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16,
+                Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS,
+                Opcode.NEW_INSTANCE, Opcode.SGET, Opcode.SGET_WIDE, Opcode.SGET_OBJECT,
+                Opcode.SGET_BOOLEAN, Opcode.SGET_BYTE, Opcode.SGET_CHAR, Opcode.SGET_SHORT,
+                -> (insn as? OneRegisterInstruction)?.registerA == reg
+                Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
+                Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+                Opcode.IGET, Opcode.IGET_WIDE, Opcode.IGET_OBJECT,
+                Opcode.IGET_BOOLEAN, Opcode.IGET_BYTE, Opcode.IGET_CHAR, Opcode.IGET_SHORT,
+                -> (insn as? TwoRegisterInstruction)?.let { it.registerA == reg && it.registerB != reg } == true
+                else -> false
+            }
+            if (pureOverwrite) return true
+        }
+        if (insn.referencesRegister(reg)) return false
+        if (op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32 ||
+            op == Opcode.PACKED_SWITCH || op == Opcode.SPARSE_SWITCH ||
+            op.name.startsWith("IF_")
+        ) {
+            sawBranch = true
+        }
+    }
+    return true
+}
+
 internal fun hookBooleanPrefRepositoryInitialValue(
     prefKeyName: String,
     runtimeGateMethod: String,
+    runtimeFlowWrapperMethod: String? = null,
 ): Boolean {
     val state = currentState()
     val targets = mutableListOf<Pair<String, String?>>()
@@ -555,6 +600,44 @@ internal fun hookBooleanPrefRepositoryInitialValue(
                 null
             }
             if (matchedIdx != null) {
+                var wrappedFlow = false
+                if (runtimeFlowWrapperMethod != null) {
+                    // Locate stateIn(Flow, CoroutineScope, SharingStarted, initialValue: Object) after matchedIdx + 1
+                    val flowEnd = minOf(insns.size, matchedIdx + 12)
+                    for (j in (matchedIdx + 2) until flowEnd) {
+                        val op = insns[j].opcode
+                        if (op != Opcode.INVOKE_STATIC && op != Opcode.INVOKE_STATIC_RANGE) continue
+                        val sref = insns[j].methodRefOrNull() ?: continue
+                        if (sref.parameterTypes.size == 4 &&
+                            sref.parameterTypes[3].toString() == "Ljava/lang/Object;" &&
+                            sref.returnType != "V"
+                        ) {
+                            val flowReg = when (val sc = insns[j]) {
+                                is FiveRegisterInstruction -> sc.registerC
+                                is RegisterRangeInstruction -> sc.startRegister
+                                else -> -1
+                            }
+                            val flowParamType = sref.parameterTypes[0].toString()
+                            val flowDef = classDefByOrNull(flowParamType)
+                            val isConcreteInterface = flowParamType != "Ljava/lang/Object;" &&
+                                flowDef != null &&
+                                AccessFlags.INTERFACE.isSet(flowDef.accessFlags)
+                            if (flowReg in 0..255 && isConcreteInterface && isFlowRegSafeToOverwrite(insns, j + 1, flowReg)) {
+                                // Insert at j FIRST (j >= matchedIdx + 2) so descending order keeps matchedIdx + 2 exact!
+                                m.addInstructions(
+                                    j,
+                                    """
+                                        invoke-static/range { v$flowReg .. v$flowReg }, $RUNTIME_CLASS->$runtimeFlowWrapperMethod(Ljava/lang/Object;)Ljava/lang/Object;
+                                        move-result-object v$flowReg
+                                        check-cast v$flowReg, $flowParamType
+                                    """.trimIndent(),
+                                )
+                                wrappedFlow = true
+                                break
+                            }
+                        }
+                    }
+                }
                 val reg = (insns[matchedIdx + 1] as OneRegisterInstruction).registerA
                 m.addInstructions(
                     matchedIdx + 2,
@@ -564,7 +647,7 @@ internal fun hookBooleanPrefRepositoryInitialValue(
                     """.trimIndent(),
                 )
                 hooked++
-                logger.info("Pref repository '$prefKeyName' initial value hooked on $type-><init> (field=${keyFieldName ?: "single"})")
+                logger.info("Pref repository '$prefKeyName' hooked on $type-><init> (field=${keyFieldName ?: "single"}, flowWrapped=$wrappedFlow)")
             }
         }
     }

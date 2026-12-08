@@ -12,7 +12,7 @@ P.skip = "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
 // Segment categories: Morphe builds these rows in code (not in the patch's preference list), so the
 // catalogue misses them. Keys, defaults and colours follow Settings.java.
 // A segment category's colour (its own colour setting, else SponsorBlock's), and an ink that reads on it:
-// the category's choices are filled with it in the list (Max, Nov 23: the colour showcased in its toggle)
+// the category's choices are filled with it in the list (the colour showcased in its toggle)
 function sbColor(k) {
   const c = SB_CATS.find(x => "morphe_sb_" + x[0] === k); if (!c) return null;
   const v = String(V(k + "_color") || c[3]).replace(/^#..(......)$/, "#$1");
@@ -37,7 +37,7 @@ SCENES.sponsorblock = () => {
   const segs = on ? SB_CATS.filter(([k]) => SB_SEGS[k] && V("morphe_sb_" + k) !== "ignore").map(([k, , , col]) => `<i data-seg="${k}" style="position:absolute;left:${SB_SEGS[k][0]}%;width:${SB_SEGS[k][1]}%;top:0;bottom:0;background:${String(V("morphe_sb_" + k + "_color") || col).replace(/^#..(......)$/, "#$1")}"></i>`).join("") : "";
   const sbBtn = (k, icon, o) => C(k, `<div class="pbtn" style="width:32px;height:32px;border-radius:${sq ? 4 : 16}px">${I(icon)}</div>`, o);
   return playerWith({
-    // (in the top row: SponsorBlockPatch adds both with addTopControl; Max, Dec 3, engine+ round 1)
+    // (in the top row: SponsorBlockPatch adds both with addTopControl; engine+ round 1)
     topButtons: on ? sbBtn("sb_create_new_segment", "plus", { also: "sb_create_new_segment_step" }) + sbBtn("sb_voting_button", "like") : "",
     segs: C("sb_enabled", segs, { also: "sb_video_length_without_segments", style: "position:absolute;inset:0" }),
     time: `3:12 / ${on && noseg ? `18:42 <span style="color:#9be89b">(16:50)</span>` : "18:42"}`,
@@ -54,14 +54,14 @@ scen("sponsorblock", "sb_toast_on_skip", (box, on) => {
   const dev = box.querySelector(".dev"), mp = dev.querySelector(".mp");
   at(200, () => { mp.style.width = "30%"; });
   at(1100, () => { mp.style.transition = "width .15s"; mp.style.width = "55%"; if (on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="bottom:calc(16% + 7px);top:auto">Skipped sponsor</div>`); });
-  // the notice sits above the seekbar, never on it (Max, round 4; the engine's pill-on-seekbar check), and no sentence
-  // under the phones (Max, Nov 25, permanent)
+  // the notice sits above the seekbar, never on it (the engine's pill-on-seekbar check), and no sentence
+  // under the phones (permanent)
   return "";
 });
 scen("sponsorblock", "sb_auto_hide_skip_button", (box, on) => {
   box.innerHTML = device("land", `${miniVideo(2)}<div class="sk" style="position:absolute;right:8px;bottom:22px;font-size:9px;background:rgba(0,0,0,.75);border:1px solid #666;border-radius:9px;padding:2px 7px;transition:opacity .4s">Skip sponsor ▸</div>`);
   const sk = box.querySelector(".sk");
-  // it stays 1 s, then fades and the loop begins again (Max, Nov 30: 4.5 s was far too long)
+  // it stays 1 s, then fades and the loop begins again (4.5 s was far too long)
   at(0, KEEP); if (on) at(1000 / scStretch, () => { sk.style.opacity = "0"; });
   return "";
 });

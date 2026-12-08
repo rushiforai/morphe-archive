@@ -4,12 +4,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.shared.callThroughLocals
+import app.morphe.patches.tiktok.shared.objectIn
+import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.implementationOrPatchException
-import app.morphe.util.numberOfParameterRegisters
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
+private const val PATCH = "Download"
 private const val DOWNLOAD_BRIDGE = "Lapp/onlynazril/extension/tiktok/DownloadBridge;"
 private const val URL_MODEL = "Lcom/ss/android/ugc/aweme/base/model/UrlModel;"
 
@@ -58,7 +61,7 @@ val tiktokDownloadPatch = bytecodePatch(
  * otherwise.
  */
 private fun MutableMethod.answerWith(gate: String, value: Int) {
-    requireLocals(1)
+    requireLocals(PATCH, 1)
     addInstructions(
         0,
         """
@@ -73,46 +76,33 @@ private fun MutableMethod.answerWith(gate: String, value: Int) {
 }
 
 /**
- * Sends the download address through the bridge, which substitutes the best playback variant. The
- * register comes from the return it feeds.
+ * Sends the download address through the bridge, which substitutes the best playback variant. Each
+ * return names its own register, which is what the call is built from.
  */
 private fun MutableMethod.cleanAddress() {
-    val implementation = implementationOrPatchException("Download")
-    val instructions = implementation.instructions.toList()
-    val returns = instructions.withIndex()
+    val instrs = implementationOrPatchException(PATCH).instructions
+    val returns = instrs.withIndex()
         .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
         .map { it.index }
     if (returns.isEmpty()) {
-        throw PatchException("Download: ${definingClass}->${name} returns no address.")
+        throw PatchException("$PATCH: ${definingClass}->${name} returns no address.")
     }
-    for (index in returns.reversed()) {
-        val value = (instructions[index] as? OneRegisterInstruction)?.registerA
+    // Highest index first: inserting shifts every index above it.
+    for (index in returns.sortedDescending()) {
+        val value = (instrs.elementAt(index) as? OneRegisterInstruction)?.registerA
             ?: throw PatchException(
-                "Download: a return in ${definingClass}->${name} names no register.",
+                "$PATCH: a return in ${definingClass}->${name} names no register.",
             )
-        if (value > 15) {
-            throw PatchException(
-                "Download: ${definingClass}->${name} returns above v15, which a call cannot name.",
-            )
-        }
-        val call = "invoke-static {p0, v$value}, $DOWNLOAD_BRIDGE" +
-            "->addressFor(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+        val call = callThroughLocals(
+            PATCH,
+            "invoke-static",
+            "$DOWNLOAD_BRIDGE->addressFor(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            objectIn("p0"),
+            objectIn("v$value"),
+        )
         addInstructions(
             index,
-            """
-                $call
-                move-result-object v$value
-                check-cast v$value, $URL_MODEL
-            """.trimIndent(),
-        )
-    }
-}
-
-private fun MutableMethod.requireLocals(count: Int) {
-    val implementation = implementationOrPatchException("Download")
-    if (implementation.registerCount - numberOfParameterRegisters < count) {
-        throw PatchException(
-            "Download: ${definingClass}->${name} has no room for $count locals.",
+            "$call\nmove-result-object v$value\ncheck-cast v$value, $URL_MODEL",
         )
     }
 }

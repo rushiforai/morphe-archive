@@ -27,11 +27,21 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_CLIPBOARD_REORDER = false;
     public static boolean FEATURE_VOICE_ORB = false;
     public static boolean FEATURE_ROW_SWIPE_UNDO = false;
+    public static boolean FEATURE_UNLIMITED_UNDO = false;
+    public static boolean FEATURE_UNLIMITED_TRANSLATE = false;
+    public static boolean FEATURE_SPELL_CHECKER_CHIPS = false;
+    public static boolean FEATURE_ACCESSIBILITY_MENU_FIX = false;
 
     // Flag class (oki in Gboard 18.5.4)
     public static String FLAG_NAME_FIELD = "a";
     public static String FLAG_RECOMPUTE_METHOD = "x";
     public static String FLAG_NOTIFY_METHOD = "t";
+
+    // Hidden flag OVERRIDE layer bindings (okf.g(olk.OVERRIDE) -> okp/okq.e(String, boolean) in 18.5.4)
+    public static String HIDDEN_FLAG_FACTORY_CLASS = "okf";
+    public static String HIDDEN_FLAG_PRIORITY_CLASS = "olk";
+    public static String HIDDEN_FLAG_WRITER_FACTORY_METHOD = "g";
+    public static String HIDDEN_FLAG_SET_BOOL_METHOD = "e";
 
     // Waveform light bar (fkl / fkm in Gboard 18.5.4)
     public static String DRAWABLE_SHADER_FIELD = "e";
@@ -54,6 +64,7 @@ public final class RamblerDynamicConfig {
     public static String MUSE_STATS_CLASS = "scf";
     public static String MUSE_STATS_DEFAULT_FIELD = "a";
     public static String MUSE_STATS_WORDS_FIELD = "b";
+    public static String MUSE_STATS_EXTRA_DELETE_FIELDS = "";
     public static String MUSE_WORD_CLASS = "sce";
     public static String MUSE_WORD_DEFAULT_FIELD = "a";
     public static String MUSE_WORD_TEXT_FIELD = "b";
@@ -129,7 +140,7 @@ public final class RamblerDynamicConfig {
     public static String AT_MENTION_CANDIDATE_CLASS = "owu";
     public static String AT_MENTION_CANDIDATE_BUILDER_CLASS = "owr";
 
-    // Voice Orb language bridge & Native Voice Toolbar bindings (18.5.4 defaults)
+    // Floating Voice Toolbar / Voice Orb IME language switching & native toolbar bindings (18.5.4 defaults)
     public static String VOICE_ORB_IME_MANAGER_CLASS = "pga";
     public static String VOICE_ORB_IME_MANAGER_GET_INSTANCE_METHOD = "F";
     public static String VOICE_ORB_IME_MANAGER_GET_CURRENT_METHOD = "C";
@@ -141,6 +152,19 @@ public final class RamblerDynamicConfig {
     public static String VOICE_ORB_NATIVE_TOOLBAR_CLASS = "msg";
     public static String VOICE_ORB_NATIVE_TOOLBAR_OPEN_METHOD = "p";
     public static String VOICE_ORB_NATIVE_TOOLBAR_CLOSE_METHOD = "k";
+
+    // Native Voice Toolbar Rambler+ parity bindings (18.5.4 defaults)
+    public static String VOICE_TOOLBAR_RAMBLER_SELECTOR_CLASS = "nca";
+    public static String VOICE_TOOLBAR_RAMBLER_SELECTOR_METHOD = "b";
+    public static String VOICE_TOOLBAR_EVENT_SOURCE_FIELD = "l";
+    public static String VOICE_TOOLBAR_ACCESS_POINT_SOURCE_CLASS = "mua";
+    public static String VOICE_TOOLBAR_ACCESS_POINT_SOURCE_FIELD = "a";
+    public static String VOICE_TOOLBAR_MODE_NOTIFICATION_GET_METHOD = "d";
+    public static String VOICE_TOOLBAR_MODE_NOTIFICATION_LIST_FIELD = "a";
+    public static String VOICE_TOOLBAR_MODE_NOTIFICATION_IS_RAMBLER_METHOD = "t";
+    public static String VOICE_TOOLBAR_MODE_NOTIFICATION_END_RAMBLER_METHOD = "g";
+    public static String VOICE_TOOLBAR_MODE_ENUM_CLASS = "mqz";
+    public static String VOICE_TOOLBAR_MODE_ENUM_VOICE_FIELD = "c";
 
     // Native Gboard UndoExtension / UndoStack / UndoRange bindings (18.5.4 defaults)
     public static String UNDO_EXTENSION_CLASS = "ryr";

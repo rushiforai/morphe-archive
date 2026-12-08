@@ -72,6 +72,13 @@ public final class HiddenCategoriesActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         NetflixSettings.init(this);
+        if (!NetflixSettings.isActive(NetflixPatchFeature.HIDDEN_CATEGORIES)) {
+            Toast.makeText(this, NetflixI18n.t(
+                    "Thể loại ẩn đang tắt hoặc đang tạm dừng.",
+                    "Hidden Categories is disabled or paused."), Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         favorites = NetflixSettings.getFavoriteGenres();
         loadGenres();
 

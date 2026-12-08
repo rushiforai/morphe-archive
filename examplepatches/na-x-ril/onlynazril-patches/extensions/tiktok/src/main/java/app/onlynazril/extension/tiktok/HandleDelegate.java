@@ -101,24 +101,28 @@ public final class HandleDelegate {
         // The comment binder marks itself, so the list pays no stack walk per name. The stack check
         // stays for the paths outside a comment bind.
         if (Surfaces.COMMENTS.equals(marked)) return Surfaces.COMMENTS;
-        // Specific surfaces first: a feed marker can still be fresh while another surface renders.
-        if (onStackAny(Surfaces.COMMENT_CLASSES)) return Surfaces.COMMENTS;
+        // One walk answers both questions below: the capture is the cost, and it used to be paid
+        // twice for a render that is neither a comment nor a feed one.
+        StackTraceElement[] stack = stack();
+        if (onStackAny(stack, Surfaces.COMMENT_CLASSES)) return Surfaces.COMMENTS;
         if (marked != null) return marked;
         // Kept from the feed path: a render can slip just outside the binder's window.
-        if (mentionsFeed()) return Surfaces.FEED;
+        if (mentionsFeed(stack)) return Surfaces.FEED;
         reportMiss();
         return null;
     }
 
-    private static boolean onStack(String className) {
-        return onStackAny(new String[] {className});
+    /** This thread's frames, cut to the depth the surface checks look at. */
+    private static StackTraceElement[] stack() {
+        StackTraceElement[] frames = Thread.currentThread().getStackTrace();
+        return frames.length > MAX_FRAMES
+                ? java.util.Arrays.copyOf(frames, MAX_FRAMES)
+                : frames;
     }
 
-    private static boolean onStackAny(String[] classNames) {
-        StackTraceElement[] frames = Thread.currentThread().getStackTrace();
-        int limit = Math.min(frames.length, MAX_FRAMES);
-        for (int i = 0; i < limit; i++) {
-            String name = frames[i].getClassName();
+    private static boolean onStackAny(StackTraceElement[] frames, String[] classNames) {
+        for (StackTraceElement frame : frames) {
+            String name = frame.getClassName();
             if (name == null) continue;
             for (String candidate : classNames) {
                 if (name.startsWith(candidate)) return true;
@@ -133,16 +137,16 @@ public final class HandleDelegate {
      * from the dex, and a switch must not be what decides whether that is visible.
      */
     private static void reportMiss() {
-        if (reportedMisses >= MAX_MISS_REPORTS) return;
+        // Gated the same way as `reportRender`, and before `frames` walks the stack: with the
+        // diagnostics off this line could never be written, so the walk was spent for nothing.
+        if (reportedMisses >= MAX_MISS_REPORTS || !Debug.verbose()) return;
         reportedMisses++;
         Debug.print("surface miss: " + frames(MAX_MISS_FRAMES));
     }
 
-    private static boolean mentionsFeed() {
-        StackTraceElement[] frames = Thread.currentThread().getStackTrace();
-        int limit = Math.min(frames.length, MAX_FRAMES);
-        for (int i = 0; i < limit; i++) {
-            String name = frames[i].getClassName();
+    private static boolean mentionsFeed(StackTraceElement[] frames) {
+        for (StackTraceElement frame : frames) {
+            String name = frame.getClassName();
             if (name == null) continue;
             for (String hint : Surfaces.FEED_HINTS) {
                 if (name.contains(hint)) return true;
@@ -163,7 +167,10 @@ public final class HandleDelegate {
      * helpers, so the interesting frame is several down. This is what says which class drew it.
      */
     private static void reportRender(String surface, String target, Object user) {
-        if (reportedRenders >= MAX_RENDER_REPORTS) return;
+        // Checked before anything is composed: this runs on every name drawn, and `gates`, `model`
+        // and `frames` each cost a reflection read or a stack walk. The message is built only when
+        // the line can actually be written.
+        if (reportedRenders >= MAX_RENDER_REPORTS || !Debug.verbose()) return;
         reportedRenders++;
         Debug.print("name render on " + surface + ": '" + target + "'" + gates(surface)
                 + model(user) + " via " + frames(MAX_RENDER_FRAMES));
@@ -188,7 +195,9 @@ public final class HandleDelegate {
 
     /** A render that the switches stopped. Printed with the switch that stopped it. */
     private static void reportSkip(String surface, String why) {
-        if (reportedSkips >= MAX_SKIP_REPORTS) return;
+        // Same gate as `reportRender`: `gates` reads four preferences, and with the diagnostics off
+        // the line it feeds is dropped by `Debug.print` anyway.
+        if (reportedSkips >= MAX_SKIP_REPORTS || !Debug.verbose()) return;
         reportedSkips++;
         Debug.print("name skip on " + surface + ": " + why + gates(surface));
     }

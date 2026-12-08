@@ -40,7 +40,7 @@ val notificationPrivacyShieldPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -51,6 +51,21 @@ val notificationPrivacyShieldPatch = patch(
         check(NotificationPrivacyPostFingerprint.matchAll(1..1).size == 1)
         val post = NotificationPrivacyPostFingerprint.method
         val insns = post.implementation!!.instructions.toList()
+        val myuType = post.parameterTypes.getOrNull(2)?.toString()
+        val hasMyuModel = myuType != null && myuType.startsWith("L")
+        if (hasMyuModel) {
+            val cidCounts = insns.mapNotNull { ins ->
+                if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
+                ((ins as ReferenceInstruction).reference as? MethodReference)?.takeIf {
+                    it.definingClass == myuType && it.parameterTypes.isEmpty() &&
+                        it.returnType == "Ljava/lang/String;" && it.name != "toString"
+                }?.name
+            }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
+            check(cidCounts.isNotEmpty() && (cidCounts.size == 1 || cidCounts[0].value > cidCounts[1].value)) {
+                "NotificationPrivacyShield: ambiguous CID getter on $myuType: $cidCounts"
+            }
+            bakeStringStub(NOTIFICATION_PRIVACY, "bakedCidGetter", cidCounts[0].key)
+        }
         // Hook every NotificationManager dispatch site in-place (replaceInstruction + addInstructions)
         // so incoming branch labels always land on NotificationPrivacyShield.apply first, while
         // entry-point hooks (NotificationHistory & NotificationCooldown) still read unmasked content.
@@ -63,6 +78,15 @@ val notificationPrivacyShieldPatch = patch(
         }.map { it.index }
         check(dispatchIndices.isNotEmpty()) { "NotificationManager dispatch call not found in notification poster" }
 
+        val paramStart = post.implementation!!.registerCount -
+            (1 + post.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 })
+        val p3Reg = paramStart + 3
+        val maxDispatch = dispatchIndices.max()
+        val p3SafeAtDispatch = hasMyuModel && p3Reg < 16 && runCatching {
+            assertRegistersNotWritten(insns.take(maxDispatch), intArrayOf(p3Reg), "NotificationPrivacyShield")
+            true
+        }.getOrDefault(false)
+        var needsEntryContextHook = false
         for (dispatchIdx in dispatchIndices.sortedDescending()) {
             val dispatchInsn = insns[dispatchIdx]
             val ref = (dispatchInsn as ReferenceInstruction).reference as MethodReference
@@ -76,10 +100,14 @@ val notificationPrivacyShieldPatch = patch(
                 )
                 else -> error("Unexpected invoke instruction format at index $dispatchIdx")
             }
-            val applyCall = if (idReg < 16 && notifReg < 16) {
+            val applyCall = if (idReg < 16 && notifReg < 16 && p3SafeAtDispatch) {
+                "invoke-static {v$idReg, v$notifReg, p3}, $NOTIFICATION_PRIVACY->apply(ILandroid/app/Notification;Ljava/lang/Object;)Landroid/app/Notification;"
+            } else if (idReg < 16 && notifReg < 16) {
+                if (hasMyuModel) needsEntryContextHook = true
                 "invoke-static {v$idReg, v$notifReg}, $NOTIFICATION_PRIVACY->apply(ILandroid/app/Notification;)Landroid/app/Notification;"
             } else {
                 check(notifReg == idReg + 1) { "Non-adjacent high registers v$idReg, v$notifReg at notification dispatch" }
+                if (hasMyuModel) needsEntryContextHook = true
                 "invoke-static/range {v$idReg .. v$notifReg}, $NOTIFICATION_PRIVACY->apply(ILandroid/app/Notification;)Landroid/app/Notification;"
             }
             val originalInvoke = if (recvReg < 16 && idReg < 16 && notifReg < 16) {
@@ -97,6 +125,12 @@ val notificationPrivacyShieldPatch = patch(
                     move-result-object v$notifReg
                     $originalInvoke
                 """.trimIndent(),
+            )
+        }
+        if (needsEntryContextHook) {
+            post.addInstructions(
+                0,
+                "invoke-static/range {p3 .. p3}, $NOTIFICATION_PRIVACY->enterPostContext(Ljava/lang/Object;)V",
             )
         }
         registerHooks(PatchId.NOTIFICATION_PRIVACY_SHIELD, post)

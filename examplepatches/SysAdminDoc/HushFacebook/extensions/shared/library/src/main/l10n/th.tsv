@@ -181,10 +181,8 @@ Pause Hushfacebook	หยุดการทำงานของ Hushfacebook �
 Hides posts Facebook labels as promotions rather than ads.	ซ่อนโพสต์ที่ Facebook ระบุว่าเป็นโปรโมชันแทนที่จะเป็นโฆษณา
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	ซ่อนโพสต์ที่ Facebook เพิ่มเข้ามาจากบุคคลและเพจที่คุณไม่ได้ติดตาม รวมถึงกลุ่มที่คุณไม่ได้เข้าร่วม
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	ซ่อนโพสต์ที่ระบบตรวจจับของ Facebook เองระบุว่าสร้างด้วย AI โพสต์ที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับฟีดจริง
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	บน Facebook ที่ได้รับการแพตช์ โปรไฟล์ รูปภาพ โพสต์ และหน้าการตั้งค่าบางหน้าอาจเปิดไม่ได้ ตัวเลือกนี้จะแก้ไขปัญหานั้น
-Profiles, photos and posts won't open	โปรไฟล์ รูปภาพ และโพสต์เปิดไม่ได้
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	แพตช์ใหม่อีกครั้งโดยเลือก %1$s แอป Facebook ที่ได้รับการแพตช์จำเป็นต้องใช้ตัวเลือกนี้เพื่อเปิดโปรไฟล์ รูปภาพ โพสต์ และหน้าการตั้งค่าบางหน้าของ Facebook
-Profiles and posts work again	โปรไฟล์และโพสต์กลับมาใช้งานได้ตามปกติ
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Messenger หรือ Facebook Lite ที่แพตช์ใน Morphe Manager เดียวกันลงชื่อเข้าใช้ผ่าน Facebook นี้ได้ และลิงก์ Instagram กับ Threads จะเปิดใน Instagram หรือ Threads ที่แพตช์แล้ว
+Patched Meta apps work with this one	แอป Meta ที่แพตช์แล้วใช้งานร่วมกับแอปนี้ได้
 Reading the settings file	กำลังอ่านไฟล์การตั้งค่า
 Reels and Watch	Reels และ Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -875,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	ลิงก์ facebook.com และ m.me จะเปิดที่นี่แล้ว
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	ลิงก์ facebook.com จะเปิดที่นี่แล้ว
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s อ้างสิทธิ์ที่อยู่เว็บบางส่วนของ Facebook ไว้เอง ซึ่งจะทำให้สวิตช์ลิงก์ของแอพนี้สำหรับที่อยู่เหล่านั้นปิดลงอีกครั้ง แตะเพื่อปิด "เปิดลิงก์ที่รองรับ" ที่นั่น (ใน Android รุ่นใหม่กว่า ให้เลือก "ในเบราว์เซอร์ของคุณ") จากนั้นตรวจสอบ "ลิงก์ที่รองรับ" ด้านบนอีกครั้ง
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	ที่อยู่ที่ %1$s เคยอ้างสิทธิ์ไว้จะเปิดที่นี่แล้ว
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	ไม่สามารถเปิดการตั้งค่าของ %1$s ได้ ให้เปิด "ข้อมูลแอพ" จากไอคอนของแอพนั้น จากนั้นเลือก "เปิดตามค่าเริ่มต้น"
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	กำลังบันทึก... หากต้องการยกเลิก ให้เปิด "ดาวน์โหลด" ในการตั้งค่า Hushfacebook
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -2810,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	พิมพ์รหัสสี 6 �
 Pick Custom color again to change it.	เลือกสีที่กำหนดเองอีกครั้งเพื่อเปลี่ยน
 Switches that are on	สวิตช์ที่เปิดใช้งานอยู่
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	สวิตช์ทั้งหมดที่คุณเปิดใช้งาน รวมอยู่ในรายการเดียว ปิดสวิตช์ที่นี่แล้วสวิตช์นั้นจะปิดทุกที่
+Switches Meta can see	สวิตช์ที่ Meta มองเห็นได้
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	สวิตช์ทุกตัวที่มีเครื่องหมาย ! สีแดง พร้อมหน้าที่สวิตช์นั้นอยู่ เปิดหรือปิดที่นี่แล้วจะเปลี่ยนทุกที่
 No switches are on yet.	ยังไม่มีสวิตช์ใดเปิดใช้งานอยู่
 Turned off lately	ปิดไปเมื่อเร็วๆ นี้
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -3387,12 +3393,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	รูปโปรไฟล์ทรงสี่เหลี่ยมบน Reels
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	วาดรูปโปรไฟล์ที่ด้านล่างของ Reels เป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ และวงแหวนสตอรี่หรือ LIVE จะเปลี่ยนตามไปด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	ซ่อน "ดูคำแปล" ในโพสต์
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์ที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	ซ่อน "ดูคำแปล" ในโพสต์และความคิดเห็น
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์และความคิดเห็นที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์ "แปลทุกความคิดเห็น" ยังคงแปลความคิดเห็นตอนที่โหลด
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	ข้ามข้อเสนอแอป Forum
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ กลุ่มยังใช้งานได้เหมือนเดิม
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ และซ่อนการ์ด Forum ในแท็บกลุ่มและที่ด้านบนของกลุ่ม กลุ่มยังใช้งานได้เหมือนเดิม
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	ข้อความโพสต์แบบธรรมดา
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	โพสต์จะแสดงข้อความด้วยฟอนต์และขนาดปกติ โดยไม่มีตัวหนา หัวข้อขนาดใหญ่ และฟอนต์โค้ดที่บางโพสต์ใช้ ตัวเอียงยังคงอยู่
@@ -3562,3 +3568,27 @@ Opens each section on a page of its own. Off, a section opens under its row.	เ
 Shows the sections as tiles in two columns instead of rows.	แสดงส่วนต่างๆ เป็นไทล์สองคอลัมน์แทนแถว
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะเครื่องหมาย ? ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	ซ่อนป้าย "แสดงการสนับสนุน" บน Reels
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	นำป้าย "แสดงการสนับสนุน" ใต้คำบรรยายของ Reels และวิดีโอ Watch ออก ป้ายอื่นยังอยู่ การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	คัดลอกชื่อการตั้งค่าแล้ว
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	ความคิดเห็นแบบอ่านอย่างเดียว
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	ความคิดเห็นมีไว้อ่านอย่างเดียว ปุ่มถูกใจ ตอบกลับ และนิ้วโป้งคว่ำจะหายไปจากแถวใต้แต่ละความคิดเห็น ช่องแสดงความคิดเห็นจะหายไป และการกดค้างที่ความคิดเห็นจะไม่มีการแสดงความรู้สึกหรือ "ตอบกลับ" ให้เลือกอีก ส่วน "คัดลอก" และ "แชร์" ยังคงอยู่
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	ไอคอนแอปในแอปล่าสุด
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	หน้าจอแอปล่าสุดจะแสดงไอคอนหน้าจอหลักของคุณบนการ์ดของ Facebook แทนโลโก้สีเทาของ Facebook โดยจะเห็นตั้งแต่หน้าจอถัดไปที่ Facebook เปิด
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	ซ่อนคลิป Reels ที่มีคนถูกใจน้อย
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	แท็บ Reels จะข้ามคลิปที่มีคนถูกใจน้อยกว่าตัวเลขด้านล่าง เริ่มจากชุดถัดไปที่ Facebook โหลด คลิปที่มาโดยไม่มีจำนวนถูกใจจะยังอยู่ ปิดไว้เป็นค่าเริ่มต้น
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	จำนวนถูกใจขั้นต่ำ
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	คลิปที่มีคนถูกใจน้อยกว่าตัวเลขนี้จะออกจากแท็บ Reels ขณะที่เปิดซ่อนคลิป Reels ที่มีคนถูกใจน้อย ตั้งได้ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	คลิปที่มีคนถูกใจน้อยกว่า %1$s ครั้งจะออกจากแท็บ Reels

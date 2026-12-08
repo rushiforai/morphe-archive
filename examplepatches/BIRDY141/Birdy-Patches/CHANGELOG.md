@@ -1,3 +1,25 @@
+## [2.7.3](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.2...v2.7.3) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **GmsCore support:** make GmsCore support opt-in by default so standard patching runs without MicroG popup ([0459757](https://github.com/BIRDY141/Birdy-Patches/commit/0459757f40b01d9b5136858744867c41c943db9d))
+
+## [2.7.2](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.1...v2.7.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **Custom branding:** support folder picker selection in Morphe Manager and document setup steps ([3ae5355](https://github.com/BIRDY141/Birdy-Patches/commit/3ae5355503c21c3043fa3c206ac1a5cebc3530ce))
+
+## [2.7.1](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.0...v2.7.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **Custom branding:** support direct HTTPS PNG URLs, auto-resolve Android storage paths, and add xhdpi TV banner scaling ([2b8a579](https://github.com/BIRDY141/Birdy-Patches/commit/2b8a579fa5a0d6cf7e2f587c76aa3c4497db73fe))
+* **GmsCore support / Change package name:** prevent launch crash when GmsCore support is disabled while keeping MicroG-RE prompt when enabled ([a0ec0d4](https://github.com/BIRDY141/Birdy-Patches/commit/a0ec0d4aa791de571ba22bfab7842192c63d1211))
+* **Morphe Manager compatibility:** enforce armeabi-v7a build version codes for universal 32-bit and 64-bit Android TV installation ([eac68f1](https://github.com/BIRDY141/Birdy-Patches/commit/eac68f14e5610855c005d3e9890ce564cee46c82))
+* **On-screen clock & Player quick actions:** use Android native timezone offset for accurate TV time and eliminate Search/Home button flashing on seekbar transitions ([e2c6ac9](https://github.com/BIRDY141/Birdy-Patches/commit/e2c6ac92da935850a0deffc89fee5682da90360e))
+* **Play queue & In-player Home:** add slide-right removal animation, remove header shortcut hint text, and deduplicate InnerTube session headers ([19b8b4d](https://github.com/BIRDY141/Birdy-Patches/commit/19b8b4d7f2ed0bb46fcff5bea538de5d8bd23312))
+
 ## [2.7.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.6.0...v2.7.0) (2026-12-07)
 
 ### ✨ New Features

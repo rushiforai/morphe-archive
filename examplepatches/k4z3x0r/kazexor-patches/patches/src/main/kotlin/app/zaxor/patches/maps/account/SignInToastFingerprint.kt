@@ -46,3 +46,19 @@ internal object SignInClickFingerprint2647 : Fingerprint(
         opcode(Opcode.RETURN_VOID, MatchAfterImmediately()),
     ),
 )
+
+/** 26.49 renamed the pill view class to `brle`; the case lives in `bhtf.onClick`. */
+internal object SignInClickFingerprint2649 : Fingerprint(
+    name = "onClick",
+    parameters = listOf("Landroid/view/View;"),
+    filters = listOf(
+        checkCast("Lbrle;"),
+        methodCall(
+            definingClass = "Lbrle;",
+            name = "performClick",
+            opcode = Opcode.INVOKE_VIRTUAL,
+            location = MatchAfterImmediately(),
+        ),
+        opcode(Opcode.RETURN_VOID, MatchAfterImmediately()),
+    ),
+)

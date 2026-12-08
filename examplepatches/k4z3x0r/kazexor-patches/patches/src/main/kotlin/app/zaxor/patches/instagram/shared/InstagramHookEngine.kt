@@ -31,7 +31,10 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.PRIVACY_DM_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.RUNTIME_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.SETTINGS_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.TIGON_SERVICE_LAYER
+import app.zaxor.patches.instagram.shared.InstagramConstants.USER_CLASS_IG
 import app.zaxor.patches.instagram.shared.InstagramConstants.USER_SESSION
+import app.zaxor.patches.threads.util.ControlFlow
+import app.zaxor.patches.threads.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -72,6 +75,14 @@ internal class InstagramRunState {
     var bitmapCompressHooked = false
     var keepInChatHooked = false
     var directSaveMenuHooked = false
+    var mediaBridgesHooked = false
+    var userBridgesHooked = false
+    var storyItemMediaHooked = false
+    var parsedFeedItemHooked = false
+    var reelsPageHooked = false
+    var paidAndAiBridgesHooked = false
+    var storiesTrayHooked = false
+    var touchDispatchHooked = false
     var appOnCreateMethod: MutableMethod? = null
     val markedFeatures = LinkedHashSet<String>()
     val appliedDefaults = LinkedHashSet<String>()
@@ -202,8 +213,9 @@ internal fun igMakeFieldPublic(ref: FieldReference, clearFinal: Boolean = false)
 }
 
 /**
- * Widens non-private package-private/protected methods to PUBLIC so cross-package stubs can invoke them.
- * Never widens PRIVATE methods (which callers invoke via invoke-direct) — returns false if PRIVATE.
+ * Widens package-private/protected methods (and PRIVATE STATIC or <init> constructors, which are always
+ * invoked via invoke-static / invoke-direct and never suffer virtual-dispatch collisions) to PUBLIC so
+ * cross-package extension stubs can safely call them. Returns false for PRIVATE instance methods.
  */
 internal fun igMakeMethodPublic(ref: MethodReference): Boolean {
     igMakeClassPublic(ref.definingClass)
@@ -212,13 +224,15 @@ internal fun igMakeMethodPublic(ref: MethodReference): Boolean {
     val m = cls.methods.firstOrNull {
         it.name == ref.name && it.returnType == ref.returnType && it.parameterTypes.map(Any::toString) == params
     } ?: return false
-    if (AccessFlags.PRIVATE.isSet(m.accessFlags)) return false
+    val isPrivate = AccessFlags.PRIVATE.isSet(m.accessFlags)
+    if (isPrivate && !AccessFlags.STATIC.isSet(m.accessFlags) && m.name != "<init>") return false
     if (!AccessFlags.PUBLIC.isSet(m.accessFlags)) {
         val mut = mutableClassDefBy(cls).methods.firstOrNull {
             it.name == ref.name && it.returnType == ref.returnType && it.parameterTypes.map(Any::toString) == params
         }
         if (mut != null) {
-            mut.accessFlags = (mut.accessFlags and AccessFlags.PROTECTED.value.inv()) or AccessFlags.PUBLIC.value
+            mut.accessFlags = (mut.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value).inv()) or
+                AccessFlags.PUBLIC.value
         }
     }
     return true
@@ -416,6 +430,924 @@ internal fun igRewriteStaticStub(
     return true
 }
 
+// ── Pando HashCode Getter & Register Liveness Helpers (Zero LX/* Pins) ───────
+
+internal const val IG_VIDEO_VERSION_INTF = "Lcom/instagram/api/schemas/VideoVersionIntf;"
+internal const val IG_PANDO_VIDEO_VERSION = "Lcom/instagram/api/schemas/ImmutablePandoVideoVersion;"
+internal const val IG_IMAGE_INFO = "Lcom/instagram/model/mediasize/ImageInfo;"
+internal const val IG_PANDO_IMAGE_INFO = "Lcom/instagram/model/mediasize/ImmutablePandoImageInfo;"
+internal const val IG_IMAGE_URL = "Lcom/instagram/common/typedurl/ImageUrl;"
+internal const val IG_PROFILE_PIC_INFO = "Lcom/instagram/api/schemas/ProfilePicUrlInfo;"
+internal const val IG_REEL_ITEM = "Lcom/instagram/model/reels/ReelItem;"
+internal const val IG_MEDIA_EXT = "Lcom/instagram/feed/media/MediaExtKt;"
+
+internal fun Instruction.igLoadsLiteral(value: Int): Boolean =
+    (opcode == Opcode.CONST || opcode == Opcode.CONST_16 || opcode == Opcode.CONST_HIGH16 || opcode == Opcode.CONST_4) &&
+        (this as? NarrowLiteralInstruction)?.narrowLiteral == value
+
+internal fun igPandoGetter(type: String, field: String, returns: String): Method? {
+    val cls = classDefByOrNull(type) ?: return null
+    val key = field.hashCode()
+    return cls.methods.filter { m ->
+        m.parameterTypes.isEmpty() && m.returnType == returns && !AccessFlags.STATIC.isSet(m.accessFlags) &&
+            m.implementation?.instructions?.any { it.igLoadsLiteral(key) } == true
+    }.singleOrNull()
+}
+
+internal fun igThroughInterface(ifaceType: String, pandoType: String, field: String, returns: String): String? {
+    val iface = classDefByOrNull(ifaceType) ?: return null
+    if (!AccessFlags.INTERFACE.isSet(iface.accessFlags)) return null
+    val getter = igPandoGetter(pandoType, field, returns) ?: return null
+    if (iface.methods.none { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == returns }) {
+        return null
+    }
+    return "invoke-interface { p0 }, $ifaceType->${getter.name}()$returns"
+}
+
+internal fun igKeptInterfaceCall(ifaceType: String, name: String, returns: String): String? {
+    val iface = classDefByOrNull(ifaceType) ?: return null
+    if (!AccessFlags.INTERFACE.isSet(iface.accessFlags)) return null
+    if (iface.methods.none { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }) {
+        return null
+    }
+    return "invoke-interface { p0 }, $ifaceType->$name()$returns"
+}
+
+internal fun igFindFreeLocalsAt(
+    method: Method,
+    index: Int,
+    count: Int,
+    except: Collection<Int> = emptyList(),
+    highest: Int = 15,
+): List<Int>? {
+    if (method.implementation == null) return null
+    val limit = minOf(highest, method.igLocalCount() - 1)
+    if (limit < 0) return null
+    val live = try {
+        RegisterLiveness.of(method).liveInto(index)
+    } catch (_: Throwable) {
+        return null
+    }
+    val free = (0..limit).filter { it !in live && it !in except }
+    return if (free.size >= count) free.take(count) else null
+}
+
+internal fun igRewriteCheckedObjectBridge(
+    helperClass: String,
+    stubName: String,
+    returnType: String,
+    receiverType: String,
+    callInsn: String,
+): Boolean {
+    igMakeClassPublic(receiverType)
+    return igRewriteStaticStub(
+        helperClass,
+        stubName,
+        listOf("Ljava/lang/Object;"),
+        returnType,
+        1,
+        """
+            instance-of v0, p0, $receiverType
+            if-eqz v0, :null_ret
+            check-cast p0, $receiverType
+            $callInsn
+            move-result-object v0
+            return-object v0
+            :null_ret
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
+}
+
+internal fun igRewriteCheckedIntBridge(
+    helperClass: String,
+    stubName: String,
+    receiverType: String,
+    callInsn: String,
+): Boolean {
+    igMakeClassPublic(receiverType)
+    return igRewriteStaticStub(
+        helperClass,
+        stubName,
+        listOf("Ljava/lang/Object;"),
+        "I",
+        1,
+        """
+            instance-of v0, p0, $receiverType
+            if-eqz v0, :zero_ret
+            check-cast p0, $receiverType
+            $callInsn
+            move-result v0
+            return v0
+            :zero_ret
+            const/4 v0, 0x0
+            return v0
+        """,
+    )
+}
+
+internal fun ensureMediaBridges() {
+    val state = igRunState()
+    if (state.mediaBridgesHooked) return
+    state.mediaBridgesHooked = true
+
+    igPandoGetter(MEDIA_CLASS_IG, "video_versions", "Ljava/util/List;")?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "mediaVideoVersions", "Ljava/util/List;", MEDIA_CLASS_IG,
+                "invoke-virtual { p0 }, $MEDIA_CLASS_IG->${g.name}()Ljava/util/List;",
+            )
+        }
+    }
+    igThroughInterface(IG_VIDEO_VERSION_INTF, IG_PANDO_VIDEO_VERSION, "url", "Ljava/lang/String;")?.let { call ->
+        igRewriteCheckedObjectBridge(MEDIA_CLASS, "videoVersionUrl", "Ljava/lang/String;", IG_VIDEO_VERSION_INTF, call)
+    }
+    igThroughInterface(IG_VIDEO_VERSION_INTF, IG_PANDO_VIDEO_VERSION, "width", "Ljava/lang/Integer;")?.let { call ->
+        igRewriteCheckedObjectBridge(MEDIA_CLASS, "videoVersionWidth", "Ljava/lang/Integer;", IG_VIDEO_VERSION_INTF, call)
+    }
+    igPandoGetter(MEDIA_CLASS_IG, "image_versions2", IG_IMAGE_INFO)?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "mediaImageInfo", "Ljava/lang/Object;", MEDIA_CLASS_IG,
+                "invoke-virtual { p0 }, $MEDIA_CLASS_IG->${g.name}()$IG_IMAGE_INFO",
+            )
+        }
+    }
+    igThroughInterface(IG_IMAGE_INFO, IG_PANDO_IMAGE_INFO, "candidates", "Ljava/util/List;")?.let { call ->
+        igRewriteCheckedObjectBridge(MEDIA_CLASS, "imageCandidates", "Ljava/util/List;", IG_IMAGE_INFO, call)
+    }
+    igKeptInterfaceCall(IG_IMAGE_URL, "getUrl", "Ljava/lang/String;")?.let { call ->
+        igRewriteCheckedObjectBridge(MEDIA_CLASS, "imageUrlString", "Ljava/lang/String;", IG_IMAGE_URL, call)
+    }
+    igKeptInterfaceCall(IG_IMAGE_URL, "getWidth", "I")?.let { call ->
+        igRewriteCheckedIntBridge(MEDIA_CLASS, "imageUrlWidth", IG_IMAGE_URL, call)
+    }
+    igPandoGetter(MEDIA_CLASS_IG, "carousel_media", "Ljava/util/List;")?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "mediaCarouselList", "Ljava/util/List;", MEDIA_CLASS_IG,
+                "invoke-virtual { p0 }, $MEDIA_CLASS_IG->${g.name}()Ljava/util/List;",
+            )
+        }
+    }
+}
+
+internal fun ensureUserBridges() {
+    val state = igRunState()
+    if (state.userBridgesHooked) return
+    state.userBridgesHooked = true
+
+    igPandoGetter(USER_CLASS_IG, "profile_pic_url", IG_IMAGE_URL)?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "userProfilePic", "Ljava/lang/Object;", USER_CLASS_IG,
+                "invoke-virtual { p0 }, $USER_CLASS_IG->${g.name}()$IG_IMAGE_URL",
+            )
+        }
+    }
+    igPandoGetter(USER_CLASS_IG, "hd_profile_pic_url_info", IG_PROFILE_PIC_INFO)?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "userHdProfilePic", "Ljava/lang/Object;", USER_CLASS_IG,
+                "invoke-virtual { p0 }, $USER_CLASS_IG->${g.name}()$IG_PROFILE_PIC_INFO",
+            )
+        }
+    }
+    igKeptInterfaceCall(IG_PROFILE_PIC_INFO, "getUrl", "Ljava/lang/String;")?.let { call ->
+        igRewriteCheckedObjectBridge(MEDIA_CLASS, "profilePicInfoUrl", "Ljava/lang/String;", IG_PROFILE_PIC_INFO, call)
+    }
+    igKeptInterfaceCall(IG_IMAGE_URL, "getUrl", "Ljava/lang/String;")?.let { call ->
+        igRewriteCheckedObjectBridge(MEDIA_CLASS, "imageUrlString", "Ljava/lang/String;", IG_IMAGE_URL, call)
+    }
+    igPandoGetter(USER_CLASS_IG, "username", "Ljava/lang/String;")?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "userUsername", "Ljava/lang/String;", USER_CLASS_IG,
+                "invoke-virtual { p0 }, $USER_CLASS_IG->${g.name}()Ljava/lang/String;",
+            )
+        }
+    }
+    igPandoGetter(USER_CLASS_IG, "full_name", "Ljava/lang/String;")?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                MEDIA_CLASS, "userFullName", "Ljava/lang/String;", USER_CLASS_IG,
+                "invoke-virtual { p0 }, $USER_CLASS_IG->${g.name}()Ljava/lang/String;",
+            )
+        }
+    }
+}
+
+internal fun igFindReelItemMediaField(): FieldReference? {
+    var storyCls: ClassDef? = null
+    classDefForEach { cls ->
+        if (storyCls == null && cls.igRedexOriginalName() == "ReelOptionsOverflowHelper") {
+            storyCls = cls
+        }
+    }
+    val fromBuilders = storyCls?.methods
+        ?.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "[Ljava/lang/CharSequence;" }
+        ?.flatMap { m ->
+            m.implementation?.instructions?.mapNotNull { ins ->
+                if (ins.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+                ins.igFieldRef()?.takeIf { it.definingClass == IG_REEL_ITEM && it.type == MEDIA_CLASS_IG }
+            }.orEmpty()
+        }
+        ?.distinctBy { it.toString() }
+        ?.singleOrNull()
+    if (fromBuilders != null) return fromBuilders
+    val reelItemCls = classDefByOrNull(IG_REEL_ITEM) ?: return null
+    return reelItemCls.fields.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA_CLASS_IG }
+}
+
+internal fun ensureStoryItemMediaBridge(): FieldReference? {
+    val field = igFindReelItemMediaField() ?: return null
+    val state = igRunState()
+    if (!state.storyItemMediaHooked) {
+        state.storyItemMediaHooked = true
+        igMakeClassPublic(IG_REEL_ITEM)
+        igMakeFieldPublic(field)
+        igRewriteStaticStub(
+            MEDIA_CLASS,
+            "storyItemMedia",
+            listOf("Ljava/lang/Object;"),
+            "Ljava/lang/Object;",
+            1,
+            """
+                instance-of v0, p0, $IG_REEL_ITEM
+                if-eqz v0, :null_ret
+                check-cast p0, $IG_REEL_ITEM
+                iget-object v0, p0, $field
+                return-object v0
+                :null_ret
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
+    }
+    return field
+}
+
+// ── Shared Batch B Hook Installers (Feed Items, Reels Pages, Paid/AI, Stories Tray) ─
+
+internal const val IG_CLIPS_NETEGO = "Lcom/instagram/api/schemas/ClipsNetego;"
+internal const val IG_REEL_RESPONSE_ITEM_INTF = "Lcom/instagram/model/reels/ReelResponseItemIntf;"
+internal const val IG_REEL_RESPONSE_ITEM = "Lcom/instagram/model/reels/ReelResponseItem;"
+internal const val IG_REEL_RESPONSE_CACHE = "Lcom/instagram/reels/store/responsecache/ReelResponseCache;"
+
+internal fun ensurePaidPartnershipAndAiBridges() {
+    val state = igRunState()
+    if (state.paidAndAiBridgesHooked) return
+    state.paidAndAiBridgesHooked = true
+
+    igPandoGetter(MEDIA_CLASS_IG, "is_paid_partnership", "Ljava/lang/Boolean;")?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                NETWORK_FEED_CLASS, "mediaIsPaidPartnership", "Ljava/lang/Boolean;", MEDIA_CLASS_IG,
+                "invoke-virtual { p0 }, $MEDIA_CLASS_IG->${g.name}()Ljava/lang/Boolean;",
+            )
+        }
+    }
+    igPandoGetter(MEDIA_CLASS_IG, "boosted_status", "Ljava/lang/String;")?.let { g ->
+        if (igMakeMethodPublic(g)) {
+            igRewriteCheckedObjectBridge(
+                NETWORK_FEED_CLASS, "mediaBoostedStatus", "Ljava/lang/String;", MEDIA_CLASS_IG,
+                "invoke-virtual { p0 }, $MEDIA_CLASS_IG->${g.name}()Ljava/lang/String;",
+            )
+        }
+    }
+    // AI label info: Media -> ai_label_info (interface) -> XDTAILabelInfo tree-backed getters
+    val aiKey = "ai_label_info".hashCode()
+    val aiGetter = classDefByOrNull(MEDIA_CLASS_IG)?.methods?.filter { m ->
+        m.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(m.accessFlags) &&
+            m.returnType.startsWith("L") &&
+            m.implementation?.instructions?.any { it.igLoadsLiteral(aiKey) } == true
+    }?.singleOrNull()
+    if (aiGetter != null && igMakeMethodPublic(aiGetter)) {
+        val labelIfaceType = aiGetter.returnType
+        val labelIface = classDefByOrNull(labelIfaceType)
+        if (labelIface != null && AccessFlags.INTERFACE.isSet(labelIface.accessFlags)) {
+            igRewriteCheckedObjectBridge(
+                NETWORK_FEED_CLASS, "mediaAiLabelInfo", "Ljava/lang/Object;", MEDIA_CLASS_IG,
+                "invoke-virtual { p0 }, $MEDIA_CLASS_IG->${aiGetter.name}()$labelIfaceType",
+            )
+            var treeCls: ClassDef? = null
+            val readsHash = "should_read_attribution_label".hashCode()
+            classDefForEach { cls ->
+                if (treeCls != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+                if (labelIfaceType !in cls.interfaces) return@classDefForEach
+                val hasName = cls.methods.any { it.igLoadsString("XDTAILabelInfo") }
+                val hasReads = cls.methods.any { m ->
+                    m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/Boolean;" &&
+                        m.implementation?.instructions?.any { it.igLoadsLiteral(readsHash) } == true
+                }
+                if (hasName && hasReads) treeCls = cls
+            }
+            treeCls?.let { tc ->
+                igThroughInterface(labelIfaceType, tc.type, "should_read_attribution_label", "Ljava/lang/Boolean;")?.let { call ->
+                    igRewriteCheckedObjectBridge(NETWORK_FEED_CLASS, "aiLabelReads", "Ljava/lang/Boolean;", labelIfaceType, call)
+                }
+                igThroughInterface(labelIfaceType, tc.type, "attribution_label_text", "Ljava/lang/String;")?.let { call ->
+                    igRewriteCheckedObjectBridge(NETWORK_FEED_CLASS, "aiLabelText", "Ljava/lang/String;", labelIfaceType, call)
+                }
+            }
+        }
+    }
+}
+
+internal fun ensureParsedFeedItemFilterHook() {
+    val state = igRunState()
+    if (state.parsedFeedItemHooked) return
+    state.parsedFeedItemHooked = true
+
+    val parser = Fingerprint(
+        returnType = "Ljava/lang/Object;",
+        parameters = listOf("L"),
+        strings = listOf("media_or_ad", "clips_netego"),
+    ).methodOrNull ?: return
+
+    val itemType = parser.instructions
+        .filter { it.opcode == Opcode.NEW_INSTANCE }
+        .mapNotNull { ((it as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.TypeReference)?.type }
+        .distinct()
+        .filter { t -> classDefByOrNull(t)?.fields?.any { it.type == IG_CLIPS_NETEGO } == true }
+        .singleOrNull() ?: return
+
+    val itemCls = classDefByOrNull(itemType) ?: return
+    val helper = mutableClassDefBy(itemType).methods.singleOrNull { m ->
+        AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == itemType && m.parameterTypes.size == 1 &&
+            m.implementation?.instructions?.any { it.igMethodRef()?.name == "parseFromJsonParser" } == true
+    } ?: return
+
+    // 1) Media getter/field on FeedItem (IG 457 has 3 Media fields + 1 canonical ()Media getter)
+    val mediaGetter = itemCls.methods.singleOrNull {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == MEDIA_CLASS_IG
+    }
+    if (mediaGetter != null && igMakeMethodPublic(mediaGetter)) {
+        igRewriteCheckedObjectBridge(
+            NETWORK_FEED_CLASS, "feedItemMedia", "Ljava/lang/Object;", itemType,
+            "invoke-virtual { p0 }, $itemType->${mediaGetter.name}()$MEDIA_CLASS_IG",
+        )
+    } else {
+        val mediaField = itemCls.fields.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA_CLASS_IG }
+        if (mediaField != null) {
+            igMakeClassPublic(itemType)
+            igMakeFieldPublic(mediaField)
+            igRewriteStaticStub(
+                NETWORK_FEED_CLASS, "feedItemMedia", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;", 1,
+                """
+                    instance-of v0, p0, $itemType
+                    if-eqz v0, :null_ret
+                    check-cast p0, $itemType
+                    iget-object v0, p0, $mediaField
+                    return-object v0
+                    :null_ret
+                    const/4 v0, 0x0
+                    return-object v0
+                """,
+            )
+        }
+    }
+
+    // 2) Enum kind field on FeedItem (holds INTENT_AWARE_AD_PIVOT / VIBES_IN_FEED_UNIT)
+    val kindMarkers = setOf("INTENT_AWARE_AD_PIVOT", "STAND_ALONE_MULTI_AD_PIVOT", "VIBES_IN_FEED_UNIT")
+    val kindField = itemCls.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.singleOrNull { f ->
+        val ec = classDefByOrNull(f.type) ?: return@singleOrNull false
+        if (ec.superclass != "Ljava/lang/Enum;") return@singleOrNull false
+        val names = ec.methods.filter { it.name == "<clinit>" }.flatMap { cm ->
+            cm.implementation?.instructions?.mapNotNull { it.igStringRef() }.orEmpty()
+        }.toSet()
+        kindMarkers.all { it in names }
+    }
+    if (kindField != null) {
+        igMakeClassPublic(itemType)
+        igMakeFieldPublic(kindField)
+        igRewriteStaticStub(
+            NETWORK_FEED_CLASS, "feedItemKindName", listOf("Ljava/lang/Object;"), "Ljava/lang/String;", 1,
+            """
+                instance-of v0, p0, $itemType
+                if-eqz v0, :null_ret
+                check-cast p0, $itemType
+                iget-object v0, p0, $kindField
+                if-eqz v0, :null_ret
+                invoke-virtual { v0 }, Ljava/lang/Enum;->name()Ljava/lang/String;
+                move-result-object v0
+                return-object v0
+                :null_ret
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
+    }
+
+    // 3) Media "injected" ad-details getter
+    val injectedHash = "injected".hashCode()
+    val adGetter = classDefByOrNull(MEDIA_CLASS_IG)?.methods?.filter { m ->
+        m.parameterTypes.isEmpty() && m.returnType.startsWith("L") && m.returnType != "Ljava/lang/String;" &&
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
+            m.implementation?.instructions?.any { it.igLoadsLiteral(injectedHash) } == true
+    }?.singleOrNull()
+    if (adGetter != null && igMakeMethodPublic(adGetter)) {
+        igRewriteStaticStub(
+            NETWORK_FEED_CLASS, "mediaHasAdDetails", listOf("Ljava/lang/Object;"), "Z", 1,
+            """
+                instance-of v0, p0, $MEDIA_CLASS_IG
+                if-eqz v0, :no_ad
+                check-cast p0, $MEDIA_CLASS_IG
+                invoke-virtual { p0 }, $MEDIA_CLASS_IG->${adGetter.name}()${adGetter.returnType}
+                move-result-object v0
+                if-eqz v0, :no_ad
+                const/4 v0, 0x1
+                return v0
+                :no_ad
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+    }
+
+    helper.igHookReturnedObject(
+        "$NETWORK_FEED_CLASS->filterParsedFeedItem(Ljava/lang/Object;)Ljava/lang/Object;",
+        itemType,
+    )
+}
+
+internal fun ensureReelsPageFilterHook() {
+    val state = igRunState()
+    if (state.reelsPageHooked) return
+    state.reelsPageHooked = true
+
+    fun Method.isStringPool(): Boolean =
+        AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" &&
+            parameterTypes.map(Any::toString) == listOf("I")
+
+    // 1) Find Reels item converter loading "live_preview_"
+    var converter: Method? = null
+    classDefForEach { cls ->
+        if (converter != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (!m.isStringPool() && m.igLoadsString("live_preview_")) {
+                converter = m
+                break
+            }
+        }
+    }
+    val conv = converter ?: return
+    val itemType = conv.returnType
+    val itemCls = classDefByOrNull(itemType) ?: return
+    val mediaField = itemCls.fields.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA_CLASS_IG } ?: return
+
+    // 2) Trace callers of converter to find the Reels page interface (UserSession)List
+    fun callersOf(target: Method): List<Method> {
+        val params = target.parameterTypes.map(Any::toString)
+        val out = ArrayList<Method>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                val calls = m.implementation?.instructions?.any { ins ->
+                    val r = ins.igMethodRef()
+                    r != null && r.definingClass == target.definingClass && r.name == target.name &&
+                        r.returnType == target.returnType && r.parameterTypes.map(Any::toString) == params
+                } == true
+                if (calls) out += m
+            }
+        }
+        return out
+    }
+    fun Method.isPageGetter(): Boolean =
+        implementation != null && !AccessFlags.STATIC.isSet(accessFlags) && !AccessFlags.ABSTRACT.isSet(accessFlags) &&
+            returnType == "Ljava/util/List;" && parameterTypes.map(Any::toString) == listOf(USER_SESSION)
+
+    val pages = LinkedHashSet<Method>()
+    fun collectPages(target: Method, wrapped: Boolean) {
+        for (caller in callersOf(target)) {
+            val isStatic = AccessFlags.STATIC.isSet(caller.accessFlags)
+            when {
+                caller.isPageGetter() -> pages += caller
+                isStatic && caller.returnType == "V" -> callersOf(caller).filter { it.isPageGetter() }.forEach(pages::add)
+                isStatic && !wrapped && caller.returnType == itemType -> collectPages(caller, true)
+            }
+        }
+    }
+    collectPages(conv, false)
+    val pageName = pages.map { it.name }.distinct().singleOrNull() ?: return
+
+    fun declaringInterfaces(m: Method): Set<String> {
+        val found = LinkedHashSet<String>()
+        val params = m.parameterTypes.map(Any::toString)
+        val seen = HashSet<String>()
+        fun visit(t: String) {
+            if (!seen.add(t)) return
+            val c = classDefByOrNull(t) ?: return
+            if (c.methods.any { it.name == m.name && it.returnType == m.returnType && it.parameterTypes.map(Any::toString) == params }) {
+                found += t
+            }
+            c.interfaces.forEach(::visit)
+        }
+        var cur = classDefByOrNull(m.definingClass)
+        while (cur != null) {
+            cur.interfaces.forEach(::visit)
+            cur = cur.superclass?.let { classDefByOrNull(it) }
+        }
+        return found
+    }
+    val pageInterface = pages.map(::declaringInterfaces).distinct().singleOrNull()?.singleOrNull() ?: return
+
+    // 3) Find Reels viewer network callback loading "clips_delivery_prefetch"
+    var callbackMethod: Method? = null
+    classDefForEach { cls ->
+        if (callbackMethod != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (!m.isStringPool() && !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+                m.parameterTypes.map(Any::toString) == listOf(pageInterface) &&
+                m.igLoadsString("clips_delivery_prefetch")
+            ) {
+                callbackMethod = m
+                break
+            }
+        }
+    }
+    val cb = callbackMethod ?: return
+    val cbMut = mutableClassDefBy(cb.definingClass).methods.single {
+        it.name == cb.name && it.returnType == cb.returnType &&
+            it.parameterTypes.map(Any::toString) == cb.parameterTypes.map(Any::toString)
+    }
+    val code = cbMut.instructions.toList()
+    val ifaceCalls = code.indices.filter { at ->
+        val r = code[at].igMethodRef()
+        code[at].opcode == Opcode.INVOKE_INTERFACE && r != null && r.definingClass == pageInterface &&
+            r.returnType == "Ljava/util/List;" && r.parameterTypes.map(Any::toString) == listOf(USER_SESSION)
+    }
+    if (ifaceCalls.size != 2 || code[ifaceCalls[0]].igMethodRef()?.name != pageName) return
+    val (pageCall, fallbackCall) = ifaceCalls
+    val listReg0 = (code.getOrNull(pageCall + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction)?.registerA ?: return
+    val listReg1 = (code.getOrNull(fallbackCall + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction)?.registerA ?: return
+    if (listReg0 != listReg1 || listReg0 > 15) return
+    val joinIdx = fallbackCall + 2
+    if (joinIdx >= code.size) return
+
+    // 4) Resolve moduleName String field on callback class (via AbstractPaginatingClipsItemsFetcher.maybeFetchInternal)
+    val cbCls = classDefByOrNull(cb.definingClass) ?: return
+    var moduleFieldName: String? = null
+    var fetchMethod: Method? = null
+    classDefForEach { cls ->
+        if (fetchMethod != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (!m.isStringPool() && m.igLoadsString("AbstractPaginatingClipsItemsFetcher.maybeFetchInternal")) {
+                fetchMethod = m
+                break
+            }
+        }
+    }
+    fetchMethod?.let { fm ->
+        val fCode = fm.implementation?.instructions?.toList().orEmpty()
+        val fTargets = fm.igJumpTargets()
+        fun answeredBy(at: Int, reg: Int): String? {
+            for (i in at - 1 downTo 1) {
+                if (reg in fCode[i].igWrittenRegs()) {
+                    if (fCode[i].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+                    val r = fCode[i - 1].igMethodRef() ?: return null
+                    return r.name.takeIf { r.parameterTypes.isEmpty() && r.returnType == "Ljava/lang/String;" }
+                }
+                if (i in fTargets) return null
+            }
+            return null
+        }
+        fun namedSlots(at: Int): List<Int> {
+            val r = fCode[at].igMethodRef() ?: return emptyList()
+            val regs = fCode[at].igArgRegs()
+            val pt = r.parameterTypes.map(Any::toString)
+            val first = if (fCode[at].opcode == Opcode.INVOKE_STATIC || fCode[at].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1
+            return pt.indices.filter { idx ->
+                val wordOff = first + pt.take(idx).sumOf { if (it == "J" || it == "D") 2 else 1 }
+                pt[idx] == "Ljava/lang/String;" && regs.getOrNull(wordOff)?.let { answeredBy(at, it) } == "getModuleName"
+            }
+        }
+        val directMade = fCode.indices.filter { at ->
+            val r = fCode[at].igMethodRef()
+            (fCode[at].opcode == Opcode.INVOKE_DIRECT || fCode[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                r != null && r.definingClass == cb.definingClass && r.name == "<init>"
+        }
+        val providerCalls = fCode.indices.filter { at ->
+            val r = fCode[at].igMethodRef()
+            r != null && r.returnType == cb.definingClass && r.name != "<init>"
+        }
+        val ctorSlots = ArrayList<Pair<List<String>, Int>>()
+        for (at in directMade) {
+            val s = namedSlots(at).singleOrNull() ?: continue
+            ctorSlots += fCode[at].igMethodRef()!!.parameterTypes.map(Any::toString) to s
+        }
+        for (at in providerCalls) {
+            val provRef = fCode[at].igMethodRef()!!
+            val s = namedSlots(at).singleOrNull() ?: continue
+            val provM = classDefByOrNull(provRef.definingClass)?.methods?.singleOrNull { m ->
+                m.name == provRef.name && m.returnType == provRef.returnType &&
+                    m.parameterTypes.map(Any::toString) == provRef.parameterTypes.map(Any::toString)
+            } ?: continue
+            val held = provM.igParamVReg(s)
+            val pCode = provM.implementation?.instructions?.toList() ?: continue
+            val pTargets = provM.igJumpTargets()
+            fun movedFrom(pos: Int, reg: Int): Int? {
+                var cur = reg
+                for (j in pos - 1 downTo 0) {
+                    val ins = pCode[j]
+                    if (cur in ins.igWrittenRegs()) {
+                        if (ins.opcode != Opcode.MOVE_OBJECT && ins.opcode != Opcode.MOVE_OBJECT_FROM16 && ins.opcode != Opcode.MOVE_OBJECT_16) {
+                            return null
+                        }
+                        cur = (ins as TwoRegisterInstruction).registerB
+                    }
+                    if (j in pTargets) return null
+                }
+                return cur
+            }
+            for (pAt in pCode.indices) {
+                val r = pCode[pAt].igMethodRef() ?: continue
+                if ((pCode[pAt].opcode == Opcode.INVOKE_DIRECT || pCode[pAt].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                    r.definingClass == cb.definingClass && r.name == "<init>"
+                ) {
+                    val pt = r.parameterTypes.map(Any::toString)
+                    val regs = pCode[pAt].igArgRegs()
+                    val fed = pt.indices.filter { idx ->
+                        val off = 1 + pt.take(idx).sumOf { if (it == "J" || it == "D") 2 else 1 }
+                        pt[idx] == "Ljava/lang/String;" && regs.getOrNull(off)?.let { movedFrom(pAt, it) } == held
+                    }.singleOrNull() ?: continue
+                    ctorSlots += pt to fed
+                }
+            }
+        }
+        val slotPair = ctorSlots.distinct().singleOrNull()
+        if (slotPair != null) {
+            val ctor = cbCls.methods.singleOrNull {
+                it.name == "<init>" && it.parameterTypes.map(Any::toString) == slotPair.first
+            }
+            if (ctor != null) {
+                val heldReg = ctor.igParamVReg(slotPair.second)
+                val cBody = ctor.implementation?.instructions?.toList().orEmpty()
+                moduleFieldName = cBody.mapNotNull { ins ->
+                    if (ins.opcode == Opcode.IPUT_OBJECT && (ins as TwoRegisterInstruction).registerA == heldReg) {
+                        ins.igFieldRef()?.takeIf { it.definingClass == cb.definingClass && it.type == "Ljava/lang/String;" }?.name
+                    } else null
+                }.distinct().singleOrNull()
+            }
+        }
+    }
+
+    // 5) Populate reelsItemMedia(Object) stub and hook Reels page join
+    igMakeClassPublic(itemType)
+    igMakeFieldPublic(mediaField)
+    igRewriteStaticStub(
+        NETWORK_FEED_CLASS, "reelsItemMedia", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;", 1,
+        """
+            instance-of v0, p0, $itemType
+            if-eqz v0, :null_ret
+            check-cast p0, $itemType
+            iget-object v0, p0, $mediaField
+            return-object v0
+            :null_ret
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
+
+    val selfReg = cbMut.igLocalCount()
+    val pageJoinVerified = code.getOrNull(pageCall + 2)?.let { ins ->
+        ins is OffsetInstruction && code.igBranchTarget(pageCall + 2) == joinIdx
+    } == true
+
+    // Verify selfReg (p0) is never clobbered on any CFG path reaching siteIdx
+    fun isRegReachableClobber(siteIdx: Int, reg: Int): Boolean = try {
+        val flow = ControlFlow.of(cbMut)
+        val reached = BooleanArray(code.size)
+        val q = ArrayDeque<Int>()
+        code.indices.filter { reg in code[it].igWrittenRegs() }.forEach {
+            q += flow.normal[it] + flow.exceptional[it]
+        }
+        while (q.isNotEmpty()) {
+            val next = q.removeFirst()
+            if (next in reached.indices && !reached[next]) {
+                reached[next] = true
+                q += flow.normal[next] + flow.exceptional[next]
+            }
+        }
+        siteIdx !in reached.indices || reached[siteIdx]
+    } catch (_: Throwable) {
+        true
+    }
+
+    fun buildFilterSmali(siteIdx: Int, listReg: Int): String? {
+        val scratch = igFindFreeLocalsAt(cbMut, siteIdx, 1, except = listOf(listReg, selfReg))?.singleOrNull() ?: return null
+        val loadModule = if (moduleFieldName != null && !isRegReachableClobber(siteIdx, selfReg)) {
+            """
+                move-object/from16 v$scratch, v$selfReg
+                iget-object v$scratch, v$scratch, ${cb.definingClass}->$moduleFieldName:Ljava/lang/String;
+            """.trimIndent()
+        } else {
+            "const/4 v$scratch, 0x0"
+        }
+        return """
+            $loadModule
+            invoke-static { v$listReg, v$scratch }, $NETWORK_FEED_CLASS->filterReelsPage(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+            move-result-object v$listReg
+        """.trimIndent()
+    }
+
+    if (pageJoinVerified) {
+        val smali = buildFilterSmali(joinIdx, listReg0) ?: return
+        cbMut.igAddInstructionsAtControlFlowLabel(joinIdx, smali)
+    } else {
+        // Fallback: hook both pageCall + 2 and fallbackCall + 2 independently (highest index first)
+        val sites = listOf(pageCall + 2 to listReg0, fallbackCall + 2 to listReg1)
+            .filter { (idx, _) -> idx < code.size }
+            .sortedByDescending { it.first }
+        for ((idx, lReg) in sites) {
+            val smali = buildFilterSmali(idx, lReg) ?: continue
+            cbMut.addInstructions(idx, smali)
+        }
+    }
+}
+
+internal fun ensureStoriesTrayCacheAndParserHook() {
+    val state = igRunState()
+    if (state.storiesTrayHooked) return
+    state.storiesTrayHooked = true
+
+    fun Method.isStringPool(): Boolean =
+        AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" &&
+            parameterTypes.map(Any::toString) == listOf("I")
+
+    // 1) MainFeedStoryTrayBinderGroup.buildRowViewTypes -> early return-void when HIDE_STORIES_TRAY
+    Fingerprint(
+        returnType = "V",
+        strings = listOf("MainFeedStoryTrayBinderGroup.buildRowViewTypes"),
+    ).methodOrNull?.igReturnVoidIf(NETWORK_FEED_CLASS, "shouldHideStoriesTray")
+
+    // 2) Floating stories tray overlay ("floating_tray_overlay_container" + "show_tray_fail_reason")
+    var floatingShow: Method? = null
+    val floatParams = listOf("Landroid/view/View;", "Landroid/view/View;", "Ljava/lang/String;", "I")
+    classDefForEach { cls ->
+        if (floatingShow != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (!m.isStringPool() && !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+                m.parameterTypes.map(Any::toString) == floatParams &&
+                m.igLoadsString("floating_tray_overlay_container") && m.igLoadsString("show_tray_fail_reason")
+            ) {
+                floatingShow = m
+                break
+            }
+        }
+    }
+    floatingShow?.let { fs ->
+        mutableClassDefBy(fs.definingClass).methods.single {
+            it.name == fs.name && it.returnType == fs.returnType &&
+                it.parameterTypes.map(Any::toString) == fs.parameterTypes.map(Any::toString)
+        }.igReturnVoidIf(NETWORK_FEED_CLASS, "shouldHideStoriesTray")
+    }
+
+    // 3) Stories tray JSON parser ("tray", "story_ranking_token", "remaining_reel_ids_to_fetch")
+    var trayParser: Method? = null
+    classDefForEach { cls ->
+        if (trayParser != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (m.name == "unsafeParseFromJson" && m.igLoadsString("tray") &&
+                m.igLoadsString("story_ranking_token") && m.igLoadsString("remaining_reel_ids_to_fetch")
+            ) {
+                trayParser = m
+                break
+            }
+        }
+    }
+    trayParser?.let { tp ->
+        val mutTp = mutableClassDefBy(tp.definingClass).methods.single {
+            it.name == tp.name && it.returnType == tp.returnType &&
+                it.parameterTypes.map(Any::toString) == tp.parameterTypes.map(Any::toString)
+        }
+        val code = mutTp.instructions.toList()
+        val trayKeyIdx = code.indices.firstOrNull { igStringLoadedAt(code, it) == "tray" } ?: -1
+        val trayNextKey = if (trayKeyIdx >= 0) (trayKeyIdx + 1 until code.size).firstOrNull { igStringLoadedAt(code, it) != null } ?: code.size else -1
+        val itemReadIdx = if (trayKeyIdx >= 0) {
+            (trayKeyIdx + 1 until trayNextKey).singleOrNull { code[it].igMethodRef()?.name == "parseFromJsonParser" }
+        } else null
+        val itemResIdx = if (itemReadIdx != null && code.getOrNull(itemReadIdx + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            code.getOrNull(itemReadIdx + 2)?.opcode == Opcode.IF_EQZ
+        ) itemReadIdx + 1 else null
+        val itemType = itemReadIdx?.let { code[it].igMethodRef()?.returnType }
+
+        // Wire trayItemKindName(Object) from ReelResponseItem enum field naming SUGGESTED_USER_REEL
+        val reelRespCls = classDefByOrNull(IG_REEL_RESPONSE_ITEM)
+        val kindField = reelRespCls?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }?.singleOrNull { f ->
+            val ec = classDefByOrNull(f.type) ?: return@singleOrNull false
+            if (ec.superclass != "Ljava/lang/Enum;") return@singleOrNull false
+            val names = ec.methods.filter { it.name == "<clinit>" }.flatMap { cm ->
+                cm.implementation?.instructions?.mapNotNull { it.igStringRef() }.orEmpty()
+            }.toSet()
+            "SUGGESTED_USER" in names && "SUGGESTED_USER_REEL" in names && "SUGGESTED_CREATOR_REEL" in names
+        }
+        if (kindField != null) {
+            igMakeClassPublic(IG_REEL_RESPONSE_ITEM)
+            igMakeFieldPublic(kindField)
+            igRewriteStaticStub(
+                NETWORK_FEED_CLASS, "trayItemKindName", listOf("Ljava/lang/Object;"), "Ljava/lang/String;", 1,
+                """
+                    instance-of v0, p0, $IG_REEL_RESPONSE_ITEM
+                    if-eqz v0, :null_ret
+                    check-cast p0, $IG_REEL_RESPONSE_ITEM
+                    iget-object v0, p0, $kindField
+                    if-eqz v0, :null_ret
+                    invoke-virtual { v0 }, Ljava/lang/Enum;->name()Ljava/lang/String;
+                    move-result-object v0
+                    return-object v0
+                    :null_ret
+                    const/4 v0, 0x0
+                    return-object v0
+                """,
+            )
+        }
+
+        val remKeyIdx = code.indices.firstOrNull { igStringLoadedAt(code, it) == "remaining_reel_ids_to_fetch" } ?: -1
+        val remNextKey = if (remKeyIdx >= 0) (remKeyIdx + 1 until code.size).firstOrNull { igStringLoadedAt(code, it) != null } ?: code.size else -1
+        val remReadIdx = if (remKeyIdx >= 0) {
+            (remKeyIdx + 1 until remNextKey).singleOrNull { code[it].igMethodRef()?.returnType == "Ljava/util/ArrayList;" }
+        } else null
+        val remResIdx = if (remReadIdx != null && code.getOrNull(remReadIdx + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT) remReadIdx + 1 else null
+
+        val parserHooks = listOfNotNull(
+            itemResIdx?.let { idx ->
+                val reg = (code[idx] as OneRegisterInstruction).registerA
+                if (reg >= 256) return@let null
+                val castLine = if (itemType != null && itemType != "Ljava/lang/Object;") "\ncheck-cast v$reg, $itemType" else ""
+                idx to """
+                    invoke-static/range { v$reg .. v$reg }, $NETWORK_FEED_CLASS->filterStoriesTrayItem(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$reg$castLine
+                """.trimIndent()
+            },
+            remResIdx?.let { idx ->
+                val reg = (code[idx] as OneRegisterInstruction).registerA
+                if (reg >= 256) return@let null
+                idx to """
+                    invoke-static/range { v$reg .. v$reg }, $NETWORK_FEED_CLASS->filterStoriesTrayRemaining(Ljava/util/ArrayList;)Ljava/util/ArrayList;
+                    move-result-object v$reg
+                """.trimIndent()
+            },
+        ).sortedByDescending { it.first }
+        for ((idx, smali) in parserHooks) {
+            mutTp.addInstructions(idx + 1, smali)
+        }
+    }
+
+    // 4) ReelResponseCache.get (stored tray cache on cold start)
+    val cacheCls = classDefByOrNull(IG_REEL_RESPONSE_CACHE)
+    val cacheRead = cacheCls?.methods?.singleOrNull { it.igLoadsString("ReelResponseCache.get") }
+    if (cacheCls != null && cacheRead != null) {
+        val entryType = cacheCls.methods.flatMap { m ->
+            m.implementation?.instructions?.mapNotNull { ins ->
+                ins.igMethodRef()?.takeIf {
+                    it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(IG_REEL_RESPONSE_ITEM, "J")
+                }?.definingClass
+            }.orEmpty()
+        }.distinct().singleOrNull()
+        val entryItemField = entryType?.let { et ->
+            classDefByOrNull(et)?.fields?.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == IG_REEL_RESPONSE_ITEM }
+        }
+        if (entryType != null && entryItemField != null) {
+            igMakeClassPublic(entryType)
+            igMakeFieldPublic(entryItemField)
+            igRewriteStaticStub(
+                NETWORK_FEED_CLASS, "trayCacheEntryItem", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;", 1,
+                """
+                    instance-of v0, p0, $entryType
+                    if-eqz v0, :null_ret
+                    check-cast p0, $entryType
+                    iget-object v0, p0, $entryItemField
+                    return-object v0
+                    :null_ret
+                    const/4 v0, 0x0
+                    return-object v0
+                """,
+            )
+            val mutRead = mutableClassDefBy(IG_REEL_RESPONSE_CACHE).methods.single {
+                it.name == cacheRead.name && it.returnType == cacheRead.returnType &&
+                    it.parameterTypes.map(Any::toString) == cacheRead.parameterTypes.map(Any::toString)
+            }
+            val rCode = mutRead.instructions.toList()
+            val castIdx = rCode.indices.singleOrNull { at ->
+                rCode[at].opcode == Opcode.CHECK_CAST &&
+                    ((rCode[at] as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.TypeReference)?.type == "Ljava/util/List;"
+            }
+            if (castIdx != null && (castIdx + 1) !in mutRead.igJumpTargets()) {
+                val listReg = (rCode[castIdx] as OneRegisterInstruction).registerA
+                mutRead.addInstructions(
+                    castIdx + 1,
+                    """
+                        invoke-static/range { v$listReg .. v$listReg }, $NETWORK_FEED_CLASS->filterStoredStoriesTray(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$listReg
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+}
+
 // ── Core Application Lifecycle & ComponentFactory Cold-Start Bypass ──────────
 
 internal fun ensureComponentFactoryBypassed() {
@@ -455,6 +1387,40 @@ internal fun ensureInstagramLifecycleHooked(): MutableMethod {
 
     val appClass = mutableClassDefByOrNull(APP_CLASS)
         ?: throw PatchException("Instagram: $APP_CLASS not found in APK DEX.")
+
+    // Hook attachBaseContext(Context) BEFORE DexStore/mprotectExecCode runs so getAppContext() is non-null on cold start
+    val attachBase = appClass.methods.firstOrNull {
+        it.name == "attachBaseContext" &&
+            it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;") &&
+            it.returnType == "V"
+    }
+    if (attachBase != null) {
+        attachBase.addInstructions(
+            0,
+            "invoke-static/range { p1 .. p1 }, $RUNTIME_CLASS->onAttachBaseContext(Landroid/content/Context;)V",
+        )
+    } else {
+        val superType = appClass.superclass ?: "Landroid/app/Application;"
+        val synthAttach = ImmutableMethod(
+            appClass.type,
+            "attachBaseContext",
+            listOf(com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("Landroid/content/Context;", null, null)),
+            "V",
+            AccessFlags.PROTECTED.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable()
+        synthAttach.addInstructions(
+            0,
+            """
+                invoke-static { p1 }, $RUNTIME_CLASS->onAttachBaseContext(Landroid/content/Context;)V
+                invoke-super { p0, p1 }, $superType->attachBaseContext(Landroid/content/Context;)V
+                return-void
+            """.trimIndent(),
+        )
+        appClass.methods.add(synthAttach)
+    }
 
     var onCreate = appClass.methods.firstOrNull {
         it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V"
@@ -647,15 +1613,65 @@ internal fun ensureFeedItemJsonFilterHook() {
     ).method
 
     val insns = feedMethod.instructions.toList()
-    val firstKeyAnchor = insns.firstOrNull {
-        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
-            it.igStringRef() in setOf("media_or_ad", "clips_netego", "stories_netego", "ad4ad")
-    }?.location?.index ?: return
-    val keyLoad = insns.lastOrNull { it.opcode == Opcode.MOVE_RESULT_OBJECT && it.location.index < firstKeyAnchor } ?: return
-    val keyReg = (keyLoad as OneRegisterInstruction).registerA
+    // Issue #15 fix: Locate the ACTUAL JSON field-name String register at the top of the parser loop.
+    // Never blindly take the last MOVE_RESULT_OBJECT before "clips_netego" — on 457+ sparse-switch
+    // parsers that lands on a non-String parseFromJsonParser() Object return and triggers ART VerifyError.
+    var keyLoadIdx = -1
+    var keyReg = -1
+
+    // Path A: Modern sparse-switch / String.hashCode() JSON field-name loop (457+).
+    val hashIdx = insns.indices.firstOrNull { i ->
+        val r = insns[i].igMethodRef()
+        (insns[i].opcode == Opcode.INVOKE_VIRTUAL || insns[i].opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+            r?.definingClass == "Ljava/lang/String;" && r.name == "hashCode" && r.parameterTypes.isEmpty()
+    }
+    if (hashIdx != null) {
+        val hReg = insns[hashIdx].igArgRegs().firstOrNull() ?: -1
+        if (hReg in 0..255) {
+            val found = (hashIdx - 1 downTo 1).firstOrNull { j ->
+                insns[j].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    (insns[j] as OneRegisterInstruction).registerA == hReg &&
+                    insns[j - 1].igMethodRef()?.returnType == "Ljava/lang/String;"
+            }
+            if (found != null) {
+                keyLoadIdx = found
+                keyReg = hReg
+            }
+        }
+    }
+
+    // Path B: Legacy linear if-else String.equals(Object) chain without String.hashCode().
+    if (keyLoadIdx < 0) {
+        val firstKeyAnchor = insns.firstOrNull {
+            (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                it.igStringRef() in setOf("media_or_ad", "clips_netego", "stories_netego", "ad4ad")
+        }?.location?.index
+        if (firstKeyAnchor != null) {
+            val constReg = (insns[firstKeyAnchor] as OneRegisterInstruction).registerA
+            val eqIdx = (firstKeyAnchor + 1 until minOf(insns.size, firstKeyAnchor + 8)).firstOrNull { j ->
+                val r = insns[j].igMethodRef()
+                r?.definingClass == "Ljava/lang/String;" && r.name == "equals" && r.parameterTypes.size == 1
+            }
+            val eqArgs = eqIdx?.let { insns[it].igArgRegs() }.orEmpty()
+            val candidateReg = eqArgs.firstOrNull { it != constReg } ?: -1
+            if (candidateReg in 0..255) {
+                val found = (firstKeyAnchor - 1 downTo 1).firstOrNull { j ->
+                    insns[j].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                        (insns[j] as OneRegisterInstruction).registerA == candidateReg &&
+                        insns[j - 1].igMethodRef()?.returnType == "Ljava/lang/String;"
+                }
+                if (found != null) {
+                    keyLoadIdx = found
+                    keyReg = candidateReg
+                }
+            }
+        }
+    }
+
+    if (keyLoadIdx < 0 || keyReg !in 0..255) return
 
     feedMethod.addInstructions(
-        keyLoad.location.index + 1,
+        keyLoadIdx + 1,
         """
             invoke-static/range { v$keyReg .. v$keyReg }, $NETWORK_FEED_CLASS->replaceFeedItemType(Ljava/lang/String;)Ljava/lang/String;
             move-result-object v$keyReg
@@ -1353,4 +2369,91 @@ internal fun ensureStorySwipeUpHook() {
     ).methodOrNull?.igReturnFalseIf(InstagramConstants.APPEARANCE_CLASS, "isStorySwipeUpBlocked")
 
     state.storySwipeUpHooked = true
+}
+
+internal fun ensureTouchDispatchHook() {
+    val state = igRunState()
+    if (state.touchDispatchHooked) return
+
+    mutableClassDefByOrNull("Lcom/instagram/base/activity/IgFragmentActivity;")?.methods?.firstOrNull {
+        it.name == "dispatchTouchEvent" && it.returnType == "Z" &&
+            it.parameterTypes.map(Any::toString) == listOf("Landroid/view/MotionEvent;") &&
+            it.implementation != null
+    }?.addInstructions(
+        0,
+        "invoke-static/range { p1 .. p1 }, ${InstagramConstants.APPEARANCE_CLASS}->onTouchDispatch(Landroid/view/MotionEvent;)V",
+    )
+    state.touchDispatchHooked = true
+}
+
+/**
+ * Skips a named ProfileHeaderBinderGroup row enum (e.g. ITEM_TYPE_REEL_TRAY or ITEM_TYPE_CHAINING)
+ * structurally at client bind time when [keepHelperMethod] returns false. Zero hardcoded LX/ descriptors.
+ */
+internal fun igSkipProfileHeaderItemType(enumName: String, keepHelperMethod: String) {
+    val headerBinderCls = Fingerprint(
+        name = "bindView",
+        strings = listOf("ProfileHeaderBinderGroup.bindView"),
+        custom = { _, cls -> cls.methods.any { it.igLoadsString("ProfileHeaderBinderGroup.createView") } },
+    ).classDefOrNull ?: return
+
+    var itemEnumField: FieldReference? = null
+    classDefForEach { cls ->
+        if (itemEnumField != null || cls.superclass != "Ljava/lang/Enum;") return@classDefForEach
+        val clinit = cls.methods.singleOrNull { it.name == "<clinit>" } ?: return@classDefForEach
+        val code = clinit.implementation?.instructions?.toList() ?: return@classDefForEach
+        val strIdx = code.indexOfFirst { it.igStringRef() == enumName }
+        if (strIdx >= 0) {
+            val putIdx = (strIdx + 1 until minOf(strIdx + 12, code.size)).firstOrNull {
+                code[it].opcode == Opcode.SPUT_OBJECT && code[it].igFieldRef()?.definingClass == cls.type
+            }
+            if (putIdx != null) itemEnumField = code[putIdx].igFieldRef()
+        }
+    }
+    val enumField = itemEnumField ?: return
+
+    for (m in mutableClassDefBy(headerBinderCls).methods) {
+        val code = m.implementation?.instructions?.toList() ?: continue
+        val itemIdx = code.indices.singleOrNull { i ->
+            i + 2 < code.size &&
+                code[i].opcode == Opcode.SGET_OBJECT &&
+                code[i].igFieldRef()?.toString() == enumField.toString() &&
+                code[i + 1].opcode == Opcode.IGET &&
+                (code[i + 1] as TwoRegisterInstruction).registerB == (code[i] as OneRegisterInstruction).registerA &&
+                (code[i + 1] as TwoRegisterInstruction).registerA in code[i + 2].igArgRegs() &&
+                code[i + 2].igMethodRef()?.let { r ->
+                    r.returnType == "V" && r.parameterTypes.map(Any::toString) == listOf("I")
+                } == true
+        } ?: continue
+        val reg = (code[itemIdx] as OneRegisterInstruction).registerA
+        val hasBackEdge = (itemIdx + 1 until code.size).any { i ->
+            val off = (code[i] as? com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction)?.codeOffset ?: 0
+            off < 0
+        }
+        val regDeadAfter = (itemIdx + 3 until code.size).none { reg in code[it].igReadRegs() } &&
+            (!hasBackEdge || (0 until itemIdx).none { reg in code[it].igReadRegs() })
+        val checkReg = if (reg < 16 && regDeadAfter) {
+            reg
+        } else {
+            (0 until minOf(m.igLocalCount(), 16)).firstOrNull { r ->
+                r != reg &&
+                    (itemIdx + 1 until code.size).none { r in code[it].igReadRegs() } &&
+                    (!hasBackEdge || (0 until itemIdx).none { r in code[it].igReadRegs() })
+            } ?: -1
+        }
+        if (checkReg in 0..15 && itemIdx + 3 < code.size) {
+            val skipLabel = "ig_skip_${enumName.lowercase()}"
+            m.replaceInstruction(itemIdx, "invoke-static { }, $NETWORK_FEED_CLASS->$keepHelperMethod()Z")
+            m.addInstructionsWithLabels(
+                itemIdx + 1,
+                """
+                    move-result v$checkReg
+                    if-eqz v$checkReg, :$skipLabel
+                    sget-object v$reg, $enumField
+                """.trimIndent(),
+                ExternalLabel(skipLabel, m.getInstruction(itemIdx + 3)),
+            )
+            break
+        }
+    }
 }

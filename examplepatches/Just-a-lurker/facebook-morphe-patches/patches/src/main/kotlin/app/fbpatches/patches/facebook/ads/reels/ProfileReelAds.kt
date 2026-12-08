@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.fbpatches.patches.facebook.shared.EXTENSION_CLASSES
+import app.fbpatches.patches.facebook.shared.callsMethod
 import app.fbpatches.patches.facebook.shared.holdsString
 import app.fbpatches.patches.facebook.shared.EXTENSION_PACKAGE
 import app.fbpatches.patches.facebook.shared.requireLocals
@@ -37,10 +38,31 @@ internal fun isProfileReelAdFetch(method: Method): Boolean =
 
 /** The one method that sends [PROFILE_REELS_ADS]. */
 internal fun BytecodePatchContext.profileReelAdFetch(): MutableMethod {
-    val fetches = classDefByStrings(PROFILE_REELS_ADS, StringComparisonType.EQUALS)
+    val classes = classDefByStrings(PROFILE_REELS_ADS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap { holder -> holder.methods.filter(::isProfileReelAdFetch) }
-    val fetch = fetches.singleOrNull() ?: throw PatchException(
+    val fetches = classes.flatMap { holder -> holder.methods.filter(::isProfileReelAdFetch) }
+    val fetch = if (fetches.isNotEmpty()) {
+        fetches.singleOrNull()
+    } else {
+        // 589 extracts the query builder into a static helper on the same class; find the instance
+        // void method that invokes that builder.
+        val builders = classes.flatMap { holder ->
+            holder.methods.filter {
+                AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType != "V" && holdsString(it, PROFILE_REELS_ADS)
+            }
+        }
+        val builder = builders.singleOrNull() ?: throw PatchException(
+            "$SPONSORED_REELS_PATCH: expected one method or query builder sending \"$PROFILE_REELS_ADS\", " +
+                "found ${builders.size} builder(s)",
+        )
+        val callers = classDefBy(builder.definingClass).methods.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && callsMethod(it, builder)
+        }
+        callers.singleOrNull() ?: throw PatchException(
+            "$SPONSORED_REELS_PATCH: expected one void caller of $PROFILE_REELS_ADS builder " +
+                "${builder.definingClass}->${builder.name}, found ${callers.size}",
+        )
+    } ?: throw PatchException(
         "$SPONSORED_REELS_PATCH: expected one method sending \"$PROFILE_REELS_ADS\", found ${fetches.size}",
     )
     return mutableClassDefBy(fetch.definingClass).findMutableMethodOf(fetch)

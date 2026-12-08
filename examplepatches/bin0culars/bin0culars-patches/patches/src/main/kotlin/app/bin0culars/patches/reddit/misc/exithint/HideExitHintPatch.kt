@@ -34,6 +34,7 @@ val hideExitHintPatch =
                     section = FEED,
                     title = "Hide exit hint",
                     summary = "Pressing back on Home no longer shows \"If you're trying to exit the app, swipe again\". Press back twice to leave Reddit as before.",
+                    aiHint = "Remove the popup asking you to swipe or press back again to close",
                     default = false,
                 ),
             )

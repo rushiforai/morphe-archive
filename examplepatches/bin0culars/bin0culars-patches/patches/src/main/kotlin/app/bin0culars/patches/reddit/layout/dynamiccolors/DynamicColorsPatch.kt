@@ -39,6 +39,7 @@ val dynamicColorsPatch =
                     section = APPEARANCE,
                     title = "Wallpaper colors",
                     summary = "Accents, backgrounds, notification badges and the navigation bar follow your wallpaper colors (Android 12 and newer). Vote colors stay. Restart Reddit after changing this or your wallpaper.",
+                    aiHint = "Apply Material You system theme hues across Reddit screens and controls",
                     default = false,
                 ),
             )
@@ -49,6 +50,7 @@ val dynamicColorsPatch =
                     parentKey = "dynamic_colors",
                     title = "Tint strength",
                     summary = "Subtle matches Android's own neutral greys. Vivid tints backgrounds more strongly and colors buttons with your wallpaper's accent.",
+                    aiHint = "How strongly Material You hues color backgrounds and buttons",
                     choices = listOf(
                         BinocularsModsChoice("subtle", "Subtle"),
                         BinocularsModsChoice("vivid", "Vivid"),
@@ -63,6 +65,7 @@ val dynamicColorsPatch =
                     parentKey = "dynamic_colors",
                     title = "Color the Reddit logo",
                     summary = "The Reddit logo next to Search uses your wallpaper's accent instead of orange.",
+                    aiHint = "Tint the top-left brand icon with your system theme hue",
                     default = true,
                 ),
             )

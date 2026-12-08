@@ -77,6 +77,22 @@ public class GboardBooleanFlagSettingsFeature
     }
 
     @Override
+    public Boolean isEntryActive(Context context) {
+        if (context == null || settingsStore == null) {
+            return null;
+        }
+        SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+        if (preferences == null) {
+            return null;
+        }
+        try {
+            return settingsStore.readEnabled(preferences);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
         try {

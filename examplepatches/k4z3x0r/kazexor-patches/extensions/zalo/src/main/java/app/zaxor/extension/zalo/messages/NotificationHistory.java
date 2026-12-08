@@ -140,8 +140,21 @@ public final class NotificationHistory {
         return classifyCategory(type, channelId);
     }
 
+    /** Baked at patch time with {@code Lmyu}'s authoritative CID getter method name (e.g. {@code Q}). */
+    private static String bakedCidGetter() {
+        return "";
+    }
+
+    private static String extractCidFromModel(Object model) {
+        return NotificationPrivacyShield.extractCidViaGetter(model, bakedCidGetter());
+    }
+
     /** Hooked at entry of Zalo's central notification poster before {@code NotificationManager.notify}. */
     public static void record(int notificationId, Notification notification) {
+        record(notificationId, notification, null);
+    }
+
+    public static void record(int notificationId, Notification notification, Object notifModel) {
         try {
             if (notification == null) return;
             // Skip ongoing foreground service / progress notifications so the vault stays clean.
@@ -162,11 +175,16 @@ public final class NotificationHistory {
 
             String type = extras == null ? "" : safeTrim(extras.getString("EXTRA_KEY_TYPE"));
             String subType = extras == null ? "" : safeTrim(extras.getString("EXTRA_KEY_SUB_TYPE"));
-            if (app.zaxor.extension.zalo.passcode.BiometricLock.shouldRedactNotificationForChat(context, subType)) {
+            String modelCid = safeTrim(extractCidFromModel(notifModel));
+            boolean lockedChat = (!modelCid.isEmpty()
+                    && app.zaxor.extension.zalo.passcode.BiometricLock.shouldRedactNotificationForChat(context, modelCid))
+                || NotificationPrivacyShield.isLockedChatNotificationExtras(context, notification);
+            if (lockedChat) {
                 boolean vi = ZaloEnv.isVietnamese(Patch.NOTIFICATION_HISTORY, context);
                 title = "Zalo";
                 text = vi ? "Tin nhắn mới (hội thoại đã khóa)" : "New message (locked chat)";
                 subText = "";
+                subType = "";
             }
             String channelId = Build.VERSION.SDK_INT >= 26 ? safeTrim(notification.getChannelId()) : "";
             long now = System.currentTimeMillis();

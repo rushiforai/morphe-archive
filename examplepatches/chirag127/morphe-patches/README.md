@@ -15,8 +15,9 @@
 All Android app patches remain in this single repository. It is registered as
 the workspace submodule `repos/own/public/morphe-patches`.
 
-- [Chrome DNS-ad whitespace cleanup](chrome/README.md): an additional cosmetic
-  userscript for a compatible runtime, alongside your existing DNS filtering.
+- [Chrome DNS-ad whitespace cleanup](chrome/README.md): integrated cosmetic
+  cleanup on this development branch, alongside your existing DNS filtering.
+  Android behavior remains unverified; release v1.7.0 has only the standalone companion.
 - [Chrome patch research](docs/chrome-research.md): reviewed upstream projects,
   side-by-side installation, MicroG sign-in, password/autofill evidence, and
   remaining native-integration requirements.
@@ -34,7 +35,8 @@ The native source includes four patches reused from the MIT-licensed
 All four target **Chrome 153.0.8010.53 / 801005304 / ARM64** only.
 Customization includes separate installation as a dependency. Use Morphe MicroG
 7.1.1 or newer for sign-in and follow the linked upstream setup instructions.
-The cosmetic companion still requires a userscript host. The exact APK was
+The development integration embeds cleanup without a separate userscript host;
+the standalone companion still requires one. The exact APK was
 patched, signed and installed alongside stock Chrome on Android emulators.
 Selected native controls passed smoke checks, but both stock and patched Chrome
 encountered emulator native crashes. Full device acceptance and sync parity
@@ -54,15 +56,15 @@ Nothing here is affiliated with ReVanced, Morphe, or any of the upstream authors
 
 ```mermaid
 flowchart TD
-    subgraph Upstream["upstream/ (10 subtreed bundles, daily cron sync)"]
+    subgraph Upstream["upstream/ (10 subtreed bundles, manual sync)"]
         U1[Rushi · 89 apps]
         U2[Hoodle · 52 apps]
         U3[Piko · Twitter/X]
         U4[MorpheApp base framework]
         U5[…6 more]
     end
-    subgraph OnTop["on-top/ (our patches)"]
-        P1[Truecaller · 21 atomic patches]
+    subgraph OnTop["app/chirag127/ (our patches: on-top/ + targets/)"]
+        P1[Truecaller · 20 patch files incl. all-in-one]
         P2[Pixel-app device-check bypass]
         P3[YouTube / GitHub / News layers]
     end
@@ -131,18 +133,22 @@ Legend for the **Status** column:
 
 | App | Package | Patches available | Notes | Status |
 |---|---|---|---|---|
-| Pixel Recorder | `com.google.android.apps.recorder` | Bypass device check | Transcription server-side — works on Poco once installed | BROKEN — crash on launch, see [#XX](https://github.com/chirag127/morphe-patches/issues) |
-| Pixel Weather | `com.google.android.apps.weather` | Bypass device check | Uses Google's weather backend | BROKEN — crash on launch, see [#XX](https://github.com/chirag127/morphe-patches/issues) |
-| Pixel Screenshots | `com.google.android.apps.pixel.agent` | Bypass device check | On-device Gemini OCR | BROKEN — crash on launch, see [#XX](https://github.com/chirag127/morphe-patches/issues) |
-| Pixel Studio | `com.google.android.apps.pixel.creativeassistant` | Bypass device check | On-device image gen | BROKEN — crash on launch, see [#XX](https://github.com/chirag127/morphe-patches/issues) |
+| Pixel Recorder | `com.google.android.apps.recorder` | Exact legacy startup-gate patch | Only 1.1.289058594 (11007013); emulator startup, record/save and playback controls tested; speech/transcription and POCO acceptance pending | EXPERIMENTAL - [test report](docs/pixel-apps-acceptance.md) |
+| Google / Pixel Journal | `com.google.android.apps.pixel.aurelius` | Stock baseline tested; no patch needed for observed core flows | Original 2025.11.25.836536576 (30055) supports local create/edit/search on non-Pixel emulator; AI and POCO acceptance pending | NO PATCH IMPLEMENTED - [test report](docs/pixel-apps-acceptance.md) |
+| Pixel Weather | `com.google.android.apps.weather` | Bypass device check | Uses Google's weather backend | BROKEN — crash on launch (no issue filed yet) |
+| Pixel Screenshots | `com.google.android.apps.pixel.agent` | Bypass device check | On-device Gemini OCR | BROKEN — crash on launch (no issue filed yet) |
+| Pixel Studio | `com.google.android.apps.pixel.creativeassistant` | Bypass device check | On-device image gen | BROKEN — crash on launch (no issue filed yet) |
 
-These four all hit the same root cause: the Android 15 QPR2 build shipped a hardware attestation check that the current bypass shim doesn't defeat. Fingerprints for the new check need re-authoring against the latest Pixel APKs.
+These apps have separate compatibility requirements. Legacy Recorder's observed
+startup rejection is a local Pixel system-feature check. A shared hardware
+attestation cause has not been established. Patching a device check does not
+establish transcription, AI, account backup, or other service availability.
 
 ### Truecaller (flagship)
 
 | App | Package | Patches available | Notes | Status |
 |---|---|---|---|---|
-| Truecaller | `com.truecaller` | 21 atomic patches | Device-detection removal, ad removal, analytics kill, premium unlock, gold unlock, family-plan unlock, spam-badge always-on, caller-ID override, dialer skin unlock, backup unlock, WhoSearchedForMe unlock, contact-request unlock, ghost-call unlock, incognito unlock | WORKING — primary flagship patch |
+| Truecaller | `com.truecaller` | 20 patch files (19 atomic + `TruecallerAllPatch`) [GUESS] | Device-detection removal, ad removal, analytics kill, premium unlock, gold unlock, family-plan unlock, spam-badge always-on, caller-ID override, dialer skin unlock, backup unlock, WhoSearchedForMe unlock, contact-request unlock, ghost-call unlock, incognito unlock | WORKING — primary flagship patch |
 
 The Truecaller stack is the most-tested surface in this bundle. All 21 patches are atomic — enable individually or all-at-once. Recommended set for daily use: `remove-device-check` + `remove-ads` + `unlock-premium` + `spam-badge-always-on`. The `unlock-gold` and `unlock-family` patches are on-by-default in the release build.
 
@@ -217,21 +223,22 @@ That closure does not establish that the author was blocked.
 
 ## Known broken
 
-The Pixel-app crashes are the only currently-tracked hard breakages. Filing three GitHub issues to track (issue numbers to be added once filed):
+The Pixel-app crashes are the only currently-tracked hard breakages. No GitHub issues are filed for them yet:
 
-- Pixel Recorder crash on launch — [#XX](https://github.com/chirag127/morphe-patches/issues)
-- Pixel Weather crash on launch — [#XX](https://github.com/chirag127/morphe-patches/issues)
-- Pixel Screenshots + Studio crash on launch (shared root cause) — [#XX](https://github.com/chirag127/morphe-patches/issues)
+- Pixel Weather crash on launch (no issue filed yet)
+- Pixel Screenshots + Studio crash on launch (shared root cause [GUESS]; no issue filed yet)
 
-Root cause hypothesis: Android 15 QPR2 hardware attestation. The bypass patch removes the string-level device-model check but the new check reads from `KeyStore` attestation records that need a different bypass strategy. Contributions welcome.
+The historical hardware-attestation explanation is unverified. Pixel Recorder is no longer listed here: version 1.1.289058594 is EXPERIMENTAL
+(see the table above). For Recorder, the reproduced stock exception is `Cannot start Recorder on unsupported device`
+in `RecorderApplication.onCreate`; see the version-specific test report above.
 
 ---
 
 ## Fork strategy
 
-This bundle subtrees 10 active upstream bundles under `upstream/` and layers our own patches on top under `on-top/`. A daily cron auto-pulls each `upstream/<name>` subtree from its source repository's `main` branch.
+This bundle subtrees 10 active upstream bundles under `upstream/` and layers our own patches under `patches/src/main/kotlin/app/chirag127/morphe/patches/` (`on-top/<upstream>/` for layers over an upstream bundle, `targets/<app>/` for standalone app patches). Subtrees are synced manually; no workflow pulls them (the only cron, in `build-and-release.yml`, builds and releases).
 
-**Conflict resolution.** When two upstream bundles patch the same fingerprint (e.g. Rushi's YouTube ad-strip vs Hoodle's YouTube ad-strip, both live), an explicit precedence table in `patches/src/main/kotlin/app/chirag127/morphe/patches/PatchPrecedence.kt` picks the winner per package. On-top patches ALWAYS win over upstream when the same fingerprint is patched twice.
+**Conflict resolution.** When two upstream bundles patch the same fingerprint (e.g. Rushi's YouTube ad-strip vs Hoodle's YouTube ad-strip, both live), an explicit precedence table in `patches/src/main/kotlin/app/chirag127/morphe/patches/shared/PatchPrecedence.kt` picks the winner per package. On-top patches ALWAYS win over upstream when the same fingerprint is patched twice.
 
 **Subtreed bundles** (activity-ranked by patch count as of last audit):
 
@@ -257,7 +264,7 @@ This bundle subtrees 10 active upstream bundles under `upstream/` and layers our
 Generated from the compiled bundle during release; inclusion is not device acceptance.
 
 <!-- PATCHES_START -->
-> **[v1.7.0](https://github.com/chirag127/morphe-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;65 patches total
+> **[v1.7.1](https://github.com/chirag127/morphe-patches/releases/tag/v1.7.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;65 patches total
 <details>
 <summary>📦 com.reddit.frontpage&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -400,9 +407,14 @@ Generated from the compiled bundle during release; inclusion is not device accep
 <summary>📦 com.google.android.apps.recorder&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
+**🎯 Supported versions:**
+
+| 1.1.289058594 |
+| :---: |
+
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Pixel Recorder unlock (Poco F7)](#pixel-recorder-unlock-poco-f7) | Bypass in-APK Pixel-only gates on Pixel Recorder for non-Pixel devices. Server-side Gemini transcription NOT covered. |  |
+| [Pixel Recorder unlock (Poco F7)](#pixel-recorder-unlock-poco-f7) | Legacy Recorder 1.1.289058594 only: replace its Pixel startup requirement with a microphone check. Device feature acceptance is experimental. |  |
 
 </details>
 
@@ -560,16 +572,16 @@ Generated from the compiled bundle during release; inclusion is not device accep
 **Prerequisites**
 
 - **JDK 21** — the Morphe Gradle plugin requires exactly 21 (not 17, not 22). On Windows, [Temurin 21](https://adoptium.net/temurin/releases/?version=21) works. Verify with `java -version` → should read `openjdk version "21.x.x"`.
-- **Gradle 8+** — the wrapper (`./gradlew`) ships with the correct version; you don't need a system Gradle.
+- **Gradle 9.6.1** (pinned by the wrapper) — the wrapper (`./gradlew`) ships with the correct version; you don't need a system Gradle.
 - **GITHUB_TOKEN env var** with `read:packages` scope — the Morphe Gradle plugin lives on GitHub Packages and requires auth even for public reads. Create at [github.com/settings/tokens](https://github.com/settings/tokens) → generate classic token → check `read:packages` → set `GITHUB_TOKEN=ghp_...` in your shell environment.
-- **pnpm** — used for the release-tooling scripts (not the Gradle build itself). Install with `npm i -g pnpm`.
+- **npm** (Node.js) — used for the release-tooling scripts (not the Gradle build itself); the repo ships `package-lock.json`.
 
 **Build steps**
 
 ```sh
 git clone https://github.com/chirag127/morphe-patches.git
 cd morphe-patches
-pnpm install
+npm install
 ./gradlew :patches:buildAndroid
 ```
 
@@ -577,13 +589,13 @@ Output lands at `patches/build/libs/patches-<version>.mpp`. Copy this to your de
 
 **Rebuilding after changing a patch.** `./gradlew :patches:buildAndroid` again — Gradle handles incremental compilation. First build takes ~2 minutes on cold cache; subsequent builds are ~15 seconds.
 
-**Running tests** — `./gradlew test`. Test coverage is spotty; the patch itself is tested in production by applying against real APKs.
+**Running tests** — there are no Gradle unit tests (`patches/` and `extensions/` have no `src/test`), so `./gradlew test` runs nothing useful; the patch itself is tested in production by applying against real APKs.
 
 ---
 
 ## Contributing
 
-**New patch shape.** Write an app-specific fingerprint + patch in `patches/src/main/kotlin/app/chirag127/morphe/patches/targets/<app>/<Patch>.kt`.
+**New patch shape.** Write an app-specific fingerprint + patch in `patches/src/main/kotlin/app/chirag127/morphe/patches/targets/<app>/<Patch>.kt`, or, when it layers on an upstream bundle, in `.../patches/on-top/<upstream>/<Patch>.kt`.
 
 Template:
 
@@ -611,7 +623,7 @@ val myFeaturePatch = bytecodePatch(
 }
 ```
 
-**Fail-soft rule.** Every patch wraps its bytecode-mutation section in `try/catch(PatchException)` so a fingerprint drift on one app doesn't hard-fail the entire `.mpp` build. This is the pattern the Truecaller patches use — see `patches/src/main/kotlin/app/chirag127/morphe/patches/targets/truecaller/` for the reference shape.
+**Fail-soft rule.** New patches should wrap its bytecode-mutation section in `try/catch(PatchException)` so a fingerprint drift on one app doesn't hard-fail the entire `.mpp` build. Not all existing patches follow it yet (for example `on-top/adobo/AdoboColorizeCommentIndentLinesPatch.kt`, `on-top/bufferk/DuolingoSuperMaxUnlockPatch.kt`, `on-top/piko/PikoQuoteTweetWithoutRetweetPatch.kt`, `targets/amazonshopping/AmazonShoppingRemoveSponsoredProductsPatch.kt`). This is the pattern the Truecaller patches use — see `patches/src/main/kotlin/app/chirag127/morphe/patches/targets/truecaller/` for the reference shape.
 
 **Fingerprints.** Prefer opcode-list fingerprints over string-literal fingerprints when possible — string literals get obfuscated across versions and break your patch on every app update; opcode lists are more stable.
 
@@ -660,17 +672,27 @@ Issues, feature requests, or a request for access to the private releases repo: 
 
 No email / no Telegram / no Discord — issues on this repo are the only support surface.
 
-<footer class="hire-me">
-  <h3>Hire me</h3>
-  <p>Chirag Singhal — building free, open APIs and tools.</p>
-  <p class="hire-me__links">
-    <a href="mailto:chirag@oriz.in" class="hire-me__primary">chirag@oriz.in</a> ·
-    <a href="https://github.com/chirag127">GitHub</a> ·
-    <a href="https://www.linkedin.com/in/chirag127/">LinkedIn</a> ·
-    <a href="https://x.com/singhal127">X</a> ·
-    <a href="https://www.youtube.com/@ChiragSinghal127">YouTube</a> ·
-    <a href="https://www.instagram.com/chiragsinghal127/">Instagram</a> ·
-    <a href="https://www.reddit.com/user/Far_Macaron_9910/">Reddit</a> ·
-    <a href="https://buymeacoffee.com/chirag127">Buy me a coffee</a>
-  </p>
-</footer>
+## Hire me
+
+I am Chirag Singhal, a software engineer at TCS in India. I build free, open APIs, MCP servers and browser extensions at [oriz.in](https://oriz.in). I am available for hire.
+
+- Email: <chirag@oriz.in>
+- Resume: [me.oriz.in/resume](https://me.oriz.in/resume)
+- Portfolio: [me.oriz.in](https://me.oriz.in)
+- LinkedIn: [linkedin.com/in/chirag127](https://www.linkedin.com/in/chirag127/)
+- GitHub: [github.com/chirag127](https://github.com/chirag127)
+
+<details>
+<summary>More links</summary>
+
+- Open source work: [me.oriz.in/work/open-source](https://me.oriz.in/work/open-source)
+- npm packages: [npmjs.com/~chirag127](https://www.npmjs.com/~chirag127)
+- X: [x.com/singhal127](https://x.com/singhal127)
+- YouTube: [youtube.com/@ChiragSinghal127](https://www.youtube.com/@ChiragSinghal127)
+- Sponsor my work: [GitHub Sponsors](https://github.com/sponsors/chirag127) or [Buy me a coffee](https://buymeacoffee.com/chirag127)
+
+</details>
+
+## Project knowledge
+
+Agent and maintainer notes live in [okf/index.md](okf/index.md). Chrome cleanup checks: `cd chrome && npm run check` and `npm test`.

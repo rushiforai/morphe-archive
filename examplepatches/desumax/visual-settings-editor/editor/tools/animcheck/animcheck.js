@@ -174,6 +174,8 @@ if (require.main === module) (async () => {
   fs.writeFileSync(path.join(OUT, "report.md"), md.join("\n"));
   console.log(md.slice(0, 3).join("\n"));
   for (const [rule, vs] of Object.entries(byRule).sort((a, b) => b[1].length - a[1].length)) console.log(`  ${rule}: ${vs.length} (${new Set(vs.map(v => v.key)).size} settings)`);
+  // each failure in the log too, since the report file is not always reachable from where the log is read
+  for (const v of fails) console.log(`FAIL ${v.rule}: ${v.target} · ${v.key.replace(/^morphe_/, "")} = ${v.value} · ${v.t} ms · ${v.detail}`);
   console.log(`report: ${path.join(OUT, "report.md")}`);
   if (SHEET) all.forEach(r => r.sheet && console.log("sheet:", r.sheet));
   process.exit(fails.length ? 1 : 0);

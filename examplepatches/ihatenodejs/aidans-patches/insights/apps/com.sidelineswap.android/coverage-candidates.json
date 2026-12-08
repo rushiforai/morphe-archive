@@ -1,0 +1,164 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-11-27",
+          "commit": "0f069c72c8dac311be8056005873c0d5d90d28a7",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 8
+          },
+          "note": "Documented package and target version.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-11-27",
+          "commit": "0f069c72c8dac311be8056005873c0d5d90d28a7",
+          "kind": "documented-source",
+          "lines": {
+            "end": 30,
+            "start": 16
+          },
+          "note": "Documented tracking patch and disableFacebook option.",
+          "path": "docs/sidelineswap/patches.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-sidelineswap-android-001",
+      "metadataSha256": null,
+      "optionPredicate": [
+        {
+          "key": "disableFacebook",
+          "value": true
+        }
+      ],
+      "packageName": "com.sidelineswap.android",
+      "patchId": "Block Tracking and Telemetry",
+      "recordedAt": "2026-11-27T08:39:10Z",
+      "scopeNote": "Documentation describes disableFacebook as targeting Facebook SDK and App Events. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "1.52.0",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 3,
+            "start": 3
+          },
+          "note": "Documented package and target version.",
+          "path": "docs/sidelineswap/patches.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 34,
+            "start": 18
+          },
+          "note": "Documented tracking patch and disableFirebase option.",
+          "path": "docs/sidelineswap/patches.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-sidelineswap-android-002",
+      "metadataSha256": null,
+      "optionPredicate": [
+        {
+          "key": "disableFirebase",
+          "value": true
+        }
+      ],
+      "packageName": "com.sidelineswap.android",
+      "patchId": "Block Tracking and Telemetry",
+      "recordedAt": "2026-11-27T08:39:10Z",
+      "scopeNote": "Documentation describes disableFirebase as targeting AppMeasurement. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "2.3.2",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 151,
+            "start": 144
+          },
+          "note": "Documentation describes the first-party, Amplitude, Crashlytics, Iterable, Braintree, AAID and install-referrer paths.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 59,
+            "start": 58
+          },
+          "note": "Documentation lists diagnostics and analytics implementations.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-sidelineswap-android-003",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.sidelineswap.android",
+      "patchId": "Block Tracking and Telemetry",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents the first-party fan-out, Amplitude, Firebase, Iterable, Crashlytics, Braintree FPTI, AAID and install referrer; compiled metadata declares Block Tracking and Telemetry for 2.3.2. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "2.3.2",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.sidelineswap.android",
+  "schemaVersion": 1
+}

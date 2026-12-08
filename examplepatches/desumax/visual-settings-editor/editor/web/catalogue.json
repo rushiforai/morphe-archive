@@ -8203,7 +8203,7 @@
    "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
    "locationConfidence": "factory",
-   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availability": "(U(\"sdkInt\") >= 31)",
    "availabilityParents": [],
    "morpheScreen": {
     "screen": "APPEARANCE",
@@ -8246,7 +8246,7 @@
     "step": 2,
     "unit": "dp"
    },
-   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availability": "(U(\"sdkInt\") >= 31)",
    "availabilityParents": [],
    "morpheScreen": {
     "screen": "APPEARANCE",
@@ -8289,7 +8289,7 @@
     "step": 5,
     "unit": "%"
    },
-   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availability": "(U(\"sdkInt\") >= 31)",
    "availabilityParents": [],
    "morpheScreen": {
     "screen": "APPEARANCE",
@@ -8332,7 +8332,7 @@
     "step": 5,
     "unit": "%"
    },
-   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availability": "(U(\"sdkInt\") >= 31)",
    "availabilityParents": [],
    "morpheScreen": {
     "screen": "APPEARANCE",
@@ -12103,7 +12103,7 @@
    "patchDescription": "Adds an option to rotate the player to landscape when entering fullscreen mode on tablets and other large screen devices.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/ForceFullscreenLandscapePatch.kt",
    "locationConfidence": "exact",
-   "availability": "((U(\"isTablet\") && (\"SDK_INT\" <= \"BAKLAVA\" || U(\"getContext\").U(\"getApplicationInfo\").targetSdkVersion <= \"BAKLAVA\")))",
+   "availability": "((U(\"isTablet\") && (U(\"sdkInt\") <= 36 || U(\"getContext\").U(\"getApplicationInfo\").targetSdkVersion <= 36)))",
    "availabilityParents": [],
    "morpheScreen": {
     "screen": "PLAYER",
@@ -27803,7 +27803,7 @@
    "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(S(\"morphe_vot_translation_service\") === \"TRANSLATION_SERVICE_MY_MEMORY\")",
+   "availability": "(S(\"morphe_vot_translation_service\") === \"mymemory\")",
    "availabilityParents": [
     "morphe_vot_translation_service"
    ],
@@ -27865,7 +27865,7 @@
    "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(S(\"morphe_vot_translation_service\") === \"TRANSLATION_SERVICE_OPENROUTER\")",
+   "availability": "(S(\"morphe_vot_translation_service\") === \"openrouter\")",
    "availabilityParents": [
     "morphe_vot_translation_service"
    ],
@@ -27927,7 +27927,7 @@
    "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(S(\"morphe_vot_translation_service\") === \"TRANSLATION_SERVICE_OPENROUTER\")",
+   "availability": "(S(\"morphe_vot_translation_service\") === \"openrouter\")",
    "availabilityParents": [
     "morphe_vot_translation_service"
    ],

@@ -9,18 +9,26 @@ import java.io.File
 
 private const val RESOURCE_LIB_MOZKEY = "panta/libs/arm64-v8a/libmozkey.so"
 private const val RESOURCE_LIB_ZENZ = "panta/libs/arm64-v8a/libzenz.so"
+// Sumire glide engine (KazumaProject/JapaneseKeyboard, MIT) and its models.
+private const val RESOURCE_LIB_SUMIRE = "panta/libs/arm64-v8a/libsumire.so"
+private val GLIDE_MODELS = listOf("sumire_glide_v1.sgm", "sumire_kana_v1.slm")
 
 internal fun mozkeyNativeLibsResourcePatch(
     mozcDataPathProvider: () -> String? = { null },
     zenzModelPathProvider: () -> String? = { null },
 ): ResourcePatch = resourcePatch(
-    description = "Bundle libmozkey.so and libzenz.so into lib/arm64-v8a/ for W^X compliance.",
+    description = "Bundle libmozkey.so, libzenz.so and libsumire.so into lib/arm64-v8a/ for W^X compliance, " +
+        "and the glide models into assets/mozkey/glide/.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
         copyBundledResourceToApk(RESOURCE_LIB_MOZKEY, "lib/arm64-v8a/libmozkey.so")
         copyBundledResourceToApk(RESOURCE_LIB_ZENZ, "lib/arm64-v8a/libzenz.so")
+        copyBundledResourceToApk(RESOURCE_LIB_SUMIRE, "lib/arm64-v8a/libsumire.so")
+        for (model in GLIDE_MODELS) {
+            copyBundledResourceToApk("panta/glide/$model", "assets/mozkey/glide/$model")
+        }
 
         // Ensure Android extracts libmozkey.so / libzenz.so into nativeLibraryDir so dlopen() works
         // cleanly under Android 10-16 SELinux W^X enforcement.

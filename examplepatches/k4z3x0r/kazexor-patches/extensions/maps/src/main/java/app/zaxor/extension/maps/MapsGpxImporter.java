@@ -66,15 +66,19 @@ public final class MapsGpxImporter {
 
     /** Strict O(N) pure-JVM GPX waypoint parser (XXE-free, ReDoS-free, handles lat/lon in any order). */
     public static List<Waypoint> parseWaypoints(String rawXml) {
+        return parseWaypoints(rawXml, MAX_WAYPOINTS);
+    }
+
+    static List<Waypoint> parseWaypoints(String rawXml, int maxWaypoints) {
         List<Waypoint> out = new ArrayList<>();
-        if (rawXml == null || rawXml.isEmpty()) return out;
+        if (rawXml == null || rawXml.isEmpty() || maxWaypoints <= 0) return out;
         String safe = rawXml.length() > MAX_INPUT_CHARS ? rawXml.substring(0, MAX_INPUT_CHARS) : rawXml;
         String lower = safe.toLowerCase(Locale.ROOT);
         int len = safe.length();
         int pos = 0;
         int idx = 0;
 
-        while (pos < len && out.size() < MAX_WAYPOINTS) {
+        while (pos < len && out.size() < maxWaypoints) {
             int start = lower.indexOf('<', pos);
             if (start < 0) break;
             String tagName;
@@ -82,6 +86,8 @@ public final class MapsGpxImporter {
                 tagName = "wpt";
             } else if (lower.startsWith("<trkpt", start)) {
                 tagName = "trkpt";
+            } else if (lower.startsWith("<rtept", start)) {
+                tagName = "rtept";
             } else {
                 pos = start + 1;
                 continue;
@@ -209,7 +215,8 @@ public final class MapsGpxImporter {
                     if (clipText.length() > MAX_INPUT_CHARS) {
                         clipText = clipText.substring(0, MAX_INPUT_CHARS);
                     }
-                    if (clipText.contains("<wpt") || clipText.contains("<trkpt")) {
+                    String clipLower = clipText.toLowerCase(Locale.ROOT);
+                    if (clipLower.contains("<wpt") || clipLower.contains("<trkpt") || clipLower.contains("<rtept")) {
                         input.setText(clipText);
                     }
                 }
@@ -221,12 +228,20 @@ public final class MapsGpxImporter {
                 .setView(input)
                 .setPositiveButton(MapsI18n.t(activity, "Đọc điểm GPX", "Parse Waypoints"), (d, w) -> {
                     if (MapsAppLock.isLockedOrUnauthenticated(activity)) return;
-                    List<Waypoint> wps = parseWaypoints(input.getText().toString());
+                    String raw = input.getText().toString();
+                    List<Waypoint> probed = parseWaypoints(raw, MAX_WAYPOINTS + 1);
+                    boolean truncatedByCount = probed.size() > MAX_WAYPOINTS;
+                    List<Waypoint> wps = truncatedByCount ? probed.subList(0, MAX_WAYPOINTS) : probed;
                     if (wps.isEmpty()) {
                         Toast.makeText(activity,
-                                MapsI18n.t(activity, "Không tìm thấy thẻ <wpt> / <trkpt> hợp lệ", "No valid <wpt>/<trkpt> waypoints found"),
+                                MapsI18n.t(activity, "Không tìm thấy thẻ <wpt> / <trkpt> / <rtept> hợp lệ", "No valid <wpt>/<trkpt>/<rtept> waypoints found"),
                                 Toast.LENGTH_SHORT).show();
                         return;
+                    }
+                    if (raw.length() >= MAX_INPUT_CHARS || truncatedByCount) {
+                        Toast.makeText(activity,
+                                MapsI18n.t(activity, "Đã giới hạn ở " + wps.size() + " điểm tọa độ đầu tiên", "Showing first " + wps.size() + " waypoints (limit reached)"),
+                                Toast.LENGTH_SHORT).show();
                     }
                     showWaypointPicker(activity, wps);
                 })

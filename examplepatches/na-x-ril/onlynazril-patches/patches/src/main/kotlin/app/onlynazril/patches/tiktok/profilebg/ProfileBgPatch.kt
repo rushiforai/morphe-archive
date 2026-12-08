@@ -4,9 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.findMutableMethodOf
-import app.morphe.util.implementationOrPatchException
-import app.morphe.util.numberOfParameterRegisters
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/ProfileBgBridge;"
@@ -88,17 +87,12 @@ val tiktokProfileBgPatch = bytecodePatch(
 }
 
 /**
- * Answers `true` at the method's entry while the bridge says so, and
- * lets the app's own answer stand otherwise. The register is the first
- * local, so the fall-through path never sees a parameter rewritten.
+ * Answers `true` at the method's entry while the bridge says so, and lets the app's own answer stand
+ * otherwise. The register is the first local, so the fall-through path never sees a parameter
+ * rewritten.
  */
 private fun MutableMethod.forceEnabledOnEntry() {
-    val implementation = implementationOrPatchException("Profile background")
-    if (implementation.registerCount - numberOfParameterRegisters < 1) {
-        throw PatchException(
-            "Profile background: ${definingClass}->${name} has no room for a local.",
-        )
-    }
+    requireLocals("Profile background", 1)
     addInstructions(
         0,
         """

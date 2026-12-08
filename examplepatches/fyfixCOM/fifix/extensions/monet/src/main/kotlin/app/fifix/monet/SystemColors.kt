@@ -180,7 +180,7 @@ object SystemColors {
      * the new palette the next time it draws or binds.
      */
     private fun refreshThemeObjects() {
-        refreshThemeObjectsIn("uh.k0", "a", null, "b", "uh.s")
+        refreshThemeObjectsIn("jk.l0", "a", null, "b", "jk.t")
         refreshThemeObjectsIn("com.discord.theme.ThemeManager", "themes", "INSTANCE", "getTheme", "com.discord.theme.DiscordTheme")
     }
 
@@ -234,7 +234,7 @@ object SystemColors {
     private fun refresh(activity: Activity) {
         var themed = false
         try {
-            Class.forName("vh.d").getMethod("a", Activity::class.java).invoke(null, activity)
+            Class.forName("kk.d").getMethod("a", Activity::class.java).invoke(null, activity)
             themed = true
         } catch (_: Throwable) { }
         if (!themed) {

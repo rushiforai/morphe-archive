@@ -1,5 +1,5 @@
 "use strict";
-// ---------- Which glass a device gets (Max, Dec 3) ----------
+// ---------- Which glass a device gets ----------
 // "I don't want reports from low end devices complaining on performance or high end devices on not having a strong
 // enough glass effect, as well as how it behaves with all the different webviews it must support."
 //

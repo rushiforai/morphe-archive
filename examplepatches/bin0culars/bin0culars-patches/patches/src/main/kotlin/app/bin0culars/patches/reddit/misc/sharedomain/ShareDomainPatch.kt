@@ -68,6 +68,7 @@ val shareDomainPatch =
                     section = BinocularsModsSection.LINKS,
                     title = "Share link domain",
                     summary = "Shared links use this domain instead of reddit.com, so chat apps like Discord show a preview. Short share links are replaced by the full link. Custom: type a domain such as vxreddit.com.",
+                    aiHint = "Pick the website address used for embedded previews and clean URLs when sharing",
                     choices = listOf(
                         BinocularsModsChoice("off", "Off (reddit.com)"),
                         BinocularsModsChoice("vxreddit", "vxreddit.com"),

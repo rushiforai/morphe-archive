@@ -178,6 +178,7 @@
       "HIDE_COMMENT_LIKE_COUNT",
       "HIDE_COMMENT_DISLIKE",
       "HIDE_COMMENT_AVATARS",
+      "HIDE_COMMENT_LIKE_BUTTON",
       "COMMENT_SEARCH",
       "COMMENT_EXPORT",
       "COMMENT_SEARCH_FOLDED",
@@ -191,6 +192,7 @@
       "HIDE_COMMENT_REPLY_PREVIEWS",
       "HIDE_COMMENT_SURVEYS",
       "HIDE_COMMENT_BOX_BUTTONS",
+      "HIDE_COMMENT_BAR",
       "SHOW_POLL_RESULTS",
       "CAPTION_OPENS_COMMENTS",
       "CAPTION_ABOVE_COMMENTS",
@@ -511,6 +513,7 @@
       "INBOX_LOADED_SEARCH",
       "HIDE_INBOX_ACTIVITY_STATUS",
       "HIDE_INBOX_GROUP_CHAT_BANNER",
+      "HIDE_INBOX_EMAIL_BANNER",
       "HIDE_CHAT_CALL_BUTTONS",
       "HIDE_CHAT_STICKER_BANNER",
       "TURN_OFF_CHAT_DOUBLE_TAP",
@@ -552,6 +555,9 @@
     ],
     "Hide the launcher shortcuts": [
       "HIDE_LAUNCHER_SHORTCUTS"
+    ],
+    "Hide TikTok's sticker sets": [
+      "HIDE_TIKTOK_STICKER_SETS"
     ],
     "Hide video overlays": [
       "SWIPE_LEVELS",
@@ -642,7 +648,11 @@
       "AUTO_STREAK_MINUTE",
       "AUTO_STREAK_RANDOM",
       "AUTO_STREAK_LATEST_MINUTE",
-      "AUTO_STREAK_MESSAGE"
+      "AUTO_STREAK_RANDOM_EACH",
+      "AUTO_STREAK_MESSAGE",
+      "AUTO_STREAK_MIX",
+      "AUTO_STREAK_BUILT_IN",
+      "AUTO_STREAK_SPARK"
     ],
     "Keep playing in the background": [
       "BACKGROUND_PLAY",
@@ -657,7 +667,8 @@
     ],
     "Keep the Favorites tab": [
       "KEEP_FAVORITES_TAB",
-      "DARK_QUICK_FAVORITES"
+      "DARK_QUICK_FAVORITES",
+      "COLLECTION_SHEET_SEARCH"
     ],
     "Keep the screen's brightness in the camera": [
       "KEEP_CAMERA_BRIGHTNESS"
@@ -710,6 +721,7 @@
       "LIVE_AUTO_TAP",
       "LIVE_AUTO_TAP_RATE",
       "LIVE_BUTTONS_IN_MENU",
+      "LIVE_SHARE_MENU",
       "LIVE_WINDOW_SHARE",
       "LIVE_WINDOW_SHARE_OPENS",
       "LIVE_BUTTON_SIZE",
@@ -889,6 +901,7 @@
     ],
     "Share sheet tools": [
       "HIDE_SHARE_CHANNELS",
+      "KEEP_SHARE_REPOST",
       "HIDE_SHARE_ACTIONS",
       "HIDE_SHARE_NOT_INTERESTED",
       "SHARE_BLOCK_AUTHOR",
@@ -1074,6 +1087,7 @@
     "LAUNCHER_SHORTCUTS_REMOVED": "Runtime state or legacy migration data; not a configurable feature default.",
     "REMOTE_CONFIG_STAMP": "Runtime state or legacy migration data; not a configurable feature default.",
     "AUTO_STREAK_STATE": "Runtime state or legacy migration data; not a configurable feature default.",
+    "AUTO_STREAK_MISSED": "Runtime state or legacy migration data; not a configurable feature default.",
     "AMOLED_SWITCH_BUILT_IN": "Runtime state or legacy migration data; not a configurable feature default.",
     "LIVE_ROOM_INFO_COLLAPSED": "Runtime state or legacy migration data; not a configurable feature default.",
     "FEED_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",

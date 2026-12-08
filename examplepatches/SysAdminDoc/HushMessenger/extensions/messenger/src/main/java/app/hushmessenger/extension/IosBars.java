@@ -183,6 +183,7 @@ public final class IosBars {
             frostStrip(had.strip, had.band, false, had.top, had.list);
             frostStrip(had.below, had.bandBelow, true, had.bottom, had.list);
             ride(had);
+            redrawBands(had);
         } catch (Throwable error) {
             had.broken = true;
             Settings.hookFailedPrivately(KEY, "Can't keep the chat's bars see-through", error);
@@ -390,6 +391,8 @@ public final class IosBars {
         final int topHeight, bottomHeight, stripHeight, belowHeight, grewTop, grewBottom;
         /** Each strip's height when it's a view around its bar whose background frosts only that band, else 0. */
         final int band, bandBelow;
+        /** Whether each bar showed on the last frame, so its band is drawn again the frame it comes or goes. */
+        boolean topShown = true, bottomShown = true;
         /** What floats over the messages and was moved back out from under the bars: how far, and where it was left. */
         final Map<View, float[]> riders = new IdentityHashMap<>();
         boolean broken;
@@ -591,6 +594,21 @@ public final class IosBars {
             View shown = bar.get();
             if (shown != null && shown.isShown()) super.draw(canvas);
         }
+    }
+
+    /**
+     * A band is frosted only while its bar shows, and it belongs to a view around the chat. Back on the chat list the chat
+     * goes out of sight without leaving the window, and that draws nothing above the chat's own parent again, so the band
+     * kept the chat's colour over the status bar until the list scrolled (#279). It's drawn again the frame its bar
+     * comes or goes.
+     */
+    private static void redrawBands(Install had) {
+        boolean top = had.top != null && had.top.isShown();
+        if (had.band > 0 && top != had.topShown) had.strip.invalidate();
+        had.topShown = top;
+        boolean bottom = had.bottom != null && had.bottom.isShown();
+        if (had.bandBelow > 0 && bottom != had.bottomShown) had.below.invalidate();
+        had.bottomShown = bottom;
     }
 
     /** A drawable with no copy to make, drawn see-through as it is. */

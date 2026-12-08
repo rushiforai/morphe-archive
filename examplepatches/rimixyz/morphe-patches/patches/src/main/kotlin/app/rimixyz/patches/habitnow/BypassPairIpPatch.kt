@@ -69,7 +69,7 @@ private val finalFieldClinitFingerprints = FINAL_METHOD_FIELDS.keys.map(::clinit
 @Suppress("unused")
 val bypassPairIpInHabitNowPatch = patch(
     name = "Bypass PairIP protection",
-    description = "Restores the obfuscated runtime values and disables the PairIP virtual machine.",
+    description = "Bypasses PairIP protection so the patched APK can launch normally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_HABITNOW)

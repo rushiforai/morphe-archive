@@ -17,12 +17,16 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_PREFIX
 import app.zaxor.patches.instagram.shared.InstagramConstants.INTERACTION_GUARDS_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.PRIVACY_DM_CLASS
+import app.zaxor.patches.instagram.shared.InstagramConstants.USER_SESSION
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
 import app.zaxor.patches.instagram.shared.ensureKeepInChatHook
 import app.zaxor.patches.instagram.shared.ensureTabListHook
 import app.zaxor.patches.instagram.shared.ensureTigonNetworkBlockedHook
+import app.zaxor.patches.instagram.shared.igAddInstructionsAtControlFlowLabel
+import app.zaxor.patches.instagram.shared.igArgRegs
 import app.zaxor.patches.instagram.shared.igBranchesToEntry
 import app.zaxor.patches.instagram.shared.igFieldRef
+import app.zaxor.patches.instagram.shared.igJumpTargets
 import app.zaxor.patches.instagram.shared.igLoadsString
 import app.zaxor.patches.instagram.shared.igLocalCount
 import app.zaxor.patches.instagram.shared.igMakeClassPublic
@@ -353,7 +357,7 @@ val makeEphemeralPermanentPatch = bytecodePatch(
 @Suppress("unused")
 val hideDmSuggestedAccountsPatch = bytecodePatch(
     name = "Hide suggested accounts in DMs",
-    description = "Filters suggested contacts and non-follower recommendations inside the Direct inbox via network gating. [Toggle in Settings: Live]",
+    description = "Removes Accounts to follow from Direct inbox and More suggestions from Messages search at both client model and network layers while keeping chats and follow requests intact. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
@@ -364,6 +368,146 @@ val hideDmSuggestedAccountsPatch = bytecodePatch(
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.HIDE_DM_SUGGESTED_ACCOUNTS)
         ensureTigonNetworkBlockedHook()
+
+        val unitsParams = listOf("Ljava/util/List;", "Ljava/lang/String;")
+        // 1) Inbox "Accounts to follow" section units setter ("recommended_users_prefetched")
+        var prefetchedLoader: com.android.tools.smali.dexlib2.iface.Method? = null
+        classDefForEach { cls ->
+            if (prefetchedLoader != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (m.igLoadsString("recommended_users_prefetched")) {
+                    prefetchedLoader = m
+                    break
+                }
+            }
+        }
+        prefetchedLoader?.let { loader ->
+            val setRef = loader.implementation?.instructions?.mapNotNull { ins ->
+                if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
+                ins.igMethodRef()?.takeIf { it.parameterTypes.map(Any::toString) == unitsParams && it.returnType == "V" }
+            }?.distinctBy { it.toString() }?.singleOrNull()
+            if (setRef != null) {
+                val ownerCls = classDefByOrNull(setRef.definingClass)
+                val reqMethods = ownerCls?.methods?.filter { it.igLoadsString("pending_follow_requests") }.orEmpty()
+                val target = ownerCls?.methods?.singleOrNull {
+                    it.name == setRef.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == unitsParams &&
+                        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+                }
+                if (target != null && reqMethods.isNotEmpty() && target !in reqMethods) {
+                    val callsReq = target.implementation!!.instructions.mapNotNull { it.igMethodRef() }.any { c ->
+                        c.definingClass == ownerCls.type && reqMethods.any { rm ->
+                            rm.name == c.name && rm.returnType == c.returnType &&
+                                rm.parameterTypes.map(Any::toString) == c.parameterTypes.map(Any::toString)
+                        }
+                    }
+                    if (!callsReq) {
+                        val mutTarget = mutableClassDefBy(ownerCls.type).methods.single {
+                            it.name == target.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == unitsParams
+                        }
+                        val unitsReg = mutTarget.implementation!!.registerCount - 2
+                        if (!mutTarget.igBranchesToEntry() && unitsReg < 256) {
+                            mutTarget.addInstructions(
+                                0,
+                                """
+                                    invoke-static/range { v$unitsReg .. v$unitsReg }, $PRIVACY_DM_CLASS->filterInboxSuggestedUnits(Ljava/util/List;)Ljava/util/List;
+                                    move-result-object v$unitsReg
+                                """.trimIndent(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2) Messages search "More suggestions" sorter ("more_suggestions_removed_users") + section header strip ("SUGGESTED")
+        val sortParams = listOf(USER_SESSION, "Ljava/util/List;")
+        var sortMethod: com.android.tools.smali.dexlib2.iface.Method? = null
+        classDefForEach { cls ->
+            if (sortMethod != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/util/List;" &&
+                    m.parameterTypes.map(Any::toString) == sortParams && m.igLoadsString("more_suggestions_removed_users")
+                ) {
+                    sortMethod = m
+                    break
+                }
+            }
+        }
+        sortMethod?.let { sm ->
+            if (!sm.igBranchesToEntry()) {
+                val mutSort = mutableClassDefBy(sm.definingClass).methods.single {
+                    it.name == sm.name && it.returnType == "Ljava/util/List;" && it.parameterTypes.map(Any::toString) == sortParams
+                }
+                val accReg = mutSort.implementation!!.registerCount - 1
+                if (accReg < 256) {
+                    mutSort.addInstructions(
+                        0,
+                        """
+                            invoke-static/range { v$accReg .. v$accReg }, $PRIVACY_DM_CLASS->filterDmSearchSuggestions(Ljava/util/List;)Ljava/util/List;
+                            move-result-object v$accReg
+                        """.trimIndent(),
+                    )
+                }
+            }
+            val sortSig = "${sm.definingClass}->${sm.name}(${sortParams.joinToString("")})Ljava/util/List;"
+            var secMethod: com.android.tools.smali.dexlib2.iface.Method? = null
+            classDefForEach { cls ->
+                if (secMethod != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+                for (m in cls.methods) {
+                    if (m.igLoadsString("SUGGESTED") && m.igLoadsString("RECENT_QUERIES") &&
+                        m.implementation?.instructions?.any { it.igMethodRef()?.toString() == sortSig } == true
+                    ) {
+                        secMethod = m
+                        break
+                    }
+                }
+            }
+            secMethod?.let { scm ->
+                val mutSec = mutableClassDefBy(scm.definingClass).methods.single {
+                    it.name == scm.name && it.returnType == scm.returnType &&
+                        it.parameterTypes.map(Any::toString) == scm.parameterTypes.map(Any::toString)
+                }
+                val code = mutSec.instructions.toList()
+                val callIdx = code.indices.singleOrNull { code[it].igMethodRef()?.toString() == sortSig }
+                val eqIdx = if (callIdx != null) {
+                    (callIdx - 1 downTo 0).firstOrNull { code[it].igMethodRef()?.toString() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" }
+                } else null
+                val eqArgs = if (eqIdx != null) code[eqIdx].igArgRegs().take(2) else emptyList()
+                fun findListGetFor(targetReg: Int): Int? = (0 until eqIdx!!).singleOrNull { at ->
+                    val r = code[at].igMethodRef()
+                    r != null && r.definingClass.startsWith("Ljava/util/") && r.name == "get" &&
+                        r.parameterTypes.map(Any::toString) == listOf("I") && r.returnType == "Ljava/lang/Object;" &&
+                        code.getOrNull(at + 1)?.let {
+                            it.opcode == Opcode.MOVE_RESULT_OBJECT && (it as OneRegisterInstruction).registerA == targetReg
+                        } == true
+                }
+                val getIdx = if (eqIdx != null && eqArgs.size >= 2) {
+                    findListGetFor(eqArgs[0]) ?: findListGetFor(eqArgs[1])
+                } else null
+                val listReg = if (getIdx != null) code[getIdx].igArgRegs().firstOrNull() else null
+                val counterOps = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+                val sizeIdx = if (getIdx != null && listReg != null) {
+                    (getIdx - 1 downTo 1).firstOrNull { at ->
+                        val r = code[at].igMethodRef()
+                        r != null && r.definingClass.startsWith("Ljava/util/") && r.name == "size" &&
+                            r.parameterTypes.isEmpty() && r.returnType == "I" &&
+                            code[at].igArgRegs().firstOrNull() == listReg && code[at - 1].opcode in counterOps
+                    }
+                } else null
+                if (sizeIdx != null && listReg != null) {
+                    var at = sizeIdx
+                    while (at > 0 && code[at - 1].opcode in counterOps && (code[at - 1] as OneRegisterInstruction).registerA != listReg) {
+                        at--
+                    }
+                    if (at < sizeIdx) {
+                        mutSec.igAddInstructionsAtControlFlowLabel(
+                            at,
+                            "invoke-static/range { v$listReg .. v$listReg }, $PRIVACY_DM_CLASS->filterDmSearchSections(Ljava/util/List;)V",
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

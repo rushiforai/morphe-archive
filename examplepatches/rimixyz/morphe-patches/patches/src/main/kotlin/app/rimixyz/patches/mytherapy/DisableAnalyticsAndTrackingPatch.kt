@@ -34,7 +34,7 @@ private val ADVERTISING_ID_PERMISSIONS = setOf(
 @Suppress("unused")
 val disableAnalyticsAndTrackingInMyTherapyPatch = patch(
     name = "Disable analytics and tracking",
-    description = "Disables Firebase Analytics, AppsFlyer attribution, Sentry diagnostics, internal analytics tracking, and removes Advertising ID permissions.",
+    description = "Disables analytics, attribution, crash diagnostics, and advertising ID permissions.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MYTHERAPY)

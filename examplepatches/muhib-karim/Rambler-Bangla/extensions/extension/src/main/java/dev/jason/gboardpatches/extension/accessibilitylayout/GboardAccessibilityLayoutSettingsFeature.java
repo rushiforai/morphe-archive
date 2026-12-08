@@ -15,7 +15,7 @@ public final class GboardAccessibilityLayoutSettingsFeature
         super(
                 GboardPatchesFeatureAvailability.FEATURE_ACCESSIBILITY_LAYOUT,
                 text(context, R.string.gboard_patches_accessibility_layout_title),
-                "",
+                text(context, R.string.gboard_patches_accessibility_layout_summary),
                 text(context, R.string.gboard_patches_accessibility_layout_title),
                 text(context, R.string.gboard_patches_header_badge),
                 text(context, R.string.gboard_patches_flag_patch_error_title),

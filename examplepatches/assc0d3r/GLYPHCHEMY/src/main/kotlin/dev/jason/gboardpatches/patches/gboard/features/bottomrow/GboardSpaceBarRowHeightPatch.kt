@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
@@ -32,7 +32,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 internal val gboardSpaceBarRowHeightPatch = bytecodePatch(
     description = "Height of the keyboard row that holds the space bar.",
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     val bottomRow by stringOption(
@@ -119,3 +119,4 @@ private fun BytecodePatchContext.resolveHeightSetter(): MutableMethod {
 
 private const val SOFT_KEYBOARD_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;"
 private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
+

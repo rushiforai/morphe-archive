@@ -88,6 +88,10 @@ public final class ThreadsX0rSettings {
     public static final LongSetting USAGE_SNOOZE_UNTIL_MS =
             new LongSetting("zaxor_threads_usage_snooze_until", 0L, false);
 
+    /** Grayscale monochrome reading strength percent ("100", "70", "40"). */
+    public static final StringSetting GRAYSCALE_STRENGTH =
+            new StringSetting("zaxor_threads_grayscale_strength", "100", false);
+
     static {
         Setting.keepWhenPaused(
                 APP_LOCK_GRACE_SECONDS,

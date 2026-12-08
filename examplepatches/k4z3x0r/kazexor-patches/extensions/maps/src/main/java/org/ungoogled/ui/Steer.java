@@ -222,6 +222,10 @@ public final class Steer {
     /** From the directions screen, as it starts its request session [s] (prefetched directions too). */
     public static void session(Object s) {
         session = new java.lang.ref.WeakReference<>(s);
+        if (SavedOnMap.pinsPossible()) {
+            SpeedCameras.refreshForRoutePreview();
+            SavedOnMap.refresh();
+        }
         final double[] route = waiting;
         waiting = null;
         if (route != null && on()) {
@@ -236,7 +240,7 @@ public final class Steer {
     }
 
     /** Whether a directions screen is open: the last session started and has not ended. */
-    private static boolean sessionOpen() {
+    static boolean sessionOpen() {
         Object s = session.get();
         try {
             return s != null && sessionActive(s);

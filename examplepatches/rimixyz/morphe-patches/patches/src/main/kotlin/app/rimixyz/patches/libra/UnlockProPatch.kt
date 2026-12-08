@@ -31,7 +31,7 @@ private const val PURCHASES_HELPER = "Lapp/rimixyz/extension/LibraPurchases;"
 @Suppress("unused")
 val unlockProInLibraPatch = patch(
     name = "Unlock Pro",
-    description = "Grants the Pro entitlement locally (including ad-free) by marking the RevenueCat entitlements as active.",
+    description = "Unlocks Pro features and removes ads locally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LIBRA)

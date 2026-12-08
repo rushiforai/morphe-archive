@@ -18,8 +18,7 @@ import app.morphe.patcher.string
  *   (IS_PRO_VERSION_PURCHASED) e e1 (IS_PREMIUM_EXPIRED) mantiveram o nome.
  * - classe de status premium f0 -> Lpv6; (âncora "p_be_premium_lost").
  * - getter de expirado Lh (k0) -> Lw17;->A()Z: único método do DEX que
- *   lê Lq48;->e1 via Lq48;->f e devolve Z (scan completo em
- *   Daylio-20261206-145750/analysis/dexcheck3-output.txt).
+ *   lê Lq48;->e1 via Lq48;->f e devolve Z (confirmado por scan completo no DEX).
  *
  * Sem PairIP nesta build (0 tipos pairip, sem libpairipcore.so).
  */

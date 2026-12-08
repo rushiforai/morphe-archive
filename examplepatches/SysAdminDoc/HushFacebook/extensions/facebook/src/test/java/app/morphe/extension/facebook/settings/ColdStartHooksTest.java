@@ -298,6 +298,8 @@ public class ColdStartHooksTest {
         assertFalse("a Made with Edits line taken before the context came off", ReelDeclutter.hideEditsLabel());
         assertNull("a reel's AI label taken before the context came off",
                 ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))));
+        assertNull("a reel's support label taken before the context came off",
+                ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsSendStarsAttribution"))));
         assertEquals("a reel's AI label words taken before the context came off", "AI content",
                 ReelDeclutter.aiLabelWords("AI content"));
         assertFalse("a reel's AI label button taken before the context came off",
@@ -558,6 +560,8 @@ public class ColdStartHooksTest {
         assertFalse("a post button checked before the context lost its Meta AI button",
                 MetaUpsells.hidesImagineCta(MetaUpsells.META_AI_POST_PLUGINS.get(0)));
         assertFalse("a caption read before the context lost Meta AI's deep dive", MetaUpsells.hidesDeepDiveBelowCaption());
+        assertFalse("a Forum card drawn before the context drew nothing",
+                MetaUpsells.hidesForumCard(new PausedHooksTest.ForumCard()));
         assertTrue("a composer opened before the context lost Imagine", MetaUpsells.imagineCapability(true));
         List<Thread.State> tools = Arrays.asList(Thread.State.values());
         assertSame("Create story's tools listed before the context changed", tools, MetaUpsells.storyTools(tools));

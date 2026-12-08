@@ -89,7 +89,7 @@ public final class AiCaptionHook {
         dispatch("onTimedTextRequest", () -> {
             if (!enabled) return;
             if (engine != null) youtubeCronetEngine = engine;
-            if (CaptionSession.matchesRequest(url)) CaptionSession.observe();
+            CaptionSession.onTimedTextRequest(url);
         });
     }
 
@@ -105,6 +105,12 @@ public final class AiCaptionHook {
     static void dispatch(String callback, Runnable event) {
         if (Looper.myLooper() == Looper.getMainLooper()) run(callback, event);
         else enqueue(callback, event);
+    }
+
+    /** Global ownership and engine notifications are valid across player handoffs. */
+    static void dispatchGlobal(String callback, Runnable event) {
+        if (Looper.myLooper() == Looper.getMainLooper()) run(callback, event);
+        else MAIN.post(() -> run(callback, event));
     }
 
     private static void enqueue(String callback, Runnable event) {

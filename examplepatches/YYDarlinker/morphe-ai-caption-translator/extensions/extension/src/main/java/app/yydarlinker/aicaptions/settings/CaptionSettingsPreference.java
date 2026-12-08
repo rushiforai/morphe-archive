@@ -128,7 +128,7 @@ public final class CaptionSettingsPreference extends Preference {
     private void refreshPage() {
         PreferenceGroup group = getParent();
         if (group == null) return;
-        while (group.getParent() != null && !"morphe_vot_screen__ai_captions".equals(group.getKey()))
+        while (group.getParent() != null && !"ai_caption_settings_screen".equals(group.getKey()))
             group = group.getParent();
         CaptionTextResolver.Subscription.refreshChildren(group);
     }

@@ -37,14 +37,25 @@ internal object PlayerTypeEnumFingerprint : Fingerprint(
 )
 
 /** Exact Timed Text Cronet fingerprint used by Morphe v1.39.1. */
+internal const val CRONET_BUILDER =
+    $$"Lorg/chromium/net/CronetEngine;->newUrlRequestBuilder(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;)Lorg/chromium/net/UrlRequest$Builder;"
+
 internal object TimedTextUrlFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "L",
     parameters = listOf("L"),
     filters = listOf(
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            smali = $$"Lorg/chromium/net/CronetEngine;->newUrlRequestBuilder(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;)Lorg/chromium/net/UrlRequest$Builder;",
+        anyInstruction(
+            methodCall(opcode = Opcode.INVOKE_VIRTUAL, smali = CRONET_BUILDER),
+            methodCall(
+                opcode = Opcode.INVOKE_STATIC,
+                name = "patch_buildCaptionRequest",
+                parameters = listOf(
+                    "Lorg/chromium/net/CronetEngine;", STRING,
+                    "Lorg/chromium/net/UrlRequest\$Callback;", "Ljava/util/concurrent/Executor;",
+                ),
+                returnType = "Lorg/chromium/net/UrlRequest\$Builder;",
+            ),
         ),
         methodCall(
             opcode = Opcode.INVOKE_STATIC,

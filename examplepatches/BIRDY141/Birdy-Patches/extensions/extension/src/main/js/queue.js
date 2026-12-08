@@ -61,7 +61,7 @@
             low === "x-goog-authuser" || low === "x-goog-pageid" ||
             low === "x-origin" || low === "x-youtube-client-name" ||
             low === "x-youtube-client-version" || low === "content-type") {
-            capturedApiHeaders[name] = value;
+            capturedApiHeaders[low] = value;
         }
     }
 
@@ -2149,12 +2149,6 @@
                 })(BROWSE_TABS[ti]);
             }
             topBar.appendChild(tabBar);
-
-            var hint = document.createElement("div");
-            hint.textContent = "OK: Play  \u2022  Hold OK: Queue  \u2022  Back: Return";
-            hint.style.cssText =
-                "font-size:17px;color:rgba(255,255,255,0.68);text-shadow:0 1px 4px rgba(0,0,0,0.85);";
-            topBar.appendChild(hint);
             backdrop.appendChild(topBar);
 
             // Full-screen translucent viewport + GPU-translated inner track (Cobalt-safe 60fps scroll)
@@ -2507,11 +2501,20 @@
                 if (code === 38) updateQueueDrawerFocus(queueFocusIdx - 1);
                 else if (code === 40) updateQueueDrawerFocus(queueFocusIdx + 1);
                 else if (code === 39 && queueRows[queueFocusIdx] && queueRows[queueFocusIdx]._kind === "video") {
-                    var rIdx = queueRows[queueFocusIdx]._idx;
-                    queue.splice(rIdx, 1);
-                    saveQueue(queue);
-                    openQueueDrawer();
-                    if (queueRows.length) updateQueueDrawerFocus(Math.min(rIdx, queueRows.length - 1));
+                    var rmRow = queueRows[queueFocusIdx];
+                    if (rmRow._removing) return;
+                    rmRow._removing = true;
+                    var rIdx = rmRow._idx;
+                    rmRow.style.transition = "transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease-in";
+                    rmRow.style.transform = "translate3d(140px, 0, 0)";
+                    rmRow.style.opacity = "0";
+                    setTimeout(function () {
+                        queue.splice(rIdx, 1);
+                        saveQueue(queue);
+                        if (!queueBackdrop) return;
+                        openQueueDrawer();
+                        if (queueRows.length) updateQueueDrawerFocus(Math.min(rIdx, queueRows.length - 1));
+                    }, 185);
                 } else if (code === 13 || code === 23 || code === 66) {
                     var row = queueRows[queueFocusIdx];
                     if (row) {

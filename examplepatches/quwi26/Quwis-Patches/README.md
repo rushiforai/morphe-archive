@@ -28,7 +28,7 @@
    https://raw.githubusercontent.com/quwi26/Quwis-Patches/main/patches-bundle.json
    ```
 
-2. Patch chess.com **4.10.31**, **4.10.29**, **4.10.28** or **4.10.27**. **Unlimited Game Review** and its
+2. Patch chess.com **4.10.33**, **4.10.31**, **4.10.29**, **4.10.28** or **4.10.27**. **Unlimited Game Review** and its
    two add-ons are selected by default; uncheck the add-ons for a plain Unlimited Game Review.
 
 3. Sign in with an email and a password, not with Google - see
@@ -56,7 +56,9 @@ Six patches, all for chess.com:
   (with your Lichess account) or, with Stockfish analysis, Stockfish on your phone, offline and without the
   daily limit. The phone and Lichess judge moves the Lichess way (?! ? ??, accuracy and centipawn loss) in
   chess.com's own review screen, and the phone marks the rest Best, Excellent or Good, as chess.com does.
-  Reviews are saved, so a game opens straight away the next time.
+  Reviews are saved, so a game opens straight away the next time. On chess.com 4.10.33 the coach also
+  explains the moves in local reviews, with chess.com's own explanation engine reading the phone's
+  Stockfish evaluations; the marks stay the phone's.
 
 - **Game Review on your computer** - adds the fourth reviewer, “Stockfish on your computer”: instead of
   searching on the phone, the review is searched by [`sf-bridge`](#stockfish-on-your-computer) on your
@@ -82,8 +84,8 @@ Six patches, all for chess.com:
 
 The patches for other apps (Block Blast, Gboard, Geocaching) are **not** in this bundle.
 
-The rest of the patches are Noam's work, kept here and brought up to chess.com 4.10.31, 4.10.29, 4.10.28
-and 4.10.27 by this fork:
+The rest of the patches are Noam's work, kept here and brought up to chess.com 4.10.33, 4.10.31, 4.10.29,
+4.10.28 and 4.10.27 by this fork:
 
 - arrows in games
 - board and accent colours, AMOLED black
@@ -195,9 +197,9 @@ phone talks to your computer on that network only.
 Most patches are [Noam's](https://github.com/ImNoammm/Noams-Morphe-Patches) (GPL-3.0), which itself builds on
 PrathxmOp's work. Without Noam's Morphe Patches this project would not exist: the patch tree and extension
 started as his work, and this fork adds the features listed above, including the computer reviewer, Arrows
-in reviews, Discord Rich Presence and the chess.com 4.10.31, 4.10.29, 4.10.28 and 4.10.27 updates. The chess.com 4.10.27
-support follows [hyzor's port](https://github.com/hyzor/hyzor-morphe-patches) (GPL-3.0) of the same patches.
-The crash screen
+in reviews, Discord Rich Presence and the chess.com 4.10.33, 4.10.31, 4.10.29, 4.10.28 and 4.10.27
+updates. The chess.com 4.10.27 support follows
+[hyzor's port](https://github.com/hyzor/hyzor-morphe-patches) (GPL-3.0) of the same patches. The crash screen
 is [PrathxmOp's crash handler](https://github.com/PrathxmOp/Prathxm-Patches) (GPL-3.0), renamed so Morphe sees
 it as the same patch when both bundles are added. Discord Rich Presence follows the OAuth2 and gateway recipe of
 [ArchiveTune](https://github.com/rukamori/ArchiveTune) (GPL-3.0), rewritten for this extension. If you want the

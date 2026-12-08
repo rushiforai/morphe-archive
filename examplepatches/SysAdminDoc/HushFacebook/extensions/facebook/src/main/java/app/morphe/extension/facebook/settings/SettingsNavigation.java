@@ -5,6 +5,8 @@
 package app.morphe.extension.facebook.settings;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.database.DataSetObserver;
@@ -354,6 +356,10 @@ final class SettingsNavigation extends BaseAdapter {
                 item.getOnPreferenceClickListener().onPreferenceClick(item);
             }
         });
+        // A long press copies the row's name, for a bug report or a feature request (#689). A row
+        // whose own view takes long presses keeps them, since its view gets the press first.
+        list.setOnItemLongClickListener((parent, view, position, id) ->
+                isEnabled(position) && copyName(getItem(position)));
         HeaderColumn column = column();
         if (column != null) column.listMoved = this::showPinnedStrip;
         attachPinnedStrip();
@@ -361,6 +367,28 @@ final class SettingsNavigation extends BaseAdapter {
         showPage();
         if (state != null) restoreAnchor(state.getString("anchor", ""), state.getInt("position"), state.getInt("offset"));
         else if (header(route) != null) jumpTo(visible.indexOf(anchorOf(route)));
+    }
+
+    /**
+     * Copies [item]'s name, the title its row shows, to the clipboard with a short toast (#689), and
+     * says whether it did. A row without a name, like the section chips, isn't copied. Nothing is
+     * saved or changed.
+     */
+    static boolean copyName(@Nullable Preference item) {
+        if (item == null) return false;
+        CharSequence title = item.getTitle();
+        String name = title == null ? "" : title.toString().trim();
+        if (name.isEmpty()) return false;
+        try {
+            ClipboardManager clipboard = (ClipboardManager) item.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) return false;
+            clipboard.setPrimaryClip(ClipData.newPlainText(name, name));
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Settings: could not copy a row's name", failure);
+            return false;
+        }
+        Utils.showToastShort(L10n.t("Setting name copied"));
+        return true;
     }
 
     /**
@@ -1070,6 +1098,8 @@ final class SettingsNavigation extends BaseAdapter {
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT)),
         };
         Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
+        // Switches Meta can see (#691) follows it, here and in search.
+        Preference metaSees = screen.findPreference(MetaSeesScreen.ROW);
         // It offers the look the main page isn't showing.
         CharSequence gridTitle = CategoryGrid.wanted() ? L10n.t("Show categories as rows") : L10n.t("Show categories as a grid");
         if (!TextUtils.equals(gridTitle, gridToggle.getTitle())) gridToggle.setTitle(gridTitle);
@@ -1081,6 +1111,8 @@ final class SettingsNavigation extends BaseAdapter {
             }
             if (favorites != null && SearchWords.holdsAll(needs, favorites.getTitle(), favorites.getSummary()))
                 visible.add(favorites);
+            if (metaSees != null && SearchWords.holdsAll(needs, metaSees.getTitle(), metaSees.getSummary()))
+                visible.add(metaSees);
             for (Section section : sections) {
                 boolean headingAdded = false;
                 CharSequence subheading = null;
@@ -1125,9 +1157,6 @@ final class SettingsNavigation extends BaseAdapter {
             // Only after an update that turned switches off, until it's opened: its own line under the card.
             Preference startsOff = screen.findPreference(StartsOffNote.KEY);
             if (startsOff != null) visible.add(startsOff);
-            // Only in a build that lacks Restore screens on a re-signed install: its own line under the card.
-            Preference restore = screen.findPreference(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST);
-            if (restore != null) visible.add(restore);
             // Only while Facebook's images are coarser than the screen (#365): its own line under the card.
             Preference soft = screen.findPreference(HushfacebookPreferenceFragment.SOFT_ICONS);
             if (soft != null) visible.add(soft);
@@ -1144,7 +1173,7 @@ final class SettingsNavigation extends BaseAdapter {
             if (tiles) showTiles();
             else showSectionRows();
             // The bottom closes the last group, so a group of its own leaves it off.
-            if (listMode || shownGroup < 0 || shownGroup == CategoryGroups.APP) addBottom(waiting, backup, favorites);
+            if (listMode || shownGroup < 0 || shownGroup == CategoryGroups.APP) addBottom(waiting, backup, favorites, metaSees);
             visible.add(buildDetails);
         }
         // Under the page, while a change waits for a restart: a tap restarts Facebook and the
@@ -1165,10 +1194,11 @@ final class SettingsNavigation extends BaseAdapter {
 
     /**
      * The bottom of the main page (HushGram's placeHomeRows): Report a problem with Restart
-     * Facebook, the view switches with Switches that are on, Export and Import, If your account
-     * gets suspended, and Support Hushfacebook last, each a card of its own.
+     * Facebook, the view switches with Switches that are on and Switches Meta can see, Export and
+     * Import, If your account gets suspended, and Support Hushfacebook last, each a card of its own.
      */
-    private void addBottom(boolean waiting, Preference[] backup, @Nullable Preference favorites) {
+    private void addBottom(boolean waiting, Preference[] backup, @Nullable Preference favorites,
+                           @Nullable Preference metaSees) {
         visible.add(report);
         if (!waiting) visible.add(restartNow);
         // The list view has its way back to the sections under Search.
@@ -1177,6 +1207,7 @@ final class SettingsNavigation extends BaseAdapter {
             visible.add(gridToggle);
         }
         if (favorites != null) visible.add(favorites);
+        if (metaSees != null) visible.add(metaSees);
         for (Preference row : backup) if (row != null) visible.add(row);
         visible.add(suspended);
         if (suspendedOpen) visible.addAll(suspendedRows);
@@ -1678,7 +1709,8 @@ final class SettingsNavigation extends BaseAdapter {
         for (Section section : sections) if (section.link == item) return groupCards[section.group];
         // The bottom of the main page: a card each for help, the views and the backup.
         if (item == report || item == restartNow) return report;
-        if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())) return listToggle;
+        if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())
+                || MetaSeesScreen.ROW.equals(item.getKey())) return listToggle;
         if (backupRow(item)) return backupCard;
         if (item == suspended || suspendedRows.contains(item)) return suspended;
         // A section's rows share one card, which a subheading inside it closes and opens again.
@@ -1703,7 +1735,8 @@ final class SettingsNavigation extends BaseAdapter {
     private boolean overview(Preference item) {
         if (headerId(item) != null || item == reset || item == report || item == restartNow || item == listToggle
                 || item == gridToggle || item == suspended || item == supportProject || suspendedRows.contains(item)
-                || FavoriteSwitchesScreen.ROW.equals(item.getKey()) || backupRow(item)) return false;
+                || FavoriteSwitchesScreen.ROW.equals(item.getKey()) || MetaSeesScreen.ROW.equals(item.getKey())
+                || backupRow(item)) return false;
         return !(item.getParent() instanceof PreferenceCategory);
     }
 
@@ -1718,6 +1751,7 @@ final class SettingsNavigation extends BaseAdapter {
         if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())) {
             return CategoryTiles.GREY;
         }
+        if (MetaSeesScreen.ROW.equals(item.getKey())) return CategoryTiles.RED;
         if (backupRow(item)) return CategoryTiles.TEAL;
         if (item == suspended) return CategoryTiles.RED;
         if (item == supportProject) return CategoryTiles.PINK;

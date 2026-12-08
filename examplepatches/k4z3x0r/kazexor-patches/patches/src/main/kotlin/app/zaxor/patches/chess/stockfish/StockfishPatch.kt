@@ -64,7 +64,6 @@ internal val boardPositionHookPatch = patch(
     }
 }
 
-@Suppress("unused")
 val stockfishPatch = patch(
     name = "Stockfish analysis",
     description = "Stockfish 19 on your phone, offline (arm64-v8a and x86_64): best-move arrows on " +

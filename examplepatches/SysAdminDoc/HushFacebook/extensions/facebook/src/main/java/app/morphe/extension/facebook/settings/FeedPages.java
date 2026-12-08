@@ -463,11 +463,12 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.TURN_OFF_AUTO_TRANSLATION,
                         L10n.t("Posts, comments and reel captions stay in the language they were written in. "
                                 + "Facebook's See translation link stays under them.")));
-                // Read as each post is drawn, the same way, so a change shows on the next ones.
+                // Read as each post or comment is drawn, the same way, so a change shows on the next ones.
                 feed.addPreference(toggle(context, Settings.HIDE_SEE_TRANSLATION,
-                        L10n.t("Takes Facebook's See translation link off posts in another language, so it's not "
-                                + "there to tap by mistake. With Turn off auto-translation on too, every post shows "
-                                + "as written with no link.")));
+                        L10n.t("Takes Facebook's See translation link off posts and comments in another language, "
+                                + "so it's not there to tap by mistake. With Turn off auto-translation on too, every "
+                                + "post shows as written with no link. Translate every comment still translates "
+                                + "comments as they load.")));
             }
             if (build.contains(PatchFamily.FEEDS_HEADER)) {
                 // Facebook settles the Feeds tab's header as the tab is built, so a change waits for a restart.
@@ -1197,6 +1198,11 @@ final class FeedPages {
         if (options) {
             comments.addPreference(toggle(context, Settings.LIKE_ONLY,
                     L10n.t("A long press on Like doesn't open the reactions. A tap still likes.")));
+            // Read wherever the switches it stands for are read, so a change shows on the next comments drawn (#694).
+            comments.addPreference(toggle(context, Settings.VIEW_ONLY_COMMENTS,
+                    L10n.t("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each "
+                            + "comment, the comment box goes away, and holding a comment no longer offers reactions or "
+                            + "Reply. Copy and Share stay.")));
             if (build.contains(PatchFamily.REEL_GESTURES)) {
                 // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
                 // shows on the next hold (#657).

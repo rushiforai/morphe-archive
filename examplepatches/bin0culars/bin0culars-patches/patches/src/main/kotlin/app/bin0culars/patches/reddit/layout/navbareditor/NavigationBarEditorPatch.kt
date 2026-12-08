@@ -77,6 +77,51 @@ internal fun MutableClass.addInterfaceGetter(
     }.also(methods::add)
 }
 
+private val EDITOR_STRINGS = listOf(
+    "bin0culars_nav_bar_tabs_dialog_summary" to
+        "Drag to reorder. Home and You can't be removed. Changes apply after restarting Reddit.",
+    "bin0culars_nav_bar_tabs_dialog_summary_profile" to
+        "Drag to reorder. Home can't be removed. Removing You shows it as an icon in the top bar. Changes apply after restarting Reddit.",
+    "bin0culars_nav_bar_tabs_removed" to "Removed",
+    "bin0culars_nav_bar_tabs_reset" to "Reset",
+    "bin0culars_nav_bar_tabs_save" to "Save",
+    "bin0culars_nav_bar_tabs_remove" to "Remove",
+    "bin0culars_nav_bar_tabs_add" to "Add",
+    "bin0culars_nav_bar_tabs_full" to "The bar holds up to %d buttons. Remove one to add another.",
+    "bin0culars_nav_bar_tab_home" to "Home",
+    "bin0culars_nav_bar_tab_communities" to "Communities",
+    "bin0culars_nav_bar_tab_answers" to "Answers",
+    "bin0culars_nav_bar_tab_create" to "Create",
+    "bin0culars_nav_bar_tab_chat" to "Chat",
+    "bin0culars_nav_bar_tab_inbox" to "Inbox",
+    "bin0culars_nav_bar_tab_games" to "Games",
+    "bin0culars_nav_bar_tab_profile" to "You",
+    "bin0culars_nav_bar_tab_search" to "Search",
+    "bin0culars_nav_shortcut_favourite" to "Favourite",
+    "bin0culars_nav_shortcut_chat" to "Chat",
+    "bin0culars_nav_shortcut_settings" to "Settings",
+    "bin0culars_nav_shortcut_mods" to "Mods",
+    "bin0culars_nav_shortcut_popular" to "Popular",
+    "bin0culars_nav_shortcut_saved" to "Saved",
+    "bin0culars_nav_shortcut_drafts" to "Drafts",
+    "bin0culars_nav_shortcut_modqueue" to "Mod queue",
+    "bin0culars_nav_shortcut_explore" to "Explore",
+    "bin0culars_nav_shortcut_favourite_editor" to "Favourite subreddit",
+    "bin0culars_nav_shortcut_chat_editor" to "Chat (shortcut)",
+    "bin0culars_nav_shortcut_settings_editor" to "Reddit settings",
+    "bin0culars_nav_shortcut_mods_editor" to "bin0culars mods",
+    "bin0culars_nav_shortcut_popular_editor" to "r/popular",
+    "bin0culars_nav_shortcut_saved_editor" to "Saved posts",
+    "bin0culars_nav_shortcut_favourite_title" to "Favourite subreddit",
+    "bin0culars_nav_shortcut_favourite_hint" to "Subreddit name, e.g. AndroidApps",
+    "bin0culars_nav_shortcut_custom_feed" to "Custom feed",
+    "bin0culars_nav_shortcut_custom_feed_editor" to "Custom feed",
+    "bin0culars_nav_shortcut_custom_feed_title" to "Custom feed",
+    "bin0culars_nav_shortcut_custom_feed_hint" to "Or paste a custom feed link",
+    "bin0culars_nav_shortcut_custom_feed_empty" to "Your custom feeds show up here after you open Custom Feeds from Reddit's side menu once. You can also paste a feed link, e.g. reddit.com/user/name/m/feed.",
+    "bin0culars_nav_shortcut_custom_feed_forget" to "Remove from list",
+)
+
 private fun registerEditorSettingsAndStrings() {
     addBinocularsModsSetting(
         BinocularsModsSetting(
@@ -84,56 +129,13 @@ private fun registerEditorSettingsAndStrings() {
             section = NAVIGATION,
             title = "Edit navigation bar",
             summary = "Reorder, remove and add back navigation bar buttons, or add shortcuts. Restart Reddit to apply.",
+            aiHint = "Hide unwanted tabs like Games or Answers, rearrange buttons and add shortcuts",
             group = NAV_BUTTONS,
             customRow = "app.bin0culars.extension.reddit.NavigationBarEditorDialog",
         ),
     )
 
-    val editorStrings = listOf(
-        "bin0culars_nav_bar_tabs_dialog_summary" to
-            "Drag to reorder. Home and You can't be removed. Changes apply after restarting Reddit.",
-        "bin0culars_nav_bar_tabs_dialog_summary_profile" to
-            "Drag to reorder. Home can't be removed. Removing You shows it as an icon in the top bar. Changes apply after restarting Reddit.",
-        "bin0culars_nav_bar_tabs_removed" to "Removed",
-        "bin0culars_nav_bar_tabs_reset" to "Reset",
-        "bin0culars_nav_bar_tabs_save" to "Save",
-        "bin0culars_nav_bar_tabs_remove" to "Remove",
-        "bin0culars_nav_bar_tabs_add" to "Add",
-        "bin0culars_nav_bar_tabs_full" to "The bar holds up to %d buttons. Remove one to add another.",
-        "bin0culars_nav_bar_tab_home" to "Home",
-        "bin0culars_nav_bar_tab_communities" to "Communities",
-        "bin0culars_nav_bar_tab_answers" to "Answers",
-        "bin0culars_nav_bar_tab_create" to "Create",
-        "bin0culars_nav_bar_tab_chat" to "Chat",
-        "bin0culars_nav_bar_tab_inbox" to "Inbox",
-        "bin0culars_nav_bar_tab_games" to "Games",
-        "bin0culars_nav_bar_tab_profile" to "You",
-        "bin0culars_nav_bar_tab_search" to "Search",
-        "bin0culars_nav_shortcut_favourite" to "Favourite",
-        "bin0culars_nav_shortcut_chat" to "Chat",
-        "bin0culars_nav_shortcut_settings" to "Settings",
-        "bin0culars_nav_shortcut_mods" to "Mods",
-        "bin0culars_nav_shortcut_popular" to "Popular",
-        "bin0culars_nav_shortcut_saved" to "Saved",
-        "bin0culars_nav_shortcut_drafts" to "Drafts",
-        "bin0culars_nav_shortcut_modqueue" to "Mod queue",
-        "bin0culars_nav_shortcut_explore" to "Explore",
-        "bin0culars_nav_shortcut_favourite_editor" to "Favourite subreddit",
-        "bin0culars_nav_shortcut_chat_editor" to "Chat (shortcut)",
-        "bin0culars_nav_shortcut_settings_editor" to "Reddit settings",
-        "bin0culars_nav_shortcut_mods_editor" to "bin0culars mods",
-        "bin0culars_nav_shortcut_popular_editor" to "r/popular",
-        "bin0culars_nav_shortcut_saved_editor" to "Saved posts",
-        "bin0culars_nav_shortcut_favourite_title" to "Favourite subreddit",
-        "bin0culars_nav_shortcut_favourite_hint" to "Subreddit name, e.g. AndroidApps",
-        "bin0culars_nav_shortcut_custom_feed" to "Custom feed",
-        "bin0culars_nav_shortcut_custom_feed_editor" to "Custom feed",
-        "bin0culars_nav_shortcut_custom_feed_title" to "Custom feed",
-        "bin0culars_nav_shortcut_custom_feed_hint" to "Or paste a custom feed link",
-        "bin0culars_nav_shortcut_custom_feed_empty" to "Your custom feeds show up here after you open Custom Feeds from Reddit's side menu once. You can also paste a feed link, e.g. reddit.com/user/name/m/feed.",
-        "bin0culars_nav_shortcut_custom_feed_forget" to "Remove from list",
-    )
-    for ((name, value) in editorStrings) {
+    for ((name, value) in EDITOR_STRINGS) {
         addBinocularsModsString(name, value)
     }
 }

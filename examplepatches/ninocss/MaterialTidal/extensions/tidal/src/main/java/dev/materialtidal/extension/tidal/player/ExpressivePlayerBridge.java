@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.List;
 
 import dev.materialtidal.extension.tidal.navbar.ExpressiveMiniPlayerExpandOverlayView;
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverPlaybackBus;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveScaffoldBridge;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveViewFactory;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsFetcher;
@@ -332,6 +333,13 @@ public final class ExpressivePlayerBridge {
                     isShuffleOn,
                     repeatMode,
                     "PLAYING".equals(playState),
+                    sourceName
+            );
+            ExpressiveCoverPlaybackBus.updateFromFullPlayer(
+                    title,
+                    artist,
+                    coverId,
+                    playState,
                     sourceName
             );
 

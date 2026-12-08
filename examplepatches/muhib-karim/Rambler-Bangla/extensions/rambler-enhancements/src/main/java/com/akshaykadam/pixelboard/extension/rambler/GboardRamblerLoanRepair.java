@@ -4,8 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPInputStream;
@@ -37,11 +36,415 @@ public final class GboardRamblerLoanRepair {
         "টা", "টি", "ের", "কে", "তে", "র", "ও", "ই"
     };
 
-    static final class Snapshot {
-        final HashMap<String, String> repairMap;
-        final HashSet<String> canonicalTargets;
+    private static final ThreadLocal<byte[]> UTF8_SCRATCH = new ThreadLocal<byte[]>() {
+        @Override
+        protected byte[] initialValue() {
+            return new byte[256];
+        }
+    };
 
-        Snapshot(HashMap<String, String> repairMap, HashSet<String> canonicalTargets) {
+    /**
+     * Compact flat UTF-8 open-addressing map ({@code String -> String}) with zero retained
+     * {@code HashMap$Node} or per-entry {@code String} objects and zero allocations on lookup miss.
+     */
+    static final class CompactUtf8Map {
+        private static final CompactUtf8Map EMPTY =
+                new CompactUtf8Map(new byte[0], new int[] {0}, 0, new int[0]);
+
+        final byte[] blob;
+        final int[] offsets; // length = 2 * entryRecords + 1: key=[2i..2i+1), val=[2i+1..2i+2)
+        final int count;
+        final int[] hashTable;
+        final int hashMask;
+
+        CompactUtf8Map(byte[] blob, int[] offsets, int count, int[] hashTable) {
+            this.blob = blob;
+            this.offsets = offsets;
+            this.count = count;
+            this.hashTable = hashTable;
+            this.hashMask = hashTable.length == 0 ? 0 : (hashTable.length - 1);
+        }
+
+        static CompactUtf8Map empty() {
+            return EMPTY;
+        }
+
+        int size() {
+            return count;
+        }
+
+        boolean isEmpty() {
+            return count == 0;
+        }
+
+        String get(String key) {
+            if (key == null || count == 0) {
+                return null;
+            }
+            byte[] buf = encodeScratchUtf8(key);
+            int keyLen = GboardRamblerBanglaLexicon.appendUtf8(buf, 0, key);
+            int slot = fnv1a32Bytes(buf, 0, keyLen) & hashMask;
+            int[] table = hashTable;
+            int[] offs = offsets;
+            byte[] b = blob;
+            while (true) {
+                int idx = table[slot];
+                if (idx < 0) {
+                    return null;
+                }
+                int offIdx = idx << 1;
+                int kStart = offs[offIdx];
+                int kEnd = offs[offIdx + 1];
+                if (kEnd - kStart == keyLen && bytesEqual(b, kStart, buf, 0, keyLen)) {
+                    int vEnd = offs[offIdx + 2];
+                    return new String(b, kEnd, vEnd - kEnd, StandardCharsets.UTF_8);
+                }
+                slot = (slot + 1) & hashMask;
+            }
+        }
+
+        CompactUtf8ValueSet buildValueSet() {
+            if (count == 0) {
+                return CompactUtf8ValueSet.empty();
+            }
+            int cap = tableCapacityFor(count);
+            int[] valTable = new int[cap];
+            Arrays.fill(valTable, -1);
+            int mask = cap - 1;
+            int unique = 0;
+            byte[] b = blob;
+            int[] offs = offsets;
+            int[] srcTable = hashTable;
+            for (int i = 0; i < srcTable.length; i++) {
+                int idx = srcTable[i];
+                if (idx < 0) {
+                    continue;
+                }
+                int offIdx = idx << 1;
+                int vStart = offs[offIdx + 1];
+                int vLen = offs[offIdx + 2] - vStart;
+                int slot = fnv1a32Bytes(b, vStart, vLen) & mask;
+                while (true) {
+                    int existing = valTable[slot];
+                    if (existing < 0) {
+                        valTable[slot] = idx;
+                        unique++;
+                        break;
+                    }
+                    int eOff = existing << 1;
+                    int evStart = offs[eOff + 1];
+                    int evLen = offs[eOff + 2] - evStart;
+                    if (evLen == vLen && bytesEqual(b, evStart, b, vStart, vLen)) {
+                        break;
+                    }
+                    slot = (slot + 1) & mask;
+                }
+            }
+            return new CompactUtf8ValueSet(b, offs, valTable, unique);
+        }
+
+        static CompactUtf8Map fromTsvBytes(
+                byte[] raw, int startOff, int length, int expectedEntries, boolean strict) {
+            if (length == 0) {
+                if (strict && expectedEntries != 0) {
+                    throw new IllegalStateException(
+                            "RBLR entry count mismatch: expected " + expectedEntries + ", parsed 0");
+                }
+                return EMPTY;
+            }
+            if (strict && expectedEntries == 0) {
+                throw new IllegalStateException("Non-empty payload for 0 RBLR entries");
+            }
+            int est = Math.max(expectedEntries, 16);
+            byte[] blob = new byte[Math.max(64, length)];
+            int[] offsets = new int[est * 2 + 1];
+            int blobPos = 0;
+            int parsed = 0;
+            int endOff = startOff + length;
+            int lineStart = startOff;
+            while (lineStart <= endOff) {
+                int nl = -1;
+                for (int i = lineStart; i < endOff; i++) {
+                    if (raw[i] == '\n') {
+                        nl = i;
+                        break;
+                    }
+                }
+                int lineEnd = nl < 0 ? endOff : nl;
+                if (lineEnd > lineStart) {
+                    int tab = -1;
+                    for (int i = lineStart; i < lineEnd; i++) {
+                        if (raw[i] == '\t') {
+                            tab = i;
+                            break;
+                        }
+                    }
+                    if (tab <= lineStart || tab + 1 >= lineEnd) {
+                        if (strict) {
+                            throw new IllegalStateException("Malformed RBLR line at index " + parsed);
+                        }
+                    } else {
+                        if (strict) {
+                            for (int i = tab + 1; i < lineEnd; i++) {
+                                if (raw[i] == '\t') {
+                                    throw new IllegalStateException("Extra tab in RBLR line at index " + parsed);
+                                }
+                            }
+                        }
+                        int kLen = tab - lineStart;
+                        int vLen = lineEnd - (tab + 1);
+                        if ((parsed + 1) * 2 >= offsets.length) {
+                            offsets = Arrays.copyOf(offsets, offsets.length * 2 + 2);
+                        }
+                        if (blobPos + kLen + vLen > blob.length) {
+                            blob = Arrays.copyOf(blob, Math.max(blob.length * 2, blobPos + kLen + vLen + 256));
+                        }
+                        offsets[parsed << 1] = blobPos;
+                        System.arraycopy(raw, lineStart, blob, blobPos, kLen);
+                        blobPos += kLen;
+                        offsets[(parsed << 1) + 1] = blobPos;
+                        System.arraycopy(raw, tab + 1, blob, blobPos, vLen);
+                        blobPos += vLen;
+                        parsed++;
+                    }
+                }
+                if (nl < 0) {
+                    break;
+                }
+                lineStart = nl + 1;
+            }
+            if (strict && parsed != expectedEntries) {
+                throw new IllegalStateException("RBLR entry count mismatch: expected "
+                        + expectedEntries + ", parsed " + parsed);
+            }
+            offsets[parsed << 1] = blobPos;
+            return finalizeTable(blob, blobPos, offsets, parsed);
+        }
+
+        static CompactUtf8Map fromGzipTsvChunks(String[] base64Chunks, int initEntries, int initBytes)
+                throws Exception {
+            byte[] gz = GboardRamblerBanglaLexicon.decodeBase64Chunks(base64Chunks);
+            byte[] blob = new byte[Math.max(1024, initBytes)];
+            int[] offsets = new int[Math.max(32, initEntries) * 2 + 1];
+            int blobPos = 0;
+            int parsed = 0;
+
+            byte[] ioBuf = new byte[16384];
+            byte[] lineBuf = new byte[256];
+            int lineLen = 0;
+            try (GZIPInputStream gis = new GZIPInputStream(new ByteArrayInputStream(gz), 16384)) {
+                int n;
+                while ((n = gis.read(ioBuf)) >= 0) {
+                    for (int i = 0; i < n; i++) {
+                        byte b = ioBuf[i];
+                        if (b == '\n') {
+                            int effLen = (lineLen > 0 && lineBuf[lineLen - 1] == '\r') ? (lineLen - 1) : lineLen;
+                            if (effLen > 0) {
+                                int tab = -1;
+                                for (int j = 0; j < effLen; j++) {
+                                    if (lineBuf[j] == '\t') {
+                                        tab = j;
+                                        break;
+                                    }
+                                }
+                                if (tab > 0 && tab + 1 < effLen) {
+                                    int kLen = tab;
+                                    int vLen = effLen - tab - 1;
+                                    if ((parsed + 1) * 2 >= offsets.length) {
+                                        offsets = Arrays.copyOf(offsets, offsets.length * 2 + 2);
+                                    }
+                                    if (blobPos + kLen + vLen > blob.length) {
+                                        blob = Arrays.copyOf(blob, Math.max(blob.length * 2, blobPos + kLen + vLen + 4096));
+                                    }
+                                    offsets[parsed << 1] = blobPos;
+                                    System.arraycopy(lineBuf, 0, blob, blobPos, kLen);
+                                    blobPos += kLen;
+                                    offsets[(parsed << 1) + 1] = blobPos;
+                                    System.arraycopy(lineBuf, tab + 1, blob, blobPos, vLen);
+                                    blobPos += vLen;
+                                    parsed++;
+                                }
+                            }
+                            lineLen = 0;
+                        } else {
+                            if (lineLen == lineBuf.length) {
+                                lineBuf = Arrays.copyOf(lineBuf, lineBuf.length * 2);
+                            }
+                            lineBuf[lineLen++] = b;
+                        }
+                    }
+                }
+            }
+            if (lineLen > 0) {
+                int effLen = lineBuf[lineLen - 1] == '\r' ? (lineLen - 1) : lineLen;
+                int tab = -1;
+                for (int j = 0; j < effLen; j++) {
+                    if (lineBuf[j] == '\t') {
+                        tab = j;
+                        break;
+                    }
+                }
+                if (tab > 0 && tab + 1 < effLen) {
+                    int kLen = tab;
+                    int vLen = effLen - tab - 1;
+                    if ((parsed + 1) * 2 >= offsets.length) {
+                        offsets = Arrays.copyOf(offsets, offsets.length * 2 + 2);
+                    }
+                    if (blobPos + kLen + vLen > blob.length) {
+                        blob = Arrays.copyOf(blob, blobPos + kLen + vLen);
+                    }
+                    offsets[parsed << 1] = blobPos;
+                    System.arraycopy(lineBuf, 0, blob, blobPos, kLen);
+                    blobPos += kLen;
+                    offsets[(parsed << 1) + 1] = blobPos;
+                    System.arraycopy(lineBuf, tab + 1, blob, blobPos, vLen);
+                    blobPos += vLen;
+                    parsed++;
+                }
+            }
+            offsets[parsed << 1] = blobPos;
+            return finalizeTable(blob, blobPos, offsets, parsed);
+        }
+
+        private static CompactUtf8Map finalizeTable(byte[] blob, int blobPos, int[] offsets, int parsed) {
+            if (parsed == 0) {
+                return EMPTY;
+            }
+            byte[] trimmedBlob = blobPos == blob.length ? blob : Arrays.copyOf(blob, blobPos);
+            int[] trimmedOffsets = (parsed * 2 + 1) == offsets.length
+                    ? offsets
+                    : Arrays.copyOf(offsets, parsed * 2 + 1);
+            int cap = tableCapacityFor(parsed);
+            int[] table = new int[cap];
+            Arrays.fill(table, -1);
+            int mask = cap - 1;
+            int unique = 0;
+            for (int i = 0; i < parsed; i++) {
+                int kStart = trimmedOffsets[i << 1];
+                int kLen = trimmedOffsets[(i << 1) + 1] - kStart;
+                int slot = fnv1a32Bytes(trimmedBlob, kStart, kLen) & mask;
+                while (true) {
+                    int existing = table[slot];
+                    if (existing < 0) {
+                        table[slot] = i;
+                        unique++;
+                        break;
+                    }
+                    int ekStart = trimmedOffsets[existing << 1];
+                    int ekLen = trimmedOffsets[(existing << 1) + 1] - ekStart;
+                    if (ekLen == kLen && bytesEqual(trimmedBlob, ekStart, trimmedBlob, kStart, kLen)) {
+                        table[slot] = i; // latest value wins, matching HashMap.put
+                        break;
+                    }
+                    slot = (slot + 1) & mask;
+                }
+            }
+            return new CompactUtf8Map(trimmedBlob, trimmedOffsets, unique, table);
+        }
+    }
+
+    /**
+     * Zero-allocation UTF-8 value membership set sharing the backing {@code byte[]} and
+     * {@code int[]} offsets of a {@link CompactUtf8Map}.
+     */
+    static final class CompactUtf8ValueSet {
+        private static final CompactUtf8ValueSet EMPTY =
+                new CompactUtf8ValueSet(new byte[0], new int[] {0}, new int[0], 0);
+
+        final byte[] blob;
+        final int[] offsets;
+        final int[] hashTable;
+        final int hashMask;
+        final int count;
+
+        CompactUtf8ValueSet(byte[] blob, int[] offsets, int[] hashTable, int count) {
+            this.blob = blob;
+            this.offsets = offsets;
+            this.hashTable = hashTable;
+            this.hashMask = hashTable.length == 0 ? 0 : (hashTable.length - 1);
+            this.count = count;
+        }
+
+        static CompactUtf8ValueSet empty() {
+            return EMPTY;
+        }
+
+        int size() {
+            return count;
+        }
+
+        boolean isEmpty() {
+            return count == 0;
+        }
+
+        boolean contains(String val) {
+            if (val == null || count == 0) {
+                return false;
+            }
+            byte[] buf = encodeScratchUtf8(val);
+            int vLen = GboardRamblerBanglaLexicon.appendUtf8(buf, 0, val);
+            int slot = fnv1a32Bytes(buf, 0, vLen) & hashMask;
+            int[] table = hashTable;
+            int[] offs = offsets;
+            byte[] b = blob;
+            while (true) {
+                int idx = table[slot];
+                if (idx < 0) {
+                    return false;
+                }
+                int offIdx = idx << 1;
+                int vStart = offs[offIdx + 1];
+                int vEnd = offs[offIdx + 2];
+                if (vEnd - vStart == vLen && bytesEqual(b, vStart, buf, 0, vLen)) {
+                    return true;
+                }
+                slot = (slot + 1) & hashMask;
+            }
+        }
+    }
+
+    private static byte[] encodeScratchUtf8(String s) {
+        int maxBytes = s.length() * 3 + 4;
+        byte[] buf = UTF8_SCRATCH.get();
+        if (buf.length < maxBytes) {
+            buf = new byte[maxBytes];
+        }
+        return buf;
+    }
+
+    static int tableCapacityFor(int count) {
+        int min = Math.max(16, count * 2);
+        int cap = 16;
+        while (cap < min && cap < (1 << 30)) {
+            cap <<= 1;
+        }
+        return cap;
+    }
+
+    static int fnv1a32Bytes(byte[] b, int off, int len) {
+        int h = 0x811c9dc5;
+        int end = off + len;
+        for (int i = off; i < end; i++) {
+            h ^= (b[i] & 0xFF);
+            h *= 0x01000193;
+        }
+        return h;
+    }
+
+    static boolean bytesEqual(byte[] a, int aOff, byte[] b, int bOff, int len) {
+        for (int i = 0; i < len; i++) {
+            if (a[aOff + i] != b[bOff + i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static final class Snapshot {
+        final CompactUtf8Map repairMap;
+        final CompactUtf8ValueSet canonicalTargets;
+
+        Snapshot(CompactUtf8Map repairMap, CompactUtf8ValueSet canonicalTargets) {
             this.repairMap = repairMap;
             this.canonicalTargets = canonicalTargets;
         }
@@ -239,6 +642,24 @@ public final class GboardRamblerLoanRepair {
     }
 
     private static String normalizeNfc(String word) {
+        int len = word.length();
+        boolean needsNfcCheck = false;
+        for (int i = 0; i < len; i++) {
+            char c = word.charAt(i);
+            if (c < 0x80) {
+                continue;
+            }
+            if (c == '\u09dc' || c == '\u09dd' || c == '\u09df' || c == '\u09bc'
+                    || c == '\u09d7'
+                    || (c == '\u09be' && i > 0 && word.charAt(i - 1) == '\u09c7')
+                    || c < '\u0980' || c > '\u09ff') {
+                needsNfcCheck = true;
+                break;
+            }
+        }
+        if (!needsNfcCheck) {
+            return word;
+        }
         return Normalizer.isNormalized(word, Normalizer.Form.NFC)
                 ? word
                 : Normalizer.normalize(word, Normalizer.Form.NFC);
@@ -323,48 +744,16 @@ public final class GboardRamblerLoanRepair {
             throw new IllegalStateException("Corrupt RBLR payload bounds");
         }
 
-        int mapCap = (int) (Math.max(entryCount, 16) / 0.75f) + 16;
-        int setCap = (int) (Math.max(entryCount / 2, 16) / 0.75f) + 16;
-        HashMap<String, String> repairMap = new HashMap<>(mapCap);
-        HashSet<String> canonicalTargets = new HashSet<>(setCap);
-
         if (entryCount == 0) {
             if (payloadUtf8Len != 0) {
                 throw new IllegalStateException("Non-empty payload for 0 RBLR entries");
             }
-            return new Snapshot(repairMap, canonicalTargets);
+            return new Snapshot(CompactUtf8Map.empty(), CompactUtf8ValueSet.empty());
         }
 
-        String payload = new String(raw, RBLR_HEADER_BYTES, payloadUtf8Len, StandardCharsets.UTF_8);
-        int len = payload.length();
-        int lineStart = 0;
-        int parsed = 0;
-        while (lineStart <= len) {
-            int nl = payload.indexOf('\n', lineStart);
-            int lineEnd = nl < 0 ? len : nl;
-            if (lineEnd > lineStart) {
-                int tab = payload.indexOf('\t', lineStart);
-                if (tab <= lineStart || tab + 1 >= lineEnd) {
-                    throw new IllegalStateException("Malformed RBLR line at index " + parsed);
-                }
-                String bad = payload.substring(lineStart, tab);
-                String canon = payload.substring(tab + 1, lineEnd);
-                if (canon.indexOf('\t') >= 0) {
-                    throw new IllegalStateException("Extra tab in RBLR line at index " + parsed);
-                }
-                repairMap.put(bad, canon);
-                canonicalTargets.add(canon);
-                parsed++;
-            }
-            if (nl < 0) {
-                break;
-            }
-            lineStart = nl + 1;
-        }
-        if (parsed != entryCount) {
-            throw new IllegalStateException("RBLR entry count mismatch: expected "
-                    + entryCount + ", parsed " + parsed);
-        }
+        CompactUtf8Map repairMap = CompactUtf8Map.fromTsvBytes(
+                raw, RBLR_HEADER_BYTES, payloadUtf8Len, entryCount, true);
+        CompactUtf8ValueSet canonicalTargets = repairMap.buildValueSet();
         return new Snapshot(repairMap, canonicalTargets);
     }
 

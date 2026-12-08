@@ -268,6 +268,182 @@ public final class SBrowserXBackupManager {
         return added;
     }
 
+    private static final String BUILTIN_TRANS_EXT_ID = "dhoihcjkdmbkkhmbcklgnnkfnhjjjlnj";
+
+    private static boolean isValidCwsExtId(String id) {
+        if (id == null || id.length() != 32) return false;
+        for (int i = 0; i < 32; i++) {
+            char c = id.charAt(i);
+            if (c < 'a' || c > 'p') return false;
+        }
+        return true;
+    }
+
+    private static boolean isSystemExtension(String id, String name) {
+        if (id == null || id.isEmpty() || BUILTIN_TRANS_EXT_ID.equals(id)) return true;
+        String lowId = id.toLowerCase(Locale.US);
+        if (lowId.contains("web-agent") || lowId.contains("web_agent") || lowId.contains("webagent")) return true;
+        if (name != null) {
+            String lowName = name.toLowerCase(Locale.US).trim();
+            if ("web-agent".equals(lowName) || "web agent".equals(lowName) || lowName.contains("web-agent")) return true;
+        }
+        return false;
+    }
+
+    private static void runOnMainSync(Runnable task) {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            task.run();
+            return;
+        }
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            try {
+                task.run();
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await(4, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {}
+    }
+
+    private static JSONArray exportInstalledExtensions() {
+        final JSONArray arr = new JSONArray();
+        runOnMainSync(() -> {
+            try {
+                Class<?> loaderCls = Class.forName("com.sec.terrace.browser.extensions.TerraceExtensionsLoader");
+                Object loader = loaderCls.getMethod("getInstance").invoke(null);
+                java.util.List<?> props = (java.util.List<?>) loaderCls.getMethod("getInstalledExtensionsProperties").invoke(loader);
+                if (props == null) return;
+
+                Class<?> utilCls = null;
+                Object util = null;
+                try {
+                    utilCls = Class.forName("com.sec.terrace.browser.extensions.TerraceExtensionUtil");
+                    util = utilCls.getMethod("getInstance").invoke(null);
+                } catch (Throwable ignored) {}
+
+                Set<String> seen = new HashSet<>();
+                for (Object p : props) {
+                    if (p == null) continue;
+                    String id = (String) p.getClass().getMethod("getExtId").invoke(p);
+                    String name = null;
+                    try { name = (String) p.getClass().getMethod("getExtName").invoke(p); } catch (Throwable ignored) {}
+                    if (isSystemExtension(id, name) || !isValidCwsExtId(id) || !seen.add(id)) continue;
+
+                    boolean enabled = true;
+                    boolean secret = false;
+                    if (utilCls != null && util != null) {
+                        try {
+                            Boolean en = (Boolean) utilCls.getMethod("isEnabledInNative", String.class).invoke(util, id);
+                            if (en != null) enabled = en;
+                        } catch (Throwable ignored) {}
+                        try {
+                            Boolean st = (Boolean) utilCls.getMethod("getSecretModeState", String.class).invoke(util, id);
+                            if (st != null) secret = st;
+                        } catch (Throwable ignored) {}
+                    }
+                    JSONObject item = new JSONObject();
+                    item.put("id", id);
+                    if (name != null && !name.isEmpty()) item.put("name", name);
+                    item.put("enabled", enabled);
+                    item.put("secret", secret);
+                    arr.put(item);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "exportInstalledExtensions skipped: " + t.getMessage());
+            }
+        });
+        return arr;
+    }
+
+    private static void applyExtensionStates(final java.util.Map<String, boolean[]> states) {
+        if (states == null || states.isEmpty()) return;
+        runOnMainSync(() -> {
+            try {
+                Class<?> loaderCls = Class.forName("com.sec.terrace.browser.extensions.TerraceExtensionsLoader");
+                Object loader = loaderCls.getMethod("getInstance").invoke(null);
+                Class<?> utilCls = null;
+                Object util = null;
+                try {
+                    utilCls = Class.forName("com.sec.terrace.browser.extensions.TerraceExtensionUtil");
+                    util = utilCls.getMethod("getInstance").invoke(null);
+                } catch (Throwable ignored) {}
+
+                for (Map.Entry<String, boolean[]> e : states.entrySet()) {
+                    String id = e.getKey();
+                    boolean[] st = e.getValue();
+                    if (id == null || st == null || st.length < 2) continue;
+                    try {
+                        loaderCls.getMethod("changeExtensionStatus", String.class, boolean.class).invoke(loader, id, st[0]);
+                    } catch (Throwable ignored) {}
+                    if (utilCls != null && util != null) {
+                        try {
+                            utilCls.getMethod("setSecretModeState", String.class, boolean.class).invoke(util, id, st[1]);
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "applyExtensionStates partial: " + t.getMessage());
+            }
+        });
+    }
+
+    private static int importInstalledExtensions(final Context appCtx, JSONArray arr) {
+        if (arr == null || arr.length() == 0) return 0;
+        final Set<String> installed = new HashSet<>();
+        runOnMainSync(() -> {
+            try {
+                Class<?> loaderCls = Class.forName("com.sec.terrace.browser.extensions.TerraceExtensionsLoader");
+                Object loader = loaderCls.getMethod("getInstance").invoke(null);
+                java.util.List<?> props = (java.util.List<?>) loaderCls.getMethod("getInstalledExtensionsProperties").invoke(loader);
+                if (props != null) {
+                    for (Object p : props) {
+                        if (p == null) continue;
+                        String id = (String) p.getClass().getMethod("getExtId").invoke(p);
+                        if (id != null && !id.isEmpty()) installed.add(id);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
+
+        final java.util.List<String> missingIds = new java.util.ArrayList<>();
+        final java.util.Map<String, boolean[]> existingStates = new java.util.HashMap<>();
+        final java.util.Map<String, boolean[]> pendingStates = new java.util.HashMap<>();
+        int count = 0;
+
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.optJSONObject(i);
+            if (obj == null) continue;
+            String id = obj.optString("id", "").trim();
+            if (!isValidCwsExtId(id) || isSystemExtension(id, obj.optString("name", ""))) continue;
+            boolean enabled = obj.optBoolean("enabled", true);
+            boolean secret = obj.optBoolean("secret", false);
+            if (installed.contains(id)) {
+                existingStates.put(id, new boolean[] { enabled, secret });
+                count++;
+            } else {
+                missingIds.add(id);
+                pendingStates.put(id, new boolean[] { enabled, secret });
+                count++;
+            }
+        }
+
+        if (!existingStates.isEmpty()) {
+            applyExtensionStates(existingStates);
+        }
+        if (!missingIds.isEmpty()) {
+            SBrowserXCrxInstaller.installFromChromeWebStore(appCtx, missingIds, (ok, msg) -> {
+                if (ok && !pendingStates.isEmpty()) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                            () -> applyExtensionStates(pendingStates), 1800L);
+                }
+            });
+        }
+        return count;
+    }
+
     public static String exportToJson(Context ctx) throws Exception {
         Context appCtx = ctx.getApplicationContext();
         JSONObject root = new JSONObject();
@@ -346,6 +522,16 @@ public final class SBrowserXBackupManager {
             }
         } catch (Throwable t) {
             Log.w(TAG, "wallpaper export skipped: " + t.getMessage());
+        }
+
+        // 6. Installed Chrome Web Store extensions (IDs + enabled/Secret mode states)
+        try {
+            JSONArray exts = exportInstalledExtensions();
+            if (exts.length() > 0) {
+                root.put("chrome_extensions", exts);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "extensions export skipped: " + t.getMessage());
         }
 
         return root.toString(2);
@@ -435,6 +621,16 @@ public final class SBrowserXBackupManager {
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "wallpaper import skipped: " + t.getMessage());
+            }
+        }
+
+        // 6. Restore installed Chrome Web Store extensions & states (v2.1+)
+        JSONArray extsArr = root.optJSONArray("chrome_extensions");
+        if (extsArr != null && extsArr.length() > 0) {
+            try {
+                totalCount += importInstalledExtensions(appCtx, extsArr);
+            } catch (Throwable t) {
+                Log.w(TAG, "extensions import skipped: " + t.getMessage());
             }
         }
 

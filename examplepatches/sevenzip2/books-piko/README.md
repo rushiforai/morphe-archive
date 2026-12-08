@@ -3,7 +3,7 @@
 Google Play 북(`com.google.android.apps.books`)을 위한 [Morphe](https://github.com/MorpheApp) 패치 번들입니다.
 [Piko](https://github.com/crimera/piko)(Twitter/X·Instagram)와 같은 구조로 만들었습니다.
 
-- **루팅 없이** 재서명한 Play 북에서 Google 로그인, Books OAuth, 라이브러리 사용 (ReVanced GmsCore 경유)
+- **루팅 없이** 재서명한 Play 북에서 Google 로그인, Books OAuth, 라이브러리 사용 ([ReVanced GmsCore](https://github.com/ReVanced/GmsCore) 또는 [MicroG RE](https://github.com/MorpheApp/MicroG-RE) 경유)
 - 책 본문(EPUB 리플로우)에 **사용자 TTF/OTF 글꼴 적용**
 
 고정된 smali 줄 번호는 쓰지 않습니다. 모든 패치 지점은 문자열·시그니처·opcode fingerprint로 찾고,
@@ -24,6 +24,11 @@ Play 북이 업데이트돼 코드 의미가 바뀌면 엉뚱한 곳을 고치�
 - `gmsCoreVendorGroupId` (기본값 `app.revanced`): 사용할 GmsCore의 패키지는 `<vendor>.android.gms`, 계정 타입은 `<vendor>`입니다.
 - `spoofedPackageSignature` (기본값 `38918a453d07199354f8b19af05ec6562ced5788`): GmsCore가 Google OAuth에 보고하는 서명입니다.
   Android 13에서 쓰이는 v3.1 서명자 `bd32424203e0…`를 넣으면 `UNREGISTERED_ON_API_CONSOLE` 오류가 납니다.
+- `microgReCompatibility` (기본값 꺼짐): MicroG RE 7.5.0을 쓸 때 켭니다(7.5.0-dev.1, 7.5.1-dev.1 포함).
+  이 버전들은 Google 공용 키로 서명한 앱의 토큰을 Play 서비스용으로 발급합니다. 그래서 로그인은 되지만 라이브러리 동기화와 서가가 막힙니다(서버 응답 `403 PERMISSION_DENIED`).
+  이 옵션을 켜면 스푸핑 서명을 대문자로 넣어 이를 피합니다. 보낼 때는 MicroG RE가 소문자로 바꾸므로 같은 서명으로 전달됩니다.
+  설치한 뒤 MicroG RE를 강제 중지하거나 폰을 재부팅하세요. 그 전까지는 예전 서명 값을 기억합니다.
+  7.4.x 이하에서는 필요 없습니다. MicroG RE 쪽 수정([PR #401](https://github.com/MorpheApp/MicroG-RE/pull/401), 12월 8일 dev 브랜치에 병합)이 들어간 다음 릴리스부터도 필요 없습니다. 켜 둔 채로 써도 문제는 없습니다. ReVanced GmsCore에서는 끄세요.
 
 ### Custom reader font 옵션
 
@@ -46,7 +51,7 @@ Play 북이 업데이트돼 코드 의미가 바뀌면 엉뚱한 곳을 고치�
 
 ## 사용 방법
 
-1. Play 북 split APK(APKM/APKS)를 준비합니다. 지원 버전은 `2026.10.30.1 (398661)`입니다. 다른 버전도 패치할 수 있지만 Manager에는 지원 목록 밖 버전으로 표시됩니다.
+1. Play 북 split APK(APKM/APKS)를 준비합니다. 지원 버전은 `2026.11.13.0 (401521)`입니다. 다른 버전도 패치할 수 있지만 Manager에는 지원 목록 밖 버전으로 표시됩니다.
 2. 패치합니다. 셋 중 하나를 고르세요.
    - **Morphe Manager (링크)**: 폰에서 아래 링크를 열면 Manager에 패치 소스로 추가됩니다. 새 버전이 나오면 Manager가 알아서 업데이트합니다.
 
@@ -67,7 +72,8 @@ Play 북이 업데이트돼 코드 의미가 바뀌면 엉뚱한 곳을 고치�
    # 결과: patches/build/libs/patches-<version>.mpp
    ```
 3. 기존 Play 북을 지우고 패치한 APK를 설치합니다. 서명이 바뀌므로 덮어쓰기는 되지 않습니다.
-4. [ReVanced GmsCore](https://github.com/ReVanced/GmsCore)를 설치하고 GmsCore에서 Google 계정에 로그인합니다.
+4. [ReVanced GmsCore](https://github.com/ReVanced/GmsCore) 또는 [MicroG RE](https://github.com/MorpheApp/MicroG-RE)를 설치하고 GmsCore에서 Google 계정에 로그인합니다.
+   MicroG RE 7.5.0(7.5.1-dev.1 포함)은 패치할 때 `microgReCompatibility` 옵션을 켜야 라이브러리 동기화가 됩니다.
 5. Play 북을 처음 실행하면 **연락처** 권한(GET_ACCOUNTS)을 요청합니다. 허용하세요. 이 권한이 없으면 GmsCore가 계정을 넘겨주지 않아 로그인 화면에서 넘어가지 못합니다.
    창을 놓쳤다면 설정 → 애플리케이션 → Play 북 → 권한 → 연락처에서 허용하세요.
 

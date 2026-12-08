@@ -98,7 +98,6 @@ public final class RestartPrompt {
         ZaxorLog.flushPending();
         starter.startActivity(Intent.makeRestartActivityTask(component));
         if (activity != null) activity.finishAffinity();
-        android.os.Process.killProcess(android.os.Process.myPid());
-        System.exit(0);
+        app.zaxor.aurora.AuroraMotion.killProcessCleanly();
     }
 }

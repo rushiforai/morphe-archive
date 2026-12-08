@@ -139,6 +139,7 @@ public final class LocketPhotoProcessor {
             "locket_edit_",
             "locket_story_",
             "locket_storycard_",
+            "locket_status_",
     };
 
     private static volatile boolean lastManipulatorIsProcessedCamera;
@@ -585,10 +586,19 @@ public final class LocketPhotoProcessor {
     static String buildLiveFilterKey(String presetId, int intensityPct) {
         String norm = normalizeFilterId(presetId);
         int clamped = clamp(intensityPct, 0, 100);
-        if (FILTER_NONE.equals(norm) || clamped <= 0) {
-            return FILTER_NONE;
+        String base = (FILTER_NONE.equals(norm) || clamped <= 0) ? FILTER_NONE : (norm + "@" + clamped);
+        StringBuilder sb = new StringBuilder(base);
+        if (LocketColorToneEngine.hasNonNeutralTone()) {
+            sb.append("|t=").append(LocketPatchesSettings.getOptionInt(LocketPatchOption.TONE_TEMP_SHIFT))
+              .append(',').append(LocketPatchesSettings.getOptionInt(LocketPatchOption.TONE_CONTRAST_SHIFT))
+              .append(',').append(LocketPatchesSettings.getOptionInt(LocketPatchOption.TONE_SATURATION_SHIFT))
+              .append(',').append(LocketPatchesSettings.getOptionInt(LocketPatchOption.TONE_FADE_PCT));
         }
-        return norm + "@" + clamped;
+        if (LocketColorToneEngine.shouldPreviewLutOnViewfinder()) {
+            sb.append("|l=").append(LocketPatchesSettings.getOptionString(LocketPatchOption.LUT_3D_PRESET))
+              .append('@').append(LocketPatchesSettings.getOptionInt(LocketPatchOption.LUT_3D_INTENSITY_PCT));
+        }
+        return sb.toString();
     }
 
     /**
@@ -663,8 +673,9 @@ public final class LocketPhotoProcessor {
         synchronized (FILTER_SYNC_LOCK) {
             PENDING_FILTER_SYNC_KEYS.remove(previewView);
         }
-        float[] rawMatrix = FILTER_NONE.equals(desiredKey) ? null : getFilterColorMatrix(preset);
-        float[] matrix = rawMatrix != null ? blendColorMatrix(rawMatrix, intensity) : null;
+        float[] rawMatrix = FILTER_NONE.equals(preset) ? null : getFilterColorMatrix(preset);
+        float[] blended = rawMatrix != null ? blendColorMatrix(rawMatrix, intensity) : null;
+        float[] matrix = LocketColorToneEngine.composePreviewOrExportMatrix(blended, true);
         Paint layerPaint = null;
         if (matrix != null) {
             layerPaint = new Paint();
@@ -741,6 +752,20 @@ public final class LocketPhotoProcessor {
         }
         // Play optional procedural mechanical camera shutter (respects Force-Silent Shutter).
         LocketMechanicalShutter.playShutterIfEnabled(null);
+        // 1-shot Text Status / Scheduled Locket staged card override: deliver directly to review!
+        Bitmap stagedOverride = LocketTextStatusRenderer.consumeStagedNextReview();
+        if (stagedOverride != null && !stagedOverride.isRecycled()) {
+            boolean needFrontFlip = isUnmirrorSelfieActive() && LocketCameraProController.isFrontCameraActive();
+            if (needFrontFlip) {
+                Bitmap flipped = flipHorizontal(stagedOverride);
+                if (flipped != null && flipped != stagedOverride) {
+                    stagedOverride.recycle();
+                    stagedOverride = flipped;
+                }
+            }
+            LocketPatchesLogger.info("PhotoProcessor", "Delivered staged Text Status / Scheduled bitmap directly to review");
+            return stagedOverride;
+        }
         boolean skipColorMatrix = isLiveLayerPaintAppliedForActiveFilter();
         LocketExifMetadata.captureFromLiveSensor();
 
@@ -1092,7 +1117,24 @@ public final class LocketPhotoProcessor {
         String filterId = getActiveFilterPreset(isCameraCapture);
         float[] rawMatrix = allowColorMatrix ? getFilterColorMatrix(filterId) : null;
         int intensity = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_FILTER_INTENSITY_PCT);
-        float[] filterMatrix = rawMatrix != null ? blendColorMatrix(rawMatrix, intensity) : null;
+        float[] blendedMatrix = rawMatrix != null ? blendColorMatrix(rawMatrix, intensity) : null;
+        boolean liveLutPreviewBaked = !allowColorMatrix && LocketColorToneEngine.shouldPreviewLutOnViewfinder();
+        float[] filterMatrix;
+        boolean skipSecondLutPass = false;
+        if (allowColorMatrix) {
+            filterMatrix = LocketColorToneEngine.composePreviewOrExportMatrix(blendedMatrix, false);
+        } else if (liveLutPreviewBaked) {
+            // TextureView.getBitmap() already baked (lutApprox * tone * blended). Undo the linear
+            // LUT approximation cleanly before applying the exact 3D LUT cube so it is never double-graded.
+            filterMatrix = LocketColorToneEngine.invertActiveLutPreviewMatrix();
+            if (filterMatrix == null) {
+                skipSecondLutPass = true;
+            }
+        } else {
+            // TextureView.getBitmap() already baked (tone * blended). Do NOT re-apply tone!
+            filterMatrix = null;
+        }
+        boolean lensFxActive = LocketLensFxEngine.isActive();
         boolean filtersFeatureActive = LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_CAMERA_FILTERS)
                 && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_CAMERA_FILTERS);
         String filmEffect = filtersFeatureActive
@@ -1109,13 +1151,13 @@ public final class LocketPhotoProcessor {
         boolean hasProMist = "mist_1_8".equals(proMistMode)
                 || "mist_1_4".equals(proMistMode)
                 || "mist_1_2".equals(proMistMode);
-        boolean lutActive = LocketLutEngine.isActive();
+        boolean lutActive = LocketLutEngine.isActive() && !skipSecondLutPass;
         boolean cinemaFxActive = LocketCinemaFxEngine.isFeatureActive()
                 && !LocketCinemaFxEngine.FX_OFF.equals(
                         LocketCinemaFxEngine.normalizePreset(
                                 LocketPatchesSettings.getOptionString(LocketPatchOption.CINEMA_FX_PRESET)));
 
-        if (filterMatrix == null && !lutActive && !hasFilmEffect && !hasProMist && !cinemaFxActive) {
+        if (filterMatrix == null && !lutActive && !hasFilmEffect && !hasProMist && !cinemaFxActive && !lensFxActive) {
             return src;
         }
         Bitmap readable = ensureSoftwareReadable(src);
@@ -1133,6 +1175,15 @@ public final class LocketPhotoProcessor {
                 paint.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(filterMatrix)));
             }
             canvas.drawBitmap(readable, 0f, 0f, paint);
+
+            if (lensFxActive) {
+                Bitmap lensed = LocketLensFxEngine.applyLensFxIfEnabled(out);
+                if (lensed != null && lensed != out) {
+                    out.recycle();
+                    out = lensed;
+                    canvas = new Canvas(out);
+                }
+            }
 
             if (lutActive) {
                 Bitmap graded = LocketLutEngine.applyActiveLutIfEnabled(out);

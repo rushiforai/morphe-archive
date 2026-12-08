@@ -51,6 +51,7 @@ private fun registerSettings() {
             title = "Content-type filter",
             summary =
             "Show only one kind of post on Home and Popular. Filtering happens on your device, so some pages load fewer posts, and with rare choices like Links the feed can end early; tap Home to load more. GIFs count as videos; posts in Classic view are always shown.",
+            aiHint = "Restrict your feed to only photos, clips, discussions or web links",
             choices = listOf(
                 BinocularsModsChoice("all", "All posts"),
                 BinocularsModsChoice("videos", "Videos"),

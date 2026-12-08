@@ -70,15 +70,18 @@ private const val NEW_EDGE_FIELD = "\$newEdge"
  */
 internal object FeedEdgeAddFingerprint : Fingerprint(
     returnType = "Z",
-    parameters = listOf(
-        "L", // placement/source enum (obfuscated)
-        FEED_UNIT_EDGE,
-        "Lcom/google/common/collect/ImmutableList${'$'}Builder;",
-        "Ljava/lang/Long;",
-    ),
     filters = listOf(
         string("Edge not added to FUC"),
     ),
+    custom = { method, _ ->
+        val params = method.parameterTypes.map(Any::toString)
+        (params.size == 4 || params.size == 5) &&
+            params.takeLast(3) == listOf(
+                FEED_UNIT_EDGE,
+                "Lcom/google/common/collect/ImmutableList\$Builder;",
+                "Ljava/lang/Long;",
+            )
+    },
 )
 
 @Suppress("unused")

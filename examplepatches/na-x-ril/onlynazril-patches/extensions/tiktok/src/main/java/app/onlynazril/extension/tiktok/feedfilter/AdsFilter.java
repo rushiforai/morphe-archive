@@ -9,8 +9,13 @@ import app.onlynazril.extension.tiktok.internal.Reflect;
  * unit, `isWithPromotionalMusic` for a boosted song, and a raw-ad payload that only an ad carries.
  * Any of them is enough, and each is read by name for the same reason as everywhere else in the
  * extension: a build that renames one costs that signal, not the filter.
+ * <p>
+ * Stateless, so the process shares one instance: it used to be built per page and, for the
+ * single-item check, per item.
  */
 public final class AdsFilter implements IFilter {
+    public static final AdsFilter INSTANCE = new AdsFilter();
+
     @Override
     public boolean shouldRemove(Object item) {
         return isTrue(Reflect.property(item, "isAd", "isAd"))

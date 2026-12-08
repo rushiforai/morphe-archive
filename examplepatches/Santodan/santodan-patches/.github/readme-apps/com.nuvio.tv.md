@@ -40,7 +40,7 @@ These seventeen patches target NuvioTV **1.1.0 (1077)** only. See [1.1.0 verific
 
 - **Indicate current stream**: Shows `[Playing]` on the active source when reopening Sources during playback. Enabled by default under **Settings > Layout > Santodan-Patches > Streams**. See [settings and verification](docs/NuvioCurrentStream.md).
 
-- **Preload streams in Continue Watching**: Searches sources in the background for visible, playable episodes and movies, so opening playback can reuse the search results.
+- **Preload streams in Continue Watching**: Searches sources in the background for the playable episode or movie you keep focused for one second, so opening playback can reuse the search results. Cards passed while scrolling are not searched.
 
 - **Preload streams on detail page**: Searches sources for the current Play or Resume movie or episode, following changes to the next episode on the detail page.
 

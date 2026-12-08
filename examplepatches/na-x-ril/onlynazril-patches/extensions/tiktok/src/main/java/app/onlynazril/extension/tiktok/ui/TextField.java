@@ -110,11 +110,11 @@ public final class TextField {
         }
     }
 
-    /** The pill without a ripple: a background, not a pressable control. */
+    /** The field's shape without a ripple: a background, not a pressable control. */
     private static Drawable outline(Context context) {
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
-        shape.setCornerRadius(Tokens.dp(context, 1000));
+        shape.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP));
         shape.setColor(Tokens.PANEL);
         shape.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE);
         return shape;

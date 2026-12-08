@@ -16,11 +16,14 @@ public enum EditorAction {
     ARROW_LEFT("text_edit_arrow_left", DispatchType.KEY_EVENT, KeyEvent.KEYCODE_DPAD_LEFT, false),
     ARROW_RIGHT("text_edit_arrow_right", DispatchType.KEY_EVENT, KeyEvent.KEYCODE_DPAD_RIGHT, false),
     ARROW_UP("text_edit_arrow_up", DispatchType.KEY_EVENT, KeyEvent.KEYCODE_DPAD_UP, false),
-    ARROW_DOWN("text_edit_arrow_down", DispatchType.KEY_EVENT, KeyEvent.KEYCODE_DPAD_DOWN, false);
+    ARROW_DOWN("text_edit_arrow_down", DispatchType.KEY_EVENT, KeyEvent.KEYCODE_DPAD_DOWN, false),
+    AUTOCORRECT("text_edit_autocorrect", DispatchType.KEYBOARD_SETTING, 0, false);
 
     public enum DispatchType {
         CONTEXT_MENU,
-        KEY_EVENT
+        KEY_EVENT,
+        /** Flips a Gboard setting instead of editing text. */
+        KEYBOARD_SETTING
     }
 
     public final String token;

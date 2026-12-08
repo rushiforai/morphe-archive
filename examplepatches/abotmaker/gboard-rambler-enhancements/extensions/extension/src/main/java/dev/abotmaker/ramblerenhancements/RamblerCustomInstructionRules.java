@@ -43,6 +43,8 @@ import java.util.regex.Pattern;
 public final class RamblerCustomInstructionRules {
     private static final String TAG = "RamblerEnhancements";
     public static final String PREF_KEY_RULES_JSON = "pref_rambler_custom_instruction_rules_v1";
+    public static final String PREF_KEY_LOCALE_RULES_JSON =
+            "pref_rambler_locale_instruction_rules_v1";
     public static final String PREF_KEY_DISABLED_APPS =
             "pref_rambler_custom_instruction_disabled_apps_v1";
     static final String BUNDLE_USER_PREFERENCES_KEY = "user_preferences";
@@ -51,6 +53,8 @@ public final class RamblerCustomInstructionRules {
     // Matches Gboard's own fhp.a sanitization regex so user text cannot break prompt tags.
     private static final Pattern TAG_SANITIZER =
             Pattern.compile("(?i)</?(user_instruction|custom_instruction)[^>]*>");
+    private static final Pattern EOP_TAG_SANITIZER =
+            Pattern.compile("(?i)<eop>");
 
     // Matches Gboard 18.5.4 / 18.8.0's exact <custom_instruction> wrapper.
     private static final String CUSTOM_INSTRUCTION_TEMPLATE =
@@ -216,6 +220,88 @@ public final class RamblerCustomInstructionRules {
             this.label = (label == null || label.trim().isEmpty()) ? packageName : label.trim();
             this.packageName = packageName;
         }
+    }
+
+    /**
+     * Per-locale custom instruction routed natively through Gboard's
+     * {@code experimental_instructions_per_locale} S3 header flag ({@code <tag>: <text> <eop>}).
+     */
+    public static final class LocaleRule {
+        public final String localeTag;
+        public final String instruction;
+        public final boolean enabled;
+
+        public LocaleRule(String localeTag, String instruction, boolean enabled) {
+            this.localeTag = normalizeLocaleTag(localeTag);
+            this.instruction = sanitizeLocaleInstruction(instruction);
+            this.enabled = enabled;
+        }
+
+        public String displayLabel() {
+            return formatLocaleDisplayLabel(localeTag);
+        }
+    }
+
+    public static String normalizeLocaleTag(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String normalized = raw.trim().replace('_', '-').toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder(normalized.length());
+        boolean prevDash = false;
+        for (int i = 0; i < normalized.length(); i++) {
+            char c = normalized.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+                sb.append(c);
+                prevDash = false;
+            } else if (c == '-' && sb.length() > 0 && !prevDash) {
+                sb.append('-');
+                prevDash = true;
+            }
+        }
+        while (sb.length() > 0 && sb.charAt(sb.length() - 1) == '-') {
+            sb.setLength(sb.length() - 1);
+        }
+        String result = sb.toString();
+        // Require a valid 2+ letter primary language subtag so Gboard's locale lookup matches cleanly.
+        int firstDash = result.indexOf('-');
+        String primary = firstDash >= 0 ? result.substring(0, firstDash) : result;
+        if (primary.length() < 2) {
+            return "";
+        }
+        for (int i = 0; i < primary.length(); i++) {
+            char c = primary.charAt(i);
+            if (c < 'a' || c > 'z') {
+                return "";
+            }
+        }
+        return result;
+    }
+
+    public static String sanitizeLocaleInstruction(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String withoutEop = EOP_TAG_SANITIZER.matcher(raw).replaceAll("");
+        return sanitizeInstruction(withoutEop);
+    }
+
+    public static String formatLocaleDisplayLabel(String localeTag) {
+        String tag = normalizeLocaleTag(localeTag);
+        if (tag.isEmpty()) {
+            return "Language";
+        }
+        try {
+            Locale locale = Locale.forLanguageTag(tag);
+            String display = locale.getDisplayName(Locale.getDefault());
+            if (display != null && !display.trim().isEmpty()
+                    && !display.trim().equalsIgnoreCase(tag)) {
+                return display.trim();
+            }
+        } catch (Throwable ignored) {
+            // Fall back to canonical tag.
+        }
+        return tag;
     }
 
     private static final class SessionSnapshot {
@@ -438,6 +524,177 @@ public final class RamblerCustomInstructionRules {
             }
         }
         return removed && writeRules(context, current);
+    }
+
+    public static List<LocaleRule> readLocaleRules(Context context) {
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        if (prefs == null) {
+            return Collections.emptyList();
+        }
+        return parseLocaleRulesJson(prefs.getString(PREF_KEY_LOCALE_RULES_JSON, null));
+    }
+
+    public static boolean writeLocaleRules(Context context, List<LocaleRule> rules) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        boolean ok = prefs.edit()
+                .putString(PREF_KEY_LOCALE_RULES_JSON, serializeLocaleRulesJson(rules))
+                .commit();
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean upsertLocaleRule(
+            Context context, LocaleRule rule, String previousLocaleTag) {
+        if (context == null || rule == null
+                || rule.localeTag.isEmpty() || rule.instruction.isEmpty()) {
+            return false;
+        }
+        String prev = normalizeLocaleTag(previousLocaleTag);
+        List<LocaleRule> current = new ArrayList<LocaleRule>(readLocaleRules(context));
+        int replaceIndex = -1;
+        for (int i = current.size() - 1; i >= 0; i--) {
+            String existingTag = current.get(i).localeTag;
+            if (rule.localeTag.equals(existingTag)
+                    || (!prev.isEmpty() && prev.equals(existingTag))) {
+                if (replaceIndex < 0) {
+                    replaceIndex = i;
+                } else {
+                    current.remove(i);
+                    replaceIndex--;
+                }
+            }
+        }
+        if (replaceIndex >= 0) {
+            current.set(replaceIndex, rule);
+        } else {
+            current.add(rule);
+        }
+        return writeLocaleRules(context, current);
+    }
+
+    public static boolean deleteLocaleRule(Context context, String localeTag) {
+        String normalized = normalizeLocaleTag(localeTag);
+        if (context == null || normalized.isEmpty()) {
+            return false;
+        }
+        List<LocaleRule> current = new ArrayList<LocaleRule>(readLocaleRules(context));
+        boolean removed = false;
+        for (int i = current.size() - 1; i >= 0; i--) {
+            if (normalized.equals(current.get(i).localeTag)) {
+                current.remove(i);
+                removed = true;
+            }
+        }
+        return removed && writeLocaleRules(context, current);
+    }
+
+    /**
+     * Formats enabled per-locale rules for Gboard's {@code experimental_instructions_per_locale}
+     * flag ({@code <tag>: <instruction> <eop>}), placing any tag whose {@code tag:} token appears
+     * inside another rule's text first so Gboard's {@code indexOf(tag + ":")} lookup matches the
+     * intended rule header.
+     */
+    public static String formatExperimentalInstructionsPerLocale(List<LocaleRule> rules) {
+        if (rules == null || rules.isEmpty()) {
+            return "";
+        }
+        LinkedHashMap<String, LocaleRule> unique = new LinkedHashMap<String, LocaleRule>();
+        for (LocaleRule rule : rules) {
+            if (rule == null || !rule.enabled
+                    || rule.localeTag.isEmpty() || rule.instruction.isEmpty()) {
+                continue;
+            }
+            unique.put(rule.localeTag, rule);
+        }
+        if (unique.isEmpty()) {
+            return "";
+        }
+        List<LocaleRule> active = new ArrayList<LocaleRule>(unique.values());
+        List<LocaleRule> prioritized = new ArrayList<LocaleRule>(active.size());
+        List<LocaleRule> remaining = new ArrayList<LocaleRule>(active.size());
+        for (LocaleRule candidate : active) {
+            String marker = candidate.localeTag + ":";
+            boolean mentionedInOtherBody = false;
+            for (LocaleRule other : active) {
+                if (other == candidate) {
+                    continue;
+                }
+                if (other.instruction.toLowerCase(Locale.ROOT).contains(marker)) {
+                    mentionedInOtherBody = true;
+                    break;
+                }
+            }
+            if (mentionedInOtherBody) {
+                prioritized.add(candidate);
+            } else {
+                remaining.add(candidate);
+            }
+        }
+        prioritized.addAll(remaining);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < prioritized.size(); i++) {
+            LocaleRule rule = prioritized.get(i);
+            if (i > 0) {
+                sb.append('\n');
+            }
+            sb.append(rule.localeTag).append(": ").append(rule.instruction).append(" <eop>");
+        }
+        return sb.toString();
+    }
+
+    public static String buildExperimentalInstructionsPerLocale(Context context) {
+        return formatExperimentalInstructionsPerLocale(readLocaleRules(context));
+    }
+
+    static List<LocaleRule> parseLocaleRulesJson(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        try {
+            JSONArray array = new JSONArray(raw);
+            LinkedHashMap<String, LocaleRule> deduped = new LinkedHashMap<String, LocaleRule>();
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject obj = array.optJSONObject(i);
+                if (obj == null) {
+                    continue;
+                }
+                String tag = normalizeLocaleTag(obj.optString("localeTag", ""));
+                String instruction = sanitizeLocaleInstruction(obj.optString("instruction", ""));
+                boolean enabled = obj.optBoolean("enabled", true);
+                if (!tag.isEmpty() && !instruction.isEmpty()) {
+                    deduped.put(tag, new LocaleRule(tag, instruction, enabled));
+                }
+            }
+            return new ArrayList<LocaleRule>(deduped.values());
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to parse per-locale custom instruction rules", throwable);
+            return Collections.emptyList();
+        }
+    }
+
+    static String serializeLocaleRulesJson(List<LocaleRule> rules) {
+        JSONArray array = new JSONArray();
+        if (rules != null) {
+            for (LocaleRule rule : rules) {
+                if (rule == null || rule.localeTag.isEmpty() || rule.instruction.isEmpty()) {
+                    continue;
+                }
+                try {
+                    JSONObject obj = new JSONObject();
+                    obj.put("localeTag", rule.localeTag);
+                    obj.put("instruction", rule.instruction);
+                    obj.put("enabled", rule.enabled);
+                    array.put(obj);
+                } catch (Throwable ignored) {
+                    // Skip malformed locale rule entry.
+                }
+            }
+        }
+        return array.toString();
     }
 
     public static Set<String> readDisabledApps(Context context) {

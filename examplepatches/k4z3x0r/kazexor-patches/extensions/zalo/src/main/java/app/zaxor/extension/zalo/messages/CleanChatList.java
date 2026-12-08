@@ -114,33 +114,37 @@ public final class CleanChatList {
     }
 
     public static boolean isHideTimeEnabled(Context context) {
+        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean v = cachedHideTime;
         if (v != null) return v;
-        boolean loaded = ZaxorPrefs.bool(context, ZaxorPrefs.CLEAN_CHAT_HIDE_TIME, false);
+        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CLEAN_CHAT_HIDE_TIME, false);
         cachedHideTime = loaded;
         return loaded;
     }
 
     public static boolean isHideDraftEnabled(Context context) {
+        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean v = cachedHideDraft;
         if (v != null) return v;
-        boolean loaded = ZaxorPrefs.bool(context, ZaxorPrefs.CLEAN_CHAT_HIDE_DRAFT, false);
+        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CLEAN_CHAT_HIDE_DRAFT, false);
         cachedHideDraft = loaded;
         return loaded;
     }
 
     public static boolean isStripEmojisEnabled(Context context) {
+        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean v = cachedStripEmojis;
         if (v != null) return v;
-        boolean loaded = ZaxorPrefs.bool(context, ZaxorPrefs.CLEAN_CHAT_STRIP_EMOJIS, false);
+        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CLEAN_CHAT_STRIP_EMOJIS, false);
         cachedStripEmojis = loaded;
         return loaded;
     }
 
     public static boolean isReadOnlyNoUnreadEnabled(Context context) {
+        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean v = cachedReadOnlyNoUnread;
         if (v != null) return v;
-        boolean loaded = ZaxorPrefs.bool(context, ZaxorPrefs.CLEAN_CHAT_READONLY_NO_UNREAD, false);
+        boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CLEAN_CHAT_READONLY_NO_UNREAD, false);
         cachedReadOnlyNoUnread = loaded;
         return loaded;
     }

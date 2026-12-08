@@ -36,6 +36,7 @@ val downloadAllPatch =
                     section = BinocularsModsSection.MEDIA,
                     title = "Download all from gallery",
                     summary = "When you tap Download on a gallery post, choose between the current item and all items. Saved to Pictures/Reddit.",
+                    aiHint = "Save every photo in a multi-image album at once instead of one by one",
                     default = true,
                 ),
             )

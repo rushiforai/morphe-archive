@@ -25,6 +25,8 @@ final class ReviewData {
         /** The better move and its line, in UCI, when known. */
         String bestMove;
         List<String> bestLine = new ArrayList<>();
+        /** The engine's second-best line at the position before the move, in UCI, when requested. */
+        List<String> secondLine = new ArrayList<>();
         /** How deep the engine looked after the move, or 0 when not known. */
         int depth;
         /** How the game goes on after the move, in UCI. */
@@ -92,6 +94,7 @@ final class ReviewData {
             move.put("best", ply.best);
             move.putOpt("bestMove", ply.bestMove);
             move.put("bestLine", new JSONArray(ply.bestLine));
+            move.put("secondLine", new JSONArray(ply.secondLine));
             move.put("depth", ply.depth);
             move.put("lineAfter", new JSONArray(ply.lineAfter));
             if (ply.hasSecond()) move.put("secondScore", (double) ply.secondScore);
@@ -138,6 +141,7 @@ final class ReviewData {
             ply.best = move.getBoolean("best");
             ply.bestMove = move.has("bestMove") ? move.getString("bestMove") : null;
             ply.bestLine = strings(move.getJSONArray("bestLine"));
+            if (move.has("secondLine")) ply.secondLine = strings(move.getJSONArray("secondLine"));
             ply.depth = move.getInt("depth");
             ply.lineAfter = strings(move.getJSONArray("lineAfter"));
             if (move.has("secondScore")) ply.secondScore = (float) move.getDouble("secondScore");

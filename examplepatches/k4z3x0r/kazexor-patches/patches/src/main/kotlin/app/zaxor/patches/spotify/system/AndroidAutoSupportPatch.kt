@@ -184,12 +184,18 @@ val androidAutoSupportPatch = patch(
                         insns.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT
                 }
                 if (verdicts.isNotEmpty()) {
-                    for (i in verdicts) {
+                    for (i in verdicts.asReversed()) {
                         val reg = (insns[i + 1] as OneRegisterInstruction).registerA
-                        rootFilter.replaceInstruction(i + 1, constOneSmali(reg))
+                        rootFilter.addInstructions(
+                            i + 2,
+                            """
+                                invoke-static/range { v$reg .. v$reg }, $RUNTIME_CLASS->filterCarMediaBrowserRootAllowed(Z)Z
+                                move-result v$reg
+                            """.trimIndent(),
+                        )
                     }
                     hookedSteps++
-                    log.info("AndroidAuto: hooked ${verdicts.size} media-browser root checks")
+                    log.info("AndroidAuto: hooked ${verdicts.size} live-gated media-browser root checks")
                 }
             }
         }

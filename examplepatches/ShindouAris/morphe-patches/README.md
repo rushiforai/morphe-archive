@@ -69,11 +69,11 @@ and Brazilian Portuguese.
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**39 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**40 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 31 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
+| 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 32 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
 | 2 | [**Waze**](PATCHES.md#waze-comwaze) | 3 | `5.27.90.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 | 3 | [**WYN**](PATCHES.md#wyn-comwynautowyn) | 5 | `2.3.0` | [`com.wynauto.wyn`](https://play.google.com/store/apps/details?id=com.wynauto.wyn) |
 <!-- PATCHES_END -->

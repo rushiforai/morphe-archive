@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -15,6 +17,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val VIDEO_CROP =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
+private const val VIDEO_ENCODER =
+    "Lme/toidicakhia/extension/locket/camera/LocketVideoEncoder;"
 
 /**
  * `VideoTransformer.cropVideo(path, width, height, promise)` always starts a
@@ -29,8 +33,8 @@ private const val VIDEO_CROP =
 @Suppress("unused")
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
-    description = "Copies a recorded video that already matches the crop size instead of " +
-        "re-encoding it with Media3 Transformer.",
+    description = "Copies a video that already matches the crop size instead of re-encoding it, " +
+        "and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -92,6 +96,34 @@ val locketVideoCropPatch = bytecodePatch(
             implementation.addInstruction(10, BuilderInstruction11x(Opcode.MOVE_RESULT, 1))
             implementation.addInstruction(11, BuilderInstruction21t(Opcode.IF_EQZ, 1, original))
             implementation.addInstruction(12, BuilderInstruction10x(Opcode.RETURN_VOID))
+
+            // Probe the source and lower the target bitrate/resolution when the
+            // clip would otherwise exceed Locket's ~10 MB upload ceiling. The
+            // plan is staged before the doubles are converted to ints.
+            this.addInstructions(
+                7,
+                """
+                    invoke-static/range {p2 .. p5}, $VIDEO_CROP->scaleWidth(DD)D
+                    move-result-wide p2
+                    invoke-static/range {p2 .. p5}, $VIDEO_CROP->scaleHeight(DD)D
+                    move-result-wide p4
+                """.trimIndent()
+            )
+            this.addInstructions(
+                0,
+                "invoke-static/range {p1 .. p5}, " +
+                    "$VIDEO_CROP->stagePlan(Ljava/lang/String;DD)V"
+            )
+        }
+
+        // The staged bitrate must be applied by Media3's encoder factory. This
+        // lives here (instead of the Record video patch) so camera-roll videos
+        // keep the adaptive cap even when the recorded-video switch is off.
+        LocketVideoEncoderFactoryInitFingerprint.matchSingle().method.apply {
+            addInstruction(
+                1,
+                "invoke-static {p1}, $VIDEO_ENCODER->configureEncoderBuilder(Ljava/lang/Object;)V"
+            )
         }
     }
 }

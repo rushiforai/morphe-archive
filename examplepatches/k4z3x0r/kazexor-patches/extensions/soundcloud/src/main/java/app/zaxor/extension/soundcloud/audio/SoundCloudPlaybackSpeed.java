@@ -37,9 +37,13 @@ public final class SoundCloudPlaybackSpeed {
     private static Handler playerHandler;
     private static String currentUrn;
     private static String currentTitle;
+    private static String currentArtist;
+    private static volatile long currentPositionMs;
+    private static volatile long currentDurationMs;
     private static final Set<Object> MODIFIED_PLAYERS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Map<Class<?>, Method> MEDIA3_PLAYER_GETTER = new HashMap<>();
     private static final Map<Class<?>, Method> URN_GETTER = new HashMap<>();
+    private static final Map<Class<?>, Method> ARTIST_GETTER = new HashMap<>();
     private static Method setParametersMethod;
     private static Method getParametersMethod;
     private static Constructor<?> parametersCtor;
@@ -59,6 +63,7 @@ public final class SoundCloudPlaybackSpeed {
         try {
             String urn = extractUrn(playbackItem);
             String title = extractTitle(playbackItem);
+            String artist = extractArtist(playbackItem);
             Handler target;
             boolean newTrack;
             synchronized (LOCK) {
@@ -70,6 +75,12 @@ public final class SoundCloudPlaybackSpeed {
                 activePlayer = new WeakReference<>(baseExoPlayer);
                 currentUrn = urn;
                 if (title != null) currentTitle = title;
+                if (artist != null) currentArtist = artist;
+                else if (newTrack) currentArtist = null;
+                if (newTrack) {
+                    currentPositionMs = 0L;
+                    currentDurationMs = 0L;
+                }
                 target = playerHandler;
             }
             if (newTrack) {
@@ -77,14 +88,20 @@ public final class SoundCloudPlaybackSpeed {
                 SoundCloudAudioStudio.publish();
                 SoundCloudAbLoop.onTrackChanged(urn);
                 SleepTimerEngine.onTrackChanged(SoundCloudSettings.getAppContext(), urn);
+                SoundCloudMixResume.onTrackMetadata(urn, title, artist);
                 SoundCloudMixResume.onNewTrack(urn);
+                SoundCloudTrashBin.onPlay(urn, title, artist);
             }
             SoundCloudListeningStats.onPlaybackItem(urn, title);
+            if (title != null && artist != null) {
+                SoundCloudListeningStats.updateActiveTrackMetadata(title, artist);
+            }
             SoundCloudLyrics.setCurrentTrackUrn(urn);
             // Restore any previous sleep-timer fade BEFORE Crossfade starts a new fade-in.
             restoreVolumeIfFaded();
             SoundCloudCrossfade.onNewTrack(newTrack);
             SoundCloudPreviewSkipper.onPlay(urn, playbackItem);
+            SoundCloudTrackBlocklist.onTrackStarted(urn, title);
             if (target != null) {
                 target.post(() -> apply(false));
             }
@@ -95,6 +112,8 @@ public final class SoundCloudPlaybackSpeed {
 
     /** Injection point at LocalPlayback progress callback to drive crossfade, foreground guard & speed pin. */
     public static void onProgress(long positionMs, long durationMs) {
+        currentPositionMs = Math.max(0L, positionMs);
+        if (durationMs > 0L) currentDurationMs = durationMs;
         String urn;
         synchronized (LOCK) {
             urn = currentUrn;
@@ -104,6 +123,7 @@ public final class SoundCloudPlaybackSpeed {
         SoundCloudAbLoop.onProgress(positionMs, durationMs);
         SoundCloudLyrics.onProgress(positionMs, durationMs);
         SoundCloudCrossfade.onProgress(positionMs, durationMs);
+        SoundCloudEarHealthGuard.onProgressTick();
         SoundCloudForegroundGuard.repinIfVisible();
         if (!SoundCloudSettings.isActive("playback_speed_pitch")) return;
         if (SoundCloudSettings.getSpeedPercent() == 100) return;
@@ -207,6 +227,47 @@ public final class SoundCloudPlaybackSpeed {
         });
     }
 
+    public static void skipToPrevious() {
+        final Object base;
+        final Handler target;
+        synchronized (LOCK) {
+            base = activePlayer.get();
+            target = playerHandler;
+        }
+        if (base == null || target == null) return;
+        target.post(() -> {
+            try {
+                Object exo = unwrapMedia3Player(base);
+                if (exo == null) return;
+                try {
+                    exo.getClass().getMethod("seekToPreviousMediaItem").invoke(exo);
+                } catch (NoSuchMethodException e) {
+                    exo.getClass().getMethod("seekToPrevious").invoke(exo);
+                }
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    public static String getCurrentUrn() {
+        synchronized (LOCK) { return currentUrn; }
+    }
+
+    public static String getCurrentTitle() {
+        synchronized (LOCK) { return currentTitle; }
+    }
+
+    public static String getCurrentArtist() {
+        synchronized (LOCK) { return currentArtist; }
+    }
+
+    public static long getCurrentPositionMs() {
+        return currentPositionMs;
+    }
+
+    public static long getCurrentDurationMs() {
+        return currentDurationMs;
+    }
     public static void togglePlayPause() {
         final Object base;
         final Handler target;
@@ -461,6 +522,62 @@ public final class SoundCloudPlaybackSpeed {
                 }
             } catch (Throwable ignored) {
             }
+        }
+        return null;
+    }
+
+    public static void onLiveTrackMetadata(String title, String artist) {
+        String urn;
+        String effectiveTitle;
+        boolean triggerTrash = false;
+        synchronized (LOCK) {
+            urn = currentUrn;
+            if (title != null && !title.trim().isEmpty()) currentTitle = title.trim();
+            if (artist != null && !artist.trim().isEmpty()) {
+                boolean wasEmpty = (currentArtist == null || currentArtist.isEmpty());
+                currentArtist = artist.trim();
+                triggerTrash = wasEmpty && urn != null;
+            }
+            effectiveTitle = currentTitle;
+        }
+        if (urn != null && effectiveTitle != null && artist != null && !artist.trim().isEmpty()) {
+            SoundCloudMixResume.onTrackMetadata(urn, effectiveTitle, artist.trim());
+        }
+        if (triggerTrash) {
+            SoundCloudTrashBin.onPlay(urn, effectiveTitle, artist.trim());
+        }
+    }
+
+    private static String extractArtist(Object playbackItem) {
+        if (playbackItem == null) return null;
+        Class<?> cls = playbackItem.getClass();
+        Method getter;
+        boolean known;
+        synchronized (ARTIST_GETTER) {
+            known = ARTIST_GETTER.containsKey(cls);
+            getter = ARTIST_GETTER.get(cls);
+        }
+        if (!known) {
+            for (String name : new String[]{"getCreatorName", "getArtist", "getUserName", "getUsername"}) {
+                try {
+                    Method m = cls.getMethod(name);
+                    if (m.getParameterTypes().length == 0 && m.getReturnType() == String.class) {
+                        getter = m;
+                        break;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            synchronized (ARTIST_GETTER) {
+                ARTIST_GETTER.put(cls, getter);
+            }
+        }
+        if (getter != null) {
+            try {
+                Object val = getter.invoke(playbackItem);
+                if (val instanceof String && !((String) val).trim().isEmpty()) {
+                    return ((String) val).trim();
+                }
+            } catch (Throwable ignored) {}
         }
         return null;
     }

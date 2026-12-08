@@ -27,8 +27,16 @@ private const val UPDATE_PASSWORD_INFOBAR_CLASS =
     "Lcom/sec/android/app/sbrowser/infobars/UpdatePasswordInfoBar;"
 private const val SAMSUNG_PASS_MIGRATION_DIALOG_CLASS =
     "Lcom/sec/android/app/sbrowser/autofill/password/SamsungPassMigrationDialog;"
+private const val SAMSUNG_PASS_ACTIVATE_DIALOG_CLASS =
+    "Lcom/sec/android/app/sbrowser/autofill/password/SamsungPassActivateDialog;"
+private const val SAMSUNG_PASS_DATA_MIGRATION_CONTROLLER_CLASS =
+    "Lcom/sec/android/app/sbrowser/autofill/SamsungPassDataMigrationController;"
 private const val AUTOFILL_POPUP_EXTENSION_CLASS =
     "Lcom/sec/android/app/sbrowser/autofill/personal_data/AutofillPopupExtension;"
+private const val URL_BAR_CLASS =
+    "Lcom/sec/android/app/sbrowser/omnibox/UrlBar;"
+private const val LOCATION_BAR_CLASS =
+    "Lcom/sec/android/app/sbrowser/omnibox/LocationBar;"
 
 @Suppress("unused")
 val unlockThirdPartyAutofillPatch = bytecodePatch(
@@ -51,8 +59,7 @@ val unlockThirdPartyAutofillPatch = bytecodePatch(
             """
                 invoke-virtual {p0}, Lorg/chromium/components/autofill/AutofillManagerWrapper;->isDisabled()Z
                 move-result v0
-                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldEnableAutofillManagerWrapper(Z)Z
-                move-result v0
+                xor-int/lit8 v0, v0, 0x1
                 return v0
             """.trimIndent(),
         )
@@ -196,16 +203,34 @@ val unlockThirdPartyAutofillPatch = bytecodePatch(
             methodName = "showIfNeeded",
             parameterTypes = emptyList(),
             returnType = "V",
-        ).addInstructionsWithLabels(
+        ).addInstructions(
             0,
             """
-                const/4 v0, 0x0
-                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldSuppressSamsungPasswordUi(Landroid/content/Context;)Z
-                move-result v0
-                if-eqz v0, :sbrowserx_allow_migration_dialog
                 return-void
-                :sbrowserx_allow_migration_dialog
-                nop
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = SAMSUNG_PASS_ACTIVATE_DIALOG_CLASS,
+            methodName = "showIfNeeded",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                return-void
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = SAMSUNG_PASS_DATA_MIGRATION_CONTROLLER_CLASS,
+            methodName = "checkAndPerformDataMigration",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                return-void
             """.trimIndent(),
         )
 
@@ -218,6 +243,56 @@ val unlockThirdPartyAutofillPatch = bytecodePatch(
             """
                 invoke-static {p3}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->adjustSuggestPasswordStore(Z)Z
                 move-result p3
+            """.trimIndent(),
+        )
+
+        // Prevent UrlBar (location_bar_edit_text) & LocationBar from leaking ViewStructure or triggering
+        // Samsung Pass / AutofillManager heuristics on Android 14+ regardless of package name.
+        findMethodOrThrow(
+            classType = URL_BAR_CLASS,
+            methodName = "onProvideAutofillStructure",
+            parameterTypes = listOf("Landroid/view/ViewStructure;", "I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                return-void
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = URL_BAR_CLASS,
+            methodName = "onFinishInflate",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->disableAutofillOnUrlBar(Landroid/view/View;)V
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = URL_BAR_CLASS,
+            methodName = "onAttachedToWindow",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->disableAutofillOnUrlBar(Landroid/view/View;)V
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = LOCATION_BAR_CLASS,
+            methodName = "onAttachedToWindow",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->disableAutofillOnLocationBar(Ljava/lang/Object;)V
             """.trimIndent(),
         )
     }

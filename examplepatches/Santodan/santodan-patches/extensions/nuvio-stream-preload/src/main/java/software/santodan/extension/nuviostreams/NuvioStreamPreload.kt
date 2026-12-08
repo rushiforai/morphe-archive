@@ -22,6 +22,8 @@ object NuvioStreamPreload {
     private const val CW = "continue_watching"
     private const val DETAILS = "details"
     private const val NEXT = "next_episode"
+    /** A Continue Watching card must keep focus this long before its sources are searched. */
+    private const val CW_FOCUS_DELAY_MS = 1_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val settings = MutableStateFlow(0)
     private val states = ConcurrentHashMap<String, Any>()
@@ -31,6 +33,9 @@ object NuvioStreamPreload {
     private val nextPermits = MutableStateFlow<Map<Any, Permit>>(emptyMap())
     @Volatile private var component: Any? = null
     @Volatile private var repository: Any? = null
+    private val focusLock = Any()
+    private var focusedCard: Pair<Any?, StreamTargets.Media>? = null
+    private var focusJob: Job? = null
     private val heroResolver by lazy {
         Class.forName(NuvioNative.DETAIL_RESOLVER_NAME).getDeclaredMethod(NuvioNative.DETAIL_RESOLVER_METHOD,
             Class.forName("com.nuvio.tv.domain.model.Meta"),
@@ -127,10 +132,36 @@ object NuvioStreamPreload {
         queue.offer(StreamPreloadQueue.Target(mode, active, media.type, media.videoId, media.season, media.episode))
     }
 
+    /** Runs on every composition of a card's content; only the card that keeps focus is preloaded. */
     @JvmStatic fun onContinueWatching(card: Any) {
         if (!enabled(CW)) return
-        try { offer(CW, StreamTargets.continueWatching(card)) }
+        try {
+            val focused = field(card, NuvioNative.HOME_CARD_FOCUSED_FIELD) == true
+            onContinueWatchingFocus(StreamTargets.continueWatching(card), focused)
+        }
         catch (error: Exception) { Log.e(TAG, "Continue Watching target read failed", error) }
+    }
+
+    private fun onContinueWatchingFocus(media: StreamTargets.Media?, focused: Boolean) = synchronized(focusLock) {
+        val key = media?.let { profile() to it }
+        if (!focused) {
+            // Focus left this card before the delay: drop its pending preload.
+            if (key != null && key == focusedCard) cancelContinueWatchingFocus()
+            return@synchronized
+        }
+        if (key == focusedCard) return@synchronized // Recomposition of the card already handled.
+        focusJob?.cancel()
+        focusedCard = key
+        focusJob = if (media == null) null else scope.launch {
+            delay(CW_FOCUS_DELAY_MS)
+            offer(CW, media)
+        }
+    }
+
+    private fun cancelContinueWatchingFocus() = synchronized(focusLock) {
+        focusJob?.cancel()
+        focusJob = null
+        focusedCard = null
     }
 
     @JvmStatic fun observeDetails(model: Any) {
@@ -283,6 +314,7 @@ object NuvioStreamPreload {
                 preferences().edit().putBoolean(mode, value).apply()
                 method(state.javaClass, "setValue", 1).invoke(state, value)
                 if (!value) queue.disable(mode)
+                if (!value && mode == CW) cancelContinueWatchingFocus()
                 settings.value += 1
                 Log.d(TAG, "Preload setting mode=$mode enabled=$value")
             }
@@ -292,7 +324,7 @@ object NuvioStreamPreload {
                 else -> "Preload streams on detail page"
             }
             val description = when (mode) {
-                CW -> "Search sources in the background for visible episodes and movies."
+                CW -> "Search sources in the background for the focused episode or movie."
                 NEXT -> "Fetch the next episode's source list after 30 seconds of playback."
                 else -> "Search sources for the detail page's Play or Resume episode or movie."
             }

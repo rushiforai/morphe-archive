@@ -96,11 +96,11 @@ public final class GboardSettingsGroupingTest {
                         + "GboardKeyboardLayoutSettingsGroupFeature.java");
 
         assertInOrder(registrySource,
-                "new GboardSwiftKeySettingsFeature(context)",
                 "new GboardKeyboardAppearanceSettingsGroupFeature(context)",
                 "new GboardKeyboardLayoutSettingsGroupFeature(context)",
                 "new GboardKeyboardToolsSettingsGroupFeature(context)",
                 "new GboardAtMentionSettingsFeature(context)",
+                "new GboardSwiftKeySettingsFeature(context)",
                 "new GboardRamblerEnhancementsSettingsFeature(context)",
                 "new GboardAiVoiceSettingsGroupFeature(context)",
                 "new GboardLanguageModelSettingsFeature(context)",
@@ -109,45 +109,83 @@ public final class GboardSettingsGroupingTest {
                 "new GboardSettingsHomepageSettingsFeature()",
                 "new GboardLauncherIconSettingsFeature(context)",
                 "new GboardBackupRestoreSettingsFeature(context)",
+                "new GboardRamblerUpdatesSettingsFeature(context)",
                 "new GboardDeveloperOptionsSettingsFeature(context)");
         Assert.assertFalse(
                 "AMOLED dark mode must live inside Appearance & Theme, not at top level",
                 registrySource.contains("GboardAmoledDarkKeyboardSettingsFeature"));
-        assertInOrder(appearanceGroupSource.substring(appearanceGroupSource.indexOf("Arrays.asList(")),
+        assertInOrder(appearanceGroupSource.substring(appearanceGroupSource.indexOf("SubSection")),
                 "new GboardAmoledDarkKeyboardSettingsFeature(context)",
                 "new GboardFrostedGlassSettingsFeature(context)",
                 "new GboardCustomThemeSettingsFeature(context)",
                 "new GboardRoundedKeyboardSettingsFeature(context)",
                 "new GboardSpacebarLogoSettingsFeature(context)",
-                "new GboardEmojiSizeSettingsFeature(context)");
+                "new GboardEmojiSizeSettingsFeature(context)",
+                "new GboardEmojiExtrasSettingsFeature(context)",
+                "new GboardGoogleSansSettingsFeature(context)");
         assertInOrder(aiVoiceGroupSource.substring(aiVoiceGroupSource.indexOf("Arrays.asList(")),
                 "new GboardAiWritingToolsSettingsFeature(context)",
                 "new GboardAdvancedVoiceSettingsFeature(context)",
                 "new GboardBluetoothMicrophoneSettingsFeature(context)");
-        assertInOrder(toolsGroupSource.substring(toolsGroupSource.indexOf("Arrays.asList(")),
+        assertInOrder(toolsGroupSource.substring(toolsGroupSource.indexOf("SubSection")),
                 "new GboardTopRowSwipeSettingsFeature(context)",
                 "new GboardRowSwipeUndoSettingsFeature(context)",
-                "new GboardManualIncognitoSettingsFeature(context)",
-                "new GboardLongPressQuickActionsSettingsFeature(context)",
                 "new GboardCursorTrackpadSettingsFeature(context)",
+                "new GboardSwipeDismissSettingsFeature(context)",
+                "new GboardLongPressQuickActionsSettingsFeature(context)",
+                "new GboardEditingAccessPointsSettingsFeature(context)",
+                "new GboardShiftDeleteSettingsFeature(context)",
+                "new GboardTranslateAndSpellCheckSettingsFeature(context)",
+                "new GboardManualIncognitoSettingsFeature(context)",
                 "new GboardOcrSettingsFeature(context)",
                 "new GboardQuickInsertSettingsFeature(context)",
                 "new GboardFloatingWebSearchSettingsFeature(context)",
                 "new GboardCalculatorSettingsFeature(context)",
-                "new GboardSwipeDismissSettingsFeature(context)");
-        assertInOrder(layoutGroupSource.substring(layoutGroupSource.indexOf("Arrays.asList(")),
+                "new GboardKeypressHapticsSettingsFeature(context)");
+        assertInOrder(layoutGroupSource.substring(layoutGroupSource.indexOf("SubSection")),
                 "new GboardAccessPointCountSettingsFeature(context)",
+                "new GboardSecondToolbarSettingsFeature(context)",
                 "new GboardAccessPointsMenuSettingsFeature(context)",
                 "new GboardCloseProactiveSuggestionsSettingsFeature(context)",
                 "new GboardSymbolFooterOrderSettingsFeature(context)",
                 "new GboardSplitKeyboardSettingsFeature(context)",
                 "new GboardAccessibilityLayoutSettingsFeature(context)",
+                "new GboardHideLongPressAccentsSettingsFeature(context)",
                 "new GboardEnglishUppercaseToggleSettingsFeature(context)",
                 "new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context)",
                 "new GboardZhuyinBottomRowWeightSettingsFeature(context)");
         Assert.assertFalse(registrySource.contains("GboardKeyboardSettingsGroupFeature"));
         Assert.assertFalse(registrySource.contains("GboardMoreSettingsGroupFeature"));
+    }
 
+    @Test
+    public void featureGroupWithSubSectionsEmitsNamedNonEmptySectionsAndFlattensNavigationChildren()
+            throws Exception {
+        FakeFeature hidden = new FakeFeature("Hidden", "Hidden", false);
+        FakeFeature first = new FakeFeature("First", "First summary", true);
+        FakeFeature second = new FakeFeature("Second", "Second summary", true);
+        RecordingHost host = new RecordingHost();
+        GboardFeatureGroup group = GboardFeatureGroup.withSubSections(
+                "Grouped",
+                "Grouped summary",
+                "Rambler Bangla",
+                "Header summary",
+                "Empty",
+                "Empty summary",
+                Arrays.asList(
+                        new GboardFeatureGroup.SubSection("Empty Section",
+                                Collections.singletonList(hidden)),
+                        new GboardFeatureGroup.SubSection("Section A",
+                                Collections.singletonList(first)),
+                        new GboardFeatureGroup.SubSection("Section B",
+                                Collections.singletonList(second))));
+
+        Assert.assertEquals(3, group.getNavigationChildren().size());
+        GboardPatchesSettingsContract.Screen screen = group.buildScreen(host);
+        List<?> sections = reflectList(screen, "getSections");
+        Assert.assertEquals(2, sections.size());
+        Assert.assertEquals("Section A", reflectString(sections.get(0), "getTitle"));
+        Assert.assertEquals("Section B", reflectString(sections.get(1), "getTitle"));
     }
 
     @Test

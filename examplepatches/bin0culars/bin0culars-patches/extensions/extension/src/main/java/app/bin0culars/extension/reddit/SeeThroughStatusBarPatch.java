@@ -34,7 +34,7 @@ public final class SeeThroughStatusBarPatch {
                     } catch (Throwable ignored) {
                     }
                     try {
-                        if (on()) {
+                        if (on() && !isFadeHidden()) {
                             drawScrim(scope);
                         }
                     } catch (Throwable ignored) {
@@ -69,6 +69,14 @@ public final class SeeThroughStatusBarPatch {
 
     private static boolean on() {
         return BinocularsMods.isEnabled("see_through_status_bar") && !sideLayout;
+    }
+
+    static boolean isFadeHidden() {
+        try {
+            return on() && !BinocularsMods.isEnabled("see_through_status_bar_fade");
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static void sideLayout(boolean value) {

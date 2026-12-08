@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+
+reviews:
+  profile: chill
+  auto_review:
+    enabled: true
+    # Automatic reviews cover PRs targeting dev in addition to the default
+    # branch (main): base_branches adds non-default branches, it cannot
+    # exclude the default one. The anchored regex prevents near-misses such
+    # as dev-2 from matching.
+    base_branches:
+      - "^dev$"
+    drafts: false
+  path_instructions:
+    - path: "**"
+      instructions: |
+        - Hunt for real bugs first: logic errors, off-by-one errors, null and
+          empty-handling gaps, unhandled error paths, race conditions, and
+          incorrect assumption about input data. Report concrete failure
+          scenarios, not style nits dressed up as bugs.
+        - Strive for clean code: clear names, small single-purpose functions,
+          no dead code, no duplicated logic. Flag copy-pasted blocks that
+          should be one shared helper.
+        - Prefer simplicity: the simplest implementation that solves the
+          problem. Flag speculative generality, premature abstraction and
+          one-implementation interfaces.
+        - Prefer reusability: check existing utilities and shared code before
+          adding a new helper; flag logic that duplicates something the
+          codebase already has, and new code that should have been placed in
+          or use an existing module instead.
+        - When suggesting a fix, show the smallest concrete change that
+          resolves the finding.
+    - path: "patches/src/main/kotlin/**"
+      instructions: |
+        - Fingerprints must be structural anchors (return type, parameter
+          list, string literals, field usage, instruction shapes), never
+          obfuscated names, and must match exactly one method. Document in
+          KDoc why an anchor shape was chosen when it is not obvious.
+        - Optional hooks must resolve with methodOrNull (or matchSingle
+          equivalents) and degrade to a no-op; hooks every supported target
+          must have should use .method and fail loudly.
+        - Fail with an actionable PatchException that names the class/method/
+          resource and the likely fix — never a bare cast error or silent
+          skip.
+        - Patches stay small: a hook plus a few instructions. Any logic,
+          state or UI belongs in the extension module
+          (extensions/chesscom, extensions/notesnook), not in smali.
+        - Do not make classes mutable just to read them: mutableClassDefBy
+          inside classDefForEach converts and recompiles every class in the
+          app (multi-GB memory blowups on large targets). Scan first,
+          collect matches, and convert only classes that get a hook.
+        - Extension classes and methods are referenced from smali by exact
+          L...; descriptors. A rename that does not update every descriptor
+          in the same change is a bug.
+        - Descriptor strings and version constants live in the app's
+          shared/Constants.kt; flag scattered L...; or version literals.
+        - Every user-facing patch declares compatibleWith(Constants....);
+          dependencies with dependsOn; extensions with extendWith. A patch
+          without compatibleWith is silently treated as universal.
+        - Option builders (stringOption etc.) surface in the user UI; option
+          names and patch names follow the README conventions: named after
+          what they do, third-person present-tense descriptions ending with
+          a period.
+        - Patches rewrite client behavior only. Flag any wording or code
+          implying a server-side entitlement is being unlocked.
+        - New java.* calls must exist on Android API 26 (checkAndroidApi
+          desugars and enforces this); extension code must additionally
+          keep API 23 compatibility.
+        - Flag hardcoded signing keys, passwords, tokens, and any patch-time
+          write outside the APK itself (dex, decoded resources, native
+          libraries) or the supported engine cache in the system temporary
+          directory (the Stockfish patch's documented download/install
+          flow). Writing into the repository or .tmp/ at patch time is
+          always a bug.
+    - path: "extensions/**"
+      instructions: |
+        - Extension code must stay Android API 23 compatible; no newer JDK
+          APIs (java.util.HexFormat, recent java.time helpers).
+        - Only compileOnly dependencies: the target app provides Kotlin
+          stdlib and androidx.annotation at runtime; bundled copies of them
+          are a bug.
+        - A feature added to a patch bundle needs its extension plumbing
+          (marker, settings page, storage key) in the same change or the
+          feature silently has no switch.
+    - path: "patches/src/main/resources/**"
+      instructions: |
+        - Resource edits go through the decoded XML (document()/resourceFile
+          patterns); flag raw string surgery on XML.
+        - Files bundled here are read from the patch's own classloader and
+          written into the app; a path here must match the resourceFile(...)
+          target path exactly.
+    - path: "{README.md,AGENTS.md,docs/**,PATCHES.md,patches-list.json,patches-bundle.json,NOTICE}"
+      instructions: |
+        - Never hand-edit generated files: patches-list.json,
+          patches-bundle.json, PATCHES.md, the README block between
+          <!-- PATCHES_START --> and <!-- PATCHES_END -->, and CHANGELOG.md
+          are produced by the release CI.
+        - Per-app handbooks (docs/apps/) must stay current with the code in
+          the same change: a changed hook, fingerprint, target or
+          verification result that leaves a stale page is a finding.
+        - Adding or touching an app requires the full checklist to hold:
+          docs/apps/<app>.md, the README app summary, the verify tool
+          markers/targets, and the AGENTS.md app table — half-added apps are
+          a finding.
+
+chat:
+  auto_reply: true

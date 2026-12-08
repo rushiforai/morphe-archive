@@ -1,0 +1,52 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/credit-karma/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 33,
+            "start": 25
+          },
+          "note": "Documentation describes the tracking, attribution, profiling and integrity surface.",
+          "path": "docs/credit-karma/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-creditkarma-mobile-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.creditkarma.mobile",
+      "patchId": "Remove Tracking",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents Datadog, Kochava, AAID, Firebase, Segment, Qualtrics, New Relic and integrity checks; compiled metadata declares Remove Tracking for 26.47. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "26.47",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.creditkarma.mobile",
+  "schemaVersion": 1
+}

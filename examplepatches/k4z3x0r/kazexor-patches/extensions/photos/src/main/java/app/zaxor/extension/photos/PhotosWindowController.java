@@ -1,0 +1,547 @@
+// extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWindowController.java
+// Java / Android API 26+ / AMOLED, Viewer Max Brightness, Keep Screen On, 120Hz, OLED Dimmer, Double-Back Exit, Floating X0R Pill & Cache Cleaner
+
+package app.zaxor.extension.photos;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.SystemClock;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Display;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+@SuppressWarnings("unused")
+public final class PhotosWindowController {
+
+    private static final String DIMMER_TAG = "zaxor_photos_night_dimmer";
+    private static final String PILL_TAG = "zaxor_photos_floating_pill";
+    private static final long DOUBLE_BACK_WINDOW_MS = 2_000L;
+
+    private static final Set<Window> OWNED_KEEP_SCREEN_ON = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final WeakHashMap<Window, Float> OWNED_BRIGHTNESS_ORIG = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Object> API33_DOUBLE_BACK = new WeakHashMap<>();
+    private static volatile long lastBackPressMs;
+
+    private PhotosWindowController() {
+    }
+
+    public static void applyToActivity(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        PhotosSettings.init(activity);
+        PhotosAppLock.applyRecentsShield(activity);
+
+        boolean isSettings = activity instanceof PhotosSettingsActivity;
+        boolean isViewer = isPhotoViewerActivity(activity);
+        boolean isHome = isHomeActivity(activity);
+
+        if (!isSettings) {
+            applyAmoledWindow(activity);
+            applyHighRefreshRate(activity);
+            applyViewerBrightness(activity, isViewer);
+            applyKeepScreenOn(activity, isViewer);
+            applyFloatingPill(activity, isHome);
+            syncDoubleBackExit(activity, isHome);
+        }
+        applyNightDimmer(activity);
+    }
+
+    public static void onActivityPaused(Activity activity) {
+        if (activity == null) return;
+        restoreBrightnessIfOwned(activity.getWindow());
+    }
+
+    public static void onActivityDestroyed(Activity activity) {
+        if (activity == null) return;
+        unregisterApi33DoubleBack(activity);
+        Window w = activity.getWindow();
+        if (w != null) {
+            synchronized (OWNED_KEEP_SCREEN_ON) {
+                OWNED_KEEP_SCREEN_ON.remove(w);
+            }
+            synchronized (OWNED_BRIGHTNESS_ORIG) {
+                OWNED_BRIGHTNESS_ORIG.remove(w);
+            }
+        }
+    }
+
+    private static boolean isPhotoViewerActivity(Activity activity) {
+        String name = activity.getClass().getName();
+        return name.contains("PhotoPagerActivity")
+                || name.contains("HostPhotoPagerActivity")
+                || name.contains("VideoPlayerActivity")
+                || name.contains("MoviePlayer");
+    }
+
+    private static boolean isHomeActivity(Activity activity) {
+        String name = activity.getClass().getName();
+        return name.endsWith(".HomeActivity") || name.endsWith("HomeActivity");
+    }
+
+    // ---- AMOLED Window ----
+
+    private static void applyAmoledWindow(Activity activity) {
+        Window w = activity.getWindow();
+        if (w == null) return;
+        boolean darkMode = (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (!darkMode) return;
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AMOLED_DARK_THEME)) return;
+        try {
+            w.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+            w.setStatusBarColor(Color.BLACK);
+            w.setNavigationBarColor(Color.BLACK);
+            PhotosHooks.recordHit("amoled_window");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- High Refresh Rate (60/90/120/144Hz highest supported mode) ----
+
+    private static void applyHighRefreshRate(Activity activity) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.HIGH_REFRESH_RATE)) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        try {
+            Display display = Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+            if (display == null) return;
+            Display.Mode current = display.getMode();
+            Display.Mode[] modes = display.getSupportedModes();
+            if (current == null || modes == null || modes.length == 0) return;
+            Display.Mode best = current;
+            for (Display.Mode m : modes) {
+                if (m.getPhysicalWidth() == current.getPhysicalWidth()
+                        && m.getPhysicalHeight() == current.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate()) {
+                    best = m;
+                }
+            }
+            WindowManager.LayoutParams lp = w.getAttributes();
+            if (lp != null && lp.preferredDisplayModeId != best.getModeId()) {
+                lp.preferredDisplayModeId = best.getModeId();
+                lp.preferredRefreshRate = best.getRefreshRate();
+                w.setAttributes(lp);
+                PhotosHooks.recordHit("high_refresh_rate");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Viewer Max Brightness Boost (with exact restore) ----
+
+    private static void applyViewerBrightness(Activity activity, boolean isViewer) {
+        Window w = activity.getWindow();
+        if (w == null) return;
+        if (isViewer && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_MAX_BRIGHTNESS)) {
+            try {
+                WindowManager.LayoutParams lp = w.getAttributes();
+                if (lp == null) return;
+                synchronized (OWNED_BRIGHTNESS_ORIG) {
+                    if (!OWNED_BRIGHTNESS_ORIG.containsKey(w)) {
+                        OWNED_BRIGHTNESS_ORIG.put(w, lp.screenBrightness);
+                    }
+                }
+                float target = PhotosSettings.getViewerBrightnessPct() / 100f;
+                if (Math.abs(lp.screenBrightness - target) > 0.01f) {
+                    lp.screenBrightness = target;
+                    w.setAttributes(lp);
+                    PhotosHooks.recordHit("viewer_brightness_boost");
+                }
+            } catch (Throwable ignored) {
+            }
+        } else {
+            restoreBrightnessIfOwned(w);
+        }
+    }
+
+    private static void restoreBrightnessIfOwned(Window w) {
+        if (w == null) return;
+        Float orig;
+        synchronized (OWNED_BRIGHTNESS_ORIG) {
+            orig = OWNED_BRIGHTNESS_ORIG.remove(w);
+        }
+        if (orig == null) return;
+        try {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            if (lp != null) {
+                lp.screenBrightness = orig;
+                w.setAttributes(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Keep Screen On in Viewer (owned tracking) ----
+
+    private static void applyKeepScreenOn(Activity activity, boolean isViewer) {
+        Window w = activity.getWindow();
+        if (w == null) return;
+        boolean want = isViewer && PhotosSettings.isFeatureActive(PhotosPatchFeature.KEEP_SCREEN_ON_VIEWER);
+        try {
+            if (want) {
+                int flags = w.getAttributes() != null ? w.getAttributes().flags : 0;
+                if ((flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) == 0) {
+                    synchronized (OWNED_KEEP_SCREEN_ON) {
+                        OWNED_KEEP_SCREEN_ON.add(w);
+                    }
+                    w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    PhotosHooks.recordHit("keep_screen_on");
+                }
+            } else {
+                boolean owned;
+                synchronized (OWNED_KEEP_SCREEN_ON) {
+                    owned = OWNED_KEEP_SCREEN_ON.remove(w);
+                }
+                if (owned) {
+                    w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- OLED Night Comfort Dimmer (with Dusk-to-Dawn Schedule) ----
+
+    private static boolean shouldApplyDimmerNow() {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.OLED_NIGHT_DIMMER)) return false;
+        if (PhotosSettings.getDimmerIntensityPct() <= 0) return false;
+        if (!PhotosSettings.isDimmerAutoNight()) return true;
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return hour >= 20 || hour < 6;
+    }
+
+    private static int resolveDimmerColor() {
+        int pct = PhotosSettings.getDimmerIntensityPct();
+        int alpha = Math.max(0, Math.min(180, (int) Math.round(pct * 2.55)));
+        return PhotosSettings.isDimmerWarm()
+                ? Color.argb(alpha, 255, 138, 42)
+                : Color.argb(alpha, 0, 0, 0);
+    }
+
+    public static void applyNightDimmer(Activity activity) {
+        if (activity == null) return;
+        Window w = activity.getWindow();
+        if (w != null) applyNightDimmerToDecor(activity, w.getDecorView());
+    }
+
+    public static void applyNightDimmerToDialog(Context ctx, Dialog dialog) {
+        if (ctx == null || dialog == null) return;
+        Window w = dialog.getWindow();
+        if (w != null) applyNightDimmerToDecor(ctx, w.getDecorView());
+    }
+
+    private static void applyNightDimmerToDecor(Context ctx, View decor) {
+        if (!(decor instanceof ViewGroup)) return;
+        ViewGroup vg = (ViewGroup) decor;
+        View existing = vg.findViewWithTag(DIMMER_TAG);
+        if (!shouldApplyDimmerNow()) {
+            if (existing != null) vg.removeView(existing);
+            return;
+        }
+        if (existing == null) {
+            existing = new View(ctx);
+            existing.setTag(DIMMER_TAG);
+            existing.setClickable(false);
+            existing.setFocusable(false);
+            existing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            existing.setElevation(9500f);
+            vg.addView(existing, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        existing.setBackgroundColor(resolveDimmerColor());
+    }
+
+    // ---- Double-Back Exit Guard (HomeActivity, Fragment/Dispatcher Back-Stack Safe) ----
+
+    private static boolean hasInAppBackHandlers(Activity activity) {
+        if (activity == null) return false;
+        try {
+            Method getFm = activity.getClass().getMethod("getSupportFragmentManager");
+            Object fm = getFm.invoke(activity);
+            if (fm != null) {
+                Object cnt = fm.getClass().getMethod("getBackStackEntryCount").invoke(fm);
+                if (cnt instanceof Integer && (Integer) cnt > 0) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method getDisp = activity.getClass().getMethod("getOnBackPressedDispatcher");
+            Object disp = getDisp.invoke(activity);
+            if (disp != null) {
+                Object has = disp.getClass().getMethod("hasEnabledCallbacks").invoke(disp);
+                if (Boolean.TRUE.equals(has)) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static boolean shouldInterceptBackPress(Activity activity) {
+        if (activity == null || !isHomeActivity(activity)) return false;
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.DOUBLE_BACK_EXIT)) return false;
+        if (hasInAppBackHandlers(activity)) return false;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastBackPressMs <= DOUBLE_BACK_WINDOW_MS) {
+            lastBackPressMs = 0L;
+            return false;
+        }
+        lastBackPressMs = now;
+        PhotosHooks.recordHit("double_back_exit");
+        Toast.makeText(activity,
+                PhotosI18n.t("Press Back again to exit Photos", "Nhấn Quay lại lần nữa để thoát Photos"),
+                Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
+    private static void syncDoubleBackExit(Activity activity, boolean isHome) {
+        // Never register a blanket API 33+ PRIORITY_DEFAULT OnBackInvokedCallback on HomeActivity,
+        // as it would shadow HomeActivity's Fragment/OnBackPressedDispatcher in-app navigation.
+        unregisterApi33DoubleBack(activity);
+    }
+
+    private static void unregisterApi33DoubleBack(Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || activity == null) return;
+        Object proxy;
+        synchronized (API33_DOUBLE_BACK) {
+            proxy = API33_DOUBLE_BACK.remove(activity);
+        }
+        if (proxy == null) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Method getDispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher");
+            Object dispatcher = getDispatcher.invoke(activity);
+            if (dispatcher != null) {
+                Method unreg = dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass);
+                unreg.invoke(dispatcher, proxy);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Draggable Floating X0R Quick-Access Pill (Zero Overlay Permission) ----
+
+    private static void applyFloatingPill(Activity activity, boolean isHome) {
+        Window w = activity.getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        ViewGroup vg = (ViewGroup) decor;
+        View existing = vg.findViewWithTag(PILL_TAG);
+
+        boolean want = isHome && PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_SETTINGS_PILL);
+        if (!want) {
+            if (existing != null) vg.removeView(existing);
+            return;
+        }
+        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        int pillW = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 50f, dm));
+        int pillH = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 30f, dm));
+        int margin = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f, dm));
+        int minTop = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 72f, dm));
+        int bottomInset = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 120f, dm));
+
+        if (existing != null) {
+            int maxXExisting = Math.max(margin, dm.widthPixels - pillW - margin);
+            int maxYExisting = Math.max(minTop, dm.heightPixels - pillH - minTop);
+            existing.setX(clamp((int) existing.getX(), margin, maxXExisting));
+            existing.setY(clamp((int) existing.getY(), minTop, maxYExisting));
+            return;
+        }
+
+        TextView pill = new TextView(activity);
+        pill.setTag(PILL_TAG);
+        pill.setText("X0R");
+        pill.setTextColor(Color.WHITE);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setGravity(Gravity.CENTER);
+        pill.setContentDescription("Photos X0R Settings");
+        pill.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 10f, dm));
+
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.parseColor("#E64285F4"), Color.parseColor("#E634A853")}
+        );
+        bg.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16f, dm));
+        bg.setStroke(Math.max(1, Math.round(dm.density)), Color.parseColor("#66FFFFFF"));
+        pill.setBackground(bg);
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(pillW, pillH);
+        int maxX = Math.max(margin, dm.widthPixels - pillW - margin);
+        int maxY = Math.max(minTop, dm.heightPixels - pillH - bottomInset);
+        int initX = clamp(PhotosSettings.getPillX(maxX), margin, maxX);
+        int initY = clamp(PhotosSettings.getPillY(maxY - Math.round(40f * dm.density)), minTop, maxY);
+        pill.setX(initX);
+        pill.setY(initY);
+
+        final int touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
+        final float[] dragState = new float[5]; // downX, downY, origX, origY, movedFlag
+        pill.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragState[0] = ev.getRawX();
+                    dragState[1] = ev.getRawY();
+                    dragState[2] = v.getX();
+                    dragState[3] = v.getY();
+                    dragState[4] = 0f;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = ev.getRawX() - dragState[0];
+                    float dy = ev.getRawY() - dragState[1];
+                    if (Math.hypot(dx, dy) > touchSlop) {
+                        dragState[4] = 1f;
+                    }
+                    int curMaxX = Math.max(margin, vg.getWidth() - v.getWidth() - margin);
+                    int curMaxY = Math.max(minTop, vg.getHeight() - v.getHeight() - minTop);
+                    v.setX(clamp((int) (dragState[2] + dx), margin, curMaxX));
+                    v.setY(clamp((int) (dragState[3] + dy), minTop, curMaxY));
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (ev.getActionMasked() == MotionEvent.ACTION_UP && dragState[4] < 0.5f) {
+                        PhotosHooks.recordHit("floating_pill_tap");
+                        PhotosAppLock.runWhenUnlocked(activity, () -> PhotosRuntime.openSettingsHub(activity));
+                    } else {
+                        int curMaxX2 = Math.max(margin, vg.getWidth() - v.getWidth() - margin);
+                        int snappedX = (v.getX() + v.getWidth() / 2f) < (vg.getWidth() / 2f) ? margin : curMaxX2;
+                        v.animate().x(snappedX).setDuration(180L).start();
+                        PhotosSettings.setPillPosition(snappedX, (int) v.getY());
+                    }
+                    return true;
+                default:
+                    return false;
+            }
+        });
+
+        vg.addView(pill, lp);
+        PhotosHooks.recordHit("floating_settings_pill");
+    }
+
+    // ---- NIO Symlink-Safe Cache Cleaner (NOFOLLOW_LINKS + Canonical Root Containment + Max Depth) ----
+
+    private static final int MAX_CACHE_DEPTH = 16;
+
+    public static long measureCacheBytes(Context ctx) {
+        if (ctx == null) return 0L;
+        long total = 0L;
+        total += measureRootSafe(ctx.getCacheDir());
+        total += measureRootSafe(ctx.getExternalCacheDir());
+        return total;
+    }
+
+    public static long clearCacheSafe(Context ctx) {
+        if (ctx == null) return 0L;
+        long before = measureCacheBytes(ctx);
+        clearRootSafe(ctx.getCacheDir());
+        clearRootSafe(ctx.getExternalCacheDir());
+        long after = measureCacheBytes(ctx);
+        PhotosHooks.recordHit("cache_clean");
+        return Math.max(0L, before - after);
+    }
+
+    private static Path resolveSafeRoot(File dir) {
+        if (dir == null) return null;
+        try {
+            Path p = dir.toPath();
+            java.nio.file.attribute.BasicFileAttributes rootAttrs = Files.readAttributes(
+                    p, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            if (rootAttrs.isSymbolicLink() || !rootAttrs.isDirectory()) return null;
+            return p.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+        } catch (Throwable failClosed) {
+            return null;
+        }
+    }
+
+    private static long measureRootSafe(File dir) {
+        Path realRoot = resolveSafeRoot(dir);
+        if (realRoot == null) return 0L;
+        return dirSizeSafe(realRoot, realRoot, 0);
+    }
+
+    private static void clearRootSafe(File dir) {
+        Path realRoot = resolveSafeRoot(dir);
+        if (realRoot == null) return;
+        deleteChildrenSafe(realRoot, realRoot, 0);
+    }
+
+    private static long dirSizeSafe(Path realRoot, Path dir, int depth) {
+        if (depth > MAX_CACHE_DEPTH) return 0L;
+        long sum = 0L;
+        try (java.nio.file.DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path child : stream) {
+                try {
+                    java.nio.file.attribute.BasicFileAttributes attrs = Files.readAttributes(
+                            child, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    if (attrs.isSymbolicLink()) continue;
+                    Path realChild = child.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    if (!realChild.startsWith(realRoot)) continue;
+                    if (attrs.isDirectory()) {
+                        sum += dirSizeSafe(realRoot, realChild, depth + 1);
+                    } else if (attrs.isRegularFile()) {
+                        sum += attrs.size();
+                    }
+                } catch (Throwable failClosed) {
+                    // Fail closed on any unreadable or symlinked child.
+                }
+            }
+        } catch (Throwable failClosed) {
+            return sum;
+        }
+        return sum;
+    }
+
+    private static void deleteChildrenSafe(Path realRoot, Path dir, int depth) {
+        if (depth > MAX_CACHE_DEPTH) return;
+        try (java.nio.file.DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path child : stream) {
+                try {
+                    java.nio.file.attribute.BasicFileAttributes attrs = Files.readAttributes(
+                            child, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    if (attrs.isSymbolicLink()) continue;
+                    Path realChild = child.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    if (!realChild.startsWith(realRoot) || realChild.equals(realRoot)) continue;
+                    if (attrs.isDirectory()) {
+                        deleteChildrenSafe(realRoot, realChild, depth + 1);
+                    }
+                    Files.deleteIfExists(realChild);
+                } catch (Throwable failClosed) {
+                    // Fail closed: skip any entry failing containment or NOFOLLOW verification.
+                }
+            }
+        } catch (Throwable failClosed) {
+            // Fail closed
+        }
+    }
+
+    private static int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+}

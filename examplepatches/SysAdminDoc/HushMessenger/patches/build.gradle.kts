@@ -1,3 +1,4 @@
+import java.io.ByteArrayOutputStream
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
@@ -5,6 +6,10 @@ import java.security.spec.EdECPrivateKeySpec
 import java.security.spec.NamedParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import org.apache.tools.ant.filters.FixCrLfFilter
 import org.gradle.jvm.tasks.Jar
 
@@ -25,8 +30,13 @@ patches {
 dependencies {
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
-    // Reuse the patcher's JSON version only in local tooling and tests.
-    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1")
+    // JSON for local tooling and tests only. Patcher 2.7.0 stopped shipping kotlinx-serialization, so this is the one
+    // copy; 1.13.0 is the newest release and the one patcher 2.6.0 brought, which the tests ran on until then.
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // CatalogTool writes each option's KType, which reads "kotlin.Int (Kotlin reflection is not available)" without
+    // kotlin-reflect. Patcher 2.7.0 stopped bringing it, so the tools get it here and the bundle stays without it.
+    // 2.4.21 is the Kotlin the app.morphe.patches settings plugin brings; move it with the plugin's kotlin-gradle-plugin.
+    testRuntimeOnly("org.jetbrains.kotlin:kotlin-reflect:2.4.21")
 }
 
 val nativeFixtureRoot = providers.environmentVariable("HUSH_NATIVE_FIXTURES").getOrElse("")
@@ -108,20 +118,53 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
     bundle.writeBytes(unsigned + comment)
 }
 
+// The Morphe patches plugin 2.2.0 adds META-INF/morphe/patch-classes to the finished jar stamped with the clock, after
+// Gradle wrote every other entry at its one fixed time, so two builds of one commit came out different and a release's
+// rebuild no longer matched the checksum README.md pins. Every entry gets the manifest entry's time again. The entries
+// are written out anew, since the zip API can't copy compressed bytes across; nothing here reads a clock, so two runs
+// give the same bytes.
+fun pinEntryTimes(bundle: File) {
+    val entries = ZipFile(bundle).use { zip ->
+        zip.entries().toList().map { it to zip.getInputStream(it).use { input -> input.readBytes() } }
+    }
+    val stamp = entries.firstOrNull { it.first.name == "META-INF/MANIFEST.MF" }?.first?.time
+        ?: throw GradleException("$bundle has no META-INF/MANIFEST.MF")
+    val rebuilt = ByteArrayOutputStream()
+    ZipOutputStream(rebuilt).use { out ->
+        for ((old, bytes) in entries) {
+            val entry = ZipEntry(old.name)
+            entry.time = stamp
+            entry.method = old.method
+            if (old.method == ZipEntry.STORED) {
+                entry.size = bytes.size.toLong()
+                entry.compressedSize = bytes.size.toLong()
+                entry.crc = CRC32().apply { update(bytes) }.value
+            }
+            out.putNextEntry(entry)
+            out.write(bytes)
+            out.closeEntry()
+        }
+    }
+    bundle.writeBytes(rebuilt.toByteArray())
+}
+
 tasks.named("buildAndroid") {
     val bundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     val privateKey = providers.environmentVariable("MORPHE_SIGNING_KEY")
     val publicKey = rootProject.file("morphe-signing.pub")
     // After the plugin's own action, which writes classes.dex into the archive.
-    doLast { signBundle(bundle.get().asFile, privateKey.orNull, publicKey.readText().trim()) }
+    doLast {
+        pinEntryTimes(bundle.get().asFile)
+        signBundle(bundle.get().asFile, privateKey.orNull, publicKey.readText().trim())
+    }
 }
 
 dependencyLocking {
     lockAllConfigurations()
 }
 
-// The patcher and the Android build tools bring Bouncy Castle 1.77 and 1.79 into this graph.
-// See gradle/libs.versions.toml for the advisories and why 1.86.
+// The patcher and the Android build tools ask for Bouncy Castle 1.77 and 1.80.2 in this graph.
+// See gradle/libs.versions.toml for the advisories and why the pinned release.
 val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
 configurations.configureEach {
     resolutionStrategy.eachDependency {

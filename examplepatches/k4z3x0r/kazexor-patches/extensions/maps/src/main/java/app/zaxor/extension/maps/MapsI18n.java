@@ -2,19 +2,21 @@ package app.zaxor.extension.maps;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.text.Normalizer;
 import java.util.Locale;
 
+import app.zaxor.aurora.AuroraI18n;
+
 /**
- * Bilingual Vietnamese / English localization and accent-insensitive search helper
+ * Trilingual Vietnamese / Turkish / English localization and accent-insensitive search helper
  * for Zaxor Google Maps Customization Hub.
  */
 public final class MapsI18n {
     private static final String PREFS = "zaxor_maps_prefs";
-    private static final String KEY_LANG = "ui_language"; // auto | vi | en
+    private static final String KEY_LANG = "ui_language"; // auto | vi | tr | en
 
     public static final String LANG_AUTO = "auto";
     public static final String LANG_VI = "vi";
+    public static final String LANG_TR = "tr";
     public static final String LANG_EN = "en";
 
     private MapsI18n() {}
@@ -23,43 +25,45 @@ public final class MapsI18n {
         if (ctx == null) return LANG_AUTO;
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String v = p.getString(KEY_LANG, LANG_AUTO);
-        return (LANG_VI.equals(v) || LANG_EN.equals(v)) ? v : LANG_AUTO;
+        return AuroraI18n.normalizeMode(v);
     }
 
     public static void setLanguageMode(Context ctx, String mode) {
+        String clean = AuroraI18n.normalizeMode(mode);
+        AuroraI18n.syncActiveLanguageMode(clean);
         if (ctx == null) return;
-        String clean = (LANG_VI.equals(mode) || LANG_EN.equals(mode)) ? mode : LANG_AUTO;
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANG, clean).commit();
     }
 
-    public static boolean isVietnamese(Context ctx) {
+    private static String resolveEffective(Context ctx) {
         String mode = getLanguageMode(ctx);
-        if (LANG_VI.equals(mode)) return true;
-        if (LANG_EN.equals(mode)) return false;
+        AuroraI18n.syncActiveLanguageMode(mode);
+        if (!LANG_AUTO.equals(mode)) return mode;
         Locale locale = (ctx != null && ctx.getResources() != null && ctx.getResources().getConfiguration() != null)
                 ? ctx.getResources().getConfiguration().getLocales().get(0)
                 : Locale.getDefault();
-        return locale != null && "vi".equalsIgnoreCase(locale.getLanguage());
+        if (locale != null && locale.getLanguage() != null) {
+            String lc = locale.getLanguage().toLowerCase(Locale.ROOT);
+            if (lc.startsWith("vi")) return LANG_VI;
+            if (lc.startsWith("tr")) return LANG_TR;
+        }
+        return LANG_EN;
+    }
+
+    public static boolean isVietnamese(Context ctx) {
+        return LANG_VI.equals(resolveEffective(ctx));
+    }
+
+    public static boolean isTurkish(Context ctx) {
+        return LANG_TR.equals(resolveEffective(ctx));
     }
 
     public static String t(Context ctx, String vi, String en) {
-        return isVietnamese(ctx) ? vi : en;
+        return AuroraI18n.selectEnViOrTr(resolveEffective(ctx), en, vi);
     }
 
-    /** Accent-insensitive, lowercase normalization supporting Vietnamese đ/Đ. */
+    /** Accent-insensitive, lowercase normalization supporting Vietnamese đ/Đ and Turkish ı/İ. */
     public static String normalizeSearch(String input) {
-        if (input == null) return "";
-        String decomposed = Normalizer.normalize(input, Normalizer.Form.NFD);
-        StringBuilder sb = new StringBuilder(decomposed.length());
-        for (int i = 0; i < decomposed.length(); i++) {
-            char c = decomposed.charAt(i);
-            if (Character.getType(c) == Character.NON_SPACING_MARK) continue;
-            if (c == '\u0111' || c == '\u0110') {
-                sb.append('d');
-            } else {
-                sb.append(Character.toLowerCase(c));
-            }
-        }
-        return sb.toString().trim();
+        return AuroraI18n.foldForSearch(input);
     }
 }

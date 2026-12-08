@@ -1,0 +1,18 @@
+{
+  "signers": [
+    {
+      "signerId": "example-producer-do-not-trust",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA+0s++xqV+hvKHNQRylh20ULsXMeW6mcVBGrYDyuTcV4=\n-----END PUBLIC KEY-----\n",
+      "targets": [
+        {
+          "repository": "owner/name",
+          "candidateBranch": "dev",
+          "baseBranch": "main",
+          "channel": "stable"
+        }
+      ]
+    }
+  ],
+  "revokedSignerIds": [],
+  "revokedPublicKeySha256": []
+}

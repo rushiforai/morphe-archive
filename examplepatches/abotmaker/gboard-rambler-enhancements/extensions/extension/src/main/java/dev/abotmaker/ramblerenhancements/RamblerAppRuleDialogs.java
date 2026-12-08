@@ -40,6 +40,15 @@ final class RamblerAppRuleDialogs {
         void accept(RamblerCustomInstructionRules.Rule rule);
     }
 
+    interface LocaleRuleConsumer {
+        void accept(RamblerCustomInstructionRules.LocaleRule rule);
+    }
+
+    private static final String[] COMMON_LOCALE_TAGS = {
+            "en", "en-us", "en-gb", "es", "fr", "de", "it", "pt", "pt-br",
+            "nl", "pl", "ru", "tr", "ar", "hi", "ja", "ko", "zh-cn", "zh-tw"
+    };
+
     private RamblerAppRuleDialogs() {
     }
 
@@ -433,6 +442,159 @@ final class RamblerAppRuleDialogs {
             }
         });
         dialog.show();
+    }
+
+    static void showLocaleRuleEditorDialog(
+            Activity activity,
+            RamblerCustomInstructionRules.LocaleRule existing,
+            LocaleRuleConsumer onSave,
+            Runnable onDelete) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
+
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 6));
+        scroll.addView(container, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView tagLabel = makeFieldLabel(activity, "Language / locale tag (BCP-47)", pal);
+        container.addView(tagLabel);
+
+        EditText tagInput = new EditText(activity);
+        tagInput.setHint("e.g. en, en-gb, es, de, fr, pt-br, ja");
+        tagInput.setSingleLine(true);
+        tagInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        tagInput.setText(existing != null ? existing.localeTag : "");
+        container.addView(tagInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView pickLocaleRow = new TextView(activity);
+        pickLocaleRow.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
+        pickLocaleRow.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
+        pickLocaleRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pickLocaleRow.setTypeface(Typeface.DEFAULT_BOLD);
+        pickLocaleRow.setTextColor(pal.accent);
+        pickLocaleRow.setText("Pick common language…");
+        pickLocaleRow.setClickable(true);
+        pickLocaleRow.setFocusable(true);
+        pickLocaleRow.setOnClickListener(v -> showCommonLocalePicker(activity, chosenTag -> {
+            tagInput.setText(chosenTag);
+            tagInput.setSelection(chosenTag.length());
+        }));
+        LinearLayout.LayoutParams pickParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pickParams.topMargin = dp(activity, 4);
+        container.addView(pickLocaleRow, pickParams);
+
+        TextView tagHelp = new TextView(activity);
+        tagHelp.setText(
+                "Use a 2-letter language (e.g. es, de) to match all variants, or a region tag (e.g. en-gb, pt-br) to match only that variant. Stacks with Default and per-app rules.");
+        tagHelp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tagHelp.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        helpParams.topMargin = dp(activity, 5);
+        container.addView(tagHelp, helpParams);
+
+        TextView instrLabel = makeFieldLabel(activity, "Instruction for this language", pal);
+        LinearLayout.LayoutParams instrLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        instrLabelParams.topMargin = dp(activity, 12);
+        container.addView(instrLabel, instrLabelParams);
+
+        EditText instrInput = new EditText(activity);
+        instrInput.setHint("e.g. Use British spelling and concise phrasing.");
+        instrInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        instrInput.setMinLines(3);
+        instrInput.setMaxLines(8);
+        instrInput.setText(existing != null ? existing.instruction : "");
+        container.addView(instrInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        CheckBox enabledBox = new CheckBox(activity);
+        enabledBox.setText("Enable this language rule");
+        enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        enabledBox.setTextColor(pal.secondary);
+        enabledBox.setChecked(existing == null || existing.enabled);
+        LinearLayout.LayoutParams enabledParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        enabledParams.topMargin = dp(activity, 8);
+        container.addView(enabledBox, enabledParams);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+                .setTitle(existing == null ? "New language rule" : "Edit language rule")
+                .setView(scroll)
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null);
+        if (existing != null && onDelete != null) {
+            builder.setNeutralButton("Delete", (ignored, which) -> onDelete.run());
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> {
+            View saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (saveBtn != null) {
+                saveBtn.setOnClickListener(v -> {
+                    String rawTag = tagInput.getText() == null ? "" : tagInput.getText().toString();
+                    String tag = RamblerCustomInstructionRules.normalizeLocaleTag(rawTag);
+                    String rawInstr = instrInput.getText() == null
+                            ? ""
+                            : instrInput.getText().toString();
+                    String instr = RamblerCustomInstructionRules.sanitizeLocaleInstruction(rawInstr);
+                    if (tag.isEmpty()) {
+                        Toast.makeText(
+                                activity,
+                                "Enter a valid language tag (e.g. en, en-gb, es, de).",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (instr.isEmpty()) {
+                        Toast.makeText(
+                                activity,
+                                "Enter an instruction for this language.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    onSave.accept(new RamblerCustomInstructionRules.LocaleRule(
+                            tag, instr, enabledBox.isChecked()));
+                    dialog.dismiss();
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    private static void showCommonLocalePicker(
+            Activity activity, RamblerWaveformDialogs.SelectionConsumer onSelect) {
+        LinkedHashSet<String> tags = new LinkedHashSet<String>();
+        String deviceTag = RamblerCustomInstructionRules.normalizeLocaleTag(
+                Locale.getDefault().toLanguageTag());
+        if (!deviceTag.isEmpty()) {
+            tags.add(deviceTag);
+            int dash = deviceTag.indexOf('-');
+            if (dash > 0) {
+                tags.add(deviceTag.substring(0, dash));
+            }
+        }
+        Collections.addAll(tags, COMMON_LOCALE_TAGS);
+        final List<String> tagList = new ArrayList<String>(tags);
+        String[] labels = new String[tagList.size()];
+        for (int i = 0; i < tagList.size(); i++) {
+            String tag = tagList.get(i);
+            String label = RamblerCustomInstructionRules.formatLocaleDisplayLabel(tag);
+            labels[i] = label.equalsIgnoreCase(tag) ? tag : (label + " (" + tag + ")");
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle("Choose language")
+                .setItems(labels, (ignored, which) -> {
+                    if (which >= 0 && which < tagList.size()) {
+                        onSelect.accept(tagList.get(which));
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private static View makeTriStateRow(

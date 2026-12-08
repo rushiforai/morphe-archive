@@ -1,3 +1,12 @@
+# [1.17.0](https://github.com/quwi26/Quwis-Patches/compare/v1.16.9...v1.17.0) (2026-12-07)
+
+### Features
+
+* **Chess.com:** chess.com 4.10.33 is a normal supported version now, next to 4.10.31, 4.10.29, 4.10.28 and 4.10.27. The experimental app versions switch is no longer needed for it
+* **Chess.com 4.10.33:** Unlimited Game Review and its add-ons, Lichess Puzzles and Time controls under a minute follow the classes it renamed
+* **Unlimited Game Review:** the coach now speaks in local reviews on chess.com 4.10.33. The marks stay the phone's Stockfish marks; chess.com's explanation engine writes the sentences from those evaluations
+* **Unlimited Game Review:** a winning move is no longer called missed when the best line was a mate that the move already avoided
+
 # [1.16.9](https://github.com/quwi26/Quwis-Patches/compare/v1.16.8...v1.16.9) (2026-11-28)
 
 ### Bug Fixes

@@ -2,8 +2,10 @@
   "app": "SoundCloud",
   "package_name": "com.soundcloud.android",
   "status": "COMPLETED",
-  "patch_count": 62,
-  "feature_id_count": 61,
+  "patch_count": 67,
+  "default_on_count": 53,
+  "opt_in_count": 14,
+  "feature_id_count": 66,
   "baseline_apk": {
     "version": "2026.12.03-release",
     "version_code": 384050,
@@ -11,26 +13,37 @@
     "sha256": "CEFD78A60F5EF0191E0AC297AC8A99647FC49EDB2F9E1789DF434172ED85A4BC"
   },
   "patched_apk": {
-    "file": "soundcloud-2026.12.03-x0r-all61.apk",
-    "size_bytes": 56470058,
-    "sha256": "517C98EC52910F37CDB00B8C486946D1C7CBB7D11696BFFCF1C6154E46E7F58D",
-    "applied_patches": 61,
+    "file": "soundcloud-2026.12.03-waveC-all66.apk",
+    "size_bytes": 56519210,
+    "sha256": "91075ACFFF64DD142927DCDA1790AD6584035CDCA02F03F9558503DA30B21B67",
+    "default53_sha256": "804C55798451A4CF550F7C08A06229C3AE157E012C8EEAFB40D2ACBAC721359A",
+    "applied_patches": 66,
     "apksigner_ok": true,
     "dexdump_ok": "10/10"
+  },
+  "audits": {
+    "code_reviewer": "APPROVE",
+    "security_auditor": "SECURITY AUDIT PASS",
+    "visual_qa": "PASS (5/5)"
   },
   "devices_verified": [
     {
       "serial": "49d8c506",
-      "profile": "Rooted Android 15 arm64-v8a",
+      "profile": "Physical Xiaomi 12T Pro Android 15 arm64-v8a",
+      "install_sec": 8.03,
+      "art_verify_sec": 2.13,
       "fatals": 0,
-      "pss_kb": 288219
+      "pss_kb": 349466
     },
     {
       "serial": "127.0.0.1:16544",
-      "profile": "Clean Non-Root Android 12",
-      "checks_passed": "6/6",
+      "profile": "Clean Non-Root Android 12 (SU=NO_SU)",
+      "install_sec": 5.5,
+      "art_verify_sec": 7.33,
+      "modals_passed": "3/3",
+      "footer_vi_ok": true,
       "fatals": 0,
-      "pss_kb": 294728
+      "pss_kb": 255112
     }
   ],
   "tasks": [
@@ -42,6 +55,7 @@
     { "id": "SC-06", "title": "Fix HARDWARE bitmap copy in SoundCloudWidgetHeart & #FF5500 waveform revert", "status": "DONE" },
     { "id": "SC-07", "title": "Fix PreviewSkipper 29-31s window, Crossfade volume race & SearchLikesByLyrics dependsOn", "status": "DONE" },
     { "id": "SC-08", "title": "Upgrade SoundCloudSettingsDialog (categories, 4 profiles, styled Switches, IME focus fix, 100% i18n)", "status": "DONE" },
-    { "id": "SC-09", "title": "Add 5 non-root patches (MixResume, OutputDeviceEQ, PlayerQuickDock, ArtworkDoubleTapSeek, AppLock)", "status": "DONE" }
+    { "id": "SC-09", "title": "Add 5 non-root Wave B patches (MixResume, OutputDeviceEQ, PlayerQuickDock, ArtworkDoubleTapSeek, AppLock)", "status": "DONE" },
+    { "id": "SC-10", "title": "Add 5 non-root Wave C patches (EarHealthGuard, HdCoverArtSaver, DoubleBackExit, VolumeKeyTrackSkip, ArtistTrackBlocklist) with Round 2 APPROVE + SECURITY PASS + Visual QA PASS", "status": "DONE" }
   ]
 }

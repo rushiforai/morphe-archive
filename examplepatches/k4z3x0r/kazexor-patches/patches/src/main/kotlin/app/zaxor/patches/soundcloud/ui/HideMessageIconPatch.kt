@@ -11,7 +11,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.soundcloud.settings.soundCloudSettingsMenuPatch
-import app.zaxor.patches.soundcloud.shared.GuardExit
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.CATEGORY_INTERFACE
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.COMPATIBILITY_SOUNDCLOUD
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.RUNTIME_CLASS
@@ -21,10 +20,10 @@ import app.zaxor.patches.soundcloud.shared.exactMethod
 import app.zaxor.patches.soundcloud.shared.exactMethodOrNull
 import app.zaxor.patches.soundcloud.shared.indexOfFirstOrThrow
 import app.zaxor.patches.soundcloud.shared.indexOfLastOrThrow
-import app.zaxor.patches.soundcloud.shared.insertGuard
 import app.zaxor.patches.soundcloud.shared.localRegisterCount
 import app.zaxor.patches.soundcloud.shared.markSoundCloudFeatureApplied
 import app.zaxor.patches.soundcloud.shared.methodRefOrNull
+import app.zaxor.patches.soundcloud.shared.wrapEveryReturn
 import com.android.tools.smali.dexlib2.Opcode
 
 @Suppress("unused")
@@ -94,10 +93,9 @@ val hideMessageIconPatch = patch(
             name = "isSendAllowed",
             returnType = "Z",
             parameters = emptyList(),
-        )?.insertGuard(
-            call = "invoke-static { v0 }, $RUNTIME_CLASS->isFeatureActive(Ljava/lang/String;)Z",
-            exit = GuardExit.ReturnFalse,
-            prelude = "const-string v0, \"${SoundCloudFeatureId.HIDE_MESSAGE_ICON}\"",
+        )?.wrapEveryReturn(
+            Opcode.RETURN,
+            "$RUNTIME_CLASS->filterInboxMenuVisible(Z)Z",
         )
 
         exactMethodOrNull(

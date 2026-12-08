@@ -83,6 +83,14 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readCursorEditingEnabled(context));
             behavior.put("reselectAfterEdit",
                     RamblerEnhancementsSettings.readReselectAfterEditEnabled(context));
+            behavior.put("smartCursorAfterEdit",
+                    RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(context));
+            behavior.put("preserveTranscriptOnUndo",
+                    RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context));
+            behavior.put("strictBiasingGuard",
+                    RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(context));
+            behavior.put("dualStreamArbitration",
+                    RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(context));
             behavior.put("appContextEnabled",
                     RamblerEnhancementsSettings.readAppContextEnabled(context));
             behavior.put("autoParallelRetry",
@@ -147,6 +155,9 @@ public final class RamblerBackupManager {
             customInstr.put("rules", new JSONArray(
                     RamblerCustomInstructionRules.serializeRulesJson(
                             RamblerCustomInstructionRules.readRules(context))));
+            customInstr.put("localeRules", new JSONArray(
+                    RamblerCustomInstructionRules.serializeLocaleRulesJson(
+                            RamblerCustomInstructionRules.readLocaleRules(context))));
             JSONArray disabledArr = new JSONArray();
             Set<String> disabled = RamblerCustomInstructionRules.readDisabledApps(context);
             for (String pkg : disabled) {
@@ -273,6 +284,26 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.writeReselectAfterEditEnabled(
                             context, behavior.optBoolean("reselectAfterEdit",
                                     RamblerEnhancementsSettings.DEFAULT_RESELECT_AFTER_EDIT));
+                }
+                if (behavior.has("smartCursorAfterEdit")) {
+                    RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(
+                            context, behavior.optBoolean("smartCursorAfterEdit",
+                                    RamblerEnhancementsSettings.DEFAULT_SMART_CURSOR_AFTER_EDIT));
+                }
+                if (behavior.has("preserveTranscriptOnUndo")) {
+                    RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(
+                            context, behavior.optBoolean("preserveTranscriptOnUndo",
+                                    RamblerEnhancementsSettings.DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO));
+                }
+                if (behavior.has("strictBiasingGuard")) {
+                    RamblerEnhancementsSettings.writeStrictBiasingGuardEnabled(
+                            context, behavior.optBoolean("strictBiasingGuard",
+                                    RamblerEnhancementsSettings.DEFAULT_STRICT_BIASING_GUARD));
+                }
+                if (behavior.has("dualStreamArbitration")) {
+                    RamblerEnhancementsSettings.writeDualStreamArbitrationEnabled(
+                            context, behavior.optBoolean("dualStreamArbitration",
+                                    RamblerEnhancementsSettings.DEFAULT_DUAL_STREAM_ARBITRATION));
                 }
                 if (behavior.has("appContextEnabled")) {
                     RamblerEnhancementsSettings.writeAppContextEnabled(
@@ -435,6 +466,13 @@ public final class RamblerBackupManager {
                     RamblerCustomInstructionRules.writeRules(
                             context,
                             RamblerCustomInstructionRules.parseRulesJson(rulesArr.toString()));
+                }
+                JSONArray localeRulesArr = customInstr.optJSONArray("localeRules");
+                if (localeRulesArr != null) {
+                    RamblerCustomInstructionRules.writeLocaleRules(
+                            context,
+                            RamblerCustomInstructionRules.parseLocaleRulesJson(
+                                    localeRulesArr.toString()));
                 }
                 JSONArray disabledArr = customInstr.optJSONArray("disabledApps");
                 if (disabledArr != null) {

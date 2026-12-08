@@ -21,7 +21,11 @@ internal val networkLocationFallbackPatch = bytecodePatch(
         val fp = when (packageMetadata.versionName) {
             "26.44.06.1006895251" -> GpsOnlyModeFingerprint2644
             "26.47.00.1022347503" -> GpsOnlyModeFingerprint2647
-            else -> GpsOnlyModeFingerprint
+            else -> if (GpsOnlyModeFingerprint.matchOrNull() != null) {
+                GpsOnlyModeFingerprint
+            } else {
+                GpsOnlyModeFingerprintStructural
+            }
         }
         val stopCall = fp.instructionMatches.last()
         val stop = fp.method.implementation!!.instructions[stopCall.index] as ReferenceInstruction

@@ -32,13 +32,20 @@ public final class NativeCarContent {
             if(!enabled)throw new SecurityException("Native action is unavailable");
             if(consumer>=0){
                 ClassLoader loader=model.getClass().getClassLoader();
-                // Maps renames this consumer every release: 26.43/26.44 "poe", 26.47 "pqg".
-                Class<?> type=null;
-                for(String name:new String[]{"poe","pqg"}){
-                    try{type=loader.loadClass(name);break;}catch(ClassNotFoundException next){/* try the next build's name */}
+                // Maps renames this consumer every release: 26.49 "prg", 26.47 "pqg", 26.43/26.44 "poe".
+                // Validate constructor(int) + accept(Object) inside the loop to avoid R8 name collisions across versions.
+                Constructor<?> constructor=null;
+                for(String name:new String[]{"prg","pqg","poe"}){
+                    try{
+                        Class<?> candidate=loader.loadClass(name);
+                        Constructor<?> c=candidate.getDeclaredConstructor(int.class);
+                        candidate.getMethod("accept",Object.class);
+                        constructor=c;
+                        break;
+                    }catch(ReflectiveOperationException next){/* try the next build's name */}
                 }
-                if(type==null)throw new ClassNotFoundException("Maps' native search consumer");
-                Constructor<?> constructor=type.getDeclaredConstructor(int.class);constructor.setAccessible(true);
+                if(constructor==null)throw new ClassNotFoundException("Maps' native search consumer");
+                constructor.setAccessible(true);
                 Object handler=constructor.newInstance(consumer);call(handler,"accept",new Class<?>[]{Object.class},model);
             }else call(model,method);
         }
@@ -87,9 +94,9 @@ public final class NativeCarContent {
             Object owner=NativeCarScopes.producerOwner(source);
             if(owner==null)try{
                 String type=source.getClass().getName();
-                // 26.43/26.44 "qdf" (Context c) and "qbn"; 26.47 "qfp" (Context d) and "qdu".
-                if("qdf".equals(type)||"qfp".equals(type))owner=NativeCarScopes.owner((Context)field(source,"qfp".equals(type)?"d":"c"),field(source,"b"));
-                else if("qbn".equals(type)||"qdu".equals(type))owner=NativeCarScopes.owner((Context)field(source,"p"),field(source,"b"));
+                // 26.43/26.44 "qdf" (Context c) and "qbn" (p); 26.47 "qfp" (d) and "qdu" (p); 26.49 "qhh" (d) and "qfk" (r).
+                if("qdf".equals(type)||"qfp".equals(type)||"qhh".equals(type))owner=NativeCarScopes.owner((Context)field(source,"qdf".equals(type)?"c":"d"),field(source,"b"));
+                else if("qbn".equals(type)||"qdu".equals(type)||"qfk".equals(type))owner=NativeCarScopes.owner((Context)field(source,"qfk".equals(type)?"r":"p"),field(source,"b"));
             }catch(Exception unavailable){return null;}
             if(owner!=null)SOURCES.put(source,new WeakReference<>(owner));return owner;
         }
@@ -100,8 +107,8 @@ public final class NativeCarContent {
         if(model==null)return;NativeCarContent current=forOwner(ownerFor(model));if(current==null||current.closed)return;
         try{
             String key;List<Row> rows;
-            if(instance(model,"qcq")||instance(model,"qfa")){current.recents=new WeakReference<>(model);key="recents";rows=readRecents(model);}
-            else if(instance(model,"qbh")||instance(model,"qdo")){current.search=new WeakReference<>(model);key="search";rows=current.readSearch(model);}
+            if(instance(model,"qcq")||instance(model,"qfa")||instance(model,"qgs")){current.recents=new WeakReference<>(model);key="recents";rows=readRecents(model);}
+            else if(instance(model,"qbh")||instance(model,"qdo")||instance(model,"qff")){current.search=new WeakReference<>(model);key="search";rows=current.readSearch(model);}
             else return;
             current.captured(key,model,rows);
         }catch(Exception error){Log.w("MapsNativeCar","Native search model unavailable",error);}
@@ -129,8 +136,9 @@ public final class NativeCarContent {
 
     static List<Row> readRecents(Object source)throws Exception{
         List<Row> rows=new ArrayList<>();
-        // 26.47 moved the list getter one slot: d -> e on the "qfp" window.
-        String listGetter="qfp".equals(source.getClass().getName())?"e":"d";
+        // 26.47+ moved the list getter one slot: d -> e on the "qfp" / "qhh" windows.
+        String windowType=source.getClass().getName();
+        String listGetter=("qfp".equals(windowType)||"qhh".equals(windowType))?"e":"d";
         for(Object model:list(call(source,listGetter))){
             String title=text(call(model,"h"));if(title.isEmpty())continue;
             rows.add(new Row(title,texts(call(model,"i"),call(model,"g")),new Action(model,title,"j",-1,true)));
@@ -144,7 +152,7 @@ public final class NativeCarContent {
             rows.add(new Row(title,texts(call(place,"d")),new Action(model,title,"accept",18,true)));
         }
         Object footer=call(source,"b");
-        if(footer!=null&&("qbo".equals(footer.getClass().getName())||"qdv".equals(footer.getClass().getName()))){
+        if(footer!=null&&("qbo".equals(footer.getClass().getName())||"qdv".equals(footer.getClass().getName())||"qfl".equals(footer.getClass().getName()))){
             String title=text(field(footer,"a"));if(!title.isEmpty())rows.add(new Row(title,Collections.emptyList(),null));
         }else if(footer!=null&&hasMethod(footer,"accept")){
             String title=label("OFFLINE_TOUCH_TO_RETRY","Offline. Tap to retry");

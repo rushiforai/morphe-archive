@@ -1,6 +1,21 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.19.1** (`main`) · **49 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.22.0** (`main`) · **57 patches** across **15 apps** · back to [README](README.md)
+
+---
+
+## 1Weather (com.handmark.expressweather)
+
+<img src="https://publicmetadata.co.uk/com.handmark.expressweather" width="48" height="48" alt="">
+
+**Supported versions:** `13.2.0`
+
+| Patch | Details |
+|---|---|
+| **Disable tracking** | Stops AppsFlyer attribution, Google Analytics for Firebase, Crashlytics, MoEngage and the app's own DataStore/Swish analytics pipeline, skips Google's consent flow and dialog, and removes the advertising-ID and install-attribution permissions. Weather and push notifications keep working. |
+| **Hide Shorts** | Hides the 1Weather Shorts card from the Today screen. |
+| **Hide Skyla** | Hides the Skyla AI assistant, its prompts and the Summarize buttons. |
+| **Unlock Premium** | Unlocks premium and removes ads. |
 
 ---
 
@@ -51,11 +66,13 @@
 
 <img src="https://publicmetadata.co.uk/com.duolingo" width="48" height="48" alt="">
 
-**Supported versions:** `6.104.5`
+**Supported versions:** `6.107.4`
 
 | Patch | Details |
 |---|---|
+| **AMOLED dark theme** | Replaces the dark theme background with pure black. |
 | **Disable dynamic app icon** | Prevents Duolingo from changing the app icon. Only the default icon will be available. |
+| **Disable tracking** | Stops third-party tracking at the source: Sentry crash reporting, performance tracing and session replay, Adjust install attribution, Google Analytics for Firebase, and the ad SDKs' advertising-ID collection. Removes the advertising-ID and install-referrer permissions. Push notifications and sign-in keep working. |
 | **Enable Premium** | Enables app features locked behind the subscription paywall. Some features like AI video calls may not work.<br><sub>Options: Type</sub> |
 | **Enable debug mode** | Enables hidden debug menu in settings. |
 | **Unlimited RampUp time** | The timer for RampUp challenges will never decrease. |
@@ -72,6 +89,19 @@
 |---|---|
 | **Disable tracking** | Stops FolderSync's Firebase Analytics, Crashlytics and Sentry reporting, removes the advertising-ID and install-referrer permissions, and skips the Google ad-consent form and ad requests. |
 | **Unlock Premium** | Unlocks FolderSync's premium without the in-app purchase and removes the ads, enabling the webhook and automation options. |
+
+---
+
+## Notesnook (com.streetwriters.notesnook)
+
+<img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="48" height="48" alt="">
+
+**Supported versions:** `3.4.18`
+
+| Patch | Details |
+|---|---|
+| **Material You theme** | Applies the system accent colours to the default light and dark themes. Colours refresh when the app restarts, and start from the second launch. Requires Android 12 or later. |
+| **Unlock Pro** | Unlocks task lists, callouts, app lock, and the notebook, tag, colour and reminder limits. Requires a signed-in account. The server still enforces storage, attachment size, monographs and SMS 2FA. |
 
 ---
 

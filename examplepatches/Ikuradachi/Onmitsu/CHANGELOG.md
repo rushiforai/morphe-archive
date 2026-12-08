@@ -1,3 +1,32 @@
+## [1.1.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.0.1...v1.1.0) (2026-12-08)
+
+### ✨ New Features
+
+* support v3.131.0, drop v3.130.2 ([d155449](https://github.com/Ikuradachi/Onmitsu/commit/d1554492f2d119993ce1c71171f70f7e5ac88cfb))
+
+### 🐛 Bug Fixes
+
+* disable 1 leaked telemetry (muxstats) ([e9afd16](https://github.com/Ikuradachi/Onmitsu/commit/e9afd166e4c33167b83d1e308882ed71bb8f0c53))
+* disable uncovered bg service and telemetry patches ([9852182](https://github.com/Ikuradachi/Onmitsu/commit/9852182a78c19b1251900f25ea1e7fbe1778b7e6))
+* keep alive when download patch ([77de82b](https://github.com/Ikuradachi/Onmitsu/commit/77de82b5e1acca95a2f39bea0a14128dec53cdf7))
+
+## [1.1.0-dev.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.0.2-dev.1...v1.1.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* support v3.131.0, drop v3.130.2 ([d155449](https://github.com/Ikuradachi/Onmitsu/commit/d1554492f2d119993ce1c71171f70f7e5ac88cfb))
+
+### 🐛 Bug Fixes
+
+* disable 1 leaked telemetry (muxstats) ([e9afd16](https://github.com/Ikuradachi/Onmitsu/commit/e9afd166e4c33167b83d1e308882ed71bb8f0c53))
+* disable uncovered bg service and telemetry patches ([9852182](https://github.com/Ikuradachi/Onmitsu/commit/9852182a78c19b1251900f25ea1e7fbe1778b7e6))
+
+## [1.0.2-dev.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.0.1...v1.0.2-dev.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* keep alive when download patch ([77de82b](https://github.com/Ikuradachi/Onmitsu/commit/77de82b5e1acca95a2f39bea0a14128dec53cdf7))
+
 ## [1.0.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.0.0...v1.0.1) (2026-12-04)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
-# SoundCloud (`com.soundcloud.android`) Research Inventory (62 Patches)
+# SoundCloud (`com.soundcloud.android`) Research Inventory (72 Patches)
 
-This document records the open-source repositories, Android customization techniques, DEX hook patterns, licensing requirements, and scope filtering decisions used to engineer the **SoundCloud X0R** Morphe patch suite (**62 patches**: 1 base Settings Hub + 61 toggleable/configurable feature patches).
+This document records the open-source repositories, Android customization techniques, DEX hook patterns, licensing requirements, and scope filtering decisions used to engineer the **SoundCloud X0R** Morphe patch suite (**72 patches**: 1 base Settings Hub + 71 toggleable/configurable feature patches).
 
 ## Target Application Metadata
 

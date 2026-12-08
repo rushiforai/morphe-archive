@@ -82,6 +82,14 @@ private object QuickSaveOwnerFingerprint : Fingerprint(
     filters = listOf(string("XR extensions are null, cannot launch Magic Window")),
 )
 
+/** 26.49 moved the Magic Window log out of the quick-save class; quick save lives on `bsqp.d(Looi;)V`. */
+private object QuickSaveOwnerFingerprint2649 : Fingerprint(
+    name = "d",
+    returnType = "V",
+    parameters = listOf("Looi;"),
+    custom = { method, _ -> method.definingClass == "Lbsqp;" },
+)
+
 /**
  * The Save button's state: its icon chooser, the only method returning both the suitcase and the
  * heart (filters match in bytecode order, and the suitcase's case comes first there).
@@ -106,6 +114,13 @@ private object SaveButtonIconFingerprint2647 : Fingerprint(
     filters = listOf(literal(0x7f080844), literal(0x7f0807f0)),
 )
 
+/** 26.49 shifted the suitcase and heart drawables down one id. */
+private object SaveButtonIconFingerprint2649 : Fingerprint(
+    returnType = "I",
+    parameters = emptyList(),
+    filters = listOf(literal(0x7f080843), literal(0x7f0807ef)),
+)
+
 /** The place sheet's Call chip: its click is the only method with this trace label. */
 private object CallClickFingerprint : Fingerprint(
     filters = listOf(string("OnCallClick")),
@@ -127,6 +142,11 @@ private object ShareLabelFingerprint : Fingerprint(
 /** 26.47 moved ACCESSIBILITY_SHARE_PLACE to 0x7f1400c6. */
 private object ShareLabelFingerprint2647 : Fingerprint(
     filters = listOf(literal(0x7f1400c6)),
+)
+
+/** 26.49 moved ACCESSIBILITY_SHARE_PLACE to 0x7f1400c9. */
+private object ShareLabelFingerprint2649 : Fingerprint(
+    filters = listOf(literal(0x7f1400c9)),
 )
 
 /** The place sheet's hero image view model, which reads the place's photos. Its trace label is unique. */
@@ -165,14 +185,25 @@ private val SAVE_ENTRY_SHAPE = listOf(
 )
 
 /** The "Local saved" row on the account sheet, right after Customization, in both of the sheet's builders. */
-private fun BytecodePatchContext.addLocalSavedRow(is2647: Boolean) {
-    val holderType = if (is2647) "Lool;" else "Lomf;"
-    val rowType = if (is2647) "Lbrlr;" else "Lbrdm;"
-    val builderType = if (is2647) "Lbrlp;" else "Lbrdk;"
-    val listType = if (is2647) "Lbwzs;" else "Lbwpw;"
-    val category = if (is2647) "Lbrlo;" else "Lbrdj;"
-    val iconLoader = if (is2647) "Lfzc;->aP(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;" else "Lgez;->aC(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
-    val icon = if (is2647) "0x7f0804e3" else "$BOOKMARK_ICON"
+private fun BytecodePatchContext.addLocalSavedRow(versionName: String) {
+    val is2647 = versionName == "26.47.00.1022347503"
+    val is2649 = versionName == "26.49.00.1032234246"
+    val holderType = when { is2649 -> "Lopj;"; is2647 -> "Lool;"; else -> "Lomf;" }
+    val rowType = when { is2649 -> "Lbrnx;"; is2647 -> "Lbrlr;"; else -> "Lbrdm;" }
+    val builderType = when { is2649 -> "Lbrnv;"; is2647 -> "Lbrlp;"; else -> "Lbrdk;" }
+    val listType = when { is2649 -> "Lbxcc;"; is2647 -> "Lbwzs;"; else -> "Lbwpw;" }
+    val category = when { is2649 -> "Lbrnu;"; is2647 -> "Lbrlo;"; else -> "Lbrdj;" }
+    val iconLoader = when {
+        is2649 -> "Lfzs;->aO(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+        is2647 -> "Lfzc;->aP(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+        else -> "Lgez;->aC(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+    }
+    val icon = when { is2649 -> "0x7f0804e2"; is2647 -> "0x7f0804e3"; else -> "$BOOKMARK_ICON" }
+    val contextFieldLoad = when {
+        is2649 -> "iget-object v0, p0, $holderType->a:Loaf;"
+        is2647 -> "iget-object v0, p0, $holderType->a:Ljava/lang/Object;\ncheck-cast v0, Landroid/content/Context;"
+        else -> "iget-object v0, p0, $holderType->a:Lnxh;"
+    }
     val rowHolder = mutableClassDefBy(holderType)
     val template = rowHolder.methods.single { it.name == "a" && it.returnType == rowType && it.parameterTypes.isEmpty() }
     val templateRefs = template.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
@@ -191,8 +222,7 @@ private fun BytecodePatchContext.addLocalSavedRow(is2647: Boolean) {
             addInstructions(
                 0,
                 """
-                    ${if (is2647) "iget-object v0, p0, $holderType->a:Ljava/lang/Object;" else "iget-object v0, p0, $holderType->a:Lnxh;"}
-                    ${if (is2647) "check-cast v0, Landroid/content/Context;" else ""}
+                    $contextFieldLoad
                     const v1, $icon
                     invoke-static { v0, v1 }, $iconLoader
                     move-result-object v1
@@ -266,12 +296,19 @@ private fun BytecodePatchContext.addLocalSavedRow(is2647: Boolean) {
             """,
         )
     }
-    if (is2647) {
-        addAfterCustomization("Lbrgh;", listOf("Lagnt;"))
-        addAfterCustomization("Lbrel;", listOf("Z"))
-    } else {
-        addAfterCustomization("Lbqye;", listOf("Lagdp;"))
-        addAfterCustomization("Lbqvz;", listOf("Z"))
+    when {
+        is2649 -> {
+            addAfterCustomization("Lbrim;", listOf("Laguj;"))
+            addAfterCustomization("Lbrgr;", listOf("Z"))
+        }
+        is2647 -> {
+            addAfterCustomization("Lbrgh;", listOf("Lagnt;"))
+            addAfterCustomization("Lbrel;", listOf("Z"))
+        }
+        else -> {
+            addAfterCustomization("Lbqye;", listOf("Lagdp;"))
+            addAfterCustomization("Lbqvz;", listOf("Z"))
+        }
     }
 }
 
@@ -308,6 +345,7 @@ internal val mapMarkersPatch = bytecodePatch(description = "Draws extra pins on 
         val saveButton = when (packageMetadata.versionName) {
             "26.44.06.1006895251" -> SaveButtonIconFingerprint2644
             "26.47.00.1022347503" -> SaveButtonIconFingerprint2647
+            "26.49.00.1032234246" -> SaveButtonIconFingerprint2649
             else -> SaveButtonIconFingerprint
         }
         val (positionGetter, featureIdGetter) = placeGetters(mutableClassDefBy(saveButton.method.definingClass))
@@ -333,14 +371,20 @@ internal val localSavedPlacesPatch = bytecodePatch(
         // screen, whose Pull from Google account copies the account's lists to the phone.
         val accountSaves = MicrogSelection.builds(this, "Offline saved places")
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val shareLabel = if (is2647) ShareLabelFingerprint2647 else ShareLabelFingerprint
-        val addPlaceHint = if (is2647) 0x7f140156 else ADD_PLACE_HINT
-        val aliasSignInPrompt = if (is2647) 0x7f140251 else ALIAS_SIGN_IN_PROMPT
-        val labelSignInPrompt = if (is2647) 0x7f140235 else LABEL_SIGN_IN_PROMPT
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val shareLabel = when {
+            is2649 -> ShareLabelFingerprint2649
+            is2647 -> ShareLabelFingerprint2647
+            else -> ShareLabelFingerprint
+        }
+        val addPlaceHint = when { is2649 -> 0x7f140158; is2647 -> 0x7f140156; else -> ADD_PLACE_HINT }
+        val aliasSignInPrompt = when { is2649 -> 0x7f140253; is2647 -> 0x7f140251; else -> ALIAS_SIGN_IN_PROMPT }
+        val labelSignInPrompt = when { is2649 -> 0x7f140237; is2647 -> 0x7f140235; else -> LABEL_SIGN_IN_PROMPT }
         // ---- what Maps' place object offers, read off the Save button's state class ----
         val saveButtonForState = when (packageMetadata.versionName) {
             "26.44.06.1006895251" -> SaveButtonIconFingerprint2644
             "26.47.00.1022347503" -> SaveButtonIconFingerprint2647
+            "26.49.00.1032234246" -> SaveButtonIconFingerprint2649
             else -> SaveButtonIconFingerprint
         }
         val stateClass = mutableClassDefBy(saveButtonForState.method.definingClass)
@@ -366,7 +410,7 @@ internal val localSavedPlacesPatch = bytecodePatch(
         val count = intFields.single { it.name != stateName }
 
         if (accountSaves) {
-            addLocalSavedRow(is2647 = packageMetadata.versionName == "26.47.00.1022347503")
+            addLocalSavedRow(packageMetadata.versionName)
             // A place imported from Google Takeout still takes its position from Maps when shown;
             // read only -- the Save button keeps the account's state.
             val last = ctor.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
@@ -430,7 +474,8 @@ internal val localSavedPlacesPatch = bytecodePatch(
         }
 
         // ---- 1b. Quick save (Save's other route, behind a Maps flag): the same list picker ----
-        val quickOwner = mutableClassDefBy(QuickSaveOwnerFingerprint.method.definingClass)
+        val quickOwnerFp = if (is2649) QuickSaveOwnerFingerprint2649 else QuickSaveOwnerFingerprint
+        val quickOwner = mutableClassDefBy(quickOwnerFp.method.definingClass)
         val quick = quickOwner.methods.singleOrNull { m ->
             m.returnType == "V" && m.parameterTypes.map { it.toString() } == listOf(placeType)
         } ?: throw PatchException("quick save not found in ${quickOwner.type}")
@@ -481,7 +526,7 @@ internal val localSavedPlacesPatch = bytecodePatch(
         )
 
         // ---- 3. A "Local saved" row on the account sheet, right after Customization ---------
-        addLocalSavedRow(is2647 = packageMetadata.versionName == "26.47.00.1022347503")
+        addLocalSavedRow(packageMetadata.versionName)
 
         // ---- 4. Save buttons redraw after a change made here -----------------------------
         // Maps works a button's saved state out once, when the place is bound. Each button
@@ -1280,8 +1325,11 @@ private object SearchSubmitFingerprint : Fingerprint(
  */
 private fun BytecodePatchContext.personalPlaceSearch() {
     fun Instruction.method() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    val aliasSignInPrompt =
-        if (packageMetadata.versionName == "26.47.00.1022347503") 0x7f140251 else ALIAS_SIGN_IN_PROMPT
+    val aliasSignInPrompt = when (packageMetadata.versionName) {
+        "26.49.00.1032234246" -> 0x7f140253
+        "26.47.00.1022347503" -> 0x7f140251
+        else -> ALIAS_SIGN_IN_PROMPT
+    }
     // The sign-in dialog's view model: the class that names the sign-in prompt.
     val promptOwners = mutableListOf<String>()
     classDefForEach { c ->
@@ -1543,8 +1591,11 @@ private fun BytecodePatchContext.localLabels(
     placeType: String, nameGetter: MethodReference, featureIdGetter: MethodReference, positionGetter: MethodReference,
 ) {
     fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
-    val labelSignInPrompt =
-        if (packageMetadata.versionName == "26.47.00.1022347503") 0x7f140235 else LABEL_SIGN_IN_PROMPT
+    val labelSignInPrompt = when (packageMetadata.versionName) {
+        "26.49.00.1032234246" -> 0x7f140237
+        "26.47.00.1022347503" -> 0x7f140235
+        else -> LABEL_SIGN_IN_PROMPT
+    }
     // The prompt's text: the one class naming "To label places ... sign in".
     val texts = mutableListOf<String>()
     classDefForEach { c ->

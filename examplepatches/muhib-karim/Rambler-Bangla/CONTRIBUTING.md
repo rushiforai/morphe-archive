@@ -4,7 +4,7 @@ Thanks for helping improve Rambler Bangla. Please read the [Code of Conduct](COD
 
 ## Where to start
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the Morphe 2.1 patch suite, extension architecture, legacy standalone patcher, and CI suites.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the Morphe 2.6 patch suite, extension architecture, legacy standalone patcher, and CI suites.
 - [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) covers user setup, 3-keyboard dictation, and troubleshooting.
 - Bug reports and feature ideas belong in [Issues](https://github.com/muhib-karim/Rambler-Bangla/issues/new/choose).
 - Security issues belong in private advisories (see [`SECURITY.md`](SECURITY.md)).
@@ -24,6 +24,7 @@ Thanks for helping improve Rambler Bangla. Please read the [Code of Conduct](COD
    ./gradlew --no-daemon \
      :extensions:extension:syncExtension \
      :extensions:calculator:testDebugUnitTest \
+     :extensions:calculator:lintDebug \
      :extensions:calculator:syncExtension \
      :extensions:rambler-enhancements:testDebugUnitTest \
      :extensions:rambler-enhancements:lintDebug \
@@ -35,6 +36,7 @@ Thanks for helping improve Rambler Bangla. Please read the [Code of Conduct](COD
    ./gradlew --no-daemon :extensions:extension:testDebugUnitTest \
      --tests "dev.jason.gboardpatches.extension.advancedvoice.*" \
      --tests "dev.jason.gboardpatches.extension.rambler.*" \
+     --tests "dev.jason.gboardpatches.extension.settings.*" \
      --tests "dev.jason.gboardpatches.extension.swiftkey.*"
    ```
 
@@ -48,7 +50,7 @@ Thanks for helping improve Rambler Bangla. Please read the [Code of Conduct](COD
    ```
 
 4. Keep changes focused and fail-closed: a fingerprint, bytecode-anchor, or dataflow mismatch must abort cleanly rather than guess.
-5. Conversion, normalizer, or lexicon changes require unit/regression tests. Keep the Python unit test count in `README.md` and `docs/index.html` synchronized (`test_docs_homepage.py` checks parity).
+5. Conversion, normalizer, or lexicon changes require unit/regression tests and must keep `tests/dictation/bangla_eval.jsonl` unmodified (`0`-byte diff). New smali hook methods/fields must pass `RamblerDexAbiVerificationTest`. Keep the Python unit test count in `README.md` and `docs/index.html` synchronized (`test_docs_homepage.py` checks parity).
 6. If you modify `data/loanspell/overrides.tsv`, regenerate the Java table with `data/loanspell/gen_java.py` (tested in CI).
 7. Update [`CHANGELOG.md`](CHANGELOG.md) and relevant docs when user-visible behavior changes.
 

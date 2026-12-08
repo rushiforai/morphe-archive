@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-06T12:35:00",
-  "description": "## [2.4.0](https://github.com/gomelbelarus/plusmessenger-morphe-patches/compare/v2.3.2...v2.4.0) (2026-12-06)\n\n### ✨ New Features\n\n* пометка Anti-delete «удалено · » ([ff1fbed](https://github.com/gomelbelarus/plusmessenger-morphe-patches/commit/ff1fbed08bf9b6f34172d38f725e2f1c15f9a603))",
-  "download_url": "https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/download/v2.4.0/patches-2.4.0.mpp",
+  "created_at": "2026-12-08T09:13:38",
+  "description": "## [2.6.2](https://github.com/gomelbelarus/plusmessenger-morphe-patches/compare/v2.6.1...v2.6.2) (2026-12-08)\n\n### 🐛 Bug Fixes\n\n* update README patch count to 12 after removing patches 03, 06, 07 ([010b0e8](https://github.com/gomelbelarus/plusmessenger-morphe-patches/commit/010b0e8069235899e11f5d4c001775a9b131d114))",
+  "download_url": "https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/download/v2.6.2/patches-2.6.2.mpp",
   "signature_download_url": "",
-  "version": "2.4.0",
+  "version": "2.6.2",
   "public_key": "EeRy3tCmVvdonSS3DHyNDkPV4lTJpCbk4AZdfGKSVj0="
 }

@@ -62,6 +62,15 @@ What's New presentation were adapted from **GboardSamsung**:
 - Repository: https://github.com/vortexnode/GboardSamsung
 - License: GNU General Public License v3.0
 
+## Shizuku
+
+The Auto unblock microphone patch uses **Shizuku** (`dev.rikka.shizuku:api` and
+`dev.rikka.shizuku:provider`), packaged into the extension so Shizuku can hand the shell binder to
+Gboard after the user grants access.
+
+- Repository: https://github.com/RikkaApps/Shizuku-API
+- License: Apache License 2.0
+
 ## Morphe
 
 Built with the **Morphe Patcher** toolchain and designed for **Morphe Manager**:
@@ -69,3 +78,37 @@ Built with the **Morphe Patcher** toolchain and designed for **Morphe Manager**:
 - Website: https://morphe.software
 - Repository: https://github.com/MorpheApp/morphe-patcher
 - License: GNU General Public License v3.0
+
+## kotlalipopus/Expressive-Keyboard
+
+The Expressive Keyboard engine in this bundle is based on **Expressive-Keyboard**. The adaptive
+thermal/battery quality guard (`ExpressiveThermalGuard`) and the Keystore-backed credential
+storage (`SecretBox`) are ports of its `GlQuality.kt` / `NewFeatures.kt` and `SecretBox.kt`.
+
+- Repository: https://github.com/kotlalipopus/Expressive-Keyboard
+- License: MIT
+
+```text
+MIT License
+
+Copyright (c) 2026 kotlalipopus
+Copyright (c) 2026 PythonEather (changes in this fork)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

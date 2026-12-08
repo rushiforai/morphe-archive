@@ -20,6 +20,20 @@ internal object GpsOnlyModeFingerprint2644 : Fingerprint(
     ),
 )
 
+/** 26.49+ version-agnostic structural platform-provider GPS-only branch (matches Lajzj;->c on 26.49 and future builds). */
+internal object GpsOnlyModeFingerprintStructural : Fingerprint(
+    name = "c",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", name = "l"),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", name = "z", type = "Landroid/os/Looper;", location = MatchAfterImmediately()),
+        methodCall(name = "b", parameters = listOf("Landroid/os/Looper;"), returnType = "V", opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", name = "m", location = MatchAfterImmediately()),
+        methodCall(name = "a", parameters = emptyList(), returnType = "V", opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+    ),
+)
+
 /** 26.47 keeps the manager/listener split as ajvh/ajvg. */
 internal object GpsOnlyModeFingerprint2647 : Fingerprint(
     name = "c",

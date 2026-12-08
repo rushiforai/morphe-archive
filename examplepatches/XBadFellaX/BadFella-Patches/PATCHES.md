@@ -2,7 +2,7 @@
 
 [← Back to README](README.md)
 
-> **[v1.7.2](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v1.7.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**59 patches** across **9 apps**
+> **[v1.8.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**61 patches** across **10 apps**
 
 ## BoldVoice (`com.wellocution.androidapp`)
 
@@ -18,6 +18,17 @@
 |---|---|---|
 | **BoldVoice subscription features** | Enables local subscriber features, bypasses PairIP licensing, and disables automatic subscription paywalls in BoldVoice 5.1.3 and 5.4.0. Server-controlled features are unchanged. |  |
 | **Disable upgrade nudges** | Disables the BoldVoice in-app force-update screen in 5.1.3 and 5.4.0 so the current installed version keeps working. |  |
+
+## Brams Keyboard (`com.adrienmaciel.bramskeyboard`)
+
+**Play Store:** [`com.adrienmaciel.bramskeyboard`](https://play.google.com/store/apps/details?id=com.adrienmaciel.bramskeyboard)
+
+**Supported versions:** Any
+
+| Patch | Description | Options |
+|---|---|---|
+| **Brams Keyboard GmsCore support** | Routes Google sign-in and Firebase Auth through microG RE instead of Google Play services. Requires microG RE installed. |  |
+| **Brams Keyboard Pro and points** | Unlocks local Brams Pass (Pro) features and max Brams Points, and neutralizes PairIP license checks. Server-side Firebase wallet/sync remains server-controlled. |  |
 
 ## Browser (`com.internet.tvbrowser`)
 
@@ -48,9 +59,9 @@
 
 **Supported versions:**
 
-| 4.1.1267 | 4.1.1271 | 4.1.1272 | 4.1.1275 | 4.1.1276 | 4.1.1278 |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-|  | Version 4.1.1271, build 217900. | Version 4.1.1272, build 218000. | Version 4.1.1275 beta, build 218300. | Version 4.1.1276 beta, build 218400. | Version 4.1.1278, build 218600. |
+| 4.1.1267 | 4.1.1271 | 4.1.1272 | 4.1.1275 | 4.1.1276 | 4.1.1278 | 4.1.1280 | 4.1.1281 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+|  | Version 4.1.1271, build 217900. | Version 4.1.1272, build 218000. | Version 4.1.1275 beta, build 218300. | Version 4.1.1276 beta, build 218400. | Version 4.1.1278, build 218600. | Version 4.1.1280, build 218800. | Version 4.1.1281 beta, build 218900. |
 
 | Patch | Description | Options |
 |---|---|---|

@@ -64,6 +64,14 @@ public final class Narration {
         return NONE;
     }
 
+    /**
+     * Pure: a crossing from here (the file's own ms) of the passage whose clip just ended is SABP picking up after it,
+     * not playback running into it. Under the clip SABP sits at the cut-out in whole seconds, so a second before counts.
+     */
+    static boolean afterCut(long fromMs, long stop) {
+        return fromMs >= stop - 1000;
+    }
+
     private static Narration instance;
 
     public static synchronized Narration get(Context c) {
@@ -151,6 +159,16 @@ public final class Narration {
         if (!exact() || sk == null) return null;
         for (Clip c : clips(b)) if (c.fill.first == sk[0] && !failed.contains(c)) return c;
         return null;
+    }
+
+    /**
+     * The crossing of sk from fromBookSeconds is the pick-up after its clip: there the narration's pause still reads
+     * as the word before the passage, then the word after it, so it looks like playback ran into the passage again.
+     */
+    public boolean pickingUp(EppyBook b, int[] sk, double fromBookSeconds) {
+        Clip c = lastClip;
+        EppyBook.FileItem f = c != null && b != null && sk != null && c.fill.first == sk[0] ? b.file(c.file) : null;
+        return f != null && f.start >= 0 && afterCut(Math.round((fromBookSeconds - f.start) * 1000), c.fill.stopMs);
     }
 
     /** Read tab status: " · 240 narrated", or "". */

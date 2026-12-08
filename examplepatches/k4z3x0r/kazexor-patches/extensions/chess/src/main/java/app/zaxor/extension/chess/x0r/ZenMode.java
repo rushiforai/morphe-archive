@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.zaxor.extension.chess.Features;
 import app.zaxor.extension.chess.Utils;
@@ -20,6 +21,8 @@ public final class ZenMode {
     public static final String PREF_HIDE_RATINGS = "x0r_zen_hide_ratings";
     public static final String PREF_HIDE_CHAT = "x0r_zen_hide_chat";
     public static final String PREF_HIDE_LEAGUE = "x0r_zen_hide_league";
+    public static final String PREF_HIDE_CLOCKS = "x0r_zen_hide_clocks";
+    public static final String PREF_HIDE_IDENTITY = "x0r_zen_hide_identity";
 
     private static final Set<String> GAME_ACTIVITIES = new HashSet<>(Arrays.asList(
         "com.chess.features.gameplayv6.LiveGameV6Activity",
@@ -29,6 +32,8 @@ public final class ZenMode {
         "com.chess.features.guidedcoachgame.GuidedCoachGameActivity",
         "com.chess.features.connectedboards.ConnectedBoardGameActivity"
     ));
+
+    private static final WeakHashMap<View, Integer> SAVED_VISIBILITY = new WeakHashMap<>();
 
     private ZenMode() {}
 
@@ -72,6 +77,30 @@ public final class ZenMode {
         applyToActivity(Utils.topActivity());
     }
 
+    public static boolean hideClocks() {
+        SharedPreferences p = Features.preferences();
+        return p != null && p.getBoolean(PREF_HIDE_CLOCKS, false);
+    }
+
+    public static void setHideClocks(boolean v) {
+        SharedPreferences p = Features.preferences();
+        if (p != null) p.edit().putBoolean(PREF_HIDE_CLOCKS, v).apply();
+        if (v) Features.setEnabled(Features.ZEN_MODE, true);
+        applyToActivity(Utils.topActivity());
+    }
+
+    public static boolean hideIdentity() {
+        SharedPreferences p = Features.preferences();
+        return p != null && p.getBoolean(PREF_HIDE_IDENTITY, false);
+    }
+
+    public static void setHideIdentity(boolean v) {
+        SharedPreferences p = Features.preferences();
+        if (p != null) p.edit().putBoolean(PREF_HIDE_IDENTITY, v).apply();
+        if (v) Features.setEnabled(Features.ZEN_MODE, true);
+        applyToActivity(Utils.topActivity());
+    }
+
     public static boolean isGameScreen(String className) {
         return className != null && GAME_ACTIVITIES.contains(className);
     }
@@ -81,12 +110,20 @@ public final class ZenMode {
         if (statusView == null || !Features.zenModePatched()) return;
         Activity top = Utils.topActivity();
         boolean active = enabled() && (top == null || isGameScreen(top.getClass().getName()));
-        toggleChildById(statusView, "ratingView", active && hideRatings());
-        toggleChildById(statusView, "extraDetailsTxt", active && hideRatings());
-        toggleChildById(statusView, "chatBubble", active && hideChat());
-        toggleChildById(statusView, "leagueView", active && hideLeague());
-        toggleChildById(statusView, "leagueIcon", active && hideLeague());
-        toggleChildById(statusView, "leagueRank", active && hideLeague());
+        applyZenVisibility(statusView, "ratingView", active && hideRatings(), View.GONE);
+        applyZenVisibility(statusView, "extraDetailsTxt", active && hideRatings(), View.GONE);
+        applyZenVisibility(statusView, "chatBubble", active && hideChat(), View.GONE);
+        applyZenVisibility(statusView, "leagueView", active && hideLeague(), View.GONE);
+        applyZenVisibility(statusView, "leagueIcon", active && hideLeague(), View.GONE);
+        applyZenVisibility(statusView, "leagueRank", active && hideLeague(), View.GONE);
+        // Use View.INVISIBLE for clock & identity anchors so ConstraintLayout chains stay aligned,
+        // and NEVER force normally-hidden views (tournamentScore, warningTimer, etc.) to VISIBLE.
+        applyZenVisibility(statusView, "timeView", active && hideClocks(), View.INVISIBLE);
+        applyZenVisibility(statusView, "warningTimer", active && hideClocks(), View.INVISIBLE);
+        applyZenVisibility(statusView, "avatarLayout", active && hideIdentity(), View.INVISIBLE);
+        applyZenVisibility(statusView, "userData", active && hideIdentity(), View.INVISIBLE);
+        applyZenVisibility(statusView, "userStatsLayout", active && hideIdentity(), View.INVISIBLE);
+        applyZenVisibility(statusView, "tournamentScore", active && hideIdentity(), View.INVISIBLE);
     }
 
     /** Filters rating range strings on waiting/matchmaking screen when Zen Mode hides ratings. */
@@ -117,12 +154,25 @@ public final class ZenMode {
         }
     }
 
-    private static void toggleChildById(View root, String idName, boolean hide) {
+    private static void applyZenVisibility(View root, String idName, boolean hide, int hiddenVis) {
         int id = Utils.resourceId(idName, "id");
         if (id == 0) return;
         View child = root.findViewById(id);
-        if (child != null) {
-            child.setVisibility(hide ? View.GONE : View.VISIBLE);
+        if (child == null) return;
+        if (hide) {
+            int cur = child.getVisibility();
+            if (cur == View.VISIBLE) {
+                SAVED_VISIBILITY.put(child, View.VISIBLE);
+                child.setVisibility(hiddenVis);
+            } else if (cur == View.GONE && hiddenVis == View.INVISIBLE) {
+                // Do not reveal or alter a view Chess.com intentionally left GONE.
+                SAVED_VISIBILITY.remove(child);
+            }
+        } else {
+            Integer saved = SAVED_VISIBILITY.remove(child);
+            if (saved != null && child.getVisibility() == hiddenVis) {
+                child.setVisibility(saved);
+            }
         }
     }
 }

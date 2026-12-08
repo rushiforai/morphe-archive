@@ -9,10 +9,14 @@ import static app.morphe.extension.youtube.shared.PlayerType.*;
 import static org.junit.Assert.*;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.media.session.PlaybackState;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import app.morphe.extension.youtube.patches.VideoInformation;
@@ -45,7 +49,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         worker(() -> {
             AiCaptionHook.onVideoId(SECOND);
             AiCaptionHook.onPlayerType(WATCH_WHILE_MAXIMIZED);
-            commit(next, source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
+            commitAuthoredTarget(next, source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
             AiCaptionHook.onVideoTime(0);
         });
         assertEquals("", CaptionActions.currentVideoIdSnapshot());
@@ -65,7 +69,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         long firstEpoch = ownerEpoch();
         worker(() -> commit(old, translated(FIRST, "fr"), Origin.PREFERRED_TRACK, 2));
         regular(SECOND);
-        commit(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         assertTrue(ownerEpoch() > firstEpoch);
         assertEquals(1, sourceRequests.size());
@@ -82,7 +86,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
             AiCaptionHook.onVideoTime(8000);
         });
         regular(SECOND);
-        commit(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         assertFalse(shows(NEXT_CUE));
         assertEquals(SECOND, CaptionActions.currentVideoIdSnapshot());
@@ -92,7 +96,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     public void duplicateVideoIdKeepsItsEpochButReplacementActivityStartsANewOwner() {
         install(true);
         regular(FIRST);
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         long firstEpoch = ownerEpoch();
         video(FIRST);
@@ -113,13 +117,13 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         install(true);
         regular(FIRST);
         holdFirstSource = true;
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         assertTrue(sourceStarted.await(3, TimeUnit.SECONDS));
         regular(SECOND);
         releaseSource.countDown();
         assertFalse(CaptionActions.isVisibleActive());
         assertFalse(shows(ORIGINAL));
-        commit(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         assertEquals(2, sourceRequests.size());
         assertTrue(modelRequests.isEmpty());
@@ -163,12 +167,12 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         regular(FIRST);
         ImageView cc = captionButton("Turn off captions");
         Manager manager = new Manager(FIRST);
-        commit(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         buttonState(cc, "Turn on captions");
         assertFalse(shows(ORIGINAL));
         assertTrue(AiCaptionConfig.enabled(activity));
-        assertTrue(NativeCaptionBridge.suppressNativeDraw());
+        assertFalse(NativeCaptionBridge.suppressNativeDraw());
         buttonState(cc, "Turn off captions");
         awaitCaption(ORIGINAL);
         assertTrue(modelRequests.isEmpty());
@@ -180,7 +184,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         regular(FIRST);
         Manager manager = new Manager(FIRST);
         Track forced = source(FIRST, "en");
-        commit(manager, forced, Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(manager, forced, Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         Track off = new Track("DISABLE_CAPTIONS_OPTION", "", "");
         NativeCaptionBridge.onNativeAppliedEvent(manager, forced, off, Origin.PREFERRED_TRACK, 2, FIRST);
@@ -197,7 +201,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         install(true);
         regular(FIRST);
         Manager manager = new Manager(FIRST);
-        commit(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         commit(manager, null, Origin.DEFAULT, 2);
         assertFalse(CaptionActions.isVisibleActive());
@@ -297,17 +301,48 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     }
 
     @Test
-    public void nativeSourceModeShowsBothCuesAndMakesZeroModelRequests() {
-        twoCues = true;
+    public void selectingNativeSourceImmediatelyRestoresTheOfficialRowsWithoutModelRequests() {
         install(true);
         regular(FIRST);
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        NativeWindow window = new NativeWindow();
+        Manager manager = new Manager(FIRST);
+        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
-        assertTrue(NativeCaptionBridge.suppressNativeDraw());
+        window.assertMasked();
+
+        commit(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 1);
+        window.assertRestored(Color.BLUE);
+        assertFalse(shows(ORIGINAL));
+        assertTrue(CaptionSession.matchesRequest(url(FIRST, "en") + "&fmt=srv3"));
+        assertFalse(CaptionSession.matchesRequest(url(FIRST, "en") + "&name=other"));
+        assertFalse(CaptionSession.matchesRequest(url(FIRST, "en") + "&kind=asr"));
+        assertFalse(CaptionSession.matchesRequest(url(FIRST, "es")));
+        AiCaptionHook.onTimedTextRequest(null, url(FIRST, "es"));
         time(6500);
-        awaitCaption(NEXT_CUE);
+        window.assertRestored(Color.BLUE);
+        assertFalse(CaptionActions.isVisibleActive());
         assertEquals(1, sourceRequests.size());
         assertEquals(0, provider.getRequestCount());
+    }
+
+    @Test
+    public void communityCaptionsOwnTheDisplayUntilTheirSessionEnds() {
+        install(true);
+        regular(FIRST);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        awaitCaption(ORIGINAL);
+        assertTrue(NativeCaptionBridge.suppressNativeDraw());
+        NativeCaptionBridge.onCommunityCaptionOwnership(true);
+        try {
+            time(0);
+            assertFalse(shows(ORIGINAL));
+            assertFalse(NativeCaptionBridge.suppressNativeDraw());
+        } finally {
+            NativeCaptionBridge.onCommunityCaptionOwnership(false);
+        }
+        awaitCaption(ORIGINAL);
+        assertTrue(NativeCaptionBridge.suppressNativeDraw());
+        assertTrue(modelRequests.isEmpty());
     }
 
     @Test
@@ -358,7 +393,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         Track manual = new Track("en", ".en", url(FIRST, "en") + "&name=unavailable");
         manager.tracks = Arrays.asList(manual, asr(FIRST, "en"), asr(FIRST, "de"));
         unavailableSource = "name=unavailable";
-        commit(manager, manual, Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(manager, manual, Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         assertTrue(sourceRequests.get(0).contains("name=unavailable"));
         assertTrue(sourceRequests.get(1).contains("lang=en&kind=asr&sig=fixture"));
@@ -385,7 +420,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     public void regularToShortsAndBackKeepsEachPlayersOwnCaption() {
         install(true);
         regular(FIRST);
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         long firstEpoch = ownerEpoch();
         shorts(true, true);
@@ -398,7 +433,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         shorts(false, false);
         assertFalse(shows(FRENCH));
         regular(THIRD);
-        commit(new Manager(THIRD), source(THIRD, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(THIRD), source(THIRD, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         wasRequested("v", THIRD);
     }
@@ -450,7 +485,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         shorts(true, true);
         video(FIRST);
         type(NONE);
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.DEFAULT, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.DEFAULT, 2);
         awaitCaption(ORIGINAL);
         long started = ownerEpoch();
         CaptionUiGeometryFixture.shorts = false;
@@ -474,7 +509,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         awaitCaption(FRENCH);
         CaptionUiGeometryFixture.shorts = false;
         regular(SECOND);
-        commit(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         long regular = ownerEpoch();
         shorts(false, false);
@@ -490,7 +525,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         video(FIRST);
         type(NONE);
         Manager manager = new Manager(FIRST);
-        commit(manager, source(FIRST, "en"), Origin.DEFAULT, 2);
+        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.DEFAULT, 2);
         awaitCaption(ORIGINAL);
         commit(manager, null, Origin.PREFERRED_TRACK, 1);
         commit(manager, translated(FIRST, "fr"), Origin.DEFAULT, 2);
@@ -543,7 +578,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
         shorts(true, true);
         video(FIRST);
         type(NONE);
-        commit(new Manager(FIRST), source(FIRST, "zh-Hans"), Origin.DEFAULT, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "zh-Hans"), Origin.DEFAULT, 2);
         awaitCaption(SHORTS_LINE);
         int width = CaptionOverlay.budget().width;
         float initialSize = caption().getTextSize();
@@ -558,45 +593,182 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     }
 
     @Test
-    public void nativeRendererStopsPaintingWhileAiIsOnAndResumesWithItsText() {
+    public void reenableMasksNativeChildrenAndDualThroughRepeatedPagesAndGaps() {
+        twoCues = true;
         install(true);
         regular(FIRST);
+        NativeWindow window = new NativeWindow();
         Manager manager = new Manager(FIRST);
-        commit(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(manager, source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
-        int[] paints = {0}, invalidations = {0};
-        View nativeRenderer = new View(activity) {
-            @Override
-            public void invalidate() {
-                invalidations[0]++;
-                super.invalidate();
-            }
+        window.assertMasked();
 
-            @Override
-            public void draw(Canvas canvas) {
-                if (NativeCaptionBridge.suppressNativeDraw()) return;
-                paints[0]++;
-                super.draw(canvas);
-            }
-        };
-        ((android.view.ViewGroup) activity.findViewById(android.R.id.content)).addView(nativeRenderer);
-        NativeCaptionBridge.onNativeRendererAttached(nativeRenderer);
-        nativeRenderer.draw(new Canvas());
-        assertEquals(0, paints[0]);
-        int before = invalidations[0];
         assertTrue(CaptionQuickToggle.setEngine(activity, false));
-        assertTrue(invalidations[0] > before);
-        nativeRenderer.draw(new Canvas());
-        assertEquals(1, paints[0]);
-        assertEquals(1f, nativeRenderer.getAlpha(), 0f);
-        assertFalse(shows(ORIGINAL));
+        window.assertRestored(Color.BLUE);
+        window.dual.setBackgroundColor(Color.GREEN);
+        assertTrue(CaptionQuickToggle.setEngine(activity, true));
+        window.assertMasked();
+        awaitCaption(ORIGINAL);
+        int writes = window.alphaWrites;
+        for (int i = 0; i < 3; i++) {
+            time(5100);
+            assertFalse(shows(ORIGINAL));
+            window.assertMasked();
+            time(6500);
+            awaitCaption(NEXT_CUE);
+            window.assertMasked();
+            time(0);
+            awaitCaption(ORIGINAL);
+            window.assertMasked();
+        }
+        assertEquals(writes, window.alphaWrites);
+        window.dual.setBackgroundColor(Color.YELLOW);
+
+        NativeCaptionBridge.onCommunityCaptionOwnership(true);
+        try {
+            window.assertRestored(Color.YELLOW);
+            assertFalse(shows(ORIGINAL));
+            time(6500);
+            window.assertRestored(Color.YELLOW);
+        } finally {
+            NativeCaptionBridge.onCommunityCaptionOwnership(false);
+        }
+        awaitCaption(NEXT_CUE);
+        window.assertMasked();
+        assertTrue(CaptionQuickToggle.setEngine(activity, false));
+        window.assertRestored(Color.YELLOW);
+    }
+
+    @Test
+    public void officialDualCarrierReplayAndSecondaryRequestsKeepTheCommittedPrimary() {
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        Manager manager = new Manager(FIRST);
+        Track carrier = source(FIRST, "en");
+        Track primary = new Track("fr", "t.en.fr", carrier.url + "&tlang=fr");
+        commit(manager, primary, Origin.PREFERRED_TRACK, 1);
+        awaitCaption(FRENCH);
+        window.assertMasked();
+        long revision = NativeCaptionBridge.selection().revision;
+        int writes = window.alphaWrites;
+        int sourceCount = sourceRequests.size();
+
+        app.morphe.extension.youtube.patches.captions.CaptionTracks.replay(carrier,
+                new Track("fr", "t.en.fr", primary.url + "&sig=renewed&fmt=srv3"));
+        try {
+            for (int i = 0; i < 3; i++) {
+                commit(manager, carrier, Origin.DEFAULT, 2);
+                assertFalse(CaptionSession.matchesRequest(url(FIRST, "es")));
+                assertFalse(CaptionSession.matchesRequest(url(FIRST, "es") + "&tlang=fr"));
+                assertFalse(CaptionSession.matchesRequest(primary.url + "&tlang=fr"));
+                assertTrue(CaptionSession.matchesRequest(primary.url + "&sig=other&fmt=json3"));
+                AiCaptionHook.onTimedTextRequest(null, url(FIRST, "es"));
+                AiCaptionHook.onTimedTextRequest(null, primary.url);
+                window.assertMasked();
+            }
+        } finally {
+            app.morphe.extension.youtube.patches.captions.CaptionTracks.replay(null, null);
+        }
+        assertEquals(revision, NativeCaptionBridge.selection().revision);
+        assertEquals(writes, window.alphaWrites);
+        assertEquals(sourceCount, sourceRequests.size());
+        assertEquals(List.of("fr"), modelRequests);
+        assertTrue(shows(FRENCH));
+
+        commit(manager, translated(FIRST, "de"), Origin.PREFERRED_TRACK, 1);
+        awaitCaption(GERMAN);
+        assertTrue(NativeCaptionBridge.selection().revision > revision);
+        assertEquals(List.of("fr", "de"), modelRequests);
+        window.assertMasked();
+        assertEquals(writes, window.alphaWrites);
+    }
+
+    @Test
+    public void aFatalModelFailureRestoresTheCurrentNativeAndDualFrame() throws Exception {
+        holdFirstModel = rejectModel = true;
+        install(true);
+        regular(FIRST);
+        NativeWindow window = new NativeWindow();
+        commit(new Manager(FIRST), translated(FIRST, "fr"), Origin.PREFERRED_TRACK, 1);
+        assertTrue(modelStarted.await(4, TimeUnit.SECONDS));
+        window.assertMasked();
+        window.dual.setBackgroundColor(Color.GREEN);
+        releaseModel.countDown();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
+        while (NativeCaptionBridge.suppressNativeDraw() && System.nanoTime() < deadline) {
+            idle(30);
+            Thread.sleep(10);
+        }
+        window.assertRestored(Color.GREEN);
+        assertFalse(CaptionActions.isVisibleActive());
+    }
+
+    private final class NativeWindow extends FrameLayout {
+        private static final int SIZE = 64;
+        final View dual = new View(activity);
+        private final FrameLayout parent = new FrameLayout(activity);
+        int alphaWrites;
+
+        NativeWindow() {
+            super(activity);
+            setWillNotDraw(true);
+            // A bitmap-backed layer records the fast-path children and overlay together,
+            // just as the window's hardware display list does on the device.
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            setTransitionAlpha(.75f);
+            View primary = new View(activity);
+            primary.setBackgroundColor(Color.RED);
+            addView(primary, new FrameLayout.LayoutParams(SIZE, SIZE / 2));
+            ((ViewGroup) activity.findViewById(android.R.id.content)).addView(
+                    parent, new FrameLayout.LayoutParams(SIZE, SIZE));
+            parent.addView(this, new FrameLayout.LayoutParams(SIZE, SIZE));
+            frames();
+            dual.setBackgroundColor(Color.BLUE);
+            dual.layout(0, SIZE / 2, SIZE, SIZE);
+            getOverlay().add(dual);
+            NativeCaptionBridge.onNativeRendererAttached(this);
+        }
+
+        @Override public void setTransitionAlpha(float value) {
+            super.setTransitionAlpha(value);
+            alphaWrites++;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            if (!NativeCaptionBridge.suppressNativeDraw()) super.draw(canvas);
+        }
+
+        void assertMasked() { assertFrame(true, Color.TRANSPARENT); }
+
+        void assertRestored(int dualColor) { assertFrame(false, dualColor); }
+
+        private void assertFrame(boolean masked, int dualColor) {
+            assertEquals(masked, NativeCaptionBridge.suppressNativeDraw());
+            assertEquals(masked ? 0f : .75f, getTransitionAlpha(), 0f);
+            assertEquals(1f, getAlpha(), 0f);
+            assertEquals(View.VISIBLE, getVisibility());
+            assertEquals(SIZE, getMeasuredHeight());
+            Bitmap bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+            try {
+                // Paint through the parent so WILL_NOT_DRAW can bypass the draw override.
+                parent.draw(new Canvas(bitmap));
+                int top = bitmap.getPixel(10, 10), bottom = bitmap.getPixel(10, 48);
+                assertEquals(masked ? 0 : Color.RED & 0xffffff, top & 0xffffff);
+                assertEquals(dualColor & 0xffffff, bottom & 0xffffff);
+                assertEquals(masked ? 0 : 191, Color.alpha(top), 1);
+                assertEquals(masked ? 0 : 191, Color.alpha(bottom), 1);
+            } finally {
+                bitmap.recycle();
+            }
+        }
     }
 
     @Test
     public void flyoutSwitchUpdatesTheNativeMenuAndReusesCcPermission() {
         install(true);
         regular(FIRST);
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         Menus.top = true;
         Object panel = new Object();
@@ -655,7 +827,7 @@ public class YouTubeCaptionHostTest extends YouTubeHostFixture {
     public void theNativePlayerCanExitAndReenterPipWithoutDroppingItsTrack() {
         install(true);
         regular(FIRST);
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         long epoch = ownerEpoch();
         type(WATCH_WHILE_PICTURE_IN_PICTURE);

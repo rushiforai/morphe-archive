@@ -12,6 +12,7 @@ public final class GboardTextExpanderSettings {
     public static final String SUGGESTIONS = "pref_text_expander_suggestions";
     public static final String PERSONAL_DICTIONARY = "pref_text_expander_personal_dictionary";
     public static final String STRIP_ACCENTS = "pref_text_expander_strip_accents";
+    public static final String WRAP_SELECTION = "pref_text_expander_wrap_selection";
     /** Apps the keyboard was opened in, package TAB label per line, newest first. */
     public static final String RECENT_APPS = "pref_text_expander_recent_apps";
 
@@ -23,6 +24,10 @@ public final class GboardTextExpanderSettings {
 
     public static boolean stripAccents(SharedPreferences preferences) {
         return preferences == null || preferences.getBoolean(STRIP_ACCENTS, true);
+    }
+
+    public static boolean wrapSelection(SharedPreferences preferences) {
+        return preferences != null && preferences.getBoolean(WRAP_SELECTION, false);
     }
 
     public static Map<String, String> recentApps(SharedPreferences preferences) {

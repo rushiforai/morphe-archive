@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.extension.keyeffects;
 
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -15,6 +16,8 @@ import android.os.SystemClock;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
+
+import dev.jason.gboardpatches.extension.expressive.ExpressiveThermalGuard;
 
 /**
  * Custom animated Drawable attached as the background of a pressed SoftKeyView (or its inner
@@ -54,6 +57,11 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
             this.active = false;
             return;
         }
+        ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(appContext());
+        if (!ExpressiveThermalGuard.effectsAllowed(thermal)) {
+            this.active = false;
+            return;
+        }
         this.mode = mode;
         this.c1 = c1;
         this.c2 = c2;
@@ -61,7 +69,7 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
         this.startMs = SystemClock.uptimeMillis();
         this.seed = this.startMs ^ (c1 * 31L);
         this.active = true;
-        requestNextFrame();
+        requestNextFrame(ExpressiveThermalGuard.frameDelayMs(thermal));
     }
 
     @Override
@@ -95,6 +103,11 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
         if (!active) {
             return;
         }
+        ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(appContext());
+        if (!ExpressiveThermalGuard.effectsAllowed(thermal)) {
+            active = false;
+            return;
+        }
         long now = SystemClock.uptimeMillis();
         float p = (now - startMs) / (float) DURATION_MS;
         if (p >= 1f) {
@@ -111,7 +124,12 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
         drawKeyColorEffect(canvas, paint, clipPath, keyRect, radius,
                 mode, c1, c2, p, alphaScale, seed, density);
 
-        requestNextFrame();
+        requestNextFrame(ExpressiveThermalGuard.frameDelayMs(thermal));
+    }
+
+    private Context appContext() {
+        View view = keyViewRef.get();
+        return view != null ? view.getContext() : null;
     }
 
     private void computeKeycapRect(Rect b, View view, float density, RectF out) {
@@ -142,10 +160,10 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
         out.set(l, t, r, bt);
     }
 
-    private void requestNextFrame() {
+    private void requestNextFrame(long frameMs) {
         View view = keyViewRef.get();
         if (view != null && view.isAttachedToWindow()) {
-            view.postInvalidateOnAnimation();
+            view.postInvalidateDelayed(Math.max(1L, frameMs));
         } else {
             invalidateSelf();
         }

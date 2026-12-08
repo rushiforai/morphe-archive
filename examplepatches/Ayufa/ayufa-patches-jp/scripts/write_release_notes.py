@@ -1,9 +1,46 @@
 #!/usr/bin/env python3
-"""Compose the Japanese release notes from build metadata + summary."""
+"""Compose the release notes from build metadata + summary.
+
+The notes are normally Japanese; the v1.9.0 notes are written in
+English (the KakaoTalk migration notice had to reach the KakaoTalk
+patch users who moved to Ayufa/ayufa-patches).
+"""
 
 import argparse
 import json
 from pathlib import Path
+
+
+def english_notes_v190(metadata: dict, summary: dict) -> str:
+    """Full English release notes for v1.9.0 (KakaoTalk moved out)."""
+    version = metadata["version"]
+    x_versions = ", ".join(metadata.get("x_supported_versions", []))
+    lines = [
+        f"X (NewX) and Twitch patches combined into a single `.mpp`: "
+        f"the Japanese-localized bundle `patches-{version}.mpp` is now available.",
+        "",
+        "## Included patches",
+        "",
+        f"- X: {summary.get('newx_patch_count')} NewX patches "
+        f"(supported X versions: {x_versions})",
+        f"- Twitch: {summary.get('twitch_patch_count')} patches "
+        "(supported Twitch versions: 31.8.0 stable / 31.9.0_BETA experimental)",
+        "",
+        "## Changes in v1.9.0",
+        "",
+        "The KakaoTalk patches have moved to Ayufa/ayufa-patches "
+        "(https://github.com/Ayufa/ayufa-patches).",
+        "",
+        "## Build info",
+        "",
+        f"- Patcher-Version: "
+        f"{summary.get('manifest', {}).get('Patcher-Version')} "
+        "(Morphe Patcher 2.6.0 or later is required to apply this bundle)",
+        "",
+        "Add to Morphe: https://morphe.software/add-source?github=Ayufa/ayufa-patches-jp",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -17,15 +54,20 @@ def main() -> None:
     summary = json.loads(Path(args.summary).read_text(encoding="utf-8"))
 
     version = metadata["version"]
+    if version == "1.9.0":
+        Path(args.out).write_text(
+            english_notes_v190(metadata, summary), encoding="utf-8"
+        )
+        print(f"release notes written: {args.out}")
+        return
     x_versions = "、".join(metadata.get("x_supported_versions", []))
     lines = [
-        f"X (NewX) パッチと Twitch パッチ、KakaoTalk パッチを1つの `.mpp` にまとめた"
+        f"X (NewX) パッチと Twitch パッチを1つの `.mpp` にまとめた"
         f"日本語化バンドル `patches-{version}.mpp` をリリースします。",
         "",
         "## 収録パッチ",
         "",
-        "本家（crimera/piko の NewX、ryykitty/twitch-patched、"
-        "AmpleReVanced/revanced-patches の KakaoTalk パッチ）のパッチを、"
+        "本家（crimera/piko の NewX、ryykitty/twitch-patched）のパッチを、"
         "翻訳済みソースのコピーからそのまま収録しています。"
         "Morphe のパッチ一覧では機能ごとに選択できます。",
         "",
@@ -33,8 +75,6 @@ def main() -> None:
         f"（対応 X バージョン: {x_versions}）",
         f"- Twitch: パッチ {summary.get('twitch_patch_count')} 件"
         "（対応 Twitch バージョン: 31.8.0 安定版 / 31.9.0_BETA 実験的対応）",
-        f"- KakaoTalk: パッチ {summary.get('kakao_patch_count')} 件"
-        "（対応 KakaoTalk バージョン: 26.10.1）",
         "",
     ]
     if version == "1.2.1":
@@ -117,13 +157,11 @@ def main() -> None:
         "",
         f"- Piko 設定 UI の日本語訳 {summary.get('ja_overlay_strings')} 件"
         "（X 側ソースコピー内の日本語リソース）",
-        "- パッチの説明（Morphe の一覧）は3アプリとも日本語。"
+        "- パッチの説明（Morphe の一覧）は両アプリとも日本語。"
         "パッチ名は本家の英語名のままです（パッチャーが名前順に実行する"
         "ため、実行順序を本家と一致させる恒久ルール）。"
         "設定キーやブランド名、内部エラー・ログも英語のまま",
         "- Twitch 側はパッチの説明とパッチ設定 UI などをソース直接翻訳",
-        f"- KakaoTalk 側はパッチの説明と、設定 UI の文字列リソース"
-        f"（addresources 全{summary.get('ja_kakao_strings')}件）を日本語化",
         "",
         "## ビルド情報",
         "",

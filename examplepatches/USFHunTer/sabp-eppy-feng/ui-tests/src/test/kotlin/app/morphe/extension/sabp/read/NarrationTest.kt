@@ -1,6 +1,8 @@
 package app.morphe.extension.sabp.read
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Narration.decide: where Narrate skipped passages cuts out, and where it must not start again. */
@@ -33,5 +35,14 @@ class NarrationTest {
     @Test
     fun farAfterIsNothing() {
         assertEquals(Narration.NONE, Narration.decide(stop + 60_000, stop, stop + 13_000, 1f))
+    }
+
+    @Test
+    fun aCrossingFromTheCutOutIsThePickUp() {
+        // Under a clip SABP sits at the cut-out in whole seconds, so it can read up to a second before it.
+        assertTrue(Narration.afterCut(stop - 999, stop))
+        assertTrue(Narration.afterCut(stop + 13_000, stop))
+        // Playing from earlier than that ran into the passage again.
+        assertFalse(Narration.afterCut(stop - 1_500, stop))
     }
 }

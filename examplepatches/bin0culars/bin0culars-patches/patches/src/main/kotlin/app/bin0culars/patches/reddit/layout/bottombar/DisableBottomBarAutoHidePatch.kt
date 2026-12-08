@@ -31,6 +31,7 @@ val disableBottomBarAutoHidePatch =
                     section = NAVIGATION,
                     title = "Keep bar visible while scrolling",
                     summary = "Stops the navigation bar from sliding away when you scroll.",
+                    aiHint = "Pin the bottom tabs in place so they never disappear downward",
                     default = false,
                     group = NAV_BEHAVIOUR,
                 ),

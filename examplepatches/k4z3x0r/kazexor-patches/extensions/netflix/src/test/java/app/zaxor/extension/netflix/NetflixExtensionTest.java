@@ -672,5 +672,144 @@ public class NetflixExtensionTest {
         for (int i = 0; i < 66_000; i++) huge.append('a');
         huge.append("\"}}");
         assertEquals(-1, NetflixSettings.importJson(huge.toString()));
+
+        // Wave G: subtitle string keys must export & re-import with exact 's' type; mismatched JSON types rejected; reset preserves App Lock
+        assertEquals('s', NetflixSettings.expectedExportType(NetflixSettings.KEY_SUB_COLOR));
+        assertEquals('s', NetflixSettings.expectedExportType(NetflixSettings.KEY_SUB_BG_OPACITY));
+        assertEquals('s', NetflixSettings.expectedExportType(NetflixSettings.KEY_SUB_EDGE));
+        NetflixSettings.setSubtitleColor("yellow");
+        NetflixSettings.setSubtitleBgOpacity("SEMI_TRANSPARENT");
+        NetflixSettings.setSubtitleEdgeStyle("RAISED");
+        String subExport = NetflixSettings.exportJson();
+        NetflixSettings.resetAllToDefaults();
+        assertTrue("resetAllToDefaults must preserve App Lock", NetflixSettings.isAppLockEnabledIgnorePause());
+        assertEquals(30, NetflixSettings.getAppLockTimeoutSec());
+        assertEquals("white", NetflixSettings.getSubtitleColor());
+        assertTrue(NetflixSettings.importJson(subExport) >= 3);
+        assertEquals("yellow", NetflixSettings.getSubtitleColor());
+        assertEquals("SEMI_TRANSPARENT", NetflixSettings.getSubtitleBgOpacity());
+        assertEquals("RAISED", NetflixSettings.getSubtitleEdgeStyle());
+
+        String badTypes = "{\"settings\":{\"nf_skip_intros\":999,\"nf_hold_speed_x10\":\"fast\",\"nf_catalog_locale\":true,\"nf_sub_color\":123,\"nf_sub_bg_opacity\":456,\"nf_sub_edge\":789}}";
+        assertEquals(0, NetflixSettings.importJson(badTypes));
+    }
+
+    @Test
+    public void testWaveBFeaturesDoubleBackEarHealthDeviceProfilesNoisyAndVolumeSeek() {
+        NetflixSettings.clearTestState();
+        NetflixDoubleBackExit.resetForTest();
+        NetflixEarHealthGuard.resetForTest();
+        NetflixDeviceAudioProfile.resetForTest();
+        NetflixNoisyGuard.resetForTest();
+        NetflixVolumeKeySeek.resetForTest();
+
+        // 1. Double-Back Exit time-window state machine (first press absorbed, second within 2s allowed, >2s absorbed again)
+        assertTrue(NetflixDoubleBackExit.shouldAbsorbAt(10_000L));
+        assertFalse(NetflixDoubleBackExit.shouldAbsorbAt(11_500L));
+        assertTrue(NetflixDoubleBackExit.shouldAbsorbAt(15_000L));
+        assertTrue(NetflixDoubleBackExit.shouldAbsorbAt(18_000L));
+
+        // 2. Ear Health Guard exposure accumulation, 10m cooldown, 5m pause reset & 5m quiet/speaker reset
+        assertFalse(NetflixEarHealthGuard.evaluateTick(1_000L, 600, false, 95, 15)); // speaker ignored
+        assertEquals(0, NetflixEarHealthGuard.getHighVolumeSeconds());
+        assertFalse(NetflixEarHealthGuard.evaluateTick(2_000L, 600, true, 70, 15));  // <80% ignored
+        assertEquals(0, NetflixEarHealthGuard.getHighVolumeSeconds());
+        assertFalse(NetflixEarHealthGuard.evaluateTick(3_000L, 600, true, 85, 15));  // 10m / 15m
+        assertTrue(NetflixEarHealthGuard.evaluateTick(4_000L, 300, true, 90, 15));   // 15m -> alert #1!
+        assertEquals(1, NetflixEarHealthGuard.getSessionAlerts());
+        assertFalse(NetflixEarHealthGuard.evaluateTick(5_000L, 60, true, 90, 15));   // within 10m cooldown
+        // Continuous playback heartbeats keep session alive across the 10m cooldown window
+        assertFalse(NetflixEarHealthGuard.evaluateTick(245_000L, 60, true, 90, 15));
+        assertFalse(NetflixEarHealthGuard.evaluateTick(485_000L, 60, true, 90, 15));
+        assertTrue(NetflixEarHealthGuard.evaluateTick(4_000L + NetflixEarHealthGuard.ALERT_COOLDOWN_MS, 5, true, 90, 15));
+        assertEquals(2, NetflixEarHealthGuard.getSessionAlerts());
+        // 5-minute in-player tick gap (without Activity.onPause) resets accumulated exposure
+        long inPlayerGap = 4_000L + NetflixEarHealthGuard.ALERT_COOLDOWN_MS + NetflixEarHealthGuard.PAUSE_RESET_MS;
+        assertFalse(NetflixEarHealthGuard.evaluateTick(inPlayerGap, 15, true, 90, 15));
+        assertEquals(15, NetflixEarHealthGuard.getHighVolumeSeconds());
+        // Explicit 5-minute Activity pause also resets accumulated exposure
+        long pauseStart = inPlayerGap + 1_000L;
+        NetflixEarHealthGuard.onPlaybackPausedAt(pauseStart);
+        assertFalse(NetflixEarHealthGuard.evaluateTick(pauseStart + NetflixEarHealthGuard.PAUSE_RESET_MS, 10, true, 90, 15));
+        assertEquals(10, NetflixEarHealthGuard.getHighVolumeSeconds());
+        // 5-minute quiet (<75%) resets accumulated exposure (continuous ticks every 2m)
+        long quietStart = pauseStart + NetflixEarHealthGuard.PAUSE_RESET_MS + 1_000L;
+        assertFalse(NetflixEarHealthGuard.evaluateTick(quietStart, 10, true, 65, 15));
+        assertFalse(NetflixEarHealthGuard.evaluateTick(quietStart + 120_000L, 10, true, 65, 15));
+        assertFalse(NetflixEarHealthGuard.evaluateTick(quietStart + 240_000L, 10, true, 65, 15));
+        assertFalse(NetflixEarHealthGuard.evaluateTick(quietStart + NetflixEarHealthGuard.PAUSE_RESET_MS, 10, true, 65, 15));
+        assertEquals(0, NetflixEarHealthGuard.getHighVolumeSeconds());
+
+        // 3. Per-Device Audio Profiles route classification & NON-DESTRUCTIVE DSP wiring
+        assertEquals(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH,
+                NetflixDeviceAudioProfile.classifyDeviceTypes(new int[]{android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP}));
+        assertEquals(NetflixDeviceAudioProfile.ROUTE_WIRED,
+                NetflixDeviceAudioProfile.classifyDeviceTypes(new int[]{android.media.AudioDeviceInfo.TYPE_USB_DEVICE}));
+        assertEquals(NetflixDeviceAudioProfile.ROUTE_SPEAKER,
+                NetflixDeviceAudioProfile.classifyDeviceTypes(new int[]{android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER}));
+
+        NetflixSettings.markApplied(NetflixPatchFeature.AUDIO_VOLUME_BOOST.id);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true);
+        NetflixSettings.setAudioBoostDb(12);
+        NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_CINEMA_BASS);
+        NetflixSettings.markApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES.id);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES, true);
+        NetflixSettings.setDeviceProfileBoostDb(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH, 9);
+        NetflixSettings.setDeviceProfileDspPreset(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH, NetflixAudioDsp.PRESET_NIGHT_DRC);
+        NetflixDeviceAudioProfile.applyRouteProfile(null, NetflixDeviceAudioProfile.ROUTE_BLUETOOTH, false);
+        assertEquals(900, NetflixAudioDsp.getBoostGainMb());
+        assertEquals(NetflixAudioDsp.PRESET_NIGHT_DRC, NetflixAudioDsp.getEffectiveDspPreset());
+        // Turning OFF Per-Device Audio Profiles restores user's global Audio Boost/DSP intact!
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES, false);
+        assertEquals(12, NetflixSettings.getAudioBoostDb());
+        assertEquals(NetflixAudioDsp.PRESET_CINEMA_BASS, NetflixSettings.getAudioDspPreset());
+        assertEquals(1200, NetflixAudioDsp.getBoostGainMb());
+        assertEquals(NetflixAudioDsp.PRESET_CINEMA_BASS, NetflixAudioDsp.getEffectiveDspPreset());
+
+        // 4. Auto-Pause on Noisy disconnect guard & debounce
+        assertFalse(NetflixNoisyGuard.shouldPauseOnNoisy(false, true, true, true, 10_000L));
+        assertFalse(NetflixNoisyGuard.shouldPauseOnNoisy(true, false, false, true, 10_000L));
+        assertTrue(NetflixNoisyGuard.shouldPauseOnNoisy(true, true, false, true, 10_000L));
+        assertFalse(NetflixNoisyGuard.shouldPauseOnNoisy(true, true, true, true, 10_500L)); // 1s debounce
+        assertTrue(NetflixNoisyGuard.shouldPauseOnNoisy(true, true, true, true, 12_000L));
+
+        // 5. Volume-Key Seek unknown-position guard, clamping & typed JSON backup security
+        assertEquals(-1L, NetflixVolumeKeySeek.computeRelativeSeekTargetMs(-1L, 15));
+        assertEquals(45_000L, NetflixVolumeKeySeek.computeRelativeSeekTargetMs(30_000L, 15));
+        assertEquals(0L, NetflixVolumeKeySeek.computeRelativeSeekTargetMs(5_000L, -15));
+        NetflixPlayerToolbox.resetForTest();
+        assertFalse(NetflixPlayerToolbox.seekRelativeSeconds(null, 15)); // rejects unknown currentPosMs == -1L
+        NetflixSettings.setEarHealthThresholdMin(999);
+        assertEquals(120, NetflixSettings.getEarHealthThresholdMin());
+        NetflixSettings.setVolumeKeyHoldMs(50);
+        assertEquals(300, NetflixSettings.getVolumeKeyHoldMs());
+        NetflixSettings.setControlsTimeoutMs(Integer.MAX_VALUE);
+        assertEquals(60_000, NetflixSettings.getControlsTimeoutMs());
+        NetflixSettings.setEarHealthThresholdMin(60);
+        NetflixSettings.setEarHealthAutoStepDown(true);
+        NetflixSettings.setVolumeKeyHoldMs(600);
+        String backup = NetflixSettings.exportJson();
+        NetflixSettings.resetAllToDefaults();
+        assertTrue(NetflixSettings.importJson(backup) >= 3);
+        assertEquals(60, NetflixSettings.getEarHealthThresholdMin());
+        assertTrue(NetflixSettings.isEarHealthAutoStepDown());
+        assertEquals(600, NetflixSettings.getVolumeKeyHoldMs());
+
+        // Hostile type-confused & out-of-range JSON import must be rejected / clamped strictly
+        String hostile = "{\"settings\":{"
+                + "\"nf_double_back_exit\":\"true\","
+                + "\"nf_ear_health_threshold_min\":\"evil\","
+                + "\"nf_volume_key_hold_ms\":-999999,"
+                + "\"nf_controls_timeout_ms\":2147483647,"
+                + "\"nf_audio_prof_bt_dsp\":\"invalid_enum\","
+                + "\"nf_audio_prof_bt_db\":999"
+                + "}}";
+        int accepted = NetflixSettings.importJson(hostile);
+        assertEquals(3, accepted); // only the 3 typed integer keys accepted & clamped
+        assertEquals(60, NetflixSettings.getEarHealthThresholdMin()); // string "evil" rejected, prior value preserved
+        assertEquals(300, NetflixSettings.getVolumeKeyHoldMs());
+        assertEquals(60_000, NetflixSettings.getControlsTimeoutMs());
+        assertEquals(15, NetflixSettings.getDeviceProfileBoostDb(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH));
+        assertEquals(NetflixAudioDsp.PRESET_NIGHT_DRC, NetflixSettings.getDeviceProfileDspPreset(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH));
     }
 }

@@ -7,3 +7,6 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 
+
+# Shell scripts run under bash and need lf
+*.sh            text eol=lf

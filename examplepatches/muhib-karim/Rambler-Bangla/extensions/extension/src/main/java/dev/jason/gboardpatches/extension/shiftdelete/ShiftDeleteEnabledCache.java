@@ -9,11 +9,17 @@ import java.util.function.Supplier;
  */
 public final class ShiftDeleteEnabledCache {
     static final long RETRY_MS = 1_000L;
-    private Boolean value;
+    private volatile Boolean value;
     private boolean attempted;
     private long lastAttemptMs;
 
-    public synchronized boolean get(long nowMs, Supplier<Boolean> reader) {
+    public boolean get(long nowMs, Supplier<Boolean> reader) {
+        Boolean existing = value;
+        if (existing != null) return existing;
+        return getSlow(nowMs, reader);
+    }
+
+    private synchronized boolean getSlow(long nowMs, Supplier<Boolean> reader) {
         if (value != null) return value;
         if (attempted && nowMs - lastAttemptMs < RETRY_MS) return false;
         attempted = true;
@@ -22,5 +28,5 @@ public final class ShiftDeleteEnabledCache {
         return Boolean.TRUE.equals(value);
     }
 
-    public synchronized Boolean cached() { return value; }
+    public Boolean cached() { return value; }
 }

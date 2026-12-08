@@ -188,6 +188,43 @@ public final class LocketLutEngine {
         return applyTableToBitmap(src, table, alpha);
     }
 
+    /**
+     * Extracts a fast 4-corner affine 4x5 {@link android.graphics.ColorMatrix} approximation of the
+     * active 3D/1D LUT so {@code TextureView.setLayerPaint} previews 3D LUTs live on the viewfinder.
+     */
+    public static float[] extractActiveLutPreviewMatrix() {
+        if (!isActive()) {
+            return null;
+        }
+        String preset = LocketPatchesSettings.getOptionString(LocketPatchOption.LUT_3D_PRESET);
+        int intensityPct = LocketPatchesSettings.getOptionInt(LocketPatchOption.LUT_3D_INTENSITY_PCT);
+        LutTable table = resolveTable(preset);
+        if (table == null || table.data == null || table.size < 2) {
+            return null;
+        }
+        float[] black = sampleCorner(table, 0, 0, 0);
+        float[] red = sampleCorner(table, table.size - 1, 0, 0);
+        float[] green = sampleCorner(table, 0, table.size - 1, 0);
+        float[] blue = sampleCorner(table, 0, 0, table.size - 1);
+        return LocketColorToneEngine.approximateLutAsColorMatrix(black, red, green, blue, intensityPct / 100f);
+    }
+
+    private static float[] sampleCorner(LutTable table, int ri, int gi, int bi) {
+        int n = table.size;
+        if (!table.is3D) {
+            int maxIdx = n - 1;
+            float r = table.data[Math.min(maxIdx, ri) * 3];
+            float g = table.data[Math.min(maxIdx, gi) * 3 + 1];
+            float b = table.data[Math.min(maxIdx, bi) * 3 + 2];
+            return new float[]{r, g, b};
+        }
+        int base = ((bi * n + gi) * n + ri) * 3;
+        if (base < 0 || base + 2 >= table.data.length) {
+            return new float[]{ri > 0 ? 1f : 0f, gi > 0 ? 1f : 0f, bi > 0 ? 1f : 0f};
+        }
+        return new float[]{table.data[base], table.data[base + 1], table.data[base + 2]};
+    }
+
     /** Parses Adobe / DaVinci `.cube` format text into a validated {@link LutTable}. */
     public static LutTable parseCubeText(String text, String fallbackTitle) throws IOException {
         if (text == null || text.trim().isEmpty()) {

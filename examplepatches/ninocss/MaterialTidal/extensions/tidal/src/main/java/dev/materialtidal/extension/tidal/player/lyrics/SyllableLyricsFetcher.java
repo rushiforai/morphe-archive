@@ -23,6 +23,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicLong;
 
+import dev.materialtidal.extension.tidal.cache.DynamicCacheConfig;
+import dev.materialtidal.extension.tidal.cache.DynamicCacheRegistry;
+import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsDiskCache.DiskLookupResult;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsMatcher.KugouCandidate;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsModels.SyllableLyricsDocument;
 
@@ -253,11 +256,50 @@ public final class SyllableLyricsFetcher {
                 if (gen != LATEST_GEN.get()) {
                     return;
                 }
+                final boolean useDiskCache = DynamicCacheConfig.isLyricsDiskCacheEnabled();
+                final long nowMs = System.currentTimeMillis();
+                if (useDiskCache) {
+                    try {
+                        DiskLookupResult diskHit = SyllableLyricsDiskCache.get(requestKey, nowMs);
+                        if (!diskHit.hit) {
+                            DiskLookupResult metaDisk = SyllableLyricsDiskCache.get(metaKey, nowMs);
+                            if (metaDisk.hit && (resolvedIsrc == null || isValidSyllableDoc(metaDisk.document))) {
+                                diskHit = metaDisk;
+                            }
+                        }
+                        if (diskHit.hit) {
+                            DynamicCacheRegistry.recordLyricsDiskHit();
+                            CacheEntry cachedDisk = new CacheEntry(diskHit.document);
+                            LYRICS_CACHE.putEntry(requestKey, cachedDisk);
+                            LYRICS_CACHE.putEntry(metaKey, cachedDisk);
+                            if (gen == LATEST_GEN.get()) {
+                                final SyllableLyricsDocument doc = diskHit.document;
+                                postToMain(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        callback.onResult(requestKey, doc);
+                                    }
+                                });
+                            }
+                            return;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+
                 SyllableLyricsDocument result = null;
                 try {
                     result = fetchFromProviders(cleanTitle, cleanArtist, album, resolvedIsrc, durationSec, gen);
                 } catch (Throwable t) {
                     Log.w(TAG, "Lyrics fetch failed", t);
+                }
+
+                if (useDiskCache && (result != null || gen == LATEST_GEN.get())) {
+                    try {
+                        SyllableLyricsDiskCache.put(requestKey, result, nowMs);
+                        SyllableLyricsDiskCache.put(metaKey, result, nowMs);
+                    } catch (Throwable ignored) {
+                    }
                 }
 
                 if (gen != LATEST_GEN.get()) {

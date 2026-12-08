@@ -2,22 +2,22 @@ package app.yydarlinker.patches.aicaptions
 
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.listDecodableFiles
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.resourceFile
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val PACKAGE = "app.yydarlinker.aicaptions.settings."
 private const val KEY = "android:key"
+private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 
-/**
- * Where the screen goes: the video page of Morphe's settings. The page is a group that Morphe sorts by key, with the
- * app language's collator. The key of the screen is the key of "Voice over translation" plus a suffix, so the
- * collator puts it right after that row, in every language.
- */
-private const val VIDEO_PAGE_KEY = "morphe_settings_screen_12_video"
-private const val NARRATION_KEY = "morphe_vot_screen"
-private const val SCREEN_KEY = "${NARRATION_KEY}__ai_captions"
+private const val ADD_ON_PREFS = "morphe_addon_prefs.xml"
+private const val ADD_ON_ROOT = "morphe-add-on-preferences"
+private const val CAPTIONS_SCREEN = "morphe_captions_screen"
+private const val PRESENTATION = "morphe_captions_presentation"
+private const val SCREEN_KEY = "ai_caption_settings_screen"
 
 /** A row of the screen: the class of its preference, its key, and its title and summary (the Chinese source text). */
 private class Row(val type: String, val key: String, val title: String, val summary: String? = null)
@@ -99,6 +99,7 @@ private fun Document.buildScreen(): Element {
     screen.setAttribute("android:title", "@string/cap_ai_title")
     screen.setAttribute("android:summary", "@string/cap_ai_summary")
     screen.setAttribute("android:singleLineTitle", "false")
+    screen.setAttribute("android:iconSpaceReserved", "false")
 
     for (row in listOf(ENABLED, FLYOUT, SHORTS_FLYOUT)) {
         screen.appendChild(preference(PACKAGE + row.type, row.title, row.summary, row.key))
@@ -120,40 +121,53 @@ private fun Document.buildScreen(): Element {
     return screen
 }
 
-/**
- * Puts the screen on the video page of Morphe's settings, or, when the app has no Morphe settings, at the end of
- * its own settings list. A Morphe page without an unambiguous video page is an error: the screen would end up
- * where nobody was told to look.
- */
-private fun addScreen() {
-    val morphePages = listOf("morphe_prefs", "morphe_prefs_icons", "morphe_prefs_icons_bold").map { "res/xml/$it.xml" }
-    val found = decode(*morphePages.toTypedArray())
-    for (path in found) {
-        document(path).use { page ->
-            val videoPages = page.elements().filter { it.getAttribute(KEY).startsWith(VIDEO_PAGE_KEY) }
-            if (videoPages.size != 1) {
-                throw PatchException("$path has ${videoPages.size} '$VIDEO_PAGE_KEY' screens, expected exactly one")
-            }
-            val video = videoPages.single()
-            val narration = (0 until video.childNodes.length).map { video.childNodes.item(it) }
-                .firstOrNull { (it as? Element)?.getAttribute(KEY)?.startsWith(NARRATION_KEY) == true }
-            // Right after "Voice over translation", or in its sorted place when that patch was not selected.
-            video.insertBefore(page.buildScreen(), narration?.nextSibling)
-        }
+private fun declareCaptionSettings() {
+    val file = resourceFile(ADD_ON_PREFS)
+    if (!file.exists()) {
+        file.writeText("<$ADD_ON_ROOT/>")
     }
-    if (found.isNotEmpty()) return
+    document(ADD_ON_PREFS).use { declaration ->
+        val root = declaration.documentElement
+        if (root.tagName != ADD_ON_ROOT) throw PatchException("Invalid add-on preferences: $ADD_ON_PREFS")
+        if (!root.hasAttribute("xmlns:android")) root.setAttribute("xmlns:android", ANDROID_NAMESPACE)
 
+        val containers = declaration.elements().filter { it.parentNode == root && it.tagName == "screen" }
+        val target = containers.firstOrNull {
+            it.getAttribute("key") == CAPTIONS_SCREEN && it.getAttribute("after") == PRESENTATION
+        } ?: declaration.createElement("screen").apply {
+            setAttribute("key", CAPTIONS_SCREEN)
+            setAttribute("after", PRESENTATION)
+            root.appendChild(this)
+        }
+        val existing = declaration.elements().filter {
+            it.parentNode in containers && it.getAttribute(KEY) == SCREEN_KEY
+        }
+        val first = existing.firstOrNull { it.parentNode == target }
+        target.insertBefore(declaration.buildScreen(), first)
+        existing.forEach { it.parentNode.removeChild(it) }
+    }
+}
+
+private fun addStockScreen() {
+    val morphe = "res/xml/morphe_prefs.xml"
+    if (listDecodableFiles(morphe).isNotEmpty() || resourceFile(morphe, copy = false).exists()) return
     val stockPages = decode("res/xml/settings_fragment.xml", "res/xml/settings_fragment_cairo.xml")
     if (stockPages.isEmpty()) {
         throw PatchException("Could not find the settings XML of Morphe or YouTube. Select the settings patch of Morphe.")
     }
-    for (path in stockPages) document(path).use { page -> page.documentElement.appendChild(page.buildScreen()) }
+    for (path in stockPages) {
+        document(path).use { page ->
+            if (page.elements().none { it.getAttribute(KEY) == SCREEN_KEY }) {
+                page.documentElement.appendChild(page.buildScreen())
+            }
+        }
+    }
 }
 
 /** The AI caption screen; network security policy remains owned by the host and other patches. */
 internal val captionSettingsPatch = patch(
     description = "Adds the AI caption screen to the settings of Morphe.",
 ) {
-    // The settings of Morphe are written by its own patch, so the screen is added after every patch has executed.
-    finalize { addScreen() }
+    execute { declareCaptionSettings() }
+    finalize { addStockScreen() }
 }

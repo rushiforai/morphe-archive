@@ -37,6 +37,14 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_cursor_editing_enabled";
     public static final String PREF_KEY_RESELECT_AFTER_EDIT =
             "pref_rambler_reselect_after_edit";
+    public static final String PREF_KEY_SMART_CURSOR_AFTER_EDIT =
+            "pref_rambler_smart_cursor_after_edit";
+    public static final String PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO =
+            "pref_rambler_preserve_transcript_on_undo";
+    public static final String PREF_KEY_STRICT_BIASING_GUARD =
+            "pref_rambler_strict_biasing_guard";
+    public static final String PREF_KEY_DUAL_STREAM_ARBITRATION =
+            "pref_rambler_dual_stream_arbitration";
     public static final String PREF_KEY_APP_CONTEXT_ENABLED =
             "pref_rambler_app_context_enabled";
     public static final String PREF_KEY_AUTO_PARALLEL_RETRY =
@@ -103,6 +111,10 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_APPEND_ONLY = false;
     public static final boolean DEFAULT_CURSOR_EDITING_ENABLED = true;
     public static final boolean DEFAULT_RESELECT_AFTER_EDIT = false;
+    public static final boolean DEFAULT_SMART_CURSOR_AFTER_EDIT = true;
+    public static final boolean DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO = true;
+    public static final boolean DEFAULT_STRICT_BIASING_GUARD = true;
+    public static final boolean DEFAULT_DUAL_STREAM_ARBITRATION = false;
     public static final boolean DEFAULT_APP_CONTEXT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_PARALLEL_RETRY = false;
     public static final int DEFAULT_MAX_SESSION_SECONDS = 0; // 0 = Gboard stock default
@@ -322,6 +334,28 @@ public final class RamblerEnhancementsSettings {
     public static boolean readReselectAfterEditEnabled(Context context) {
         return readLiveBoolean(
                 context, PREF_KEY_RESELECT_AFTER_EDIT, DEFAULT_RESELECT_AFTER_EDIT);
+    }
+
+    public static boolean readSmartCursorAfterEditEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_SMART_CURSOR_AFTER_EDIT, DEFAULT_SMART_CURSOR_AFTER_EDIT);
+    }
+
+    public static boolean readPreserveTranscriptOnUndoEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO,
+                DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO);
+    }
+
+    public static boolean readStrictBiasingGuardEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_STRICT_BIASING_GUARD, DEFAULT_STRICT_BIASING_GUARD);
+    }
+
+    public static boolean readDualStreamArbitrationEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_DUAL_STREAM_ARBITRATION, DEFAULT_DUAL_STREAM_ARBITRATION);
     }
 
     public static boolean readAppContextEnabled(Context context) {
@@ -550,19 +584,30 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeUseDictionaryWords(Context context, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(context);
-        boolean ok = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
-        boolean syncedNative = RamblerFlagRuntime.syncSendWordsNativeOverride(context, enabled);
-        if (syncedNative || !readLastNativeBiasingOverride(context).isEmpty()) {
+        final boolean[] ok = new boolean[1];
+        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
+                () -> ok[0] = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled));
+        boolean hadNativeOverride = !readLastNativeBiasingOverride(context).isEmpty();
+        if (hadNativeOverride) {
             writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
         }
+        boolean syncedNative = RamblerFlagRuntime.syncSendWordsNativeOverride(context, enabled);
+        if (syncedNative && !hadNativeOverride) {
+            writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
+        }
+        RamblerPreferenceLauncher.syncLiveBiasingSwitchUi(enabled);
         RamblerFlagRuntime.refreshLiveFlags();
-        return ok;
+        return ok[0];
     }
 
     static boolean syncUseDictionaryWordsFromNativeOverride(Context context, boolean enabled) {
-        boolean ok = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
+        // Persist the marker before writing live prefs and suppress listener re-entry so tapping
+        // Gboard's native switch performs a single flag recompute instead of re-entering flag.x().
         writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
-        return ok;
+        final boolean[] ok = new boolean[1];
+        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
+                () -> ok[0] = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled));
+        return ok[0];
     }
 
     static String readLastNativeBiasingOverride(Context context) {
@@ -592,6 +637,35 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeReselectAfterEditEnabled(Context context, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(context);
         boolean ok = writeLiveBoolean(context, PREF_KEY_RESELECT_AFTER_EDIT, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeSmartCursorAfterEditEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_SMART_CURSOR_AFTER_EDIT, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writePreserveTranscriptOnUndoEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(
+                context, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeStrictBiasingGuardEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_STRICT_BIASING_GUARD, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeDualStreamArbitrationEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_DUAL_STREAM_ARBITRATION, enabled);
         RamblerFlagRuntime.refreshLiveFlags();
         return ok;
     }

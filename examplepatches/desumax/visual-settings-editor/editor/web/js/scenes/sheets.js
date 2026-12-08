@@ -6,7 +6,7 @@ import { I, esc, VIDEOS, thumb, av, selected, slid, V, C } from "../core.js";
 import { SCENES, videoFrame } from "./shared.js";
 import { CAP_LINE } from "../stories/version.js";
 
-// (Search comments, CommentsSearchFilter: its button beside the panel's close button while it is on; Max, Dec 6)
+// (Search comments, CommentsSearchFilter: its button beside the panel's close button while it is on)
 SCENES.comments = () => {
   const cm = (i, name, txt, likes) => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 28)}<div style="flex:1;min-width:0">
     <div class="t2">@${name} · 2d</div><div style="font-size:13.5px;line-height:1.4;margin-top:2px">${txt}</div>

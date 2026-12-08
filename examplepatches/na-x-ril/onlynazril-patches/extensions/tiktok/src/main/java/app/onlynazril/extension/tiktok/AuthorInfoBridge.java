@@ -213,7 +213,9 @@ public final class AuthorInfoBridge {
      */
     private static void report(Object aweme, String region, long createTime, boolean showTime,
             boolean showRegion, String before, String after) {
-        if (reported >= MAX_REPORTS) return;
+        // One header item is written per bind, so this runs on the feed's own path: the switch that
+        // silences the line is checked before the reflection reads that only feed it.
+        if (reported >= MAX_REPORTS || !Debug.verbose()) return;
         reported++;
         Object author = Reflect.property(aweme, "getAuthor", "author");
         Debug.print("header item: author=" + Reflect.string(author, "getUniqueId", "uniqueId")

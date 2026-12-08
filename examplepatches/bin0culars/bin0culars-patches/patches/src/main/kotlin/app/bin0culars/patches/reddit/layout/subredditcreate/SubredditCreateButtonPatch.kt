@@ -42,6 +42,7 @@ val subredditCreateButtonPatch =
                     section = NAVIGATION,
                     title = "Create button in communities",
                     summary = "Adds a + button next to Search in each community to start a post there. Handy if you hide the Create button in the navigation bar. Restart Reddit to apply.",
+                    aiHint = "Put a plus shortcut in subreddit headers to make a new submission",
                     default = false,
                     group = NAV_BUTTONS,
                 ),

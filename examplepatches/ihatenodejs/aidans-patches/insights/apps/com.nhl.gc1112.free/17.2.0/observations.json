@@ -1,0 +1,354 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "consent",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 49,
+            "start": 48
+          },
+          "note": "OneTrust Headless SDK and consent manager.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-001",
+      "implementationId": "onetrust",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "51d10f7e11a151e8a1b61df195e7aec0b57f065581c519d067a69fcbaca97e26",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 59,
+            "start": 59
+          },
+          "note": "Google Mobile Ads GMS Ads classes.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-002",
+      "implementationId": "google-mobile-ads",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "7ccd9831fb2b8830bbd8dcdded30f01466493a635efe8603a928e537243bce0d",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "identifiers",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 60,
+            "start": 60
+          },
+          "note": "Google Play Advertising ID client.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-003",
+      "implementationId": "google-advertising-id",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "b8ba6068e38c7cb55aaa92714b7c02a2db6c3d7857d301e77531339e620cafb6",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 61,
+            "start": 61
+          },
+          "note": "Firebase Analytics dispatcher.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-004",
+      "implementationId": "firebase-analytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "6a34dff3a51cd1799544fc66d275a41248c4d15bfeb9a102981a0a55ad205c88",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "marketing",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 62,
+            "start": 62
+          },
+          "note": "UrbanAirship telemetry, install referrer and AAID.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-005",
+      "implementationId": "airship",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "b735e6032d26d6ef2a4dceacbdaa33cd4293ea033da77e62bc68726e61ab74de",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 63,
+            "start": 63
+          },
+          "note": "Blaze analytics event dispatcher.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-006",
+      "implementationId": "blaze",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "e07d7dde8165706a08eb0b71c7ee9d24a6f604f9cfc84a25c9d897d4ab58ff54",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 64,
+            "start": 64
+          },
+          "note": "Brightcove video analytics client.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-007",
+      "implementationId": "brightcove",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "72bd4216846fec7b8d4d2d3ebbc8cadb4e06523878dfe326a70c989447514bea",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 65,
+            "start": 65
+          },
+          "note": "Firebase Crashlytics and session monitoring.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package, target version and analyzed version code.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-nhl-gc1112-free-17.2.0-008",
+      "implementationId": "firebase-crashlytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "7dc70a86bdef08221fdd943c9bbf7523a5db4442205766e0b9afb21f6e7d104b",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.nhl.gc1112.free",
+  "schemaVersion": 1,
+  "versionCode": 17020008,
+  "versionName": "17.2.0"
+}

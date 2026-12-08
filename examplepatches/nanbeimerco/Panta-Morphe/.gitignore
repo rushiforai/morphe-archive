@@ -27,6 +27,7 @@ mozc.data
 
 # Prebuilt native libs & local release staging (never committed to git)
 patches/src/main/resources/panta/libs/
+patches/src/main/resources/panta/glide/
 release-assets/
 output/
 input/

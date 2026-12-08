@@ -186,7 +186,7 @@ public final class CaptionTextResolver {
 
         static Subscription attach(CaptionSettingsSwitch child) {
             PreferenceGroup parent = child.getParent();
-            if (parent == null || !"morphe_vot_screen__ai_captions".equals(parent.getKey()))
+            if (parent == null || !"ai_caption_settings_screen".equals(parent.getKey()))
                 return null;
             Subscription existing = GROUPS.get(parent);
             if (existing != null && existing.child.get() == child) return existing;

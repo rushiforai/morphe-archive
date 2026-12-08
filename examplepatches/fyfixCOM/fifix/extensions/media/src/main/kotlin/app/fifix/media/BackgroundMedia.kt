@@ -64,9 +64,9 @@ object BackgroundMedia {
     private const val ACTION_BACK = "app.fifix.media.BACK"
     private const val ACTION_FORWARD = "app.fifix.media.FORWARD"
     private const val ACTION_STOP = "app.fifix.media.STOP"
-    private const val AUDIO_MANAGER_R8 = "da.d"
+    private const val AUDIO_MANAGER_R8 = "sc.d"
     private const val AUDIO_MANAGER = "com.discord.chat.presentation.message.view.voicemessages.AudioPlayerManager"
-    private const val PLAYER_MANAGER_R8 = "od.r"
+    private const val PLAYER_MANAGER_R8 = "eg.t"
     private const val PLAYER_MANAGER = "com.discord.media_player.MediaPlayerManager"
     private const val PLAYER_VIEW = "com.discord.media_player.MediaPlayerView"
     private const val EXO_PLAYER_VIEW = "com.google.android.exoplayer2.ui.PlayerView"
@@ -224,41 +224,60 @@ object BackgroundMedia {
     private fun longOf(value: Any?) = if (value is Long) value else 0L
     private fun exoOf(player: Any?): Any? = fieldOf(player, "a") ?: fieldOf(player, "exoPlayer")
 
-    private fun isPlaying(player: Any?) = isTrue(call(exoOf(player), "v") ?: call(player, "isPlaying"))
+    private fun isPlaying(player: Any?) = isTrue(call(player, "K") ?: call(player, "isPlaying"))
     private fun isMuted(player: Any?): Boolean {
         val exo = exoOf(player)
         val internal = fieldOf(exo, "i")
-        val vol = fieldOf(internal, "x0")
+        val vol = fieldOf(internal, "C0")
         if (vol is Float) return vol <= 0f
         return isTrue(call(player, "isMuted"))
     }
-    private fun position(player: Any?) = Math.max(0L, longOf(call(exoOf(player), "b1") ?: call(player, "currentPositionMs")))
+    private fun position(player: Any?) = Math.max(0L, longOf(call(exoOf(player), "b0") ?: call(player, "currentPositionMs")))
     private fun duration(player: Any?): Long {
         val value = longOf(call(exoOf(player), "getDuration") ?: call(player, "durationMs"))
         return if (value > 0 && value < 86400000L) value else 0L
     }
     private fun hasEnded(player: Any?): Boolean {
-        val state = call(exoOf(player), "m0")
+        val state = call(exoOf(player), "I")
         if (state is Int) return state == 4
         return isTrue(call(player, "hasEnded"))
     }
     private fun playPlayer(player: Any?) {
-        if (!callVoid(player, "d")) callVoid(player, "play")
+        if (!callVoid(player, "N")) callVoid(player, "play")
     }
     private fun pausePlayer(player: Any?) {
         val exo = exoOf(player)
-        if (exo != null) callVoid(exo, "f0", false) else callVoid(player, "pause")
+        if (exo != null) callVoid(exo, "F", false) else callVoid(player, "pause")
     }
     private fun seekPlayer(player: Any?, pos: Long) {
-        if (!callVoid(player, "f", pos)) callVoid(player, "seekTo", pos)
+        if (!callVoid(player, "B", pos)) callVoid(player, "seekTo", pos)
     }
 
     /** The voice message / audio file player, created by Discord on the first play. */
-    private fun currentAudioPlayer(): Any? = staticField(AUDIO_MANAGER_R8, "g") ?: staticField(AUDIO_MANAGER, "mediaPlayer")
+    private fun currentAudioPlayer(): Any? = staticField(AUDIO_MANAGER_R8, "o") ?: staticField(AUDIO_MANAGER, "mediaPlayer")
     private fun pauseAudio() {
         val cls = classOf(AUDIO_MANAGER_R8)
         if (cls != null) {
-            try { cls.getMethod("d", Boolean::class.javaPrimitiveType).invoke(null, false); return } catch (_: Throwable) { }
+            try {
+                val player = staticField(AUDIO_MANAGER_R8, "o")
+                val rememberField = cls.getDeclaredField("r")
+                rememberField.isAccessible = true
+                rememberField.setBoolean(null, false)
+                if (player != null) {
+                    if (!callVoid(player, "d")) pausePlayer(player)
+                }
+                val state = call(staticField(AUDIO_MANAGER_R8, "p"), "getValue")
+                if (state != null) {
+                    for (m in cls.declaredMethods) {
+                        if (eq(m.name, "j") && m.parameterTypes.size == 1) {
+                            m.isAccessible = true
+                            m.invoke(null, state)
+                            break
+                        }
+                    }
+                }
+                return
+            } catch (_: Throwable) { }
         }
         val mgr = staticField(AUDIO_MANAGER, "INSTANCE")
         callVoid(mgr, "pauseCurrentPlayer", false)
@@ -338,9 +357,10 @@ object BackgroundMedia {
         if (activity == null || Build.VERSION.SDK_INT < 26) return false
         return try {
             val prefs = prefs()
-            if (prefs != null && prefs.optBoolean("backgroundMediaAudio", true) && isPlaying(currentAudioPlayer())) {
+            val audioPlayer = currentAudioPlayer()
+            if (prefs != null && prefs.optBoolean("backgroundMediaAudio", true) && audioPlayer != null && isPlaying(audioPlayer)) {
                 // Start the service while Discord is still in front: Android 12+ refuses it a moment later.
-                startAudio(currentAudioPlayer()!!)
+                startAudio(audioPlayer)
             }
             if (prefs == null || !prefs.optBoolean("backgroundMediaVideo", true)) return false
             // In a call Discord's own picture-in-picture shows the call; never take it over.
@@ -363,10 +383,10 @@ object BackgroundMedia {
                 pipAspect = clampAspect(surface.width, surface.height)
                 surface.getGlobalVisibleRect(hint)
             }
-            // The video's own size (ExoPlayer's VideoSize: width d, height e) beats the chat thumbnail's.
+            // The video's own size (ExoPlayer's VideoSize, R8 rt.s in 355.10: width d, height e) beats the chat thumbnail's.
             val exo = exoOf(player)
-            val size = call(exo, "M") ?: call(exo, "z")
-            if (size != null && jstr(size.javaClass.name).endsWith("VideoSize")) {
+            val size = call(exo, "v")
+            if (size != null && (eq(size.javaClass.name, "rt.s") || jstr(size.javaClass.name).endsWith("VideoSize"))) {
                 val w = fieldOf(size, "d") as? Int ?: 0
                 val h = fieldOf(size, "e") as? Int ?: 0
                 if (w > 0 && h > 0) pipAspect = clampAspect(w, h)
@@ -437,8 +457,8 @@ object BackgroundMedia {
     private fun attachExoSurface(player: Any?, playerView: Any?) {
         val exo = exoOf(player) ?: return
         val vs = call(playerView, "getVideoSurfaceView")
-        if (vs is android.view.SurfaceView) { call(exo, "T", vs); return }
-        if (vs is android.view.TextureView) { call(exo, "V0", vs); return }
+        if (vs is android.view.SurfaceView) { call(exo, "y", vs); return }
+        if (vs is android.view.TextureView) { call(exo, "Y", vs); return }
         call(playerView, "setPlayer", exo)
     }
 

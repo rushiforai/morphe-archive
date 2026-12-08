@@ -40,6 +40,27 @@ EXECUTABLES_46 = dict(EXECUTABLES_29, **{
     'app/nicoid/patches/LegacyOkHttpPrune262.class': '4a0151ae41558016c571e7e65ce06e5e2345c367db46fe533acf175271ec5dac',
 })
 
+
+# ECJ and Kotlin host classes and the independently checked Android rebuild for dev.4.
+EXECUTABLES_242_DEV4 = {
+    'classes.dex': '1ed6ed31ef80f74ae1ff24d8c3c526d07a14712fc91ec849a9dfb5daa8386ea5',
+    'app/nicoid/patches/LegacyOkHttpPrune262.class': '9b96ceb80f393555ec82c5f598f38ec5c9b2112b39e28b6da411f84e113d2dd8',
+    'app/nicoid/patches/LateCastIntegrationKt.class': '82bfe7ea42eeec18f7a2a1ffbd18436e88eb0dcc644921e765fc0f65c02f7edf',
+}
+
+EXECUTABLES_242_DEV5 = {
+    'classes.dex': 'dacd1cd37e1f4667f5984ea1cf86ceb0c1ca78835dfb6d97770ec23c83ac8657',
+    'app/nicoid/patches/LegacyOkHttpPrune262.class': '85ebbfb6e57bcfe7484dec6406a5017d66720dbe284f7e26ee6244184d6c108e',
+    'app/nicoid/patches/LateCastIntegrationKt.class': 'c4a05aad0d29c8cf7b4b1e7ce34c598326ee6a592045d888b43811265e63254b',
+}
+
+EXECUTABLES_242_DEV9 = {
+    'classes.dex': '1e39771dbb85a68cfbc706c3e0d546380d5d56e77948cc1938afcfc802ceaa6d',
+    'app/nicoid/patches/LegacyOkHttpPrune262.class': 'eb9d2079cd85fe716f186ea488a5b1a3feefe479178ba3c12088cec041ba3ecd',
+    'app/nicoid/patches/LateCastIntegrationKt.class': 'c3d2b09f34e0d84f6b845b795dabd0eace697ee0bb20fafce9f612d4caa8864e',
+}
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -50,8 +71,10 @@ def digest(data):
 
 
 def requires_profile(version):
+    if version in {'2.4.3-dev.1', '2.4.3-dev.2', '2.4.3'}:
+        return True
     m = re.fullmatch(r'2\.3\.3-dev\.(\d+)', version)
-    return version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} or (m is not None and int(m[1]) >= 13) or version == '2.3.3' or version.startswith('2.3.3-rc.') or version.startswith('2.4.0-rc.') or version == '2.4.0'
+    return version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'} or (m is not None and int(m[1]) >= 13) or version == '2.3.3' or version.startswith('2.3.3-rc.') or version.startswith('2.4.0-rc.') or version == '2.4.0'
 
 
 def dex_inventory(data, *, forbid_unrelocated_cast_types=False):
@@ -108,30 +131,95 @@ LATE_CAST_241 = {
 
 
 def verify_payloads(read, version):
-    if version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'}:
+    candidate = version if version in {'2.4.3-dev.1', '2.4.3-dev.2', '2.4.3'} else None
+    swipe_cast_candidate = candidate is not None
+    if swipe_cast_candidate:
+        version = '2.4.2'
+    if version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'}:
         inventories = dict(INVENTORIES)
+        if swipe_cast_candidate:
+            inventories['nicoid/method-delta.dex'] = (249, '4ef4b3745352454f16c387bca44873e49a78a0100a14fbc63aba2a3bd7476495')
         if version == '2.4.1-dev.1':
             inventories['nicoid/helpers.mpe'] = (8913, '3dc34c069356ed642e8eb5407c86592fcb29fbcac4b938a3ba497926e6257925')
-        for name, expected in EXECUTABLES_46.items():
+        executables = {
+            "2.4.2-dev.4": EXECUTABLES_242_DEV4,
+            "2.4.2-dev.5": EXECUTABLES_242_DEV5,
+            "2.4.2-dev.6": EXECUTABLES_242_DEV5,
+            "2.4.2-dev.7": EXECUTABLES_242_DEV5,
+            "2.4.2-dev.8": EXECUTABLES_242_DEV5,
+            "2.4.2-dev.9": EXECUTABLES_242_DEV9,
+            "2.4.2": EXECUTABLES_242_DEV9,
+        }.get(version, EXECUTABLES_46)
+        for name, expected in executables.items():
             require(digest(read(name)) == expected, 'Unreviewed or stale executable: ' + name)
         for name, expected in inventories.items():
             require(dex_inventory(read(name)) == expected, 'Unreviewed class inventory: ' + name)
+        if version == '2.4.2-dev.6':
+            require(digest(read('nicoid/helpers.mpe')) == '3a9a8b62046b24ff72a75b912782fba90c82e09f6b8fb6e677467315858e27cc', 'Unreviewed dev.6 helper code')
+        helper_hash = {
+            '2.4.2-dev.7': '776e75301e5775612a66f46f2faff6f7aad98a13b8b63a3456c0216c0b720796',
+            '2.4.2-dev.8': '8e0c1cac4c3825c7154447761a9e5c2a6361d5e7db3510f47eb429d1e29c0e0b',
+        }.get(version)
+        if helper_hash:
+            require(digest(read('nicoid/helpers.mpe')) == helper_hash, f'Unreviewed {version} helper code')
+            require(digest(read('nicoid/method-delta.dex')) == 'bf3e54780409006830f0d7025843ef600bf2f11fc8528e5004841dc9dfc1d1d1', 'Unreviewed dev.7 patched methods')
+        if version in {'2.4.2-dev.9', '2.4.2'}:
+            helpers_hash = {'2.4.2-dev.9': 'a7adacf48559a07b459542a1c4afe88320a9a4bf316db22a943a501c73c58dbf', '2.4.2': '360f42298d6c212d107728a29d6c9d4dc985220f2fa66ff0dadff2a002f0fa59'}[version]
+            delta_hash = '38a9a0fb89f67f7234a5e856e0d0416df29440a1dce3d45eb39619958b63a91b'
+            if swipe_cast_candidate:
+                helpers_hash = 'd08a311c55db9164d429b1184ed70a5c8d80376ecc958adce5bb0ba335df56dd'
+                delta_hash = '6dc723d1e0453d5e801e92260b9fd5f38d63de3a82f8e859d6a1ccdb5a963e6e'
+            if candidate in {'2.4.3-dev.2', '2.4.3'}:
+                helpers_hash = '3ca69e84ff6aa9806f2866d5a35f2df0a2e17a2cac04bdf890b3fd308a013d52'
+                delta_hash = '55b5d86a5456d2c6350b6c3d9afc42be2eac6dab56c9acc4b1894f6cc91bda2e'
+                require(digest(read('nicoid/resources.zip')) == '85ba6eff1d11d447251a7a783e763f9cb4370913628106cbeaf678e3c8357dc7', 'Unreviewed player Back manifest')
+            if candidate == '2.4.3':
+                helpers_hash = '27f8c65471c13f9a1913e969d7e85fd7a5c983d02f1e369900c47bf21400c9a3'
+            require(digest(read('nicoid/helpers.mpe')) == helpers_hash, 'Unreviewed helper code')
+            require(digest(read('nicoid/method-delta.dex')) == delta_hash, 'Unreviewed patched methods')
         late_parts = 0
-        if version in {'2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'}:
+        if version in {'2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'}:
             with ZipFile(BytesIO(read('nicoid/cast-sdk.zip'))) as late:
                 require(late.namelist() == list(LATE_CAST_241), 'Invalid late DEX layout')
                 for name, expected in LATE_CAST_241.items():
                     if version == '2.4.1-dev.5' and name == 'sdk-3.dex':
                         expected = (2433, '60c6a4e372cc91a0be24b2a2b2c5e4e9a94608253c30c19c95890d29d0f75885')
-                    if version in {'2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} and name == 'sdk-3.dex':
+                    if version in {'2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'} and name == 'sdk-3.dex':
                         expected = (2434, '058be9e2bf94cf256049b2e3620cc271ef088ac1044150a8f5b84b98b837f6a5')
-                    if version in {'2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} and name == 'sdk-3.dex':
+                    if version in {'2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'} and name == 'sdk-3.dex':
                         expected = (2437, '273053584042d4f1238a1e5561c91eb3f9a3bab5e55158ac21be947c4dd79455')
-                    check_types = version in {'2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} and name != 'entrypoints.dex'
+                    if version in {'2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'} and name == 'sdk-3.dex':
+                        expected = (2439, '6fe75e77d9ef3bba3d3df51eefe5c8a90423585e0f6ce8e349dd6d1729ffe11d')
+                    if version == '2.4.2-dev.6' and name == 'sdk-3.dex':
+                        expected = (2442, '9b15203ae534e77f57242580c746b77b075e96ef14597a96e1be13dc329afc89')
+                        require(digest(late.read(name)) == '3e1ac494242d85e189f964b3b0f36049c821a50eba0b6307d80fc9cf95d72d08', 'Unreviewed dev.6 Cast code')
+                    if version in {'2.4.2-dev.7', '2.4.2-dev.8'}:
+                        if name == 'entrypoints.dex':
+                            require(digest(late.read(name)) == 'fa5a169b23daf4119c4823dbf8fb0750f54062a4a7349fe1f77058d6f2625b77', 'Unreviewed dev.7 Cast entrypoints')
+                        if name == 'sdk-3.dex':
+                            expected = (2444, '8474979900ab9c97ff1675e503334df874fd3d60e4d8eca9715970a24118eaef')
+                            sdk_hash = {
+                                '2.4.2-dev.7': 'f91f2a8066e5fb01d228df83f820fcfea5fc407272069e49eeff9fe94c74f71f',
+                                '2.4.2-dev.8': '72a6eba176c420ebc49626bc14b729b89ae7f17dbc67cca1f66531f1023c1edd',
+                            }[version]
+                            require(digest(late.read(name)) == sdk_hash, f'Unreviewed {version} Cast code')
+                    if version in {'2.4.2-dev.9', '2.4.2'}:
+                        if swipe_cast_candidate and name == 'sdk-1.dex':
+                            require(digest(late.read(name)) == '0903c755491fbb96da5d3372f203c097be360391f1d089f22eadf930e89467af', 'Unreviewed Cast options code')
+                        if name == 'entrypoints.dex':
+                            require(digest(late.read(name)) == '47b20dccb15d9ab3237ba33d3eb6a6d3f2e71ad804c56b064c51231e30ad509e', 'Unreviewed dev.9 Cast entrypoints')
+                        if name == 'sdk-3.dex':
+                            expected = (2446, '34418656680fec23127bf9bde4b9f0b0f2cdac4bfbfc17e21b703ffab1eea290')
+                            expected_hash = '59ffbc569c20b450ebfc1588f3349dbec7501df813709fd43ca597f35b42442e'
+                            if candidate in {'2.4.3-dev.2', '2.4.3'}:
+                                expected = (2447, 'e379f50f68d33a387b0712fa8b3e32cce47aaf96caa6ba49ecaef26cf92359f0')
+                                expected_hash = 'af5a0f225c23407a48e59231acbde279459076de89c487f00311f9de28810627'
+                            require(digest(late.read(name)) == expected_hash, 'Unreviewed SDK payload')
+                    check_types = version in {'2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1', '2.4.2-dev.1', '2.4.2-dev.2', '2.4.2-dev.3', '2.4.2-dev.4', '2.4.2-dev.5', '2.4.2-dev.6', '2.4.2-dev.7', '2.4.2-dev.8', '2.4.2-dev.9', '2.4.2'} and name != 'entrypoints.dex'
                     require(dex_inventory(late.read(name), forbid_unrelocated_cast_types=check_types) == expected,
                             'Unreviewed late class inventory: ' + name)
                 late_parts = len(LATE_CAST_241)
-        return {'profile': version, 'executables': len(EXECUTABLES_46), 'inventories': len(inventories) + late_parts}
+        return {'profile': candidate or version, 'executables': len(executables), 'inventories': len(inventories) + late_parts}
     require(version in {'2.3.3-dev.46','2.3.3-dev.47','2.3.3-dev.48','2.3.3-dev.49','2.3.3-dev.50','2.3.3-dev.51','2.3.3-dev.52','2.3.3-dev.53','2.4.0-rc.1','2.4.0'} or version in PROFILE_VERSIONS or version in {'2.3.3-dev.27','2.3.3-dev.29','2.3.3-dev.30','2.3.3-dev.31','2.3.3-dev.32','2.3.3-dev.33','2.3.3-dev.34','2.3.3-dev.35','2.3.3-dev.36','2.3.3-dev.37','2.3.3-dev.38','2.3.3-dev.39','2.3.3-dev.40','2.3.3-dev.41','2.3.3-dev.42','2.3.3-dev.43','2.3.3-dev.44','2.3.3-dev.45'}, 'No reviewed dual-runtime inventory profile for '+version)
     executables = EXECUTABLES_46 if version in {'2.3.3-dev.46','2.3.3-dev.47','2.3.3-dev.48','2.3.3-dev.49','2.3.3-dev.50','2.3.3-dev.51','2.3.3-dev.52','2.3.3-dev.53','2.4.0-rc.1','2.4.0'} else EXECUTABLES_29 if version in {'2.3.3-dev.29','2.3.3-dev.30','2.3.3-dev.31','2.3.3-dev.32','2.3.3-dev.33','2.3.3-dev.34','2.3.3-dev.35','2.3.3-dev.36','2.3.3-dev.37','2.3.3-dev.38','2.3.3-dev.39','2.3.3-dev.40','2.3.3-dev.41','2.3.3-dev.42','2.3.3-dev.43','2.3.3-dev.44','2.3.3-dev.45'} else EXECUTABLES_27 if version == '2.3.3-dev.27' else EXECUTABLES
     for name, expected in executables.items():

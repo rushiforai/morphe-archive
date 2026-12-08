@@ -48,24 +48,31 @@ import app.czyeru.extension.shared.Utils;
 import app.czyeru.extension.tiktok.settings.L10n;
 
 public final class SettingsUi {
-    public static final @ColorInt int ACCENT = Color.argb(255, 240, 45, 99);
-    public static final @ColorInt int DARK_BACKGROUND = Color.argb(255, 13, 13, 16);
-    public static final @ColorInt int DARK_SURFACE = Color.argb(255, 21, 21, 26);
-    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.argb(255, 32, 32, 39);
-    public static final @ColorInt int DARK_BORDER = Color.argb(255, 55, 55, 63);
-    public static final @ColorInt int DARK_DIVIDER = Color.argb(255, 29, 29, 34);
-    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.argb(255, 242, 242, 245);
-    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.argb(255, 151, 151, 159);
-    public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 109, 109, 118);
+    // TikTok's own values, identical in 48.0.2 and 48.1.3. Page, row, title, secondary text,
+    // disabled text and row separator are what its Settings and privacy cells (TuxTextCell)
+    // resolve to through the app theme; lifted surface and border come from the TUX colour theme
+    // (dark style uw/uz, light uy/v1). Light secondary text takes the TUX C0161823 rather than the
+    // cell's 7A000000, which is only 3.7:1 on white.
+    public static final @ColorInt int ACCENT = 0xFFFE2C55;
+    public static final @ColorInt int DARK_BACKGROUND = 0xFF121212;
+    public static final @ColorInt int DARK_SURFACE = 0xFF1E1E1E;
+    public static final @ColorInt int DARK_SURFACE_LIFTED = 0xFF252525;
+    public static final @ColorInt int DARK_BORDER = 0x33FFFFFF;
+    public static final @ColorInt int DARK_DIVIDER = 0x30FFFFFF;
+    public static final @ColorInt int DARK_TEXT_PRIMARY = 0xFFF6F6F6;
+    public static final @ColorInt int DARK_TEXT_SECONDARY = 0x99FFFFFF;
+    public static final @ColorInt int DARK_TEXT_DISABLED = 0x66FFFFFF;
 
     public static final @ColorInt int LIGHT_BACKGROUND = Color.WHITE;
     public static final @ColorInt int LIGHT_SURFACE = Color.WHITE;
-    public static final @ColorInt int LIGHT_SURFACE_LIFTED = Color.argb(255, 250, 250, 250);
-    public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 210, 210, 210);
-    public static final @ColorInt int LIGHT_DIVIDER = Color.argb(255, 224, 224, 224);
+    public static final @ColorInt int LIGHT_SURFACE_LIFTED = 0xFFF8F8F8;
+    public static final @ColorInt int LIGHT_BORDER = 0x33161823;
+    public static final @ColorInt int LIGHT_DIVIDER = 0x1F000000;
     public static final @ColorInt int LIGHT_TEXT_PRIMARY = Color.BLACK;
-    public static final @ColorInt int LIGHT_TEXT_SECONDARY = Color.argb(255, 80, 80, 80);
-    public static final @ColorInt int LIGHT_TEXT_DISABLED = Color.argb(255, 140, 140, 140);
+    public static final @ColorInt int LIGHT_TEXT_SECONDARY = 0xC0161823;
+    public static final @ColorInt int LIGHT_TEXT_DISABLED = 0x57000000;
+
+    private static final java.util.Map<String, Typeface> HOST_FONTS = new java.util.HashMap<>();
 
     private SettingsUi() {
     }
@@ -110,24 +117,49 @@ public final class SettingsUi {
         return isDarkMode() ? DARK_TEXT_DISABLED : LIGHT_TEXT_DISABLED;
     }
 
+    /**
+     * TikTok's own text face, read from its assets at {@code font/TikTok-Text-<weight>.otf}
+     * (Regular, Medium or Bold; present in 48.0.2 and 48.1.3), or the platform face of that weight
+     * when the asset can't be read. Nothing is bundled.
+     */
+    public static Typeface hostFont(Context context, String weight) {
+        synchronized (HOST_FONTS) {
+            Typeface face = HOST_FONTS.get(weight);
+            if (face == null) {
+                try {
+                    face = Typeface.createFromAsset(context.getAssets(), "font/TikTok-Text-" + weight + ".otf");
+                } catch (RuntimeException missing) {
+                    face = "Bold".equals(weight) ? Typeface.DEFAULT_BOLD
+                            : "Medium".equals(weight) ? Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            : Typeface.DEFAULT;
+                }
+                HOST_FONTS.put(weight, face);
+            }
+            return face;
+        }
+    }
+
     public static void styleTitleAndSummary(View view) {
         TextView title = view.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(textPrimary());
+            title.setTypeface(hostFont(view.getContext(), "Medium"));
         }
 
         TextView summary = view.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setTextColor(textSecondary());
+            summary.setTypeface(hostFont(view.getContext(), "Regular"));
         }
     }
 
     public static void styleCategory(View view) {
         TextView title = view.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(ACCENT);
+            title.setTextColor(textSecondary());
             title.setTextSize(13);
-            title.setTypeface(title.getTypeface(), Typeface.BOLD);
+            title.setAllCaps(true);
+            title.setTypeface(hostFont(view.getContext(), "Medium"));
         }
     }
 
@@ -136,7 +168,7 @@ public final class SettingsUi {
         textView.setText(value);
         textView.setTextColor(color);
         textView.setTextSize(sizeSp);
-        textView.setTypeface(textView.getTypeface(), style);
+        textView.setTypeface(hostFont(context, (style & Typeface.BOLD) != 0 ? "Bold" : "Regular"));
         return textView;
     }
 
@@ -574,10 +606,10 @@ public final class SettingsUi {
 
     // Merged from Hushfeed at b05529fe9.
     /**
-     * TikTok's red taken down until it carries text on white: 5.39:1 on white, 4.96:1 on the
-     * light page, and white on it is 5.39:1.
+     * TikTok's own text-safe red for light surfaces (the light TUX theme's E10543 item), since
+     * its brand red is only 3.68:1 on white: 4.88:1 on white, and white on it is 4.88:1.
      */
-    public static final @ColorInt int LIGHT_ACCENT = Color.rgb(214, 0, 42);
+    public static final @ColorInt int LIGHT_ACCENT = 0xFFE10543;
 
     /**
      * The scrim behind anything this bundle draws on top of a video, and the hairline around it.

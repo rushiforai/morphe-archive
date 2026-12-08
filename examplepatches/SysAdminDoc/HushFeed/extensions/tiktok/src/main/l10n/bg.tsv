@@ -325,6 +325,7 @@ Pick the actions to remove from the share sheet. Names you typed by hand that Ti
 Choose what reaches your feed	Избери какво да стига до лентата ти
 Choose which bottom tabs stay visible.	Избери кои раздели в долната лента да остават видими.
 Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	Избери кои раздели на лентата да остават видими. Ако остане само „За вас“, името на раздела се скрива.
+Choose which feed tabs stay visible. For You always stays.	Избери кои раздели на лентата да остават видими. „За вас“ винаги остава.
 Choose which rows and controls appear	Избери кои редове и контроли да се показват
 Clear all	Изчисти всичко
 Clear all Lab data (overrides, switch, recordings)	Изчисти всички данни на Lab (замени, превключвател, записи)
@@ -735,6 +736,11 @@ Keep going	Продължи
 Keep the Favorites tab	Запазване на раздела „Любими“
 Dark Favorites popup	Тъмен изскачащ прозорец за „Любими“
 When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.	Когато TikTok е в тъмен режим, списъкът с колекции, който излиза при задържане на бутона „Любими“, също е тъмен вместо бял.
+# context: App > Profile: a switch that adds a search field to TikTok's Add to collection sheet, shown when saving a video to a collection (#623)
+Search in Add to collection	Търсене в „Добави в колекция“
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.	Добавя поле за търсене най-горе в панела „Добави в колекция“. Показва колекциите, чието име съдържа някоя от написаните думи.
+# context: the hint inside that search field, over the list of the user's collections (#623)
+Search collections	Търсене в колекциите
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.	Скрива часовника и иконите за състояние от екрана, докато TikTok е отворен. Плъзни надолу отгоре, за да ги видиш за момент.
 Keep the screen's refresh rate	Запазване на честотата на опресняване на екрана
 Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.	Запазва избраната скорост и за следващото видео. Когато е изключено, всяко ново видео започва с 1x, а ръчният избор важи само за това видео.
@@ -959,6 +965,9 @@ Remove feed ads	Премахване на рекламите от лентата
 Remove feed ads, creator commission posts, paid partnerships, and branded content.	Премахва рекламите от лентата, публикациите с комисиона за създатели, платените партньорства и брандираното съдържание.
 Hide voting cards and poll results above the comments, including polls that have ended.	Скрива картите за гласуване и резултатите от анкети над коментарите, включително приключилите анкети.
 Hide the Share via row.	Скрива реда „Споделяне чрез“.
+# context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
+Keep Repost	Запазване на „Повторно публикуване“
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	Когато „Скриване на приложенията за споделяне“ е включено, „Повторно публикуване“ остава в реда „Споделяне чрез“ и изчезват само приложенията.
 Hide the actions row of the share sheet.	Скрива реда с действия в менюто за споделяне.
 Cuts the tracking bits out of links you share.	Изрязва частите за проследяване от линковете, които споделяш.
 Remove watermark	Премахване на водния знак
@@ -1660,6 +1669,9 @@ When to send	Кога да се изпрати
 The time of day the message goes out.	Часът от деня, в който се изпраща съобщението.
 Message	Съобщение
 What gets sent each day.	Какво се изпраща всеки ден.
+# context: Inbox > Keep a streak going: a switch that sends TikTok's spark (the streak button in a chat's action bar) instead of the typed message (#626)
+Send a spark instead	Изпращане на искра вместо това
+Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.	Изпраща собствената искра на TikTok, която изпраща бутонът за поредица в чата, вместо съобщението.
 Send it now	Изпрати сега
 Sends today's message right away. The daily one then waits for tomorrow.	Изпраща днешното съобщение веднага. Ежедневното след това изчаква до утре.
 Turn on Keep a streak going first	Първо включи „Поддържане на поредицата“
@@ -2348,7 +2360,7 @@ Bold	Удебелен
 Extra bold	Много удебелен
 Caption height in Clear display	Височина на субтитрите в „Изчистен изглед“
 Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Вдига запазените субтитри над обичайното им място в „Изчистен изглед“. Използвай 0 за обичайното място или до %1$d.
-Also on opened videos	И при отворените видеа
+Hide the search bar on opened videos	Скриване на лентата за търсене в отворените видеа
 Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.	Скрива лентата за търсене горе във видеата, които отваряш от търсенето, от профил или от историята на гледане. Бутонът „Назад“ остава.
 Hide profile views	Скриване на прегледите на профила
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Скрива бутона за прегледите на профила горе в профила ти. Настройката ти за история на прегледите на профила не се променя.
@@ -2649,6 +2661,12 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	Палецът надолу на всеки коментар блокира коментиращия, вместо да отбелязва нехаресване. Коментарите му изчезват от списъка веднага, след което се появява банер за отмяна.
 Hide like counts on comments	Скриване на броя харесвания на коментарите
 Hide the number beside the heart on each comment. The heart still works.	Скрива числото до сърцето на всеки коментар. Сърцето продължава да работи.
+# context: Comments > Hiding: a switch that hides the Add comment bar under the comment list in the comments sheet (#622)
+Hide the comment bar	Скриване на лентата за коментар
+Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.	Скрива лентата „Добави коментар“ под коментарите, така че списъкът да запълва панела.
+# context: Comments > Hiding: a switch that hides the like heart, and its count, on each comment (#622)
+Hide the heart on comments	Скриване на сърцето на коментарите
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.	Скрива сърцето и числото до него на всеки коментар и отговор. Палецът надолу остава.
 Hide the thumbs down on comments	Скриване на палеца надолу на коментарите
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.	Скрива палеца надолу до сърцето на всеки коментар. Той остава, докато „Палец надолу блокира коментиращия“ е включено.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.	Скрива реда с приятели в горната част на менюто за споделяне и в менюто, което се отваря при дълго натискане на коментар.
@@ -3167,6 +3185,9 @@ Fade the name, date and caption	Избледняване на името, дат
 Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.	Показва името на създателя, датата, описанието и реда с музиката върху видеото с тази плътност, като те пак приемат докосвания. При 100 следват „Избледняване на контролите на видеото“. При 0 са скрити.
 LIVE buttons in the long-press menu	Бутоните за LIVE в менюто при дълго натискане
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.	Премахва бутоните „Запис“ и „Автоматично докосване“ и окото на режим призрак от видеото и ги слага в менюто, което се отваря, когато задържиш средата на LIVE.
+# context: Playback > LIVE controls: a switch that adds a row to TikTok's own panel from a full-screen LIVE's share button; the row opens Hushfeed's menu for the LIVE (#554)
+Hushfeed menu in a LIVE's share panel	Меню на Hushfeed в панела за споделяне на LIVE
+Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.	Добавя ред „Меню на Hushfeed“ в панела, който бутонът за споделяне на LIVE отваря. Показва менюто на малкия прозорец върху стаята, за да смениш качеството, да записваш или да споделиш, без да излизаш от цял екран.
 Auto tap started	Автоматичното докосване започна
 Hide stories from accounts you don't follow	Скриване на историите от акаунти, които не следваш
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.	Историите от акаунти, които не следваш, изчезват от реда с истории. Историите от акаунтите, които следваш, остават.
@@ -3656,6 +3677,8 @@ No LIVE found to share. Reopen the LIVE.	Няма LIVE за споделяне. 
 The small window's button opens	Бутонът в малкия прозорец отваря
 # context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
 Hushfeed menu	Меню на Hushfeed
+# context: what a screen reader says for the menu button in a LIVE's small window while Hushfeed records that LIVE (#413)
+Hushfeed menu, recording	Меню на Hushfeed, записва се
 # context: The other choice of that row: Android's own share menu
 Your phone's share sheet	Менюто за споделяне на телефона
 # context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
@@ -3909,3 +3932,27 @@ Likes today: %1$d, follows: %2$d	Харесвания днес: %1$d, следв
 %1$d of %2$d follows today	%1$d от %2$d следвания днес
 # context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
 Wait a moment before your next like or follow	Изчакай малко преди следващото
+# context: Inbox > Streak: missed messages, a time and a message per chat (#637)
+A different time for each chat	Различен час за всеки чат
+Each chat gets a random time of its own in the window, so the messages don't all go out at once.	Всеки чат получава свой случаен час в интервала, за да не излизат всички съобщения наведнъж.
+A different message for each chat	Различно съобщение за всеки чат
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.	Избира по едно съобщение на ден за всеки чат от редовете в „Съобщение“. Пишете всяко съобщение на отделен ред.
+Add built-in messages	Добавяне на вградени съобщения
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.	Добавя няколко кратки съобщения с емоджи, които идват с Hushfeed, към тези, от които избира.
+Missed messages	Пропуснати съобщения
+Each try that didn't go through, newest first, with the chat and why.	Всеки опит, който не е минал, най-новите първо, с чата и причината.
+Nothing was missed	Нищо не е пропуснато
+Try %1$d of %2$d.	Опит %1$d от %2$d.
+No more tries that day.	Няма повече опити за този ден.
+The chat didn't turn up on this account.	Чатът не се появи в този профил.
+Nobody was signed in to TikTok.	Никой не беше влязъл в TikTok.
+A different account was signed in.	Беше влязъл друг профил.
+TikTok's messages didn't start in time.	Съобщенията на TikTok не стартираха навреме.
+TikTok may have taken it. Delivery isn't confirmed.	TikTok може да го е приел. Доставката не е потвърдена.
+TikTok didn't take the message.	TikTok не прие съобщението.
+# context: Inbox: hide the banner at the top of the Inbox that says Subscribe to get emails when people interact with your account (#641)
+Hide the email prompt	Скриване на поканата за имейли
+The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	Банерът горе във „Входящи“, който те кани да се абонираш за имейли за профила си, спира да се показва и не се връща след няколко дни.
+# context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
+Hide TikTok's sticker sets	Скриване на стикер пакетите на TikTok
+The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Стикер пакетите, които TikTok добавя в панела със стикери в коментарите и чатовете, тези, които не можеш да премахнеш, спират да се показват. Пакетите, които си създал или добавил, остават.

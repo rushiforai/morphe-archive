@@ -71,22 +71,89 @@ public final class LocketVipWidgetEngine {
         return mode != null && !mode.isEmpty() && !MODE_OFF.equals(mode);
     }
 
+    /** Advances the slideshow cursor explicitly when the user taps the 1-tap Widget Memory Shuffle action. */
+    private static volatile boolean manualShufflePending;
+
+    public static void bumpManualShuffleCursor(Context context) {
+        if (context == null) return;
+        int cur = 0;
+        try {
+            cur = Integer.parseInt(LocketPatchesSettings.getExtraString(PREF_SLIDESHOW_IDX, "0"));
+        } catch (NumberFormatException ignored) {
+        }
+        manualShufflePending = true;
+        LocketPatchesSettings.setExtraString(context, PREF_SLIDESHOW_IDX, String.valueOf((cur + 1) & 0x3FFFFFFF));
+    }
+
+    /** Fast downscale-upscale Gaussian-like blur protecting Home Widget photo privacy. */
+    public static Bitmap applyPrivacyBlur(Bitmap src, int strengthPct) {
+        if (src == null || src.isRecycled()) {
+            return src;
+        }
+        int w = src.getWidth();
+        int h = src.getHeight();
+        if (w < 16 || h < 16) {
+            return src;
+        }
+        int clamped = Math.max(20, Math.min(100, strengthPct));
+        int downDiv = Math.max(6, Math.round(6 + (clamped / 100f) * 26f));
+        int sw = Math.max(8, w / downDiv);
+        int sh = Math.max(8, h / downDiv);
+        Bitmap small = Bitmap.createScaledBitmap(src, sw, sh, true);
+        Bitmap blurred = Bitmap.createScaledBitmap(small, w, h, true);
+        if (small != src && !small.isRecycled()) {
+            small.recycle();
+        }
+        return blurred;
+    }
+
     /** Called immediately before `AppWidgetManager.updateAppWidget(int, RemoteViews)`. */
     public static void applyToWidget(Context context, RemoteViews views) {
         if (context == null || views == null) {
             return;
         }
         LocketPatchesSettings.init(context);
-        if (!isActive()) {
+        boolean widgetProOn = !LocketPatchesSettings.isPaused()
+                && LocketPatchesSettings.isApplied(LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP);
+        boolean blurOn = widgetProOn
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.WIDGET_PRIVACY_BLUR);
+        boolean shuffleOn = widgetProOn
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.WIDGET_TAP_SHUFFLE);
+
+        if (!isActive() && !blurOn && !shuffleOn) {
             return;
         }
-        String mode = LocketPatchesSettings.getOptionString(LocketPatchOption.VIP_WIDGET_MODE);
-        String frame = LocketPatchesSettings.getOptionString(LocketPatchOption.VIP_WIDGET_FRAME);
+        String mode = isActive()
+                ? LocketPatchesSettings.getOptionString(LocketPatchOption.VIP_WIDGET_MODE)
+                : MODE_VIP_SLIDESHOW;
+        String frame = isActive()
+                ? LocketPatchesSettings.getOptionString(LocketPatchOption.VIP_WIDGET_FRAME)
+                : FRAME_NONE;
+        boolean wasManualShuffle = manualShufflePending;
+        manualShufflePending = false;
+        // Avoid double-advancing cursor (+2 per tap) when bumpManualShuffleCursor already stepped +1.
+        boolean shouldAutoAdvance = isActive() && !wasManualShuffle;
         try {
-            Bitmap decoded = decodeSelectedWidgetPhoto(context, mode, WIDGET_RENDER_PX, true);
+            Bitmap decoded = decodeSelectedWidgetPhoto(context, mode, WIDGET_RENDER_PX, shouldAutoAdvance);
             if (decoded == null) {
-                LocketPatchesLogger.debug("VipWidget", "No VIP/Favorite local photo available yet for mode=" + mode);
-                return;
+                if (blurOn) {
+                    // Fallback obsidian frosted shield when Privacy Blur is ON and no cached local photo exists.
+                    decoded = LocketTextStatusRenderer.renderStatusCard(
+                            LocketI18n.tr("🔒 Đang bảo vệ quyền riêng tư", "🔒 Privacy Blur Active"),
+                            "🛡️", LocketTextStatusRenderer.THEME_FROSTED_OBSIDIAN, "s", "center", false, WIDGET_RENDER_PX);
+                } else {
+                    LocketPatchesLogger.debug("VipWidget", "No VIP/Favorite local photo available yet for mode=" + mode);
+                    return;
+                }
+            }
+            if (blurOn) {
+                int blurStrength = LocketPatchesSettings.getOptionInt(LocketPatchOption.WIDGET_BLUR_STRENGTH);
+                Bitmap blurred = applyPrivacyBlur(decoded, blurStrength);
+                if (blurred != decoded && !decoded.isRecycled()) {
+                    decoded.recycle();
+                }
+                decoded = blurred;
             }
             Bitmap styled = applyWidgetFrame(decoded, frame);
             if (styled != decoded && !decoded.isRecycled()) {
@@ -95,12 +162,21 @@ public final class LocketVipWidgetEngine {
             int imageId = context.getResources().getIdentifier("locket_image_view", "id", context.getPackageName());
             if (imageId != 0) {
                 views.setImageViewBitmap(imageId, styled);
+                if (shuffleOn) {
+                    android.content.Intent shuf = new android.content.Intent(context, LocketWidgetActionReceiver.class);
+                    shuf.setAction(LocketWidgetActionReceiver.ACTION_SHUFFLE_MEMORY);
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(
+                            context, 43_101, shuf,
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                    views.setOnClickPendingIntent(imageId, pi);
+                }
                 // Hide all 19 stock overlay/badge/frame views over pinned VIP photos so nothing leaks over custom frames.
                 hideAllIfPresent(context, views, LocketCleanWidget.CAPTION_VIEW_NAMES);
                 hideAllIfPresent(context, views, LocketCleanWidget.SENDER_AVATAR_VIEW_NAMES);
                 hideAllIfPresent(context, views, LocketCleanWidget.BADGE_VIEW_NAMES);
                 hideAllIfPresent(context, views, LocketCleanWidget.FRAME_VIEW_NAMES);
-                LocketPatchesLogger.info("VipWidget", "Applied VIP widget mode=" + mode + " frame=" + frame);
+                LocketPatchesLogger.info("VipWidget", "Applied widget mode=" + mode + " frame=" + frame
+                        + " blur=" + blurOn + " shuffle=" + shuffleOn);
             }
         } catch (Throwable t) {
             LocketPatchesLogger.warn("VipWidget", "Widget render skipped: " + t.getMessage());
@@ -211,12 +287,13 @@ public final class LocketVipWidgetEngine {
                 if (is == null) return null;
                 BitmapFactory.decodeStream(is, null, bounds);
             }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                    || bounds.outWidth > 16384 || bounds.outHeight > 16384) {
                 return null;
             }
             int sample = 1;
-            int minDim = Math.min(bounds.outWidth, bounds.outHeight);
-            while (minDim / (sample * 2) >= targetPx) {
+            int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+            while (maxDim / (sample * 2) >= targetPx) {
                 sample *= 2;
             }
             BitmapFactory.Options opts = new BitmapFactory.Options();
@@ -399,12 +476,13 @@ public final class LocketVipWidgetEngine {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                || bounds.outWidth > 16384 || bounds.outHeight > 16384) {
             return null;
         }
         int sample = 1;
-        int minDim = Math.min(bounds.outWidth, bounds.outHeight);
-        while (minDim / (sample * 2) >= targetPx) {
+        int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+        while (maxDim / (sample * 2) >= targetPx) {
             sample *= 2;
         }
         BitmapFactory.Options opts = new BitmapFactory.Options();

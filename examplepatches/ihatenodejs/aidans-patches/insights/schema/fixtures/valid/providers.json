@@ -1,0 +1,13 @@
+{
+  "documentType": "provider-registry",
+  "schemaVersion": 1,
+  "providers": [
+    {
+      "id": "example-provider",
+      "name": "Example Provider",
+      "officialLinks": ["https://example.com/"],
+      "aliases": [{ "type": "provider", "value": "example" }],
+      "corporateRelationships": []
+    }
+  ]
+}

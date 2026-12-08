@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -31,6 +33,7 @@ import android.widget.Toast;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
@@ -310,8 +313,8 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Privacy", privacy);
         }
 
+        LinearLayout debug = rows.card();
         if (LocketSettings.isUploadDebugPatchApplied()) {
-            LinearLayout debug = rows.card();
             rows.switchRow(debug, android.R.drawable.ic_menu_info_details,
                     "Upload size debug",
                     "Shows the size of the file being uploaded as a toast and in logcat. " +
@@ -320,8 +323,18 @@ public final class LocketExtraDialog extends Dialog {
                     enabled -> LocketSettings.setUploadDebugEnabled(activity, enabled));
             rows.infoRow(debug, android.R.drawable.ic_menu_save, "Last upload",
                     LocketUploadDebug.getLastUpload());
-            addSection(column, "Debug", debug);
         }
+        String lastExit = LocketLogger.getLastExitSummary();
+        if (lastExit != null) {
+            rows.infoRow(debug, android.R.drawable.stat_notify_error, "Last exit", lastExit);
+        }
+        rows.actionRow(debug, android.R.drawable.ic_menu_sort_by_size, "View logs",
+                "Saved extension messages plus recent native logcat.",
+                this::showLogsDialog);
+        rows.actionRow(debug, android.R.drawable.ic_menu_share, "Export logs",
+                "Saves a report with native logcat and opens the share sheet.",
+                () -> LocketLogger.exportReport(activity));
+        addSection(column, "Debug", debug);
 
         LinearLayout extra = rows.card();
         rows.switchRow(extra, android.R.drawable.ic_media_pause, "Pause Locket Extra",
@@ -357,6 +370,126 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
+    }
+
+    private void showLogsDialog() {
+        Dialog logsDialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        logsDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        logsDialog.setCanceledOnTouchOutside(true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(
+                style.dp(24),
+                style.dp(24),
+                style.dp(24),
+                style.dp(12)
+        );
+        content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
+
+        TextView title = style.text("Debug logs", 20f, style.primaryText, style.mediumTypeface);
+        SettingsStyle.markHeading(title);
+        content.addView(title);
+
+        TextView hint = style.text(
+                "Extension messages are saved. Recent process logcat, including native "
+                        + "libraries, is added when you open this screen.",
+                14f,
+                style.secondaryText,
+                null
+        );
+        hint.setPadding(0, style.dp(6), 0, style.dp(12));
+        content.addView(hint);
+
+        TextView logText = style.text(
+                LocketLogger.getLogText(),
+                12f,
+                style.primaryText,
+                Typeface.MONOSPACE
+        );
+        logText.setTextIsSelectable(true);
+        logText.setPadding(style.dp(12), style.dp(12), style.dp(12), style.dp(12));
+        logText.setBackground(style.rounded(0x22000000, 12));
+        logText.setContentDescription("Locket Extra debug logs");
+
+        ScrollView logScroll = new ScrollView(activity);
+        logScroll.setFillViewport(true);
+        logScroll.addView(logText, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        int logHeight = Math.min(
+                style.dp(380),
+                Math.max(
+                        style.dp(200),
+                        Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.4f)
+                )
+        );
+        content.addView(logScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                logHeight
+        ));
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setGravity(Gravity.END);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+
+        final boolean[] cleared = {false};
+        TextView clear = style.text("Clear", 14f, style.secondaryText, style.mediumTypeface);
+        clear.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        clear.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        clear.setOnClickListener(view -> {
+            cleared[0] = true;
+            LocketLogger.clear();
+            logText.setText(LocketLogger.getLogText());
+            Toast.makeText(activity, "Logs cleared", Toast.LENGTH_SHORT).show();
+        });
+        actions.addView(clear);
+
+        TextView copy = style.text("Copy", 14f, style.secondaryText, style.mediumTypeface);
+        copy.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        copy.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        copy.setOnClickListener(view -> copyLogs());
+        actions.addView(copy);
+
+        TextView close = style.text("Close", 14f, style.accent, style.mediumTypeface);
+        close.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        close.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        close.setOnClickListener(view -> logsDialog.dismiss());
+        actions.addView(close);
+
+        content.addView(actions);
+        logsDialog.setContentView(content);
+        styleDialog(logsDialog);
+        logsDialog.show();
+        logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+
+        new Thread(() -> {
+            String nativeLog = LocketLogger.captureRecentLogcat(500);
+            activity.runOnUiThread(() -> {
+                if (cleared[0] || !logsDialog.isShowing()) {
+                    return;
+                }
+                String current = logText.getText().toString();
+                logText.setText(current
+                        + "\n\n=== Recent process logcat (native included) ===\n"
+                        + (nativeLog.isEmpty() ? "No logcat output." : nativeLog));
+                logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+            });
+        }, "LocketLogcat").start();
+    }
+
+    private void copyLogs() {
+        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+        if (clipboard == null) {
+            Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(
+                "Locket Extra logs",
+                LocketLogger.getLogText()
+        ));
+        Toast.makeText(activity, "Logs copied", Toast.LENGTH_SHORT).show();
     }
 
     private void showDefaultReactionDialog() {

@@ -171,6 +171,11 @@ public final class PlayerBridge {
         send("POST", "sp://esperanto/" + service + "/" + method, body, result);
     }
 
+    /** Subscribes to {@code sp://esperanto/<service>/<method>} for its first answer only, then ends it. */
+    static void first(String service, String method, byte[] body, Result result) {
+        send("SUB", "sp://esperanto/" + service + "/" + method, body, result);
+    }
+
     /** A plain cosmos GET, such as {@code sp://auth/v2/token?renew=0}. */
     static void get(String uri, Result result) {
         send("GET", uri, new byte[0], result);

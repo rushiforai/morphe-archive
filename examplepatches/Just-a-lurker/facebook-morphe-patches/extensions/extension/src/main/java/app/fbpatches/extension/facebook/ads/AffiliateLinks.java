@@ -19,6 +19,9 @@ import java.util.Set;
 public final class AffiliateLinks {
     private static final String TAG = "FbPatches";
 
+    private static final String ORGANIC_AFFILIATE_PILL =
+        "com.facebook.feedback.comments.plugins.indicatorpill.organicaffiliatefloatingcta.OrganicAffiliateFloatingCtaPlugin";
+
     /** The reel overlay's call-to-action kinds that sell something. */
     static final Set<String> SHOP_CTAS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "AFFILIATE_BANNER", "AFFILIATE_EYEBROW", "PRODUCT_TAGGING", "PRODUCT_TAGGING_V2", "STOREFRONT",
@@ -50,6 +53,11 @@ public final class AffiliateLinks {
     /** Injection point: the comment sheet's floating product card check (585). */
     public static boolean keepCommentCard(int showsCard) {
         return false;
+    }
+
+    /** Injection point: the comment indicator pill dispatcher check (589+). */
+    public static boolean holdsCommentPill(String pluginName) {
+        return ORGANIC_AFFILIATE_PILL.equals(pluginName);
     }
 
     /**

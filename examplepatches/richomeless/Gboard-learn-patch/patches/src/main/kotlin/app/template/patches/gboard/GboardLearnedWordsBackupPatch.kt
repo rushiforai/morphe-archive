@@ -5,6 +5,7 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val ACTIVITY_CLASS = "app.template.extension.learnwords.LearnedWordsBackupActivity"
+private const val LIST_ACTIVITY_CLASS = "app.template.extension.learnwords.LearnedWordsListActivity"
 private const val ENTRY_KEY = "learned_words_backup_entry"
 private const val ENTRY_TITLE = "Learned words"
 
@@ -68,13 +69,16 @@ private fun addBackupActivity(document: Document) {
     val application = document.documentElement.elementChildren("application").firstOrNull()
         ?: error("Could not find the application element in AndroidManifest.xml")
 
-    val activity = application.elementChildren("activity").firstOrNull {
-        it.androidAttribute("name") == ACTIVITY_CLASS
-    } ?: document.createElement("activity").also(application::appendChild)
+    // The backup screen, and the plain list of learned words that it opens.
+    for (className in listOf(ACTIVITY_CLASS, LIST_ACTIVITY_CLASS)) {
+        val activity = application.elementChildren("activity").firstOrNull {
+            it.androidAttribute("name") == className
+        } ?: document.createElement("activity").also(application::appendChild)
 
-    activity.setAttributeNS(ANDROID_NS, "android:name", ACTIVITY_CLASS)
-    // Only Gboard's own settings opens it, through an explicit intent, so no intent filter.
-    activity.setAttributeNS(ANDROID_NS, "android:exported", "false")
+        activity.setAttributeNS(ANDROID_NS, "android:name", className)
+        // Only Gboard's own settings / the backup screen open them, through explicit intents.
+        activity.setAttributeNS(ANDROID_NS, "android:exported", "false")
+    }
 }
 
 private fun addSettingsEntry(document: Document, packageName: String) {

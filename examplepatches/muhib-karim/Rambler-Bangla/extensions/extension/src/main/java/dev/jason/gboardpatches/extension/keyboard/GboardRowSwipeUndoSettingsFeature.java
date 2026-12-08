@@ -57,7 +57,8 @@ public final class GboardRowSwipeUndoSettingsFeature
 
     @Override
     public boolean isAvailable(Context context) {
-        return GboardRamblerKeyboardPrefs.isRowSwipeUndoAvailable();
+        return GboardRamblerKeyboardPrefs.isRowSwipeUndoAvailable()
+                || GboardRamblerKeyboardPrefs.isUnlimitedUndoAvailable();
     }
 
     @Override
@@ -96,6 +97,38 @@ public final class GboardRowSwipeUndoSettingsFeature
                 enabled,
                 () -> showRowsDialog(host, ctx, activeRows)));
 
+        List<GboardPatchesSettingsContract.Section> sections =
+                new ArrayList<GboardPatchesSettingsContract.Section>();
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(R.string.gboard_patches_row_swipe_undo_section),
+                rows));
+
+        List<GboardPatchesSettingsContract.Row> undoHistoryRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        if (GboardRamblerKeyboardPrefs.isUnlimitedUndoAvailable()) {
+            undoHistoryRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                    text(R.string.gboard_patches_unlimited_undo_title),
+                    text(R.string.gboard_patches_unlimited_undo_summary),
+                    true,
+                    GboardRamblerKeyboardPrefs.readUnlimitedUndoEnabled(ctx),
+                    value -> {
+                        GboardRamblerKeyboardPrefs.writeUnlimitedUndoEnabled(ctx, value);
+                        GboardPatchesSettingsContract.refresh(host);
+                    }));
+        }
+        undoHistoryRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_proactive_undo_title),
+                text(R.string.gboard_patches_proactive_undo_summary),
+                true,
+                GboardRamblerKeyboardPrefs.readProactiveUndoEnabled(ctx),
+                value -> {
+                    GboardRamblerKeyboardPrefs.writeProactiveUndoEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(R.string.gboard_patches_undo_history_section),
+                undoHistoryRows));
+
         return new GboardPatchesSettingsContract.Screen(
                 title,
                 badge,
@@ -105,9 +138,7 @@ public final class GboardRowSwipeUndoSettingsFeature
                         text(R.string.gboard_patches_row_swipe_undo_note_title),
                         text(R.string.gboard_patches_row_swipe_undo_note_summary),
                         GboardPatchesSettingsContract.StatusTone.INFO)),
-                Collections.singletonList(new GboardPatchesSettingsContract.Section(
-                        text(R.string.gboard_patches_row_swipe_undo_section),
-                        rows)));
+                sections);
     }
 
     private void showModeDialog(

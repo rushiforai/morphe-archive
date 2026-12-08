@@ -53,7 +53,7 @@ private fun Method.hasAnalyticsEvent() =
 /**
  * Desliga anúncios e telemetria do Auto Clicker 2.3.0 em um único patch.
  *
- * Anúncios (todos confirmados por engenharia reversa no DEX e na bancada LDPlayer):
+ * Anúncios (todos confirmados por engenharia reversa no DEX e em execução):
  *  - `q2.a.e`: criação/carregamento do `AdView` no `R.id.adViewContainer`;
  *  - `q2.b.j`: cooldown que autoriza `p2.c.onCreate` a criar o helper intersticial;
  *  - `q2.b.l`: exibição no `onBackPressed` de `p2.c`, neutralizada como defesa extra;
@@ -75,8 +75,7 @@ private fun Method.hasAnalyticsEvent() =
 @Suppress("unused")
 val disableAdsAndTrackingPatch = patch(
     name = "Disable ads and tracking",
-    description = "Blocks ads, analytics, crash reporting, and advertising ID access. " +
-        "Auto Clicker requires Accessibility.",
+    description = "Blocks ads, analytics, crash reporting, and advertising ID access. Requires Accessibility (on Android 17, enable Allow restricted settings in app info first if needed).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AUTOCLICKER)

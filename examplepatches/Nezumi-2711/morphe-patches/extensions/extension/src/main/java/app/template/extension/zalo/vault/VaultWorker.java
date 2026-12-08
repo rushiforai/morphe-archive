@@ -62,6 +62,7 @@ final class VaultWorker {
         VaultServices.WORKER.execute(VaultWorker::abandonDownloads);
         VaultServices.WORKER.scheduleWithFixedDelay(VaultWorker::tickSafely, 45, 15 * 60, TimeUnit.SECONDS);
         VaultServices.WORKER.schedule(VaultWorker::registerNetworkCallback, 45, TimeUnit.SECONDS);
+        VaultBackfill.scheduleStart();
     }
 
     private static void abandonDownloads() {
@@ -117,19 +118,38 @@ final class VaultWorker {
         while ((media = INCOMING.poll()) != null) {
             try {
                 if (!eligible(context, media.owner, overrides, groupLimit)) continue;
-                VaultStore.Item item = new VaultStore.Item();
-                item.owner = media.owner;
-                item.gid = media.gid;
-                item.cid = media.cid;
-                item.sender = media.sender;
-                item.type = media.type;
-                item.msgTs = media.timestamp > 0 ? media.timestamp : now;
-                item.enqueued = now;
-                VaultServices.store().enqueue(item);
+                VaultServices.store().enqueue(item(media, now));
             } catch (RuntimeException | LinkageError failure) {
                 NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "enqueue failed", failure);
             }
         }
+    }
+
+    /**
+     * Backfill: persists media of conversations the caller already checked with {@link #eligible}, on
+     * the caller's thread and without a kick (the caller kicks once at the end). Returns how many were
+     * new; media already queued or uploaded is skipped by the store.
+     */
+    static int enqueueAll(List<ZVault.Media> batch) {
+        VaultStore store = VaultServices.store();
+        long now = System.currentTimeMillis();
+        int added = 0;
+        for (ZVault.Media media : batch) {
+            if (store.enqueue(item(media, now))) added++;
+        }
+        return added;
+    }
+
+    private static VaultStore.Item item(ZVault.Media media, long now) {
+        VaultStore.Item item = new VaultStore.Item();
+        item.owner = media.owner;
+        item.gid = media.gid;
+        item.cid = media.cid;
+        item.sender = media.sender;
+        item.type = media.type;
+        item.msgTs = media.timestamp > 0 ? media.timestamp : now;
+        item.enqueued = now;
+        return item;
     }
 
     /**

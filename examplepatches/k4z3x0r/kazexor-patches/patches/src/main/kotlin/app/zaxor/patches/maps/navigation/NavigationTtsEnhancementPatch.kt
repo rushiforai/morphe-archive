@@ -183,6 +183,17 @@ val navigationTtsEnhancementPatch = bytecodePatch(
             INVOKE_VIRTUAL RETURN_OBJECT
             """,
         )
+        val mergedReturn2649 = loggedAudio && !mergedReturn && !unmergedLogged && g.matchesShape(
+            """
+            INVOKE_DIRECT MOVE_RESULT CONST_4 CONST_4 IF_EQZ INVOKE_VIRTUAL MOVE_RESULT_OBJECT IF_EQZ
+            INVOKE_VIRTUAL MOVE_RESULT_OBJECT CHECK_CAST IGET_OBJECT IGET_OBJECT IGET_OBJECT INVOKE_STATIC
+            MOVE_RESULT_OBJECT IGET_OBJECT INVOKE_VIRTUAL MOVE_RESULT_OBJECT IF_EQZ CONST_4 GOTO MOVE_OBJECT
+            IF_NEZ INVOKE_VIRTUAL MOVE_RESULT_OBJECT IF_EQZ INVOKE_VIRTUAL MOVE_RESULT_OBJECT INVOKE_INTERFACE
+            MOVE_RESULT_OBJECT IF_EQZ INVOKE_VIRTUAL MOVE_RESULT IF_EQZ INVOKE_VIRTUAL MOVE_RESULT IF_EQZ
+            IGET_OBJECT IGET_OBJECT IGET_OBJECT NEW_INSTANCE MOVE INVOKE_DIRECT_RANGE GOTO IGET_OBJECT
+            NEW_INSTANCE SGET_OBJECT INVOKE_DIRECT CONST_STRING INVOKE_VIRTUAL MOVE_OBJECT RETURN_OBJECT
+            """,
+        )
         val unlogged = !loggedAudio && resolver.implementation!!.registerCount == 8 && g.matchesShape(
             """
             INVOKE_DIRECT MOVE_RESULT CONST_4 CONST_4 IF_EQZ INVOKE_VIRTUAL MOVE_RESULT_OBJECT IF_EQZ
@@ -193,13 +204,27 @@ val navigationTtsEnhancementPatch = bytecodePatch(
             IGET_OBJECT IGET_OBJECT NEW_INSTANCE INVOKE_DIRECT RETURN_OBJECT
             """,
         )
-        if (!mergedReturn && !unmergedLogged && !unlogged) {
+        if (!mergedReturn && !unmergedLogged && !mergedReturn2649 && !unlogged) {
             throw PatchException("Unrecognized navigation audio resolver shape in $resolver")
         }
-        val dynamicAt = if (loggedAudio) 29 else 27
+        val dynamicAt = when {
+            mergedReturn2649 -> 27
+            loggedAudio -> 29
+            else -> 27
+        }
         val lookupAt = dynamicAt + 2
-        val fieldsAt = if (mergedReturn) 41 else if (loggedAudio) 42 else 39
-        val ctorAt = if (mergedReturn) 45 else if (loggedAudio) 46 else 42
+        val fieldsAt = when {
+            mergedReturn2649 -> 38
+            mergedReturn -> 41
+            loggedAudio -> 42
+            else -> 39
+        }
+        val ctorAt = when {
+            mergedReturn2649 -> 43
+            mergedReturn -> 45
+            loggedAudio -> 46
+            else -> 42
+        }
         val dynamicGetter = g[dynamicAt].mRef()!!
         val lookup = g[lookupAt].mRef()!!
         val firstField = g[fieldsAt].fRef()!!

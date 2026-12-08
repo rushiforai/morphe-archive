@@ -218,7 +218,7 @@ Also apply these filters to downloaded videos TikTok uses when the feed can't lo
 Also change the region TikTok reports internally and set TikTok to the country's time zone. Keeps your interface language. Your IP address and your account's own rules still apply.,还会更改 TikTok 在内部报告的地区，并将 TikTok 设为该国家/地区的时区。保留你的界面语言。你的 IP 地址和你账号自身的规则仍然适用.
 Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.,还隐藏文本贴纸与被阻止的字幕词匹配的视频。文本贴纸是创作者在 TikTok 的编辑器中在视频上输入的文字。无法读取属于图片本身的文本.
 "Also on a block list, so still hidden: %1$s",也在阻止列表中，因此仍然隐藏：%1$s
-Also on opened videos,也在打开的视频上
+Hide the search bar on opened videos,隐藏打开的视频上的搜索栏
 Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,还会替换 TikTok 随每个请求发送的已保存地区和国家/地区代码。登录时仍会发送你的真实地区。你的 IP 地址和你账号自身的规则仍然适用.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,还为从搜索中打开的视频打开 TikTok 自己的自动滚动功能。重新启动 TikTok 以应用此操作.
 Always show publish date,始终显示发布日期
@@ -347,6 +347,7 @@ Choose counts for this signed-in account. Leave a field empty to use TikTok's co
 Choose what reaches your feed,选择哪些内容进入你的信息流
 Choose which bottom tabs stay visible.,选择哪些底部选项卡保持可见.
 "Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.",选择保留哪些信息流标签页. 如果只剩“为你”，其标签名称会隐藏.
+Choose which feed tabs stay visible. For You always stays.,选择保留哪些信息流标签页. “为你”会一直保留.
 Choose which rows and controls appear,选择显示哪些行和控件
 Clean up shared links,清理共享链接
 Clear,清除
@@ -820,6 +821,8 @@ Hide the Products block and product cards in search results.,隐藏搜索结果�
 Hide the Report button on videos,隐藏视频上的举报按钮
 Hide the Send to row,隐藏发送至行
 Hide the Share via row.,隐藏共享通过行.
+Keep Repost,保留转发
+"With Hide sharing apps on, Repost stays in the Share via row and only the apps go.",开启隐藏共享应用程序时，转发仍留在共享通过行中，只隐藏应用.
 "Hide the Tako AI bubble above the profile button or in the bottom corner of videos, the Ask bar under videos, the Ask Tako button on the search page, the Ask Tako tab on search results and the Tako bar above comments.",隐藏个人资料按钮上方或视频下角的 Tako AI 气泡、视频下的询问栏、搜索页面上的询问 Tako 按钮、搜索结果上的询问 Tako 选项卡以及评论上方的 Tako 栏.
 Hide the Tako bubble,隐藏 Tako 气泡
 Hide the Tako chat,隐藏 Tako 聊天记录
@@ -2286,9 +2289,14 @@ Watch history was imported for the account that chose the file. Switch back to s
 "WebP, exactly as TikTok sent it",WebP，与 TikTok 发送的完全相同
 What TikTok gets,TikTok 得到什么
 What gets sent each day.,每天发送什么.
+Send a spark instead,改为发送火花
+"Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.",发送 TikTok 自己的火花，即聊天中连续互动按钮发送的那种，代替消息.
 What's new,有什么新消息
 "When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Hushfeed opens it once in the background to find the full video link and copies that instead. TikTok sees that visit, and it connects directly even when a proxy is on. Links you send to another app go out as they were.",当“复制链接”提供简短的 vt.tiktok.com 或 vm.tiktok.com 链接时，Hushfeed 在后台打开一次以找到完整的视频链接并复制该链接。 TikTok 看到该访问，即使代理打开，它也会直接连接。你发送到另一个应用程序的链接将按原样消失.
 "When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.",当 TikTok 处于深色模式时，你通过按住“收藏夹”按钮获得的收藏列表也是深色的，而不是白色的.
+Search in Add to collection,在“添加到收藏夹”中搜索
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.,在“添加到收藏夹”面板顶部添加搜索框，显示名称含有你输入的任一词语的收藏夹.
+Search collections,搜索收藏夹
 "When TikTok requests this key, return the selected value below",当TikTok请求该键时，返回下面选择的值
 "When TikTok starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from TikTok's next start.",当 TikTok 启动并确定手机的语言已更改时，它会忘记你在设置中选择的语言并跟随手机。启用此功能后，你的选择就会保留。从 TikTok 的下一次开始算起.
 "When a video ends in full screen, stay on it instead of moving to the next one. Swiping still moves on.",当视频以全屏方式结束时，请继续观看该视频，而不是转到下一个视频。滑动仍然继续.
@@ -2582,6 +2590,10 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.,每条评论上的大拇指朝下会屏蔽评论者，而不是点踩。他们的评论立即离开列表，随后出现撤消横幅.
 Hide like counts on comments,隐藏评论的点赞数
 Hide the number beside the heart on each comment. The heart still works.,隐藏每条评论爱心旁的数字。爱心仍可使用.
+Hide the comment bar,隐藏评论栏
+"Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.",隐藏评论列表下方的添加评论栏，让列表占满面板.
+Hide the heart on comments,隐藏评论的爱心
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.,隐藏每条评论和回复的爱心及旁边的数字。大拇指朝下保留.
 Hide the thumbs down on comments,隐藏评论的大拇指朝下
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.,隐藏每条评论爱心旁的大拇指朝下。开启“大拇指朝下屏蔽评论者”时它会保留.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.,隐藏分享面板顶部以及长按评论打开的菜单中的好友行.
@@ -2998,6 +3010,8 @@ Write the month as a word,用文字写月份
 "Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.",以此级别在视频上显示创作者名称、日期、说明文字和音乐行，它们仍可点按。为 100 时跟随淡入淡出视频控件。为 0 时隐藏.
 LIVE buttons in the long-press menu,长按菜单中的 LIVE 按钮
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.,将记录和自动点击按钮以及幽灵模式的眼睛从视频上移到长按 LIVE 中间时出现的菜单中.
+Hushfeed menu in a LIVE's share panel,LIVE 分享面板中的 Hushfeed 菜单
+"Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.",在 LIVE 的分享按钮打开的面板中添加 Hushfeed 菜单一行。它会在直播间上方显示小窗口的菜单，让你无需退出全屏即可更改画质、录制或分享.
 Auto tap started,自动点击已开始
 Hide stories from accounts you don't follow,隐藏你未关注账号的故事
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.,你未关注账号的故事会离开故事托盘。你关注账号的故事会保留.
@@ -3307,6 +3321,7 @@ Share this LIVE,分享此 LIVE
 No LIVE found to share. Reopen the LIVE.,未找到可分享的 LIVE，请重新打开 LIVE.
 The small window's button opens,小窗口按钮打开
 Hushfeed menu,Hushfeed 菜单
+"Hushfeed menu, recording",Hushfeed 菜单，正在录制
 Your phone's share sheet,手机的分享面板
 "Adds a button to a LIVE's small window that opens Hushfeed's menu or your phone's share sheet while the LIVE keeps playing in the window. Nothing goes to TikTok, so it works with Ghost mode on.",在 LIVE 小窗口中添加一个按钮，打开 Hushfeed 菜单或手机的分享面板，LIVE 继续在窗口中播放。不会向 TikTok 发送任何内容，因此开启幽灵模式时也能使用.
 "Hushfeed's menu switches the stream quality, records, copies the host's username, shares the LIVE and sets the recording quality. The share sheet has Record too on Android 14 or later.",Hushfeed 菜单可以切换直播画质、录制、复制主播的用户名、分享 LIVE 并设置录制画质。在 Android 14 或更高版本上，分享面板也有记录.
@@ -3443,3 +3458,24 @@ Wait between likes and follows,点赞和关注之间的等待时间
 %1$d of %2$d likes today,今日点赞 %1$d/%2$d
 %1$d of %2$d follows today,今日关注 %1$d/%2$d
 Wait a moment before your next like or follow,请稍等片刻再点赞或关注
+A different time for each chat,每个聊天不同时间
+"Each chat gets a random time of its own in the window, so the messages don't all go out at once.",每个聊天在时间段内有自己的随机时间，消息不会同时发出.
+A different message for each chat,每个聊天不同留言
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.,每天从留言的各行中为每个聊天挑一条消息。每条消息单独写一行.
+Add built-in messages,添加内置消息
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.,把 Hushfeed 自带的几条简短表情消息加入可选消息中.
+Missed messages,错过的消息
+"Each try that didn't go through, newest first, with the chat and why.",每次没有成功的尝试，最新的在前，附聊天和原因.
+Nothing was missed,没有错过任何消息
+Try %1$d of %2$d.,第 %1$d 次，共 %2$d 次.
+No more tries that day.,当天不再尝试.
+The chat didn't turn up on this account.,此账号中没有找到这个聊天.
+Nobody was signed in to TikTok.,没有人登录 TikTok.
+A different account was signed in.,登录的是另一个账号.
+TikTok's messages didn't start in time.,TikTok 的消息没有及时启动.
+TikTok may have taken it. Delivery isn't confirmed.,TikTok 可能已收下。无法确认送达.
+TikTok didn't take the message.,TikTok 没有收下消息.
+Hide the email prompt,隐藏邮件提示
+"The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.",收件箱顶部请你订阅账号相关邮件的横幅停止显示，几天后也不会再出现.
+Hide TikTok's sticker sets,隐藏 TikTok 的贴纸集
+"The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.",TikTok 在评论和聊天的贴纸面板中添加的、你无法移除的贴纸集不再显示。你创建或添加的贴纸集会保留.

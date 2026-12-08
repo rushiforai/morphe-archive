@@ -30,12 +30,18 @@ private const val ROW_SETUP_LENGTH = 2
  * earlier version of this patch shipped exactly that in the legacy builder,
  * where rows have no setup instructions and ROW_SETUP_LENGTH does not apply.
  */
-private fun MutableMethod.removeWholeRows(start: Int, end: Int, what: String, listType: String) {
+private fun MutableMethod.removeWholeRows(
+    start: Int,
+    end: Int,
+    what: String,
+    listType: String,
+    listCtorType: String = listType,
+) {
     if (end <= start) throw PatchException("$what span is empty or inverted ($start..$end)")
     val instructions = implementation!!.instructions
     fun call(i: Int) = ((instructions[i] as? ReferenceInstruction)?.reference as? MethodReference)
     fun isRowAdd(i: Int) = call(i)?.let { it.definingClass == listType && it.name == "i" } == true
-    fun isListCtor(i: Int) = call(i)?.let { it.definingClass == listType && it.name == "<init>" } == true
+    fun isListCtor(i: Int) = call(i)?.let { it.definingClass == listCtorType && it.name == "<init>" } == true
     if (!isRowAdd(start - 1) && !isListCtor(start - 1)) throw PatchException("$what span does not start at a row boundary")
     if (!isRowAdd(end - 1)) throw PatchException("$what span does not end with a whole row")
     removeInstructions(start, end - start)
@@ -68,10 +74,13 @@ private fun MutableMethod.removeRowsBuilt(start: Int, end: Int, expected: Int, w
 
 private val HELP_AND_FEEDBACK: (MethodReference) -> Boolean = { it.definingClass == "Lbruq;" && it.name == "aa" }
 private val HELP_AND_FEEDBACK_2647: (MethodReference) -> Boolean = { it.definingClass == "Lbtto;" && it.name == "aD" }
+private val HELP_AND_FEEDBACK_2649: (MethodReference) -> Boolean = { it.definingClass == "Lbuqi;" && it.name == "bk" }
 private val YOUR_DATA: (MethodReference) -> Boolean =
     { it.definingClass == "Lomf;" && it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lbrdm;" }
 private val YOUR_DATA_2647: (MethodReference) -> Boolean =
     { it.definingClass == "Lool;" && it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lbrlr;" }
+private val YOUR_DATA_2649: (MethodReference) -> Boolean =
+    { it.definingClass == "Lopj;" && it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lbrnx;" }
 
 @Suppress("unused")
 val trimAccountMenuPatch = bytecodePatch(
@@ -85,26 +94,44 @@ val trimAccountMenuPatch = bytecodePatch(
     execute {
         if (MicrogSelection.replaces(this, "Trim account menu")) return@execute
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val listType = if (is2647) "Lbwzs;" else "Lbwpw;"
-        val help = if (is2647) HELP_AND_FEEDBACK_2647 else HELP_AND_FEEDBACK
-        val yourData = if (is2647) YOUR_DATA_2647 else YOUR_DATA
-        fun <T> pick(v2644: T, v2647: T): T = if (is2647) v2647 else v2644
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val listType = when {
+            is2649 -> "Lbxcc;"
+            is2647 -> "Lbwzs;"
+            else -> "Lbwpw;"
+        }
+        val listCtorType = if (is2649) "Lbxbv;" else listType
+        val help = when {
+            is2649 -> HELP_AND_FEEDBACK_2649
+            is2647 -> HELP_AND_FEEDBACK_2647
+            else -> HELP_AND_FEEDBACK
+        }
+        val yourData = when {
+            is2649 -> YOUR_DATA_2649
+            is2647 -> YOUR_DATA_2647
+            else -> YOUR_DATA
+        }
+        fun <T> pick(v2644: T, v2647: T, v2649: T): T = when {
+            is2649 -> v2649
+            is2647 -> v2647
+            else -> v2644
+        }
         // Modern builder: three independent cuts, each a pure removal -- the
         // rows on both sides of every cut are left completely alone, so
         // nothing needs to be reconstructed.
-        pick(CustomActionsListFingerprint, CustomActionsListFingerprint2647).let { fp ->
+        pick(CustomActionsListFingerprint, CustomActionsListFingerprint2647, CustomActionsListFingerprint2649).let { fp ->
             val m = fp.instructionMatches
             val start = m.first().index + 1
             val end = m.last().index - ROW_SETUP_LENGTH
-            fp.method.removeWholeRows(start, end, "custom-actions", listType)
+            fp.method.removeWholeRows(start, end, "custom-actions", listType, listCtorType)
         }
-        pick(CommonActionsListFingerprint, CommonActionsListFingerprint2647).let { fp ->
+        pick(CommonActionsListFingerprint, CommonActionsListFingerprint2647, CommonActionsListFingerprint2649).let { fp ->
             val m = fp.instructionMatches
             val start = m[1].index + 1 // right after the list's OWN constructor call, m[0]
             val end = m.last().index - ROW_SETUP_LENGTH
-            fp.method.removeWholeRows(start, end, "common-actions", listType)
+            fp.method.removeWholeRows(start, end, "common-actions", listType, listCtorType)
         }
-        pick(SettingsRowAddFingerprint, SettingsRowAddFingerprint2647).let { fp ->
+        pick(SettingsRowAddFingerprint, SettingsRowAddFingerprint2647, SettingsRowAddFingerprint2649).let { fp ->
             val m = fp.instructionMatches
             val start = m[2].index + 1 // right after Settings' own row-add
             val end = m.last().index   // right at the list finalize
@@ -115,19 +142,19 @@ val trimAccountMenuPatch = bytecodePatch(
         // call, so ordering between these two and the modern builder's three
         // above does not matter -- each computes its own indices fresh, in
         // its own class's method, right before applying its own mutation.
-        pick(LegacySettingsRowAddFingerprint, LegacySettingsRowAddFingerprint2647).let { fp ->
+        pick(LegacySettingsRowAddFingerprint, LegacySettingsRowAddFingerprint2647, LegacySettingsRowAddFingerprint2649).let { fp ->
             val m = fp.instructionMatches
             val start = m[2].index + 1 // right after Settings' own row-add
             val end = m.last().index   // right at the list finalize
             fp.method.removeRowsBuilt(start, end, 2, "legacy Settings", listType) { help(it) || yourData(it) }
         }
-        pick(LegacyYourProfileFingerprint, LegacyYourProfileFingerprint2647).let { fp ->
+        pick(LegacyYourProfileFingerprint, LegacyYourProfileFingerprint2647, LegacyYourProfileFingerprint2649).let { fp ->
             val m = fp.instructionMatches
             val start = m[2].index + 1 // right after Your profile's own row-add
             // Legacy rows call straight through a typed register -- no setup
             // instructions -- so the kept row starts AT its own call.
             val end = m.last().index
-            fp.method.removeWholeRows(start, end, "legacy Your-profile", listType)
+            fp.method.removeWholeRows(start, end, "legacy Your-profile", listType, listCtorType)
         }
     }
 }

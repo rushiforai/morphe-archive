@@ -2,7 +2,7 @@
 
 ## Production Runtime Invariant
 
-Every single patch and runtime helper in the **SoundCloud X0R** suite (**62 patches**: 1 base Settings Hub + 61 feature patches) operates strictly inside the standard Android application sandbox (API 26–35+).
+Every single patch and runtime helper in the **SoundCloud X0R** suite (**72 patches**: 1 base Settings Hub + 71 feature patches) operates strictly inside the standard Android application sandbox (API 26–38).
 
 **Zero production dependencies on:**
 - Root access (`su`, `/system/bin/su`, `Runtime.getRuntime().exec`)

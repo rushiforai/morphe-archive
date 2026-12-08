@@ -1,7 +1,9 @@
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 
 /** OkHttp 5 enforces configured pins here. Locket ships no pins, but stub it defensively. */
 val LocketCertificatePinnerCheckFingerprint = Fingerprint(
@@ -254,6 +256,14 @@ internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
     parameters = emptyList(),
     returnType = "Ljava/util/Map;",
     accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Nitro Camera's controller zoom entry point (`setZoom(double): Promise`). */
+internal object LocketCameraSetZoomFingerprint : Fingerprint(
+    name = "setZoom",
+    parameters = listOf("D"),
+    returnType = "Lcom/margelo/nitro/core/Promise;",
+    filters = listOf(opcode(Opcode.NEW_INSTANCE))
 )
 
 /** Vision Camera's default-camera selector, called by useCameraDevice(position). */

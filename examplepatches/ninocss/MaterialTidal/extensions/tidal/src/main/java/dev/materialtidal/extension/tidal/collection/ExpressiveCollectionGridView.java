@@ -22,20 +22,23 @@ import android.view.SoundEffectConstants;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapes;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 
 /**
  * Custom Material 3 Expressive Bento tile grid replacing TIDAL's flat Collection category list.
  *
- * <p>Features a 2-column responsive Bento layout with promoted hero cards for Playlists & Tracks,
- * zero-orphan dynamic packing (7, 8, or 9 visible items), dynamic Monet tonal gradients, subtle
- * oversized rotated icon watermarks, official TIDAL vector icon badges, auto-fitting bold labels,
- * and shape-morphing spring press animations.
+ * <p>Features a symmetric 2-column Bento layout with promoted hero cards for Playlists & Tracks,
+ * zero-orphan dynamic packing (7, 8, or 9 visible items), borderless 3-family dynamic Monet
+ * tonal fills, per-category optically balanced M3 Expressive shaped badges & subtle corner accents,
+ * concentric Downloads stadium capsule, auto-fitting bold labels, and shape-morphing spatial
+ * spring press animations.
  */
 public final class ExpressiveCollectionGridView extends View {
 
@@ -44,18 +47,26 @@ public final class ExpressiveCollectionGridView extends View {
     private static final int ROLE_STANDARD = 2;
     private static final int ROLE_DOWNLOADS = 3;
 
+    private static final int TONE_PRIMARY = 0;
+    private static final int TONE_SECONDARY = 1;
+    private static final int TONE_TERTIARY = 2;
+
     private static final DecelerateInterpolator PRESS_INTERP = new DecelerateInterpolator(1.6f);
-    private static final OvershootInterpolator RELEASE_SPRING_INTERP = new OvershootInterpolator(1.5f);
+    private static final Interpolator RELEASE_SPRING_INTERP =
+            new PathInterpolator(0.32f, 1.38f, 0.26f, 1f);
 
     private static final class Tile {
         final int eventKey;
         final int role;
-        final boolean useTertiaryBadge;
+        final int toneFamily;
+        final int badgeShape;
+        final int blobShape;
         final String label;
         final Drawable iconDrawable;
         final RectF bounds = new RectF();
         final Path clipPath = new Path();
-        final RectF borderRect = new RectF();
+        final Path badgePath = new Path();
+        final Path blobPath = new Path();
 
         int span = 1;
         float baseRadiusPx;
@@ -76,12 +87,23 @@ public final class ExpressiveCollectionGridView extends View {
         float cachedTop;
         float cachedRight;
         float cachedBottom;
+        boolean cachedHorizontal;
         LinearGradient cachedGradient;
 
-        Tile(int eventKey, int role, boolean useTertiaryBadge, String label, Drawable iconDrawable) {
+        Tile(
+                int eventKey,
+                int role,
+                int toneFamily,
+                int badgeShape,
+                int blobShape,
+                String label,
+                Drawable iconDrawable
+        ) {
             this.eventKey = eventKey;
             this.role = role;
-            this.useTertiaryBadge = useTertiaryBadge;
+            this.toneFamily = toneFamily;
+            this.badgeShape = badgeShape;
+            this.blobShape = blobShape;
             this.label = label;
             this.iconDrawable = iconDrawable;
         }
@@ -103,13 +125,18 @@ public final class ExpressiveCollectionGridView extends View {
     private final int touchSlop;
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint blobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint badgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ripplePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
 
+    private final Typeface heroTypeface;
+    private final Typeface stdTypeface;
+
+    private final ExpressiveCoverShapes.Scratch shapeScratch = new ExpressiveCoverShapes.Scratch();
+
     private final List<Tile> tiles = new ArrayList<>(9);
-    private Drawable chevronDrawable;
+    private final Drawable chevronDrawable;
 
     private boolean showPurchases;
     private boolean showSaveForLater;
@@ -134,12 +161,21 @@ public final class ExpressiveCollectionGridView extends View {
         }
 
         fillPaint.setStyle(Paint.Style.FILL);
-        borderPaint.setStyle(Paint.Style.STROKE);
+        blobPaint.setStyle(Paint.Style.FILL);
         badgePaint.setStyle(Paint.Style.FILL);
         ripplePaint.setStyle(Paint.Style.FILL);
 
-        textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        if (Build.VERSION.SDK_INT >= 28) {
+            this.heroTypeface = Typeface.create(Typeface.SANS_SERIF, 750, false);
+            this.stdTypeface = Typeface.create(Typeface.SANS_SERIF, 680, false);
+        } else {
+            Typeface fallback = Typeface.create("sans-serif-medium", Typeface.BOLD);
+            this.heroTypeface = fallback;
+            this.stdTypeface = fallback;
+        }
+        textPaint.setTypeface(stdTypeface);
         textPaint.setSubpixelText(true);
+        textPaint.setLetterSpacing(-0.02f);
 
         this.chevronDrawable = loadMutatedDrawable(context, "ic_chevron_right");
         rebuildRoster(false, false);
@@ -176,27 +212,35 @@ public final class ExpressiveCollectionGridView extends View {
 
         Context ctx = getContext();
         // Hero top row
-        addTile(ctx, ExpressiveCollectionBridge.ITEM_PLAYLISTS, ROLE_HERO_PRIMARY, false,
+        addTile(ctx, ExpressiveCollectionBridge.ITEM_PLAYLISTS, ROLE_HERO_PRIMARY, TONE_PRIMARY,
+                ExpressiveCoverShapes.SHAPE_CLOVER_4, ExpressiveCoverShapes.SHAPE_SOFT_BURST,
                 "ic_playlists", "playlists", "Playlists");
-        addTile(ctx, ExpressiveCollectionBridge.ITEM_TRACKS, ROLE_HERO_TERTIARY, true,
+        addTile(ctx, ExpressiveCollectionBridge.ITEM_TRACKS, ROLE_HERO_TERTIARY, TONE_TERTIARY,
+                ExpressiveCoverShapes.SHAPE_COOKIE_8, ExpressiveCoverShapes.SHAPE_CLOVER_4,
                 "ic_tracks", "tracks", "Tracks");
 
-        // Core 2-column grid (alternating badge accents)
-        addTile(ctx, ExpressiveCollectionBridge.ITEM_ALBUMS, ROLE_STANDARD, false,
+        // Core 2-column Bento rows
+        addTile(ctx, ExpressiveCollectionBridge.ITEM_ALBUMS, ROLE_STANDARD, TONE_SECONDARY,
+                ExpressiveCoverShapes.SHAPE_SQUIRCLE, ExpressiveCoverShapes.SHAPE_COOKIE_6,
                 "ic_album", "albums", "Albums");
-        addTile(ctx, ExpressiveCollectionBridge.ITEM_ARTISTS, ROLE_STANDARD, true,
+        addTile(ctx, ExpressiveCollectionBridge.ITEM_ARTISTS, ROLE_STANDARD, TONE_TERTIARY,
+                ExpressiveCoverShapes.SHAPE_COOKIE_6, ExpressiveCoverShapes.SHAPE_PUFFY_DIAMOND,
                 "ic_artist", "artists", "Artists");
-        addTile(ctx, ExpressiveCollectionBridge.ITEM_MIXES_RADIO, ROLE_STANDARD, false,
+        addTile(ctx, ExpressiveCollectionBridge.ITEM_MIXES_RADIO, ROLE_STANDARD, TONE_PRIMARY,
+                ExpressiveCoverShapes.SHAPE_SOFT_BURST, ExpressiveCoverShapes.SHAPE_COOKIE_8,
                 "ic_radio", "mixes_and_radio", "Mixes & Radio");
-        addTile(ctx, ExpressiveCollectionBridge.ITEM_VIDEOS, ROLE_STANDARD, true,
+        addTile(ctx, ExpressiveCollectionBridge.ITEM_VIDEOS, ROLE_STANDARD, TONE_SECONDARY,
+                ExpressiveCoverShapes.SHAPE_PUFFY_DIAMOND, ExpressiveCoverShapes.SHAPE_SQUIRCLE,
                 "ic_videos", "videos", "Videos");
 
         if (includePurchases) {
-            addTile(ctx, ExpressiveCollectionBridge.ITEM_PURCHASES, ROLE_STANDARD, (tiles.size() & 1) != 0,
+            addTile(ctx, ExpressiveCollectionBridge.ITEM_PURCHASES, ROLE_STANDARD, TONE_PRIMARY,
+                    ExpressiveCoverShapes.SHAPE_COOKIE_6, ExpressiveCoverShapes.SHAPE_CLOVER_4,
                     "ic_menu_my_collection", "my_collection_purchases", "Purchases");
         }
         if (includeSaveForLater) {
-            addTile(ctx, ExpressiveCollectionBridge.ITEM_SAVE_FOR_LATER, ROLE_STANDARD, (tiles.size() & 1) != 0,
+            addTile(ctx, ExpressiveCollectionBridge.ITEM_SAVE_FOR_LATER, ROLE_STANDARD, TONE_TERTIARY,
+                    ExpressiveCoverShapes.SHAPE_CLOVER_4, ExpressiveCoverShapes.SHAPE_COOKIE_6,
                     "ic_bookmark", "save_for_later", "Save for Later");
         }
 
@@ -204,24 +248,26 @@ public final class ExpressiveCollectionGridView extends View {
         Tile downloads = new Tile(
                 ExpressiveCollectionBridge.ITEM_DOWNLOADS,
                 ROLE_DOWNLOADS,
-                false,
+                TONE_SECONDARY,
+                ExpressiveCoverShapes.SHAPE_SQUIRCLE,
+                ExpressiveCoverShapes.SHAPE_SOFT_BURST,
                 resolveString(ctx, "my_collection_downloads", "Downloads"),
                 loadMutatedDrawable(ctx, "ic_downloaded")
         );
-        // Dynamic zero-orphan packing: full-width banner when onlineCount is even, paired card when odd.
+        // Dynamic zero-orphan packing: full-width stadium capsule when onlineCount is even, paired card when odd.
         downloads.span = (onlineCount % 2 == 0) ? 2 : 1;
         tiles.add(downloads);
 
         for (Tile t : tiles) {
             if (t.role == ROLE_HERO_PRIMARY || t.role == ROLE_HERO_TERTIARY) {
+                t.baseRadiusPx = dp(30f);
+                t.pressedRadiusPx = dp(18f);
+            } else if (t.role == ROLE_DOWNLOADS && t.span == 2) {
+                t.baseRadiusPx = dp(36f); // Updated dynamically to h * 0.5f in layoutTiles
+                t.pressedRadiusPx = dp(18f);
+            } else {
                 t.baseRadiusPx = dp(26f);
                 t.pressedRadiusPx = dp(16f);
-            } else if (t.role == ROLE_DOWNLOADS && t.span == 2) {
-                t.baseRadiusPx = dp(24f);
-                t.pressedRadiusPx = dp(16f);
-            } else {
-                t.baseRadiusPx = dp(22f);
-                t.pressedRadiusPx = dp(14f);
             }
         }
     }
@@ -230,7 +276,9 @@ public final class ExpressiveCollectionGridView extends View {
             Context ctx,
             int eventKey,
             int role,
-            boolean useTertiaryBadge,
+            int toneFamily,
+            int badgeShape,
+            int blobShape,
             String drawableName,
             String stringName,
             String fallbackLabel
@@ -238,7 +286,9 @@ public final class ExpressiveCollectionGridView extends View {
         tiles.add(new Tile(
                 eventKey,
                 role,
-                useTertiaryBadge,
+                toneFamily,
+                badgeShape,
+                blobShape,
                 resolveString(ctx, stringName, fallbackLabel),
                 loadMutatedDrawable(ctx, drawableName)
         ));
@@ -246,19 +296,19 @@ public final class ExpressiveCollectionGridView extends View {
 
     private int layoutTiles(int totalWidth) {
         float padH = dp(16f);
-        float padTop = dp(6f);
-        float padBottom = dp(4f);
-        float colGap = dp(10f);
-        float rowGap = dp(10f);
+        float padTop = dp(10f);
+        float padBottom = dp(8f);
+        float colGap = dp(12f);
+        float rowGap = dp(12f);
 
         float usableWidth = Math.max(0f, totalWidth - padH * 2f);
         float halfWidth = Math.max(0f, (usableWidth - colGap) * 0.5f);
 
         // Gently scale row heights up if user enlarged system font size.
         float fontScaleExtra = Math.max(0f, Math.min(0.45f, fontScale - 1f)) * dp(18f);
-        float heroH = dp(102f) + fontScaleExtra;
-        float stdH = dp(84f) + fontScaleExtra;
-        float bannerH = dp(64f) + fontScaleExtra * 0.65f;
+        float heroH = dp(124f) + fontScaleExtra;
+        float stdH = dp(98f) + fontScaleExtra;
+        float bannerH = dp(72f) + fontScaleExtra * 0.65f;
 
         float y = padTop;
         int i = 0;
@@ -266,9 +316,13 @@ public final class ExpressiveCollectionGridView extends View {
         while (i < count) {
             Tile first = tiles.get(i);
             if (first.span == 2 || i + 1 >= count) {
-                float h = (first.role == ROLE_DOWNLOADS && first.span == 2)
+                boolean isBanner = first.role == ROLE_DOWNLOADS && first.span == 2;
+                float h = isBanner
                         ? bannerH
                         : (first.role == ROLE_HERO_PRIMARY || first.role == ROLE_HERO_TERTIARY ? heroH : stdH);
+                if (isBanner) {
+                    first.baseRadiusPx = h * 0.5f;
+                }
                 first.bounds.set(padH, y, padH + usableWidth, y + h);
                 y += h;
                 i += 1;
@@ -340,35 +394,43 @@ public final class ExpressiveCollectionGridView extends View {
             layoutTiles(width);
         }
 
+        boolean light = MaterialYouColorEngine.isLightMode();
         int surfaceContainer = MaterialYouColorEngine.getSurfaceContainer();
         int surfaceContainerHigh = MaterialYouColorEngine.getSurfaceContainerHigh();
         int surfaceContainerHighest = MaterialYouColorEngine.getSurfaceContainerHighest();
         int primaryAccent = MaterialYouColorEngine.getPrimaryAccent();
         int primaryContainer = MaterialYouColorEngine.getPrimaryContainer();
         int onPrimary = MaterialYouColorEngine.getOnPrimary();
+        int onPrimaryContainer = MaterialYouColorEngine.getOnPrimaryContainer();
+        int secondaryContainer = MaterialYouColorEngine.getSecondaryContainer();
+        int onSecondaryContainer = MaterialYouColorEngine.getOnSecondaryContainer();
         int tertiaryAccent = MaterialYouColorEngine.getTertiaryAccent();
         int tertiaryContainer = MaterialYouColorEngine.getTertiaryContainer();
         int onTertiary = MaterialYouColorEngine.getOnTertiary();
+        int onTertiaryContainer = MaterialYouColorEngine.getOnTertiaryContainer();
         int onSurface = MaterialYouColorEngine.getOnSurface();
         int onSurfaceVariant = MaterialYouColorEngine.getOnSurfaceVariant();
-        int outlineVariant = MaterialYouColorEngine.getOutlineVariant();
 
         for (int i = 0, n = tiles.size(); i < n; i++) {
             drawTile(
                     canvas,
                     tiles.get(i),
+                    light,
                     surfaceContainer,
                     surfaceContainerHigh,
                     surfaceContainerHighest,
                     primaryAccent,
                     primaryContainer,
                     onPrimary,
+                    onPrimaryContainer,
+                    secondaryContainer,
+                    onSecondaryContainer,
                     tertiaryAccent,
                     tertiaryContainer,
                     onTertiary,
+                    onTertiaryContainer,
                     onSurface,
-                    onSurfaceVariant,
-                    outlineVariant
+                    onSurfaceVariant
             );
         }
     }
@@ -376,18 +438,22 @@ public final class ExpressiveCollectionGridView extends View {
     private void drawTile(
             Canvas canvas,
             Tile tile,
+            boolean light,
             int surfaceContainer,
             int surfaceContainerHigh,
             int surfaceContainerHighest,
             int primaryAccent,
             int primaryContainer,
             int onPrimary,
+            int onPrimaryContainer,
+            int secondaryContainer,
+            int onSecondaryContainer,
             int tertiaryAccent,
             int tertiaryContainer,
             int onTertiary,
+            int onTertiaryContainer,
             int onSurface,
-            int onSurfaceVariant,
-            int outlineVariant
+            int onSurfaceVariant
     ) {
         RectF bounds = tile.bounds;
         if (bounds.isEmpty()) {
@@ -399,92 +465,131 @@ public final class ExpressiveCollectionGridView extends View {
         boolean isHero = tile.role == ROLE_HERO_PRIMARY || tile.role == ROLE_HERO_TERTIARY;
         boolean isBanner = isDownloads && tile.span == 2;
 
-        // Resolve gradient, border, badge & icon colors per role + offline state
+        // Resolve borderless Monet tonal fills, shaped badge colors, corner shape tint & label ink
         int gradStart;
         int gradEnd;
-        int borderColor;
-        float strokeWidthPx;
         int badgeBg;
         int iconTint;
-        int watermarkTint;
-        int watermarkAlpha;
+        int labelColor;
+        int chevBg = primaryContainer;
+        int chevIconTint = onPrimaryContainer;
+        int heroAccent = primaryAccent;
+        int blobTint;
+        int blobAlpha;
         int rippleColor;
 
         if (dimmed) {
             gradStart = surfaceContainer;
             gradEnd = surfaceContainer;
-            borderColor = MaterialYouColorEngine.withAlpha(outlineVariant, 0x38);
-            strokeWidthPx = Math.max(1f, dp(1f));
             badgeBg = surfaceContainerHighest;
             iconTint = onSurfaceVariant;
-            watermarkTint = onSurface;
-            watermarkAlpha = 10;
+            labelColor = onSurface;
+            chevBg = surfaceContainerHighest;
+            chevIconTint = onSurfaceVariant;
+            blobTint = onSurface;
+            blobAlpha = 7;
             rippleColor = onSurfaceVariant;
         } else if (tile.role == ROLE_HERO_PRIMARY) {
-            gradStart = MaterialYouColorEngine.blendRgb(surfaceContainerHigh, primaryContainer, 0.72f);
-            gradEnd = MaterialYouColorEngine.blendRgb(surfaceContainer, primaryContainer, 0.44f);
-            borderColor = MaterialYouColorEngine.withAlpha(primaryAccent, 0x4C);
-            strokeWidthPx = Math.max(1f, dp(1f));
+            if (light) {
+                gradStart = primaryContainer;
+                gradEnd = MaterialYouColorEngine.blendRgb(primaryContainer, primaryAccent, 0.14f);
+            } else {
+                gradStart = MaterialYouColorEngine.blendRgb(primaryContainer, surfaceContainerHigh, 0.16f);
+                gradEnd = MaterialYouColorEngine.blendRgb(primaryContainer, surfaceContainer, 0.42f);
+            }
             badgeBg = primaryAccent;
             iconTint = onPrimary;
-            watermarkTint = primaryAccent;
-            watermarkAlpha = 24;
+            labelColor = onPrimaryContainer;
+            heroAccent = primaryAccent;
+            chevBg = MaterialYouColorEngine.withAlpha(heroAccent, light ? 36 : 42);
+            chevIconTint = labelColor;
+            blobTint = primaryAccent;
+            blobAlpha = light ? 24 : 20;
             rippleColor = primaryAccent;
         } else if (tile.role == ROLE_HERO_TERTIARY) {
-            gradStart = MaterialYouColorEngine.blendRgb(surfaceContainerHigh, tertiaryContainer, 0.72f);
-            gradEnd = MaterialYouColorEngine.blendRgb(surfaceContainer, tertiaryContainer, 0.44f);
-            borderColor = MaterialYouColorEngine.withAlpha(tertiaryAccent, 0x4C);
-            strokeWidthPx = Math.max(1f, dp(1f));
+            if (light) {
+                gradStart = tertiaryContainer;
+                gradEnd = MaterialYouColorEngine.blendRgb(tertiaryContainer, tertiaryAccent, 0.14f);
+            } else {
+                gradStart = MaterialYouColorEngine.blendRgb(tertiaryContainer, surfaceContainerHigh, 0.16f);
+                gradEnd = MaterialYouColorEngine.blendRgb(tertiaryContainer, surfaceContainer, 0.42f);
+            }
             badgeBg = tertiaryAccent;
             iconTint = onTertiary;
-            watermarkTint = tertiaryAccent;
-            watermarkAlpha = 24;
+            labelColor = onTertiaryContainer;
+            heroAccent = tertiaryAccent;
+            chevBg = MaterialYouColorEngine.withAlpha(heroAccent, light ? 36 : 42);
+            chevIconTint = labelColor;
+            blobTint = tertiaryAccent;
+            blobAlpha = light ? 24 : 20;
             rippleColor = tertiaryAccent;
         } else if (isDownloads) {
             if (isOffline) {
-                gradStart = MaterialYouColorEngine.blendRgb(surfaceContainerHigh, primaryContainer, 0.78f);
-                gradEnd = MaterialYouColorEngine.blendRgb(surfaceContainer, primaryContainer, 0.48f);
-                borderColor = MaterialYouColorEngine.withAlpha(primaryAccent, 0x8A);
-                strokeWidthPx = Math.max(1.5f, dp(1.5f));
+                if (light) {
+                    gradStart = primaryContainer;
+                    gradEnd = MaterialYouColorEngine.blendRgb(primaryContainer, primaryAccent, 0.16f);
+                } else {
+                    gradStart = MaterialYouColorEngine.blendRgb(primaryContainer, surfaceContainerHigh, 0.14f);
+                    gradEnd = MaterialYouColorEngine.blendRgb(primaryContainer, surfaceContainer, 0.36f);
+                }
                 badgeBg = primaryAccent;
                 iconTint = onPrimary;
-                watermarkAlpha = 22;
+                chevBg = primaryAccent;
+                chevIconTint = onPrimary;
+                labelColor = onPrimaryContainer;
+                blobAlpha = 20;
             } else {
-                gradStart = MaterialYouColorEngine.blendRgb(surfaceContainerHigh, primaryContainer, 0.34f);
-                gradEnd = surfaceContainer;
-                borderColor = MaterialYouColorEngine.withAlpha(primaryAccent, 0x44);
-                strokeWidthPx = Math.max(1f, dp(1f));
-                badgeBg = MaterialYouColorEngine.blendRgb(surfaceContainerHighest, primaryAccent, 0.30f);
-                iconTint = primaryAccent;
-                watermarkAlpha = 15;
+                gradStart = MaterialYouColorEngine.blendRgb(surfaceContainerHigh, secondaryContainer, light ? 0.58f : 0.44f);
+                gradEnd = MaterialYouColorEngine.blendRgb(surfaceContainer, primaryContainer, light ? 0.24f : 0.18f);
+                badgeBg = primaryContainer;
+                iconTint = onPrimaryContainer;
+                chevBg = primaryContainer;
+                chevIconTint = onPrimaryContainer;
+                labelColor = onSurface;
+                blobAlpha = 15;
             }
-            watermarkTint = primaryAccent;
+            blobTint = primaryAccent;
             rippleColor = primaryAccent;
         } else {
-            int accent = tile.useTertiaryBadge ? tertiaryAccent : primaryAccent;
-            gradStart = MaterialYouColorEngine.blendRgb(surfaceContainer, surfaceContainerHigh, 0.55f);
-            gradEnd = surfaceContainer;
-            borderColor = MaterialYouColorEngine.withAlpha(outlineVariant, 0x60);
-            strokeWidthPx = Math.max(1f, dp(1f));
-            badgeBg = MaterialYouColorEngine.blendRgb(surfaceContainerHighest, accent, 0.24f);
-            iconTint = accent;
-            watermarkTint = onSurface;
-            watermarkAlpha = 13;
+            int toneContainer;
+            int onToneContainer;
+            int accent;
+            if (tile.toneFamily == TONE_PRIMARY) {
+                toneContainer = primaryContainer;
+                onToneContainer = onPrimaryContainer;
+                accent = primaryAccent;
+            } else if (tile.toneFamily == TONE_TERTIARY) {
+                toneContainer = tertiaryContainer;
+                onToneContainer = onTertiaryContainer;
+                accent = tertiaryAccent;
+            } else {
+                toneContainer = secondaryContainer;
+                onToneContainer = onSecondaryContainer;
+                accent = primaryAccent;
+            }
+            gradStart = MaterialYouColorEngine.blendRgb(surfaceContainerHigh, toneContainer, light ? 0.48f : 0.34f);
+            gradEnd = MaterialYouColorEngine.blendRgb(surfaceContainer, toneContainer, light ? 0.22f : 0.14f);
+            badgeBg = light ? toneContainer : MaterialYouColorEngine.blendRgb(toneContainer, accent, 0.16f);
+            iconTint = onToneContainer;
+            labelColor = onSurface;
+            blobTint = accent;
+            blobAlpha = light ? 16 : 13;
             rippleColor = accent;
         }
 
-        // Rebuild gradient only if geometry or gradient endpoints changed
+        // Rebuild gradient only if geometry, orientation, or gradient endpoints changed
         if (tile.cachedGradient == null
                 || tile.cachedStartColor != gradStart
                 || tile.cachedEndColor != gradEnd
                 || tile.cachedLeft != bounds.left
                 || tile.cachedTop != bounds.top
                 || tile.cachedRight != bounds.right
-                || tile.cachedBottom != bounds.bottom) {
-            float endX = (tile.role == ROLE_STANDARD) ? bounds.left : bounds.right;
+                || tile.cachedBottom != bounds.bottom
+                || tile.cachedHorizontal != isBanner) {
+            float endY = isBanner ? bounds.top : bounds.bottom;
             tile.cachedGradient = new LinearGradient(
                     bounds.left, bounds.top,
-                    endX, bounds.bottom,
+                    bounds.right, endY,
                     gradStart, gradEnd,
                     Shader.TileMode.CLAMP
             );
@@ -494,103 +599,118 @@ public final class ExpressiveCollectionGridView extends View {
             tile.cachedTop = bounds.top;
             tile.cachedRight = bounds.right;
             tile.cachedBottom = bounds.bottom;
+            tile.cachedHorizontal = isBanner;
         }
 
         float p = tile.pressProgress;
         float radius = tile.baseRadiusPx - (tile.baseRadiusPx - tile.pressedRadiusPx) * p;
-        float scale = 1f - 0.045f * p;
+        float scale = 1f - 0.048f * p;
 
         canvas.save();
         if (p > 0.001f) {
             canvas.scale(scale, scale, bounds.centerX(), bounds.centerY());
         }
 
-        // 1. Tile background gradient fill
+        // 1. Borderless tonal gradient surface
         fillPaint.setShader(tile.cachedGradient);
         canvas.drawRoundRect(bounds, radius, radius, fillPaint);
 
-        // 2. Clipped interior content (watermark, badge + icon, label, ripple)
+        // 2. Clipped interior content (corner accent shape, shaped badge + icon, chevron, label, ripple)
         tile.clipPath.reset();
         tile.clipPath.addRoundRect(bounds, radius, radius, Path.Direction.CW);
 
         canvas.save();
         canvas.clipPath(tile.clipPath);
 
-        int contentAlpha = dimmed ? 118 : 255;
-
-        // Oversized rotated background watermark icon
-        if (tile.iconDrawable != null) {
-            float wmSize = isHero ? dp(58f) : (isBanner ? dp(46f) : dp(42f));
-            float wmCx = isHero
-                    ? bounds.right - dp(22f)
-                    : (isBanner ? bounds.right - dp(78f) : bounds.right - dp(16f));
-            float wmCy = isHero
-                    ? bounds.top + dp(30f)
-                    : (isBanner ? bounds.centerY() : bounds.top + dp(24f));
-            drawTintedIcon(canvas, tile.iconDrawable, wmCx, wmCy, wmSize, -12f, watermarkTint, watermarkAlpha);
-        }
+        int contentAlpha = dimmed ? 112 : 255;
+        int activeBadgeShape = (isDownloads && isOffline)
+                ? ExpressiveCoverShapes.SHAPE_SOFT_BURST
+                : tile.badgeShape;
 
         if (isBanner) {
-            // Horizontal layout for full-width Downloads banner tile
-            float padSide = dp(14f);
-            float badgeSize = dp(40f);
-            float badgeCx = bounds.left + padSide + badgeSize * 0.5f;
+            // 100% concentric Downloads stadium capsule: badge centered in left cap, circle chevron in right cap
+            float capR = bounds.height() * 0.5f;
+            float badgeSize = dp(44f);
+            float badgeCx = bounds.left + capR;
             float badgeCy = bounds.centerY();
 
-            badgePaint.setColor(badgeBg);
-            badgePaint.setAlpha(contentAlpha);
-            canvas.drawCircle(badgeCx, badgeCy, badgeSize * 0.5f, badgePaint);
-
+            drawShapedBadge(
+                    canvas, tile.badgePath, badgeCx, badgeCy, badgeSize,
+                    activeBadgeShape, badgeBg, contentAlpha, p
+            );
             if (tile.iconDrawable != null) {
-                drawTintedIcon(canvas, tile.iconDrawable, badgeCx, badgeCy, dp(20f), 0f, iconTint, contentAlpha);
+                drawTintedIcon(canvas, tile.iconDrawable, badgeCx, badgeCy, dp(21f), 0f, iconTint, contentAlpha);
             }
 
-            // Trailing chevron pill
-            float chevronPillSize = dp(30f);
-            float chevCx = bounds.right - padSide - chevronPillSize * 0.5f;
+            float chevRadius = dp(20f);
+            float chevCx = bounds.right - capR;
             float chevCy = bounds.centerY();
-            int chevBg = MaterialYouColorEngine.blendRgb(surfaceContainerHighest, primaryAccent, 0.24f);
             badgePaint.setColor(chevBg);
             badgePaint.setAlpha(contentAlpha);
-            canvas.drawCircle(chevCx, chevCy, chevronPillSize * 0.5f, badgePaint);
+            canvas.drawCircle(chevCx, chevCy, chevRadius, badgePaint);
             if (chevronDrawable != null) {
-                drawTintedIcon(canvas, chevronDrawable, chevCx, chevCy, dp(15f), 0f, primaryAccent, contentAlpha);
+                drawTintedIcon(canvas, chevronDrawable, chevCx, chevCy, dp(16f), 0f, chevIconTint, contentAlpha);
             }
 
-            float textX = bounds.left + padSide + badgeSize + dp(14f);
-            float maxTextWidth = Math.max(dp(40f), (chevCx - chevronPillSize * 0.5f - dp(10f)) - textX);
+            float textX = badgeCx + badgeSize * 0.5f + dp(14f);
+            float maxTextWidth = Math.max(dp(40f), (chevCx - chevRadius - dp(10f)) - textX);
             drawFittedLabel(
-                    canvas, tile.label, textX, bounds.centerY(), true,
-                    maxTextWidth, sp(15.5f), sp(12f), onSurface, contentAlpha
+                    canvas, tile.label, textX, bounds.centerY(), true, false,
+                    maxTextWidth, sp(16.5f), sp(12.5f), labelColor, contentAlpha
             );
         } else {
-            // Vertical Bento stack (badge top-left, bold title bottom-left)
-            float padSide = isHero ? dp(14f) : dp(13f);
-            float padTopInner = isHero ? dp(14f) : dp(12f);
-            float badgeSize = isHero ? dp(40f) : dp(36f);
-            float iconSize = isHero ? dp(21f) : dp(19f);
+            // Subtle M3 Expressive shape tucked cleanly behind top-right corner (never collides with badge/text)
+            float blobRadius = isHero ? dp(62f) : dp(46f);
+            float blobCx = bounds.right + dp(4f);
+            float blobCy = bounds.top + dp(4f);
+            ExpressiveCoverShapes.buildStaticShapePath(
+                    tile.blobPath, shapeScratch, blobCx, blobCy, blobRadius, tile.blobShape);
+            blobPaint.setColor(blobTint);
+            blobPaint.setAlpha(blobAlpha);
+            canvas.save();
+            canvas.rotate(-10f + 8f * p, blobCx, blobCy);
+            canvas.drawPath(tile.blobPath, blobPaint);
+            canvas.restore();
 
-            float badgeCx = bounds.left + padSide + badgeSize * 0.5f;
-            float badgeCy = bounds.top + padTopInner + badgeSize * 0.5f;
+            // Unified 16dp left edge & symmetric vertical padding across Hero & Standard cards
+            float padX = dp(16f);
+            float padY = isHero ? dp(16f) : dp(14f);
+            float badgeSize = isHero ? dp(46f) : dp(42f);
+            float iconSize = isHero ? dp(22f) : dp(20f);
 
-            badgePaint.setColor(badgeBg);
-            badgePaint.setAlpha(contentAlpha);
-            canvas.drawCircle(badgeCx, badgeCy, badgeSize * 0.5f, badgePaint);
+            float badgeCx = bounds.left + padX + badgeSize * 0.5f;
+            float badgeCy = bounds.top + padY + badgeSize * 0.5f;
 
+            drawShapedBadge(
+                    canvas, tile.badgePath, badgeCx, badgeCy, badgeSize,
+                    activeBadgeShape, badgeBg, contentAlpha, p
+            );
             if (tile.iconDrawable != null) {
                 drawTintedIcon(canvas, tile.iconDrawable, badgeCx, badgeCy, iconSize, 0f, iconTint, contentAlpha);
             }
 
-            float textPadX = isHero ? dp(15f) : dp(14f);
-            float textPadBottom = isHero ? dp(15f) : dp(13f);
-            float textX = bounds.left + textPadX;
-            float baselineY = bounds.bottom - textPadBottom;
-            float maxTextWidth = Math.max(dp(40f), bounds.width() - textPadX * 2f);
-            float startTextSize = isHero ? sp(16.5f) : sp(14.5f);
+            // Hero cards get a clean 32dp circular chevron pill aligned horizontally with badgeCy & flush at right padX
+            if (isHero) {
+                float chevRadius = dp(16f);
+                float chevCx = bounds.right - padX - chevRadius;
+                float chevCy = badgeCy;
+                badgePaint.setColor(chevBg);
+                badgePaint.setAlpha(contentAlpha);
+                canvas.drawCircle(chevCx, chevCy, chevRadius, badgePaint);
+                if (chevronDrawable != null) {
+                    drawTintedIcon(canvas, chevronDrawable, chevCx, chevCy, dp(15f), 0f, chevIconTint, contentAlpha);
+                }
+            }
+
+            float textX = bounds.left + padX;
+            float baselineY = bounds.bottom - padY;
+            float maxTextWidth = Math.max(dp(40f), bounds.width() - padX * 2f);
+            float startTextSize = isHero ? sp(18.5f) : sp(15.5f);
+            float minTextSize = isHero ? sp(13f) : sp(12f);
 
             drawFittedLabel(
-                    canvas, tile.label, textX, baselineY, false,
-                    maxTextWidth, startTextSize, sp(12f), onSurface, contentAlpha
+                    canvas, tile.label, textX, baselineY, false, isHero,
+                    maxTextWidth, startTextSize, minTextSize, labelColor, contentAlpha
             );
         }
 
@@ -603,20 +723,51 @@ public final class ExpressiveCollectionGridView extends View {
         }
 
         canvas.restore(); // End tile clip
+        canvas.restore(); // End press transform
+    }
 
-        // 3. Crisp inset border stroke
-        float halfStroke = strokeWidthPx * 0.5f;
-        tile.borderRect.set(
-                bounds.left + halfStroke,
-                bounds.top + halfStroke,
-                bounds.right - halfStroke,
-                bounds.bottom - halfStroke
-        );
-        borderPaint.setColor(borderColor);
-        borderPaint.setStrokeWidth(strokeWidthPx);
-        float borderRadius = Math.max(0f, radius - halfStroke);
-        canvas.drawRoundRect(tile.borderRect, borderRadius, borderRadius, borderPaint);
+    private static float opticalScaleForShape(int shapeIndex) {
+        switch (shapeIndex) {
+            case ExpressiveCoverShapes.SHAPE_SQUIRCLE:
+                return 1.07f;
+            case ExpressiveCoverShapes.SHAPE_CLOVER_4:
+                return 1.06f;
+            case ExpressiveCoverShapes.SHAPE_PUFFY_DIAMOND:
+                return 1.05f;
+            case ExpressiveCoverShapes.SHAPE_COOKIE_6:
+                return 1.04f;
+            case ExpressiveCoverShapes.SHAPE_COOKIE_8:
+                return 1.03f;
+            case ExpressiveCoverShapes.SHAPE_SOFT_BURST:
+                return 1.02f;
+            default:
+                return 1.04f;
+        }
+    }
 
+    private void drawShapedBadge(
+            Canvas canvas,
+            Path outPath,
+            float cx,
+            float cy,
+            float diameterPx,
+            int shapeIndex,
+            int bgColor,
+            int alpha,
+            float pressProgress
+    ) {
+        float radiusPx = diameterPx * 0.5f * opticalScaleForShape(shapeIndex);
+        ExpressiveCoverShapes.buildStaticShapePath(
+                outPath, shapeScratch, cx, cy, radiusPx, shapeIndex);
+        badgePaint.setColor(bgColor);
+        badgePaint.setAlpha(alpha);
+        canvas.save();
+        if (pressProgress > 0.001f) {
+            float badgeScale = 1f + 0.08f * pressProgress;
+            canvas.rotate(14f * pressProgress, cx, cy);
+            canvas.scale(badgeScale, badgeScale, cx, cy);
+        }
+        canvas.drawPath(outPath, badgePaint);
         canvas.restore();
     }
 
@@ -654,6 +805,7 @@ public final class ExpressiveCollectionGridView extends View {
             float x,
             float anchorY,
             boolean centerVertically,
+            boolean useHeroTypeface,
             float maxWidth,
             float initialSizePx,
             float minSizePx,
@@ -663,6 +815,7 @@ public final class ExpressiveCollectionGridView extends View {
         if (label == null || label.isEmpty()) {
             return;
         }
+        textPaint.setTypeface(useHeroTypeface ? heroTypeface : stdTypeface);
         float size = initialSizePx;
         textPaint.setTextSize(size);
         float measured = textPaint.measureText(label);
@@ -682,7 +835,7 @@ public final class ExpressiveCollectionGridView extends View {
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         float drawY = centerVertically
                 ? anchorY - (fm.ascent + fm.descent) * 0.5f
-                : anchorY - fm.descent * 0.35f;
+                : anchorY - fm.descent * 0.65f;
         canvas.drawText(display, x, drawY, textPaint);
     }
 
@@ -769,7 +922,7 @@ public final class ExpressiveCollectionGridView extends View {
         tile.rippleAlpha = 1f;
 
         ValueAnimator pa = ValueAnimator.ofFloat(tile.pressProgress, 1f);
-        pa.setDuration(110L);
+        pa.setDuration(105L);
         pa.setInterpolator(PRESS_INTERP);
         pa.addUpdateListener(anim -> {
             tile.pressProgress = (float) anim.getAnimatedValue();
@@ -798,7 +951,7 @@ public final class ExpressiveCollectionGridView extends View {
         }
 
         ValueAnimator pa = ValueAnimator.ofFloat(tile.pressProgress, 0f);
-        pa.setDuration(240L);
+        pa.setDuration(290L);
         pa.setInterpolator(RELEASE_SPRING_INTERP);
         pa.addUpdateListener(anim -> {
             tile.pressProgress = Math.max(0f, (float) anim.getAnimatedValue());

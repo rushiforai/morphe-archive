@@ -30,6 +30,7 @@ use crate::dex_strings;
 use crate::error::Error;
 use crate::fixtures::{R2FixtureManager, SeedExpectations, SlotMetadata};
 use crate::il2cpp;
+use crate::insights;
 use crate::inspection;
 use crate::manifest;
 use crate::models::{ArtifactInspection, Envelope, ExitCode};
@@ -41,7 +42,7 @@ use crate::process::{self, ProcessSpec};
 use crate::resources;
 use crate::smali::{self, SmaliAssemblerCommand};
 use crate::tools::{
-    self, DoctorOptions, DoctorReport, Profile, ToolEnvironment, ToolManager,
+    self, default_repo_root, DoctorOptions, DoctorReport, Profile, ToolEnvironment, ToolManager,
     DEFAULT_WORKSPACE_ROOT,
 };
 use crate::unity;
@@ -79,6 +80,7 @@ Commands:
   unity         Inspect Unity assets and locate GameObject properties
   il2cpp       Query Unity IL2CPP symbols from an artifact
   manifest      Inspect AndroidManifest.xml components
+  insights      Static catalog detection, evidence, verification, reports
   res           Inspect and query resources across split containers
   inspect-code  Disassemble/decompile a class or method and diff artifacts
   validate-smali  Validate a Smali snippet (alias: smali)
@@ -211,6 +213,81 @@ Options:
   --type TYPE      Filter by component type
   --filter REGEX   Regex filter for component name
   --json [FILE|-]  Emit components as JSON
+  -h, --help       Print help
+";
+
+const INSIGHTS_HELP: &str = "\
+Usage: apk-lab insights <scan|evidence|verify|compare|report> [options]
+
+Detect implementations from a static catalog, record evidence documents, verify
+them, compare two records, or aggregate records for one application.
+
+Commands:
+  scan      Scan an artifact and report catalog matches
+  evidence  Record a target-scoped evidence document
+  verify    Verify evidence, catalog and optionally artifact digests
+  compare   Compare two evidence documents
+  report    Aggregate evidence documents for one application
+
+Run 'apk-lab insights <command> --help' for command options.
+";
+
+const INSIGHTS_SCAN_HELP: &str = "\
+Usage: apk-lab insights scan <artifact> [--json [FILE|-]]
+
+Scan an APK/APKM/XAPK/APKS artifact against the static detection catalog.
+
+Options:
+  --json [FILE|-]  Emit the scan report as JSON
+  -h, --help       Print help
+";
+
+const INSIGHTS_EVIDENCE_HELP: &str = "\
+Usage: apk-lab insights evidence <artifact> --target ID --package NAME --version NAME [--variant VALUE] [--candidate-revision HASH] [--json [FILE|-]]
+
+Record a static-presence evidence document for an asserted target identity.
+
+Options:
+  --target ID              Stable target identifier
+  --package NAME           Package name; must match the artifact
+  --version NAME           Version name; must match the artifact
+  --variant VALUE          Optional split name or container format pin
+  --candidate-revision HASH
+                           Exact 40-character lowercase hex candidate revision
+  --json [FILE|-]          Emit the evidence document as JSON
+  -h, --help               Print help
+";
+
+const INSIGHTS_VERIFY_HELP: &str = "\
+Usage: apk-lab insights verify <evidence.json> [--artifact <artifact>] [--json [FILE|-]]
+
+Verify the evidence digest, catalog digest and reviewed labels. With --artifact,
+also recompute artifact and split digests and check target identity.
+
+Options:
+  --artifact PATH  Artifact bytes to re-inspect and compare
+  --json [FILE|-]  Emit the verification result as JSON
+  -h, --help       Print help
+";
+
+const INSIGHTS_COMPARE_HELP: &str = "\
+Usage: apk-lab insights compare <older.json> <newer.json> [--json [FILE|-]]
+
+Compare two evidence documents by identity, findings and presence labels.
+
+Options:
+  --json [FILE|-]  Emit the comparison as JSON
+  -h, --help       Print help
+";
+
+const INSIGHTS_REPORT_HELP: &str = "\
+Usage: apk-lab insights report <evidence.json>... --app NAME [--json [FILE|-]]
+
+Aggregate one or more evidence documents for an application.
+
+Options:
+  --app NAME       Package name every evidence target must match
+  --json [FILE|-]  Emit the aggregate report as JSON
   -h, --help       Print help
 ";
 
@@ -590,6 +667,7 @@ pub fn run(raw_args: &[OsString]) -> Result<ExitCode, Error> {
         "unity" => run_unity(rest),
         "il2cpp" => run_il2cpp(rest),
         "manifest" => run_manifest(rest),
+        "insights" => run_insights(rest),
         "res" => run_res(rest),
         "inspect-code" => run_inspect_code(rest),
         "validate-smali" | "smali" => run_validate_smali(rest),
@@ -3601,6 +3679,619 @@ fn run_smali_assembler(
         ));
     }
     Ok(())
+}
+
+fn run_insights(args: &[String]) -> Result<ExitCode, Error> {
+    let Some((subcommand, rest)) = args.split_first() else {
+        write_stderr(INSIGHTS_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: insights command",
+        ));
+    };
+    match subcommand.as_str() {
+        "-h" | "--help" => {
+            write_stdout(INSIGHTS_HELP)?;
+            Ok(ExitCode::Success)
+        }
+        "scan" => run_insights_scan(rest),
+        "evidence" => run_insights_evidence(rest),
+        "verify" => run_insights_verify(rest),
+        "compare" => run_insights_compare(rest),
+        "report" => run_insights_report(rest),
+        other => {
+            write_stderr(INSIGHTS_HELP);
+            Err(Error::usage(format!("unknown insights command '{other}'")))
+        }
+    }
+}
+
+fn insights_error(error: Error) -> Result<ExitCode, Error> {
+    let code = error.exit_code();
+    write_stderr(&format!("Insights error: {error}\n"));
+    Ok(code)
+}
+
+fn insights_take_value(
+    args: &[String],
+    index: &mut usize,
+    arg: &str,
+    option: &str,
+    help: &str,
+) -> Result<Option<String>, Error> {
+    if arg == option {
+        let value = require_value(args, *index, option, help)?;
+        *index += 2;
+        return Ok(Some(value));
+    }
+    if let Some(raw) = arg
+        .strip_prefix(option)
+        .and_then(|rest| rest.strip_prefix('='))
+    {
+        let value = non_empty_value(raw, option, help)?;
+        *index += 1;
+        return Ok(Some(value));
+    }
+    Ok(None)
+}
+
+fn insights_set_once(
+    slot: &mut Option<String>,
+    value: String,
+    option: &str,
+    help: &str,
+) -> Result<(), Error> {
+    if slot.is_some() {
+        write_stderr(help);
+        return Err(Error::usage(format!("{option} may be specified only once")));
+    }
+    *slot = Some(value);
+    Ok(())
+}
+
+fn insights_paths() -> insights::InsightsPaths {
+    insights::InsightsPaths::from_repo_root(default_repo_root())
+}
+
+fn run_insights_scan(args: &[String]) -> Result<ExitCode, Error> {
+    let mut artifact: Option<String> = None;
+    let mut json_target: Option<JsonTarget> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        match arg {
+            "-h" | "--help" => {
+                write_stdout(INSIGHTS_SCAN_HELP)?;
+                return Ok(ExitCode::Success);
+            }
+            _ if arg == "--json" || arg.starts_with("--json=") => {
+                index = parse_json_occurrence(args, index, &mut json_target, INSIGHTS_SCAN_HELP)?;
+            }
+            _ if arg.starts_with('-') => {
+                write_stderr(INSIGHTS_SCAN_HELP);
+                return Err(Error::usage(format!("unrecognized option '{arg}'")));
+            }
+            _ => {
+                if artifact.is_some() {
+                    write_stderr(INSIGHTS_SCAN_HELP);
+                    return Err(Error::usage(format!("unexpected argument '{arg}'")));
+                }
+                artifact = Some(arg.to_owned());
+                index += 1;
+            }
+        }
+    }
+    let Some(artifact) = artifact else {
+        write_stderr(INSIGHTS_SCAN_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: artifact",
+        ));
+    };
+
+    let options = inspection::InspectionOptions::from_process();
+    let paths = insights_paths();
+    let outcome = match insights::scan_artifact(&artifact, &options, &paths) {
+        Ok(outcome) => outcome,
+        Err(error) => return insights_error(error),
+    };
+    let report = insights::ScanReport::from_outcome(&outcome);
+    match json_target {
+        Some(target) => write_sorted_json(&report, &target)?,
+        None => write_stdout(&format_insights_scan(&report))?,
+    }
+    Ok(ExitCode::Success)
+}
+
+fn run_insights_evidence(args: &[String]) -> Result<ExitCode, Error> {
+    let mut artifact: Option<String> = None;
+    let mut target_id: Option<String> = None;
+    let mut package_name: Option<String> = None;
+    let mut version: Option<String> = None;
+    let mut variant: Option<String> = None;
+    let mut candidate_revision: Option<String> = None;
+    let mut json_target: Option<JsonTarget> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if arg == "-h" || arg == "--help" {
+            write_stdout(INSIGHTS_EVIDENCE_HELP)?;
+            return Ok(ExitCode::Success);
+        }
+        if arg == "--json" || arg.starts_with("--json=") {
+            index = parse_json_occurrence(args, index, &mut json_target, INSIGHTS_EVIDENCE_HELP)?;
+            continue;
+        }
+        if let Some(value) =
+            insights_take_value(args, &mut index, arg, "--target", INSIGHTS_EVIDENCE_HELP)?
+        {
+            insights_set_once(&mut target_id, value, "--target", INSIGHTS_EVIDENCE_HELP)?;
+            continue;
+        }
+        if let Some(value) =
+            insights_take_value(args, &mut index, arg, "--package", INSIGHTS_EVIDENCE_HELP)?
+        {
+            insights_set_once(
+                &mut package_name,
+                value,
+                "--package",
+                INSIGHTS_EVIDENCE_HELP,
+            )?;
+            continue;
+        }
+        if let Some(value) =
+            insights_take_value(args, &mut index, arg, "--version", INSIGHTS_EVIDENCE_HELP)?
+        {
+            insights_set_once(&mut version, value, "--version", INSIGHTS_EVIDENCE_HELP)?;
+            continue;
+        }
+        if let Some(value) =
+            insights_take_value(args, &mut index, arg, "--variant", INSIGHTS_EVIDENCE_HELP)?
+        {
+            insights_set_once(&mut variant, value, "--variant", INSIGHTS_EVIDENCE_HELP)?;
+            continue;
+        }
+        if let Some(value) = insights_take_value(
+            args,
+            &mut index,
+            arg,
+            "--candidate-revision",
+            INSIGHTS_EVIDENCE_HELP,
+        )? {
+            insights_set_once(
+                &mut candidate_revision,
+                value,
+                "--candidate-revision",
+                INSIGHTS_EVIDENCE_HELP,
+            )?;
+            continue;
+        }
+        if arg.starts_with('-') {
+            write_stderr(INSIGHTS_EVIDENCE_HELP);
+            return Err(Error::usage(format!("unrecognized option '{arg}'")));
+        }
+        if artifact.is_some() {
+            write_stderr(INSIGHTS_EVIDENCE_HELP);
+            return Err(Error::usage(format!("unexpected argument '{arg}'")));
+        }
+        artifact = Some(arg.to_owned());
+        index += 1;
+    }
+    let Some(artifact) = artifact else {
+        write_stderr(INSIGHTS_EVIDENCE_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: artifact",
+        ));
+    };
+    let (Some(target_id), Some(package_name), Some(version)) = (target_id, package_name, version)
+    else {
+        write_stderr(INSIGHTS_EVIDENCE_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: --target, --package, --version",
+        ));
+    };
+
+    if let Some(revision) = &candidate_revision {
+        if let Err(error) = insights::validate_candidate_revision(revision) {
+            return insights_error(error);
+        }
+    }
+
+    let options = inspection::InspectionOptions::from_process();
+    let paths = insights_paths();
+    let outcome = match insights::scan_artifact(&artifact, &options, &paths) {
+        Ok(outcome) => outcome,
+        Err(error) => return insights_error(error),
+    };
+    let target = insights::EvidenceTarget {
+        target_id,
+        package_name,
+        version,
+        variant,
+        candidate_revision,
+    };
+    let document = match insights::build_evidence(&outcome, &target) {
+        Ok(document) => document,
+        Err(error) => return insights_error(error),
+    };
+    match json_target {
+        Some(target) => write_sorted_json(&document, &target)?,
+        None => write_stdout(&format_insights_evidence(&document))?,
+    }
+    Ok(ExitCode::Success)
+}
+
+fn run_insights_verify(args: &[String]) -> Result<ExitCode, Error> {
+    let mut evidence: Option<String> = None;
+    let mut artifact: Option<String> = None;
+    let mut json_target: Option<JsonTarget> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if arg == "-h" || arg == "--help" {
+            write_stdout(INSIGHTS_VERIFY_HELP)?;
+            return Ok(ExitCode::Success);
+        }
+        if arg == "--json" || arg.starts_with("--json=") {
+            index = parse_json_occurrence(args, index, &mut json_target, INSIGHTS_VERIFY_HELP)?;
+            continue;
+        }
+        if let Some(value) =
+            insights_take_value(args, &mut index, arg, "--artifact", INSIGHTS_VERIFY_HELP)?
+        {
+            insights_set_once(&mut artifact, value, "--artifact", INSIGHTS_VERIFY_HELP)?;
+            continue;
+        }
+        if arg.starts_with('-') {
+            write_stderr(INSIGHTS_VERIFY_HELP);
+            return Err(Error::usage(format!("unrecognized option '{arg}'")));
+        }
+        if evidence.is_some() {
+            write_stderr(INSIGHTS_VERIFY_HELP);
+            return Err(Error::usage(format!("unexpected argument '{arg}'")));
+        }
+        evidence = Some(arg.to_owned());
+        index += 1;
+    }
+    let Some(evidence) = evidence else {
+        write_stderr(INSIGHTS_VERIFY_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: evidence.json",
+        ));
+    };
+
+    let options = inspection::InspectionOptions::from_process();
+    let paths = insights_paths();
+    let outcome = match insights::verify_evidence(
+        std::path::Path::new(&evidence),
+        artifact.as_deref().map(std::path::Path::new),
+        &options,
+        &paths,
+    ) {
+        Ok(outcome) => outcome,
+        Err(error) => return insights_error(error),
+    };
+    match json_target {
+        Some(target) => {
+            let value = serde_json::json!({
+                "schemaVersion": 1,
+                "kind": "apk-lab-insights-verification",
+                "valid": true,
+                "artifactVerified": outcome.artifact_verified,
+                "evidenceDigest": outcome.document.evidence_digest,
+                "target": outcome.document.target,
+                "catalog": outcome.document.catalog,
+            });
+            write_sorted_json(&value, &target)?;
+        }
+        None => {
+            let mut text = String::from("Insights evidence verified\n");
+            text.push_str(&format!(
+                "  Evidence digest: {}\n",
+                outcome.document.evidence_digest
+            ));
+            text.push_str(&format!(
+                "  Target: {} {} ({})\n",
+                outcome.document.target.package_name,
+                outcome.document.target.version,
+                outcome.document.target.version_code
+            ));
+            text.push_str(&format!(
+                "  Catalog: {} v{} ({})\n",
+                outcome.document.catalog.id,
+                outcome.document.catalog.version,
+                outcome.document.catalog.sha256
+            ));
+            text.push_str(&format!(
+                "  Artifact digests: {}\n",
+                if outcome.artifact_verified {
+                    "recomputed"
+                } else {
+                    "not supplied"
+                }
+            ));
+            write_stdout(&text)?;
+        }
+    }
+    Ok(ExitCode::Success)
+}
+
+fn run_insights_compare(args: &[String]) -> Result<ExitCode, Error> {
+    let mut evidence: Vec<String> = Vec::new();
+    let mut json_target: Option<JsonTarget> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        match arg {
+            "-h" | "--help" => {
+                write_stdout(INSIGHTS_COMPARE_HELP)?;
+                return Ok(ExitCode::Success);
+            }
+            _ if arg == "--json" || arg.starts_with("--json=") => {
+                index =
+                    parse_json_occurrence(args, index, &mut json_target, INSIGHTS_COMPARE_HELP)?;
+            }
+            _ if arg.starts_with('-') => {
+                write_stderr(INSIGHTS_COMPARE_HELP);
+                return Err(Error::usage(format!("unrecognized option '{arg}'")));
+            }
+            _ => {
+                if evidence.len() == 2 {
+                    write_stderr(INSIGHTS_COMPARE_HELP);
+                    return Err(Error::usage(format!("unexpected argument '{arg}'")));
+                }
+                evidence.push(arg.to_owned());
+                index += 1;
+            }
+        }
+    }
+    if evidence.len() != 2 {
+        write_stderr(INSIGHTS_COMPARE_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: older.json newer.json",
+        ));
+    }
+
+    let report = match insights::compare_evidence(
+        std::path::Path::new(&evidence[0]),
+        std::path::Path::new(&evidence[1]),
+    ) {
+        Ok(report) => report,
+        Err(error) => return insights_error(error),
+    };
+    match json_target {
+        Some(target) => write_sorted_json(&report, &target)?,
+        None => {
+            let mut text = String::from("Insights comparison\n");
+            text.push_str(&format!(
+                "  Identity: {}\n",
+                if report.identity_changed {
+                    "changed"
+                } else {
+                    "unchanged"
+                }
+            ));
+            for change in &report.identity {
+                if change.older != change.newer {
+                    text.push_str(&format!(
+                        "    {}: {} -> {}\n",
+                        change.field, change.older, change.newer
+                    ));
+                }
+            }
+            text.push_str(&format!(
+                "  Added findings: {}\n",
+                report.added_findings.len()
+            ));
+            for finding in &report.added_findings {
+                text.push_str(&format!(
+                    "    + {} ({})\n",
+                    finding.implementation_id,
+                    finding.presence.as_str()
+                ));
+            }
+            text.push_str(&format!(
+                "  Removed findings: {}\n",
+                report.removed_findings.len()
+            ));
+            for finding in &report.removed_findings {
+                text.push_str(&format!(
+                    "    - {} ({})\n",
+                    finding.implementation_id,
+                    finding.presence.as_str()
+                ));
+            }
+            text.push_str(&format!(
+                "  Presence transitions: {}\n",
+                report.transitions.len()
+            ));
+            for transition in &report.transitions {
+                text.push_str(&format!(
+                    "    {}: {} -> {}\n",
+                    transition.implementation_id,
+                    transition.older_presence.as_str(),
+                    transition.newer_presence.as_str()
+                ));
+            }
+            write_stdout(&text)?;
+        }
+    }
+    Ok(ExitCode::Success)
+}
+
+fn run_insights_report(args: &[String]) -> Result<ExitCode, Error> {
+    let mut evidence: Vec<String> = Vec::new();
+    let mut app: Option<String> = None;
+    let mut json_target: Option<JsonTarget> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if arg == "-h" || arg == "--help" {
+            write_stdout(INSIGHTS_REPORT_HELP)?;
+            return Ok(ExitCode::Success);
+        }
+        if arg == "--json" || arg.starts_with("--json=") {
+            index = parse_json_occurrence(args, index, &mut json_target, INSIGHTS_REPORT_HELP)?;
+            continue;
+        }
+        if let Some(value) =
+            insights_take_value(args, &mut index, arg, "--app", INSIGHTS_REPORT_HELP)?
+        {
+            insights_set_once(&mut app, value, "--app", INSIGHTS_REPORT_HELP)?;
+            continue;
+        }
+        if arg.starts_with('-') {
+            write_stderr(INSIGHTS_REPORT_HELP);
+            return Err(Error::usage(format!("unrecognized option '{arg}'")));
+        }
+        evidence.push(arg.to_owned());
+        index += 1;
+    }
+    let Some(app) = app else {
+        write_stderr(INSIGHTS_REPORT_HELP);
+        return Err(Error::usage("the following arguments are required: --app"));
+    };
+    if evidence.is_empty() {
+        write_stderr(INSIGHTS_REPORT_HELP);
+        return Err(Error::usage(
+            "the following arguments are required: evidence.json",
+        ));
+    }
+
+    let paths: Vec<std::path::PathBuf> = evidence.iter().map(std::path::PathBuf::from).collect();
+    let report = match insights::build_report(&paths, &app) {
+        Ok(report) => report,
+        Err(error) => return insights_error(error),
+    };
+    match json_target {
+        Some(target) => write_sorted_json(&report, &target)?,
+        None => {
+            let mut text = format!(
+                "Insights report {}\n  Targets: {}\n",
+                report.package_name, report.target_count
+            );
+            for target in &report.targets {
+                text.push_str(&format!(
+                    "    {} {} ({}) findings={} notDetected={}\n",
+                    target.target.package_name,
+                    target.target.version,
+                    target.target.version_code,
+                    target.finding_count,
+                    target.not_detected_count
+                ));
+            }
+            text.push_str(&format!(
+                "  Implementations: {}\n",
+                report.implementations.len()
+            ));
+            for implementation in &report.implementations {
+                let statuses: Vec<String> = implementation
+                    .targets
+                    .iter()
+                    .map(|status| format!("{}={}", status.target_id, status.status))
+                    .collect();
+                text.push_str(&format!(
+                    "    {}: {}\n",
+                    implementation.implementation_id,
+                    statuses.join(", ")
+                ));
+            }
+            write_stdout(&text)?;
+        }
+    }
+    Ok(ExitCode::Success)
+}
+
+fn format_insights_scan(report: &insights::ScanReport) -> String {
+    let mut text = String::from("Insights scan\n");
+    text.push_str(&format!(
+        "  Artifact: {} sha256:{} ({} bytes)\n",
+        report.artifact.format,
+        &report.artifact.sha256[..report.artifact.sha256.len().min(12)],
+        report.artifact.size_bytes
+    ));
+    text.push_str(&format!(
+        "  App: {} {} ({})\n",
+        report.identity.package_name, report.identity.version, report.identity.version_code
+    ));
+    text.push_str(&format!(
+        "  Catalog: {} v{} ({})\n",
+        report.catalog.id, report.catalog.version, report.catalog.sha256
+    ));
+    text.push_str(&format!("  Findings: {}\n", report.findings.len()));
+    for finding in &report.findings {
+        let surfaces: Vec<String> = finding
+            .surfaces
+            .iter()
+            .map(|surface| {
+                format!(
+                    "{}:{} ({})",
+                    surface.surface, surface.selector, surface.match_count
+                )
+            })
+            .collect();
+        text.push_str(&format!(
+            "    [{}] {} ({}, {}): {}\n",
+            finding.presence.as_str(),
+            finding.implementation_id,
+            finding.category,
+            finding.party,
+            surfaces.join(", ")
+        ));
+    }
+    text.push_str(&format!(
+        "  Not detected (static scope only): {}\n",
+        report.not_detected.len()
+    ));
+    for absent in &report.not_detected {
+        text.push_str(&format!(
+            "    {} [{}]\n",
+            absent.implementation_id,
+            absent.scope.join(",")
+        ));
+    }
+    text
+}
+
+fn format_insights_evidence(document: &insights::EvidenceDocument) -> String {
+    let mut text = String::from("Insights evidence\n");
+    text.push_str(&format!(
+        "  Target: {} {} {} ({})\n",
+        document.target.target_id,
+        document.target.package_name,
+        document.target.version,
+        document.target.version_code
+    ));
+    if let Some(variant) = &document.target.variant {
+        text.push_str(&format!("  Variant: {variant}\n"));
+    }
+    text.push_str(&format!(
+        "  Artifact: {} sha256:{} ({} bytes)\n",
+        document.artifact.format,
+        &document.artifact.sha256[..document.artifact.sha256.len().min(12)],
+        document.artifact.size_bytes
+    ));
+    text.push_str(&format!(
+        "  Catalog: {} v{} ({})\n",
+        document.catalog.id, document.catalog.version, document.catalog.sha256
+    ));
+    text.push_str(&format!("  Findings: {}\n", document.findings.len()));
+    for finding in &document.findings {
+        text.push_str(&format!(
+            "    [{}] {} ({}, {})\n",
+            finding.presence.as_str(),
+            finding.implementation_id,
+            finding.category,
+            finding.party
+        ));
+    }
+    text.push_str(&format!(
+        "  Not detected (static scope only): {}\n",
+        document.not_detected.len()
+    ));
+    text.push_str(&format!(
+        "  Evidence digest: {}\n",
+        document.evidence_digest
+    ));
+    text
 }
 
 fn open_zip(path: &Path) -> Result<ZipArchive<fs::File>, Error> {

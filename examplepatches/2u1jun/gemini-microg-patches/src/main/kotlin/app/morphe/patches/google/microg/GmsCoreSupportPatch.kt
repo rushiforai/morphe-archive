@@ -41,7 +41,13 @@ val googleAppManifestPatch = resourcePatch(
 
                 val metaSig = document.createElement("meta-data")
                 metaSig.setAttribute("android:name", "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE")
-                metaSig.setAttribute("android:value", VersionHookRegistry.target(HookId.GMS_CORE_REDIRECT, packageMetadata).value("originalGoogleSha1"))
+                // MicroG-RE 7.5.0 (PR #392) checks lowercase GMS_PACKAGE_SIGNATURE_SHA1.equals(appSignature)
+                // and overwrites app=com.google.android.gms, breaking Google/Gemini OAuth scopes with
+                // RESTRICTED_CLIENT. Uppercase hex bypasses that check while hex byte parsing stays identical.
+                val spoofedSha1 = VersionHookRegistry.target(HookId.GMS_CORE_REDIRECT, packageMetadata)
+                    .value("originalGoogleSha1")
+                    .uppercase(java.util.Locale.ROOT)
+                metaSig.setAttribute("android:value", spoofedSha1)
                 appNode.appendChild(metaSig)
 
                 val metaPkg = document.createElement("meta-data")

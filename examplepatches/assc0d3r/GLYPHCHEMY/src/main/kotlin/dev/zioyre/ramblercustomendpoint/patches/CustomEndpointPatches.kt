@@ -4,7 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.gboard.ramblerVoiceTyping
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 
 /**
@@ -15,7 +15,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarri
 internal val ramblerCustomEndpointResourcePatch = resourcePatch(
     description = "Register the Custom Endpoint settings Activity and inject its entry into the Rambler / Voice typing settings.",
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
 
     execute {
         document("AndroidManifest.xml").use(ResourceInjection::registerSettingsActivity)
@@ -39,7 +39,7 @@ val ramblerCustomEndpointPatch = bytecodePatch(
         "Rambler voice typing.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(ramblerVoiceTyping, gboardPatchesExtensionCarrierPatch, ramblerCustomEndpointResourcePatch)
 
     execute {

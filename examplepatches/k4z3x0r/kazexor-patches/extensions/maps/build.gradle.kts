@@ -27,6 +27,9 @@ val packageCronetStubs = tasks.register<Jar>("packageCronetStubs") {
 
 android {
     namespace = "app.zaxor.extension.maps"
+    sourceSets {
+        getByName("main") { java.directories.add("../../shared-ui/src/main/java") }
+    }
     buildFeatures {
         buildConfig = true
     }

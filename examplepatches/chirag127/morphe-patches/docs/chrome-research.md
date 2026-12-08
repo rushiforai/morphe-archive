@@ -28,7 +28,7 @@ establish compatibility with a Poco F7, other builds, or 16 KB pages.
 
 | Requirement | Evidence and remaining boundary |
 | --- | --- |
-| Install beside stock Chrome | Upstream documents a separate package, separate data, and same-key updates. No installation was performed here. |
+| Install beside stock Chrome | Separate stock and patched packages were installed on Android emulators; the cleanup development APK also installed successfully. Rendering acceptance remains blocked by ARM translation crashes. |
 | Google sign-in | Upstream documents the optional MicroG sign-in patch with Morphe MicroG 7.1.1 or newer, account permission and explicit login/consent. |
 | Bookmark sync | Upstream records successful sign-in, encrypted-data verification and existing bookmarks appearing. |
 | Password viewing, saving and filling | Upstream records the protected Android Google Password Manager viewer and regular-tab Android autofill while signed in through MicroG. This is the system provider route, not restoration of Chrome's first-party password backend. |
@@ -46,11 +46,11 @@ Primary evidence:
 ## New work and reuse boundary
 
 DNS filtering stops selected network requests but does not remove the page's
-reserved layout. The additional code in `chrome/` supplies cosmetic cleanup
-through an existing userscript runtime. It does not duplicate a network blocker,
-change authentication, or provide a native `.mpp` injection hook. It uses
-script-owned state rather than writing ChromeXt's permanent cosmetic-filter
-store, so its controls can restore the page.
+reserved layout. The shared code in `chrome/` supplies cosmetic cleanup through
+either its standalone userscript adapter or the native integration below. It
+does not duplicate a network blocker or change authentication. Script-owned
+stylesheets let either adapter restore the page without writing ChromeXt's
+permanent cosmetic-filter store.
 
 ChromeXt already offers manual element selection through Eruda. Its
 `GM.ChromeXt.filters` API accepts CSS selectors and persists them per origin;
@@ -73,19 +73,49 @@ identity. Preserve the signing key for subsequent updates. Follow upstream's
 linked MicroG and autofill setup instructions; its accepted device is the S26,
 not this user's device.
 
-The four public patches and their dependencies are vendored unchanged from the
-pinned MIT source into `patches/src/main/kotlin/app/matthew/chrome/patches`.
+The four public patches originate from the pinned MIT source in
+`patches/src/main/kotlin/app/matthew/chrome/patches`. Customization now also
+depends on the local internal `DnsCleanupPatch.kt`.
 The runtime is in `extensions/chrome`, producing `extensions/chrome.mpe` inside
 this repository's single bundle. Original package identities and exact-target
 guards are retained. Licenses in `licenses/` are also bundled. The build uses
 Morphe plugin 1.3.4 and patcher 1.14.1 to match the source requirements.
 The release verification checks all four public names, defaults, exact target,
-runtime and licenses in the generated catalog/bundle. Source reuse does not
+runtime, licenses and equality of bundled cleanup with the tested source in
+the generated catalog/bundle. Source reuse does not
 imply upstream approval of this combined bundle.
 
-The cleanup companion still needs a userscript runtime.
-Installing Chrome customization alone does not install that runtime. Do not
-stack the Chrome 150 MonkeyScript clone patch onto the exact-build Chrome 153
+### Native cleanup source and evidence boundary
+
+`DnsCleanupPatch.kt` replaces `CleanupBridge` stubs and hooks observer
+registration, primary document availability, primary-page changes and contents
+destruction. The exact DEX inspection identified these mappings:
+
+| Hook | Static evidence used |
+| --- | --- |
+| `WebContentsImpl.i()` | JNI `OJ` selector 108; incoming primary-main-frame navigation/page callers, distinct from focused-frame accessor `s2()` (105). |
+| `RenderFrameHostImpl.n()` | Committed-URL accessor, JNI `OJ` selector 97, with a native-pointer guard. |
+| `RenderFrameHostImpl.l(String, JavaScriptCallback)` | Seven-instruction body, nine registers, JNI `VIJOO` selector 21 with folded isolated-world ID 4. |
+| `Lydu.c(WebContents)` | Observer registration writes `S`; the proxy's inherited `S` is not populated. Read the real observer after registration to weakly associate its contents with the proxy. |
+| `WebContentsObserverProxy` | Preserve existing dispatch bodies and insert callbacks for document availability, primary-page change and destruction. |
+
+The extension reads settings only for regular HTTP(S) primary frames. Destroyed
+contents and Incognito are excluded; frame execution checks the native pointer.
+Configuration is passed lexically into the isolated world, with a second
+origin/private/top-frame guard in JavaScript. There is no page-callable Java
+bridge. Native per-origin controls are under the toolbar toggle's long-press
+menu, and tracked regular tabs refresh after changes.
+
+All four patches applied successfully to the exact target, and the rebuilt,
+aligned and signed cleanup APK installed on Android 16. These checks do not
+establish working Android cleanup. All 14 browser tests pass, including five
+isolated-world adapter tests. The [development CI build](https://github.com/chirag127/morphe-patches/actions/runs/47066417420)
+at `e9f6292` compiled the Kotlin/Android integration and passed the bundle/catalog
+checks. The renderer again crashed in ARM translation; see the
+[development acceptance evidence](chrome-android-acceptance.md#native-cleanup-development-verification---december-3-2026).
+Device acceptance of these new hooks is still pending. The published v1.7.0 bundle predates
+native cleanup. Standalone userscript installation still requires a compatible
+host. Do not stack the Chrome 150 MonkeyScript clone patch onto this Chrome 153
 bundle: their composition has not been verified.
 
 ## Android acceptance still required
@@ -96,11 +126,12 @@ Before claiming this combined bundle works on the user's device:
    record version, version code, ABI, signing identity and file digest.
 2. Apply the combined bundle to that exact target and inspect patch output.
    Do not combine two independent clone patches.
-3. Add one page-injection hook with version-specific evidence, then exercise
+3. Validate the new exact-build injection hooks on Android, exercising
    navigation, frames, private tabs, site exclusions and script cleanup.
-4. Build and patch the target. Verify installation alongside stock Chrome and
-   each sync data type on a connected Android device, including cold starts,
-   updates, encrypted-data recovery and Incognito boundaries.
+4. On a working ARM64 Android runtime, compare stock and patched rendering,
+   then verify cold starts, updates, autofill origin/private boundaries and
+   integrated cleanup. Account testing is excluded from the current request;
+   authenticated sync remains unverified.
 
 The exact target APK has now been patched and installed on Android 15 and 16
 emulators. Android 16 exposed the native settings and toolbar, but both original
@@ -111,6 +142,14 @@ Submit a focused upstream PR only after an independently tested integration
 exists and open/closed issues and PRs have been checked for duplicates.
 
 ### Local build blocker
+
+The native-cleanup build attempt on December 3, 2026 also failed at
+`settings.gradle.kts:19`, now resolving `app.morphe.patches:1.3.4`, even with
+GitHub credentials supplied. Failure occurred before Kotlin/Java compilation.
+The subsequent CI build succeeded and produced a development bundle, including
+the shared cleanup source verified by the extended bundle checker. The local
+dependency-resolution failure therefore does not block CI compilation.
+The following build/release history concerns the earlier native features.
 
 The existing Gradle build was attempted on December 2, 2026 using the installed
 Android Studio JBR 25. Gradle 9.6.1 downloaded successfully, but configuration
@@ -124,17 +163,23 @@ tools were installed locally for actual APK patching and emulator testing. The
 earlier local resolution error alone does not identify whether the plugin version
 or registry credentials caused the failure.
 
-<footer class="hire-me">
-  <h3>Hire me</h3>
-  <p>Chirag Singhal — building free, open APIs and tools.</p>
-  <p class="hire-me__links">
-    <a href="mailto:chirag@oriz.in" class="hire-me__primary">chirag@oriz.in</a> ·
-    <a href="https://github.com/chirag127">GitHub</a> ·
-    <a href="https://www.linkedin.com/in/chirag127/">LinkedIn</a> ·
-    <a href="https://x.com/singhal127">X</a> ·
-    <a href="https://www.youtube.com/@ChiragSinghal127">YouTube</a> ·
-    <a href="https://www.instagram.com/chiragsinghal127/">Instagram</a> ·
-    <a href="https://www.reddit.com/user/Far_Macaron_9910/">Reddit</a> ·
-    <a href="https://buymeacoffee.com/chirag127">Buy me a coffee</a>
-  </p>
-</footer>
+## Hire me
+
+I am Chirag Singhal, a software engineer at TCS in India. I build free, open APIs, MCP servers and browser extensions at [oriz.in](https://oriz.in). I am available for hire.
+
+- Email: <chirag@oriz.in>
+- Resume: [me.oriz.in/resume](https://me.oriz.in/resume)
+- Portfolio: [me.oriz.in](https://me.oriz.in)
+- LinkedIn: [linkedin.com/in/chirag127](https://www.linkedin.com/in/chirag127/)
+- GitHub: [github.com/chirag127](https://github.com/chirag127)
+
+<details>
+<summary>More links</summary>
+
+- Open source work: [me.oriz.in/work/open-source](https://me.oriz.in/work/open-source)
+- npm packages: [npmjs.com/~chirag127](https://www.npmjs.com/~chirag127)
+- X: [x.com/singhal127](https://x.com/singhal127)
+- YouTube: [youtube.com/@ChiragSinghal127](https://www.youtube.com/@ChiragSinghal127)
+- Sponsor my work: [GitHub Sponsors](https://github.com/sponsors/chirag127) or [Buy me a coffee](https://buymeacoffee.com/chirag127)
+
+</details>

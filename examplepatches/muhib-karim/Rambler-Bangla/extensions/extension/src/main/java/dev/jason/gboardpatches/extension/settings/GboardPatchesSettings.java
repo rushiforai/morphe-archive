@@ -20,6 +20,7 @@ public final class GboardPatchesSettings {
     }
 
     private static volatile Storage storage = GboardPatchesSettings::appPreferences;
+    private static volatile boolean userUnlockedLatch = false;
 
     private GboardPatchesSettings() {
     }
@@ -113,13 +114,18 @@ public final class GboardPatchesSettings {
 
     public static boolean isUserUnlocked(Context context) {
         if (context == null) return false;
+        if (userUnlockedLatch) return true;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true;
         try {
             UserManager userManager = null;
             Object service = context.getSystemService(Context.USER_SERVICE);
             if (service instanceof UserManager manager) userManager = manager;
             if (userManager == null) userManager = context.getSystemService(UserManager.class);
-            return userManager == null || userManager.isUserUnlocked();
+            boolean unlocked = userManager == null || userManager.isUserUnlocked();
+            if (unlocked && Build.FINGERPRINT != null && !"robolectric".equals(Build.FINGERPRINT)) {
+                userUnlockedLatch = true;
+            }
+            return unlocked;
         } catch (Throwable unavailable) {
             return false;
         }

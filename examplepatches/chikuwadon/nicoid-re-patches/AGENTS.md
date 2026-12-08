@@ -8,7 +8,7 @@
 
 ## 現在の開発基準と参照マップ
 
-2026-12-05 時点の基準は正式 v2.4.0。dev は同版のビルドツール検証を含むため main と完全一致とは限らない。版番号・実際の差分・CI は毎回 HEAD で確認する。正式版は承認された RC からの昇格。dev の直近ツール更新コミット d425162 は Private patch build と CodeQL 成功（以降の変更には結果を流用しない）。
+2026-12-08 時点の基準は v2.4.2。更新前の main/dev と v2.4.2 タグは c2312cbd で一致し、gradle.properties は 2.4.2。公開 Release 資産と最新 CI の成功は別途確認する（同コミットの push run は取得結果なし）。版番号・実際の差分・CI は毎回 HEAD で確認する。正式版は承認された RC からの昇格。
 
 | 対象 | 最初に確認する正本・入口 |
 | --- | --- |
@@ -16,7 +16,9 @@
 | ビルド、依存関係 | `gradle.properties`、`settings.gradle.kts`、`patches/build.gradle.kts`、`gradle/`、`.github/RELEASE_TOOLCHAIN_COMPATIBILITY.md` |
 | 累積実装の基底 | `porting/revisions/v2.3.0-release/README.md` → 同ディレクトリの `gradle/stage.sh`、`tools/stage.py`、固定入力・累積 ZIP |
 | v2.4.0 の追加実装・再現 | `porting/revisions/v2.4.0-release/README.md`、`.github/scripts/prepare-v2.4.0-mpp.sh`、`v2.4.0-rc.1` → `v2.3.3-dev.53/build_candidate.sh` → 必要な先行 overlay・テスト |
-| v2.4.1-dev の作業・検証 | `porting/revisions/v2.4.1-dev.10/README.md` → `v2.4.1-dev.1` の候補ビルドと回帰テスト |
+| v2.4.1-dev の過去の作業・検証 | `porting/revisions/v2.4.1-dev.10/README.md` → `v2.4.1-dev.1` の候補ビルドと回帰テスト |
+| v2.4.2 の変更・検証 | `v2.4.2` タグの設定・workflow・対象版の release contract と stage/overlay、対象版 CHANGELOG。旧 revision の結果を最新版の検証結果として扱わない |
+| v2.4.3-dev の検証候補 | `porting/revisions/v2.4.3-dev.2/README.md` → 戻る操作・再生状態・設定の候補。dev.1 の #191 は利用者から改善報告を受領。Cast 検出の実機確認は継続 |
 | 再生、コメント、一覧、UI、通信 | 対象版の stage/overlay とパッチの呼び出し経路を追い、最後に適用される実装を特定。例：v2.3.3-dev.24 は一覧復元、dev.38/40 は Back、dev.45 は品質監査、dev.52 は描画、dev.53 は最終調整の入口 |
 | 検証 | `porting/tests/`、対象 revision のテスト、`.github/scripts/verify_android_mpp.py`、`verify_runtime_inventory.py`、対象版の release contract、`.github/workflows/` |
 | 公開仕様・変更履歴 | README の関連節、対象版の `.github/release-notes/`、CHANGELOG の対象版、関連 Issue |
@@ -32,7 +34,7 @@
 ## 状態管理と引き継ぎ
 
 - 状態は既存の対象 revision README、関連 Issue、ツール互換性資料、CI と Git 履歴で管理する。この入口には最新基準・参照マップ・重要な未解決条件だけを残し、変更のたびに該当行を置換する。履歴一覧やログ全文を追記しない（目安はこの入口全体で 120 行以内、必要な規則は削らない）。
-- 最新基準の未解決条件：正式 v2.4.0 の再昇格には承認済み RC 入力が必要。semantic-release 26 の検証・採用状況は互換性資料を参照し、未承認候補を有効化しない。公開残件は Issue 一覧を正本とする（2026-12-05 時点の open: #185、#188、#189。実装済み／未検証／未対応は個別に照合し、open を未実装と断定しない）。その他の不具合は関連 open Issue と対象 revision の最新検証状態で判断する。
+- 最新基準の未解決条件：v2.4.2 の公開 Release 資産と最新 CI の確認。semantic-release 26 の検証・採用状況は互換性資料を参照し、未承認候補を有効化しない。公開残件は Issue 一覧を正本とする（2026-12-08 の取得結果は「意図しない左右スワイプシーク」「ニコ実の遅延」の2件。open を未実装と断定せず、対象版の実装・検証と照合する）。その他の不具合は関連 open Issue と対象 revision の最新検証状態で判断する。
 - 作業終了時は変更した仕様・実装の正本、対象版/コミット、実行した検証と結果、未実施の検証、残件と次の作業を既存資料へ反映する。公開資料に記載できない内部情報は公開リポジトリ外で管理する。CI・静的検証・実機結果を混同しない。
 - 新規チャットではこの入口と現在の HEAD を確認し、引き継ぐ作業に関連した資料だけ追加で読む。根拠が不足する場合は必要な範囲の旧記録を参照する。
 

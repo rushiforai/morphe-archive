@@ -224,6 +224,30 @@ public final class MozkeyBridge {
 
     private static native boolean nativeTakeEnterCommit();
 
+    /** True once after Space fixed a sentence (Settings.SPACE): the space is still to be typed. */
+    static boolean takeSpaceCommit() {
+        if (!bound) return false;
+        try {
+            return nativeTakeSpaceCommit();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static native boolean nativeTakeSpaceCommit();
+
+    /** The engine's input mode as Gboard last saw it (commands.proto CompositionMode; -1: unknown). */
+    static int inputMode() {
+        if (!bound) return -1;
+        try {
+            return nativeInputMode();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static native int nativeInputMode();
+
     /** Current sentence: per segment "value TAB reading TAB focused". */
     static String segments() {
         return bound ? utf8(nativeSegments()) : "";
@@ -237,6 +261,17 @@ public final class MozkeyBridge {
     /** Picks [value] for segment [index] in Gboard's session; returns the new segments or "". */
     static String select(int index, String value) {
         return bound ? utf8(nativeSelect(index, value.getBytes(java.nio.charset.StandardCharsets.UTF_8))) : "";
+    }
+
+    /**
+     * Mozc's conversion cost of readings, each converted after [context] in a session of the
+     * bridge's own: one line per reading (the context's own first), "total TAB segments TAB ...".
+     */
+    static String readingCosts(String context, java.util.List<String> readings) {
+        if (!bound) return "";
+        StringBuilder b = new StringBuilder(context == null ? "" : context);
+        for (String r : readings) b.append('\n').append(r);
+        return utf8(nativeReadingCosts(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     private static String utf8(byte[] b) {
@@ -259,6 +294,19 @@ public final class MozkeyBridge {
 
     private static final boolean TRACE = false;
     private static File traceDir;
+
+    /** A test build writing its trace (glide records go next to it: GlideLog). */
+    static boolean tracing() {
+        return TRACE && traceDir != null;
+    }
+
+    static boolean traceBuild() {
+        return TRACE;
+    }
+
+    static File traceDir() {
+        return traceDir;
+    }
 
     /** A line in trace.log, beside the native bridge's (logcat drops lines on some devices). */
     static void trace(String line) {
@@ -337,6 +385,8 @@ public final class MozkeyBridge {
     private static native byte[] nativeSegments();
 
     private static native byte[] nativeAnalyze();
+
+    private static native byte[] nativeReadingCosts(byte[] text);
 
     private static native byte[] nativeSelect(int index, byte[] value);
 

@@ -36,8 +36,11 @@ public final class SwipeSelectionHelper {
     private static final float VERTICAL_STEP_DP = 18.0f;
     private static final float VERTICAL_AXIS_RATIO = 1.4f;
 
-    // Movement threshold (dp) on Delete to cancel native hold-delete early for slow swipes.
-    private static final float DELETE_EARLY_CANCEL_DP = 8.0f;
+    // Movement threshold (dp) on Letters and Delete to cancel popups/hold-delete early.
+    private static final float EARLY_CANCEL_DP = 8.0f;
+
+    // Maximum selected length eligible for single-line anchor alignment before vertical swipe.
+    private static final int SINGLE_LINE_MAX_CHARS = 60;
 
     // Feature toggles for Spacebar and Enter.
     private static final boolean INCLUDE_SPACEBAR = true;
@@ -45,7 +48,7 @@ public final class SwipeSelectionHelper {
     private static final boolean DISABLE_ENTER_LONG_PRESS = true;
 
     // Maximum press duration (ms) for buffered keys (Shift, Spacebar, Enter) to count as a tap.
-    private static final long BUFFERED_MAX_TAP_MS = 350L;
+    private static final long BUFFERED_MAX_TAP_MS = 300L;
 
     // Minimum keyboard height (dp) to skip header/suggestion strip views.
     private static final float MIN_KEYBOARD_HEIGHT_DP = 120.0f;
@@ -54,6 +57,9 @@ public final class SwipeSelectionHelper {
     private static final long LETTER_LONG_PRESS_GUARD_MS = 220L;
     private static final long DELETE_LONG_PRESS_GUARD_MS = 320L;
 
+    // Equivalent to android.view.View NO_ID (-1).
+    private static final int NO_VIEW_ID = -1;
+
     /**************************************************************************
      *                          INTERNAL STATE                                *
      **************************************************************************/
@@ -61,9 +67,8 @@ public final class SwipeSelectionHelper {
     private static final int STATE_IDLE = 0;
     private static final int STATE_PENDING = 1;
     private static final int STATE_MOVING_CURSOR = 2;
-    private static final int STATE_SELECTING_FROM_SHIFT = 3;
-    private static final int STATE_SELECTING_FROM_DELETE = 4;
-    private static final int STATE_PASSTHROUGH = 5;
+    private static final int STATE_SELECTING = 3;
+    private static final int STATE_PASSTHROUGH = 4;
 
     private static final int AXIS_NONE = 0;
     private static final int AXIS_HORIZONTAL = 1;
@@ -93,14 +98,14 @@ public final class SwipeSelectionHelper {
     private static float horizontalStepPx = 0f;
     private static float verticalDeadZonePx = 0f;
     private static float verticalStepPx = 0f;
-    private static float deleteEarlyCancelPx = 0f;
+    private static float earlyCancelPx = 0f;
     private static long downTimeMs = 0L;
 
     // Re-entrancy guard when replaying synthetic events to SoftKeyboardView.
     private static boolean isReplayingEvent = false;
 
-    // Tracks whether Delete was already cancelled early during a slow swipe.
-    private static boolean deleteCancelledEarly = false;
+    // Tracks whether a Letter or Delete press was already cancelled early during a slow swipe.
+    private static boolean keyCancelledEarly = false;
 
     // Buffered ACTION_DOWN for Shift, Spacebar, and Enter (no hold timeout).
     private static MotionEvent bufferedDown = null;
@@ -110,6 +115,9 @@ public final class SwipeSelectionHelper {
     private static int selectionAnchor = 0;
     private static int selectionFocus = 0;
     private static int selectionTextLength = 0;
+
+    // Remembers where a SwipeSelection selection started so Spacebar hold acts as Cancel.
+    private static int lastSelectionOrigin = -1;
 
     private SwipeSelectionHelper() {
     }
@@ -122,6 +130,7 @@ public final class SwipeSelectionHelper {
         if (service != null) {
             activeServiceRef = new WeakReference<>(service);
         }
+        lastSelectionOrigin = -1;
         resetState();
     }
 
@@ -131,7 +140,7 @@ public final class SwipeSelectionHelper {
         activeAxis = AXIS_NONE;
         initialKeyType = KEY_IGNORED;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
-        deleteCancelledEarly = false;
+        keyCancelledEarly = false;
         useExactSelectionRange = false;
     }
 
@@ -226,9 +235,7 @@ public final class SwipeSelectionHelper {
         horizontalStepPx = dpToPx(keyboardView, HORIZONTAL_STEP_DP);
         verticalDeadZonePx = dpToPx(keyboardView, VERTICAL_DEADZONE_DP);
         verticalStepPx = dpToPx(keyboardView, VERTICAL_STEP_DP);
-        deleteEarlyCancelPx = dpToPx(keyboardView, DELETE_EARLY_CANCEL_DP);
-        deleteCancelledEarly = false;
-        activeAxis = AXIS_NONE;
+        earlyCancelPx = dpToPx(keyboardView, EARLY_CANCEL_DP);
         state = STATE_PENDING;
 
         // Buffer ACTION_DOWN without hold timeout on Shift, Spacebar, and Enter.
@@ -271,20 +278,17 @@ public final class SwipeSelectionHelper {
 
             // Movement-aware guard for unbuffered keys (Letters and Delete).
             if (bufferedDown == null) {
-                if (initialKeyType == KEY_DELETE) {
-                    // Cancel Gboard's Delete timer early as soon as deliberate movement starts.
-                    if (!deleteCancelledEarly
-                            && (absDx >= deleteEarlyCancelPx || absDy >= deleteEarlyCancelPx)) {
-                        sendCancelToView(keyboardView, event);
-                        deleteCancelledEarly = true;
-                    }
-                    // Only yield to native Delete hold-repeat if the finger stayed still.
-                    if (!deleteCancelledEarly && elapsedMs > DELETE_LONG_PRESS_GUARD_MS) {
-                        state = STATE_PASSTHROUGH;
-                        return false;
-                    }
-                } else if (elapsedMs > LETTER_LONG_PRESS_GUARD_MS) {
-                    // Yield to Gboard A-Z long-press popups.
+                // Cancel Gboard's preview/popup/delete timer early once deliberate movement starts.
+                if (!keyCancelledEarly
+                        && (absDx >= earlyCancelPx || absDy >= earlyCancelPx)) {
+                    sendCancelToView(keyboardView, event);
+                    keyCancelledEarly = true;
+                }
+                // Only yield to A-Z long-press popups or native Delete repeat if finger stayed still.
+                long guardMs = initialKeyType == KEY_DELETE
+                        ? DELETE_LONG_PRESS_GUARD_MS
+                        : LETTER_LONG_PRESS_GUARD_MS;
+                if (!keyCancelledEarly && elapsedMs > guardMs) {
                     state = STATE_PASSTHROUGH;
                     return false;
                 }
@@ -309,12 +313,12 @@ public final class SwipeSelectionHelper {
                         return true;
                     }
                     state = STATE_PASSTHROUGH;
-                    return deleteCancelledEarly;
+                    return keyCancelledEarly;
                 }
             }
 
-            // Swallow pending moves for buffered keys or already-cancelled slow Delete swipes.
-            return bufferedDown != null || deleteCancelledEarly;
+            // Swallow pending moves for buffered keys or already-cancelled slow swipes.
+            return bufferedDown != null || keyCancelledEarly;
         }
 
         // Active locked-axis tracking: completely ignore drift on the perpendicular axis.
@@ -346,11 +350,16 @@ public final class SwipeSelectionHelper {
 
     private static boolean handleActionEnd(ViewGroup keyboardView, MotionEvent event, int action) {
         boolean wasActive = isSwipeActive();
-        boolean wasDeleteCancelled = deleteCancelledEarly;
+        boolean wasKeyCancelled = keyCancelledEarly;
         int endedKeyType = initialKeyType;
         long pressDurationMs = event.getEventTime() - downTimeMs;
-        float absDx = Math.abs(event.getX() - downX);
-        float absDy = Math.abs(event.getY() - downY);
+
+        int pointerIndex = event.findPointerIndex(activePointerId);
+        if (pointerIndex < 0) {
+            pointerIndex = 0;
+        }
+        float absDx = Math.abs(event.getX(pointerIndex) - downX);
+        float absDy = Math.abs(event.getY(pointerIndex) - downY);
         MotionEvent pendingDown = bufferedDown;
 
         bufferedDown = null;
@@ -358,10 +367,10 @@ public final class SwipeSelectionHelper {
         activeAxis = AXIS_NONE;
         initialKeyType = KEY_IGNORED;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
-        deleteCancelledEarly = false;
+        keyCancelledEarly = false;
         useExactSelectionRange = false;
 
-        if (wasActive || wasDeleteCancelled) {
+        if (wasActive || wasKeyCancelled) {
             if (pendingDown != null) {
                 pendingDown.recycle();
             }
@@ -375,8 +384,14 @@ public final class SwipeSelectionHelper {
                     boolean stayedInsideEnter = endedKeyType != KEY_ENTER
                             || (absDx < horizontalDeadZonePx && absDy < verticalDeadZonePx);
                     if (isQuickTap && stayedInsideEnter) {
+                        if (endedKeyType != KEY_SHIFT) {
+                            lastSelectionOrigin = -1;
+                        }
                         replayToView(keyboardView, pendingDown);
                         replayToView(keyboardView, event);
+                    } else if (endedKeyType == KEY_SPACEBAR && !isQuickTap) {
+                        // Long-held Spacebar released without swiping: cancel selection to origin.
+                        clearSelectionIfActive(keyboardView);
                     }
                 }
             } finally {
@@ -385,6 +400,10 @@ public final class SwipeSelectionHelper {
             return true;
         }
 
+        // Normal unbuffered tap (Letter or Delete) invalidates any tracked selection origin.
+        if (endedKeyType == KEY_CURSOR || endedKeyType == KEY_DELETE) {
+            lastSelectionOrigin = -1;
+        }
         return false;
     }
 
@@ -398,7 +417,7 @@ public final class SwipeSelectionHelper {
         if (bufferedDown != null) {
             // Shift/Spacebar was never sent to Gboard; simply drop the buffered down event.
             recycleBufferedDown();
-        } else if (!deleteCancelledEarly) {
+        } else if (!keyCancelledEarly) {
             // Cancel the pending letter, Delete, or unbuffered Spacebar press in Gboard.
             sendCancelToView(keyboardView, currentEvent);
         }
@@ -408,33 +427,38 @@ public final class SwipeSelectionHelper {
         lastStepY = currentY;
         useExactSelectionRange = false;
 
-        if (initialKeyType == KEY_SHIFT) {
-            state = STATE_SELECTING_FROM_SHIFT;
+        boolean collapsedSelection = false;
+        if (initialKeyType == KEY_SHIFT || initialKeyType == KEY_DELETE) {
+            state = STATE_SELECTING;
             if (axis == AXIS_HORIZONTAL) {
-                initializeHorizontalSelection(keyboardView, true);
-            }
-        } else if (initialKeyType == KEY_DELETE) {
-            state = STATE_SELECTING_FROM_DELETE;
-            if (axis == AXIS_HORIZONTAL) {
-                initializeHorizontalSelection(keyboardView, false);
+                // Original SwipeSelection rule: initial swipe direction chooses the moving handle.
+                initializeHorizontalSelection(keyboardView, initialDelta > 0f);
+            } else {
+                // Track origin and align single-line edge only when anchor opposes swipe direction.
+                prepareVerticalSelection(
+                        resolveInputConnection(keyboardView),
+                        initialDelta > 0f);
             }
         } else {
             state = STATE_MOVING_CURSOR;
+            lastSelectionOrigin = -1;
+            // Explicitly collapse any active selection to the directional edge (SwipeSelection Pro).
+            collapsedSelection = collapseSelectionForCursorMove(keyboardView, initialDelta > 0f);
         }
 
-        // Emit 1 immediate step in the drag direction so activation feels responsive.
-        int initialStep = initialDelta > 0f ? 1 : -1;
-        if (axis == AXIS_HORIZONTAL) {
-            dispatchHorizontalSteps(keyboardView, initialStep);
-        } else {
-            dispatchVerticalSteps(keyboardView, initialStep);
+        // Emit 1 immediate step unless we just collapsed an active selection onto its edge.
+        if (!collapsedSelection) {
+            int initialStep = initialDelta > 0f ? 1 : -1;
+            if (axis == AXIS_HORIZONTAL) {
+                dispatchHorizontalSteps(keyboardView, initialStep);
+            } else {
+                dispatchVerticalSteps(keyboardView, initialStep);
+            }
         }
     }
 
     private static boolean isSwipeActive() {
-        return state == STATE_MOVING_CURSOR
-                || state == STATE_SELECTING_FROM_SHIFT
-                || state == STATE_SELECTING_FROM_DELETE;
+        return state == STATE_MOVING_CURSOR || state == STATE_SELECTING;
     }
 
     /**************************************************************************
@@ -453,6 +477,7 @@ public final class SwipeSelectionHelper {
 
     private static void flushBufferedDownAndPassthrough(ViewGroup keyboardView) {
         state = STATE_PASSTHROUGH;
+        keyCancelledEarly = false;
         MotionEvent down = bufferedDown;
         bufferedDown = null;
         if (down != null) {
@@ -466,6 +491,7 @@ public final class SwipeSelectionHelper {
 
     private static void dropBufferedDownAndPassthrough() {
         state = STATE_PASSTHROUGH;
+        keyCancelledEarly = false;
         recycleBufferedDown();
     }
 
@@ -489,7 +515,36 @@ public final class SwipeSelectionHelper {
      *                 CURSOR & GRANULAR SELECTION DISPATCH                   *
      **************************************************************************/
 
-    private static void initializeHorizontalSelection(ViewGroup keyboardView, boolean fromShift) {
+    private static boolean collapseSelectionForCursorMove(
+            ViewGroup keyboardView,
+            boolean moveToEnd) {
+        InputConnection connection = resolveInputConnection(keyboardView);
+        if (connection == null) {
+            return false;
+        }
+
+        try {
+            ExtractedText extracted = connection.getExtractedText(new ExtractedTextRequest(), 0);
+            if (extracted != null && extracted.selectionStart >= 0 && extracted.selectionEnd >= 0) {
+                if (extracted.selectionStart == extracted.selectionEnd) {
+                    return false;
+                }
+                int targetEdge = moveToEnd
+                        ? Math.max(extracted.selectionStart, extracted.selectionEnd)
+                        : Math.min(extracted.selectionStart, extracted.selectionEnd);
+                if (extracted.text != null) {
+                    targetEdge = Math.max(0, Math.min(extracted.text.length(), targetEdge));
+                }
+                connection.setSelection(targetEdge, targetEdge);
+                return true;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to standard DPAD step.
+        }
+        return false;
+    }
+
+    private static void initializeHorizontalSelection(ViewGroup keyboardView, boolean movingRight) {
         useExactSelectionRange = false;
         InputConnection connection = resolveInputConnection(keyboardView);
         if (connection == null) {
@@ -508,12 +563,18 @@ public final class SwipeSelectionHelper {
                 selMin = Math.max(0, Math.min(selectionTextLength, selMin));
                 selMax = Math.max(0, Math.min(selectionTextLength, selMax));
 
-                if (fromShift) {
-                    // Shift anchors the LEFT edge and moves the RIGHT handle.
+                if (selMin == selMax) {
+                    lastSelectionOrigin = selMin;
+                } else if (lastSelectionOrigin < selMin || lastSelectionOrigin > selMax) {
+                    lastSelectionOrigin = -1;
+                }
+
+                if (movingRight) {
+                    // Initial swipe RIGHT anchors the LEFT edge and moves the RIGHT handle.
                     selectionAnchor = selMin;
                     selectionFocus = selMax;
                 } else {
-                    // Delete anchors the RIGHT edge and moves the LEFT handle.
+                    // Initial swipe LEFT anchors the RIGHT edge and moves the LEFT handle.
                     selectionAnchor = selMax;
                     selectionFocus = selMin;
                 }
@@ -524,14 +585,110 @@ public final class SwipeSelectionHelper {
         }
     }
 
+    private static void prepareVerticalSelection(
+            InputConnection connection,
+            boolean movingDown) {
+        if (connection == null) {
+            return;
+        }
+
+        try {
+            ExtractedText extracted = connection.getExtractedText(new ExtractedTextRequest(), 0);
+            if (extracted == null
+                    || extracted.text == null
+                    || extracted.selectionStart < 0
+                    || extracted.selectionEnd < 0) {
+                return;
+            }
+
+            int len = extracted.text.length();
+            int selMin = Math.max(0, Math.min(len, Math.min(extracted.selectionStart, extracted.selectionEnd)));
+            int selMax = Math.max(0, Math.min(len, Math.max(extracted.selectionStart, extracted.selectionEnd)));
+
+            if (selMin == selMax) {
+                lastSelectionOrigin = selMin;
+                return;
+            }
+            if (lastSelectionOrigin < selMin || lastSelectionOrigin > selMax) {
+                lastSelectionOrigin = -1;
+            }
+
+            // Skip immediately whenever the anchor is already on the correct side.
+            if (!movingDown && extracted.selectionStart > extracted.selectionEnd) {
+                return;
+            }
+            if (movingDown && extracted.selectionStart < extracted.selectionEnd) {
+                return;
+            }
+
+            int selLen = selMax - selMin;
+            if (selLen <= 0 || selLen > SINGLE_LINE_MAX_CHARS) {
+                return;
+            }
+
+            CharSequence selected = extracted.text.subSequence(selMin, selMax);
+            for (int i = 0; i < selected.length(); i++) {
+                if (selected.charAt(i) == '\n') {
+                    return;
+                }
+            }
+
+            // Collapse to the anchor edge so vertical Shift + DPAD keeps the original phrase.
+            int targetEdge = movingDown ? selMin : selMax;
+            connection.setSelection(targetEdge, targetEdge);
+        } catch (Throwable ignored) {
+            // Fall through to standard vertical selection.
+        }
+    }
+
+    private static void clearSelectionIfActive(ViewGroup keyboardView) {
+        InputConnection connection = resolveInputConnection(keyboardView);
+        if (connection == null) {
+            lastSelectionOrigin = -1;
+            return;
+        }
+
+        try {
+            ExtractedText extracted = connection.getExtractedText(new ExtractedTextRequest(), 0);
+            if (extracted != null && extracted.selectionStart >= 0 && extracted.selectionEnd >= 0) {
+                if (extracted.selectionStart != extracted.selectionEnd) {
+                    int selMin = Math.min(extracted.selectionStart, extracted.selectionEnd);
+                    int selMax = Math.max(extracted.selectionStart, extracted.selectionEnd);
+                    int targetPos = (lastSelectionOrigin >= selMin && lastSelectionOrigin <= selMax)
+                            ? lastSelectionOrigin
+                            : extracted.selectionStart;
+                    if (extracted.text != null) {
+                        targetPos = Math.max(0, Math.min(extracted.text.length(), targetPos));
+                    }
+                    connection.setSelection(targetPos, targetPos);
+                }
+                lastSelectionOrigin = -1;
+                return;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to WebView fallback below.
+        }
+
+        // Fallback for editors (e.g. WebViews) that do not expose ExtractedText.
+        try {
+            CharSequence selected = connection.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                sendDpadKeyEvents(connection, KeyEvent.KEYCODE_DPAD_LEFT, 1, false);
+            }
+        } catch (Throwable ignored) {
+            // Ignore IPC errors.
+        } finally {
+            lastSelectionOrigin = -1;
+        }
+    }
+
     private static void dispatchHorizontalSteps(ViewGroup keyboardView, int steps) {
         InputConnection connection = resolveInputConnection(keyboardView);
         if (connection == null || steps == 0) {
             return;
         }
 
-        boolean isSelecting =
-                state == STATE_SELECTING_FROM_SHIFT || state == STATE_SELECTING_FROM_DELETE;
+        boolean isSelecting = state == STATE_SELECTING;
         int keyCode = steps > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
 
         if (isSelecting) {
@@ -542,6 +699,7 @@ public final class SwipeSelectionHelper {
                     int start = Math.min(selectionAnchor, selectionFocus);
                     int end = Math.max(selectionAnchor, selectionFocus);
                     try {
+                        // Always pass ordered [min, max] for universal editor compatibility.
                         connection.setSelection(start, end);
                     } catch (Throwable ignored) {
                         useExactSelectionRange = false;
@@ -563,8 +721,7 @@ public final class SwipeSelectionHelper {
             return;
         }
 
-        boolean isSelecting =
-                state == STATE_SELECTING_FROM_SHIFT || state == STATE_SELECTING_FROM_DELETE;
+        boolean isSelecting = state == STATE_SELECTING;
         int keyCode = steps > 0 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
         sendDpadKeyEvents(connection, keyCode, Math.abs(steps), isSelecting);
     }
@@ -780,7 +937,7 @@ public final class SwipeSelectionHelper {
 
     private static String getResourceEntryNameSafe(View view) {
         int id = view.getId();
-        if (id == View.NO_ID) {
+        if (id == NO_VIEW_ID) {
             return null;
         }
         try {

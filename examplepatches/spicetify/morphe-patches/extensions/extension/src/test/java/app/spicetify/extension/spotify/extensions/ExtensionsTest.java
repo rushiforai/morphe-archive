@@ -9,11 +9,16 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.widget.LinearLayout;
 import app.spicetify.extension.spotify.settings.PatchSettings;
+import app.spicetify.extension.spotify.settings.SpotifyStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -83,7 +88,7 @@ public class ExtensionsTest {
         assertEquals(Extensions.TRASH_BIN, Extensions.port("spicetify/cli/Extensions/trashbin.js"));
         assertEquals(Extensions.TRASH_BIN, Extensions.port("Spicetify/CLI/extensions/TRASHBIN.js"));
         assertNull(Extensions.port("someone/cli/Extensions/trashbin.js"));
-        assertNull(Extensions.port("spicetify/cli/Extensions/bookmark.js"));
+        assertNull(Extensions.port("spicetify/cli/Extensions/keyboardShortcut.js"));
         // The Marketplace reads the manifest of a repository that holds a port, in any case.
         assertTrue(Extensions.hostsPort("Spicetify/CLI"));
         assertFalse(Extensions.hostsPort("spicetify/cl"));
@@ -155,6 +160,92 @@ public class ExtensionsTest {
         Activity home = Robolectric.buildActivity(Activity.class).setup().get();
 
         assertNotSame(home, ActivityTracker.resumed());
+    }
+
+    @Test
+    public void everyExtensionHasItsOwnIdAndDesktopKeyATitleAndADescription() {
+        Set<String> ids = new HashSet<>();
+        Set<String> keys = new HashSet<>();
+        for (Port port : Extensions.PORTS) {
+            assertTrue("two extensions share " + port.id, ids.add(port.id));
+            assertFalse(port.id, port.title.isEmpty() || port.description.isEmpty());
+            if (port.source == null) continue; // Android only
+            // owner/repo/main as the Marketplace builds it: no ./ and no URL, and matched in any case.
+            assertTrue(port.source, port.source.matches("[A-Za-z0-9-]+/[\\w.-]+(/(?!\\.\\.?/)[^/\\s:?#]+)+\\.m?js"));
+            assertTrue("two extensions share " + port.source, keys.add(port.source.toLowerCase(Locale.ROOT)));
+        }
+        assertTrue(ids.containsAll(Arrays.asList(Extensions.TRASH_BIN, Extensions.RANDOM_SONG, Extensions.SHUFFLE_PLUS,
+                Extensions.HIDE_PODCASTS)));
+    }
+
+    @Test
+    public void anAddedPortJoinsTheTableAndHearsItsSwitchAndAThrowThereBecomesItsStatus() {
+        List<String> seen = new ArrayList<>();
+        Port port = new Port("test_added", "someone/repo/dist/added.js", "Added", "An added port.") {
+            @Override
+            void onSwitch(Context switchContext, boolean on) {
+                seen.add("on " + on);
+                if (!on) throw new IllegalStateException("off failed");
+            }
+        };
+        Extensions.add(() -> port);
+        try {
+            assertEquals("test_added", Extensions.port("Someone/Repo/dist/added.js"));
+            assertEquals("Added", Extensions.title("test_added"));
+            Extensions.setOn(context, "test_added", true);
+            Extensions.setOn(context, "test_added", false);
+            assertEquals(Arrays.asList("on true", "on false"), seen);
+            assertEquals("Couldn't switch it: java.lang.IllegalStateException: off failed",
+                    Extensions.latestStatus("test_added"));
+        } finally {
+            Extensions.PORTS.remove(port);
+        }
+    }
+
+    @Test
+    public void aPortThatCantBeMadeIsLeftOut() {
+        List<Port> before = new ArrayList<>(Extensions.PORTS);
+
+        Extensions.add(() -> {
+            throw new IllegalStateException("can't be made");
+        });
+
+        assertEquals(before, Extensions.PORTS);
+    }
+
+    @Test
+    public void settingsRowsThatThrowLeaveTheSheetStandingAndAStatus() {
+        Port port = new Port("test_rows_throw", null, "Broken rows", "A port whose rows fail.") {
+            @Override
+            void settingsRows(LinearLayout rows, LinearLayout whileOn) {
+                throw new IllegalStateException("no rows");
+            }
+        };
+        Extensions.add(() -> port);
+        try {
+            Extensions.settingsRows("test_rows_throw", new LinearLayout(context), new LinearLayout(context));
+
+            assertEquals("Couldn't build its settings: java.lang.IllegalStateException: no rows",
+                    Extensions.latestStatus("test_rows_throw"));
+        } finally {
+            Extensions.PORTS.remove(port);
+        }
+    }
+
+    /**
+     * Adds a port with a row of its own in each part of its sheet, for the settings tests; running the
+     * result takes it out again.
+     */
+    public static Runnable addPortWithRows() {
+        Port port = new Port("test_rows", null, "Test rows", "A port with rows of its own.") {
+            @Override
+            void settingsRows(LinearLayout rows, LinearLayout whileOn) {
+                SpotifyStyle.actionRow(rows, "A row of its own", null, view -> {});
+                SpotifyStyle.actionRow(whileOn, "A row while on", null, view -> {});
+            }
+        };
+        Extensions.add(() -> port);
+        return () -> Extensions.PORTS.remove(port);
     }
 
     @Test

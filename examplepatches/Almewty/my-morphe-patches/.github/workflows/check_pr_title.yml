@@ -1,0 +1,22 @@
+name: Check PR title
+
+# The squash-merge title becomes the changelog entry Morphe Manager reads to
+# decide which apps get an update, so a releasing title must name the app.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  app-name:
+    name: PR title names the app
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 .github/scripts/check_pr_title.py

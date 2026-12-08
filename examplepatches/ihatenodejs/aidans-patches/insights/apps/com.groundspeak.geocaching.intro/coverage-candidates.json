@@ -1,0 +1,52 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "partial",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 88,
+            "start": 82
+          },
+          "note": "Documentation describes Firebase analytics, crash, performance, AAID, Facebook and Iterable surfaces.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and supported version.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-groundspeak-geocaching-intro-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.groundspeak.geocaching.intro",
+      "patchId": "Remove Tracking and Analytics",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeNote": "Static scan of the exact 10.24.0 APKM detected Facebook App Events, Firebase Analytics, Crashlytics and Performance. The documented Iterable/AAID surface was not independently detected in this scan; the patch claim is only partially verified. No patch application or behavior is tested.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "10.24.0",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.groundspeak.geocaching.intro",
+  "schemaVersion": 1
+}

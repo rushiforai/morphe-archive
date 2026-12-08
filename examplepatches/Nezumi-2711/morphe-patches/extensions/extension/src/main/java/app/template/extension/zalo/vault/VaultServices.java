@@ -48,6 +48,8 @@ final class VaultServices {
     static final ExecutorService UPLOADS = Executors.newFixedThreadPool(2, named("zvault-upload"));
     /** Restores and HEAD lookups triggered by the user opening media; kept apart from uploads. */
     static final ExecutorService RESTORES = Executors.newFixedThreadPool(2, named("zvault-restore"));
+    /** The chat-database catch-up scan (VaultBackfill); its thread starts only when a scan is scheduled. */
+    static final ScheduledExecutorService BACKFILL = Executors.newSingleThreadScheduledExecutor(named("zvault-backfill"));
 
     /** "owner|gid" to whether it is in the uploaded table; bounded LRU in front of SQLite. */
     private static final Map<String, Boolean> VAULTED = Collections.synchronizedMap(

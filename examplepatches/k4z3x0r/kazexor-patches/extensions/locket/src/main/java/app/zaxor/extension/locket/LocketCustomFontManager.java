@@ -241,6 +241,65 @@ public final class LocketCustomFontManager {
         }
     }
 
+    /**
+     * Validates, parses, and atomically restores raw custom font bytes (e.g. from an encrypted
+     * {@code .zaxor} backup) without clobbering the restored font preset option.
+     */
+    public static boolean importCustomFontBytes(Context context, byte[] fontBytes) {
+        if (context == null || fontBytes == null || fontBytes.length < 256 || fontBytes.length > MAX_FONT_BYTES) {
+            return false;
+        }
+        if (!isValidFontMagic(fontBytes)) {
+            LocketPatchesLogger.warn("CustomFont", "Rejected restored font with invalid SFNT magic");
+            return false;
+        }
+        init(context);
+        File dst = getCustomFontFile(context);
+        if (dst == null) {
+            return false;
+        }
+        File dir = dst.getParentFile();
+        if (dir != null && !dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        File tmp = new File(dir, "tmp_restore_" + System.nanoTime() + ".ttf");
+        try (FileOutputStream fos = new FileOutputStream(tmp)) {
+            fos.write(fontBytes);
+            fos.flush();
+        } catch (Throwable t) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            LocketPatchesLogger.warn("CustomFont", "Failed staging restored font: " + t.getMessage());
+            return false;
+        }
+        try {
+            Typeface test = Typeface.createFromFile(tmp);
+            if (test == null) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return false;
+            }
+            if (dst.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                dst.delete();
+            }
+            if (!tmp.renameTo(dst)) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return false;
+            }
+            cachedCustomBase = test;
+            cachedCustomMtime = dst.lastModified();
+            return true;
+        } catch (Throwable t) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            LocketPatchesLogger.warn("CustomFont", "Typeface parse rejected restored font: " + t.getMessage());
+            return false;
+        }
+    }
+
     private static Typeface loadCachedCustomTypeface() {
         File f = getCustomFontFile(null);
         if (f == null || !f.isFile() || f.length() < 256L) {

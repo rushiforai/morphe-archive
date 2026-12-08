@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -26,6 +28,42 @@ public class EsperantoTest {
         assertEquals(Arrays.asList("spotify:artist:a1", "spotify:artist:a2"), parsed.artistUris);
         assertFalse(parsed.advertisement);
         assertFalse(parsed.episode);
+    }
+
+    @Test
+    public void parseStateReadsTheAlbumAndWhetherTheTrackIsExplicitAndLiked() throws IOException {
+        Wire.Writer track = new Wire.Writer();
+        track.string(1, "spotify:track:x");
+        track.message(3, metadataEntry("album_uri", "spotify:album:a"));
+        track.message(3, metadataEntry("is_explicit", "true"));
+        track.message(3, metadataEntry("collection.in_collection", "true"));
+
+        Esperanto.PlayerState parsed = Esperanto.parseState(state(track));
+
+        assertEquals("spotify:album:a", parsed.albumUri);
+        assertTrue(parsed.explicit);
+        assertTrue(parsed.liked);
+        Esperanto.PlayerState plain = Esperanto.parseState(contextPlayerState("spotify:track:x"));
+        assertFalse("a key the core leaves out reads as false, as the app reads it", plain.explicit || plain.liked);
+    }
+
+    @Test
+    public void parseAlbumCreditsReadsTheLabelAndEveryCopyrightLine() throws IOException {
+        Wire.Writer copyright = new Wire.Writer();
+        copyright.varint(1, 1);
+        copyright.string(2, "(C) Someone");
+        Wire.Writer album = new Wire.Writer();
+        album.string(2, "The album");
+        album.string(5, "The label");
+        album.message(13, copyright);
+        album.message(13, copyright);
+        Wire.Writer item = new Wire.Writer();
+        item.message(3, album);
+        Wire.Writer response = new Wire.Writer();
+        response.message(1, item);
+
+        assertEquals(Arrays.asList("The label", "(C) Someone", "(C) Someone"),
+                Esperanto.parseAlbumCredits(response.toByteArray()));
     }
 
     @Test
@@ -54,12 +92,139 @@ public class EsperantoTest {
         }
     }
 
+    @Test
+    public void parseStateReadsTheNamesOfTheArtistTheAlbumAndTheList() throws IOException {
+        Wire.Writer contextTrack = new Wire.Writer();
+        contextTrack.string(1, "spotify:track:t");
+        contextTrack.message(3, metadataEntry("artist_name", "Singer"));
+        contextTrack.message(3, metadataEntry("album_title", "Record"));
+        Wire.Writer providedTrack = new Wire.Writer();
+        providedTrack.message(1, contextTrack);
+        Wire.Writer state = new Wire.Writer();
+        state.message(7, providedTrack);
+        state.message(22, metadataEntry("context_owner", "someone"));
+        state.message(22, metadataEntry("context_description", "Mix"));
+
+        Esperanto.PlayerState parsed = Esperanto.parseState(state.toByteArray());
+
+        assertEquals("Singer", parsed.artistName);
+        assertEquals("Record", parsed.albumName);
+        assertEquals("Mix", parsed.contextName);
+    }
+
+    @Test
+    public void parseStateReadsTheTitleTheLengthAndWhereTheItemIs() throws IOException {
+        Wire.Writer contextTrack = new Wire.Writer();
+        contextTrack.string(1, "spotify:episode:x");
+        contextTrack.message(3, metadataEntry("title", "Episode one"));
+        Wire.Writer providedTrack = new Wire.Writer();
+        providedTrack.message(1, contextTrack);
+        Wire.Writer state = new Wire.Writer();
+        state.varint(1, 1_000_000); // timestamp
+        state.message(7, providedTrack);
+        state.bytes(10, optionalDouble(1.5)); // playback_speed
+        state.message(11, optionalInt64(30_000)); // position_as_of_timestamp
+        state.message(12, optionalInt64(200_000)); // duration
+        state.bool(13, true); // is_playing
+        state.bool(14, false); // is_paused
+        state.string(24, "session-1"); // session_id
+
+        Esperanto.PlayerState parsed = Esperanto.parseState(state.toByteArray());
+
+        assertEquals("Episode one", parsed.title);
+        assertEquals(200_000, parsed.duration);
+        assertEquals(30_000, parsed.positionAsOfTimestamp);
+        assertEquals(1_000_000, parsed.timestamp);
+        assertEquals(1.5, parsed.playbackSpeed, 0);
+        assertTrue(parsed.playing);
+        assertFalse(parsed.paused);
+        assertEquals("session-1", parsed.sessionId);
+        assertEquals("30 s in, then 4 s at 1.5 times", 36_000, parsed.positionAt(1_004_000));
+    }
+
+    @Test
+    public void aPausedItemStaysWhereItWasAndWhatTheCoreLeavesOutIsZero() throws IOException {
+        Wire.Writer state = new Wire.Writer();
+        state.varint(1, 1_000_000);
+        state.bytes(10, optionalDouble(1));
+        state.message(11, optionalInt64(30_000));
+        state.message(12, new Wire.Writer()); // protobuf leaves a value of 0 out of its wrapper
+        state.bool(14, true);
+
+        Esperanto.PlayerState parsed = Esperanto.parseState(state.toByteArray());
+
+        assertTrue(parsed.paused);
+        assertEquals(30_000, parsed.positionAt(1_004_000));
+        assertEquals(0, parsed.duration);
+        assertNull(parsed.title);
+    }
+
     // ---- Request builders ----
 
     @Test
     public void getStateAsksForNoTracksBeforeOrAfterTheCurrentOne() {
         // prev_tracks_cap{value 0}, next_tracks_cap{value 0}
         assertArrayEquals(new byte[] {0x0a, 0x02, 0x08, 0x00, 0x12, 0x02, 0x08, 0x00}, Esperanto.getState());
+    }
+
+    @Test
+    public void parseStateReadsWhatTheRestrictionsForbidAndTheSongsAfter() throws IOException {
+        Wire.Writer restrictions = new Wire.Writer();
+        restrictions.string(3, "no_seek"); // disallow_seeking_reasons
+        restrictions.string(1, "no_pause"); // disallow_pausing_reasons, which nothing here reads
+        restrictions.string(27, "no_play_next");
+        Wire.Writer context = new Wire.Writer();
+        context.string(15, "context_no_insert"); // disallow_inserting_into_next_tracks_reasons
+        context.string(37, "no_view");
+        Wire.Writer queued = new Wire.Writer();
+        queued.string(1, "spotify:track:y");
+        queued.message(3, metadataEntry("duration", "200000"));
+        Wire.Writer provided = new Wire.Writer();
+        provided.message(1, queued);
+        Wire.Writer state = new Wire.Writer();
+        state.message(4, context);
+        state.bytes(8, new byte[] {7, 8});
+        state.message(18, restrictions);
+        state.message(21, provided);
+        state.message(21, new Wire.Writer()); // a track with nothing in it
+
+        Esperanto.PlayerState parsed = Esperanto.parseState(state.toByteArray());
+
+        assertEquals("[no_seek]", parsed.noSeeking.toString());
+        assertEquals("[context_no_insert, no_play_next]", parsed.noPlayNext.toString());
+        assertEquals("[no_view]", parsed.noQueueView.toString());
+        assertArrayEquals(new byte[] {7, 8}, parsed.playbackId);
+        assertEquals(2, parsed.next.size());
+        assertEquals("spotify:track:y", parsed.next.get(0).uri);
+        assertEquals(200_000, parsed.next.get(0).duration);
+        assertEquals(0, parsed.next.get(1).duration);
+    }
+
+    @Test
+    public void aStateWithoutRestrictionsAllowsEverything() throws IOException {
+        Esperanto.PlayerState parsed = Esperanto.parseState(contextPlayerState("spotify:track:x"));
+
+        assertTrue(parsed.noSeeking.isEmpty() && parsed.noPlayNext.isEmpty() && parsed.noQueueView.isEmpty());
+        assertArrayEquals("playback-1".getBytes(), parsed.playbackId);
+    }
+
+    @Test
+    public void aSeekNamesItsPlaybackAndNeverOverridesTheRestrictions() {
+        // options{4 only_for_playback_id: 01 02}, 3 position: 300. Field 1 of options, override_restrictions, is never set.
+        assertArrayEquals(new byte[] {0x0a, 0x04, 0x22, 0x02, 0x01, 0x02, 0x18, (byte) 0xac, 0x02},
+                Esperanto.seekTo(300, new byte[] {1, 2}));
+        assertArrayEquals(new byte[] {0x18, 0x00}, Esperanto.seekTo(0, null));
+    }
+
+    @Test
+    public void playNextNamesOnlyTheSongs() {
+        assertArrayEquals(new byte[] {0x0a, 0x03, 0x0a, 0x01, 'a', 0x0a, 0x03, 0x0a, 0x01, 'b'},
+                Esperanto.playNext(Arrays.asList("a", "b")));
+    }
+
+    @Test
+    public void getStateCanAskForTheSongsAfter() {
+        assertArrayEquals(new byte[] {0x0a, 0x02, 0x08, 0x00, 0x12, 0x03, 0x08, (byte) 0xf4, 0x03}, Esperanto.getState(500));
     }
 
     @Test
@@ -85,6 +250,22 @@ public class EsperantoTest {
 
         byte[] withoutSkip = Esperanto.playContext("spotify:track:a", null);
         assertTrue("no options", repeatedNestedBytes(nestedBytes(withoutSkip, 1), 2).isEmpty());
+    }
+
+    @Test
+    public void resumeHereAsksForThisDeviceOnly() {
+        // options{only_for_local_device true}
+        assertArrayEquals(new byte[] {0x0a, 0x02, 0x10, 0x01}, Esperanto.resumeHere());
+    }
+
+    @Test
+    public void updateContextNamesTheSessionAndTheListToFollow() throws IOException {
+        byte[] request = Esperanto.updateContext("session-1", "spotify:playlist:p");
+
+        assertEquals("session-1", stringField(request, 1));
+        byte[] context = nestedBytes(request, 2);
+        assertEquals("spotify:playlist:p", stringField(context, 3));
+        assertEquals("context://spotify:playlist:p", stringField(context, 4));
     }
 
     @Test
@@ -122,6 +303,21 @@ public class EsperantoTest {
         byte[] policy = nestedBytes(request, 3);
         assertEquals("unranged_length", 1L, varintField(nestedBytes(policy, 1), 49));
         assertEquals("each item's uri", 1L, varintField(nestedBytes(policy, 4), 1));
+    }
+
+    @Test
+    public void playlistAddersAsksForTheNameAndWhoAddedEachSongHiddenOnesToo() throws IOException {
+        byte[] request = Esperanto.playlistAdders("spotify:playlist:p", 0, 500);
+
+        byte[] query = nestedBytes(request, 2);
+        assertArrayEquals("only recommendations are left out", new byte[] {7}, nestedBytes(query, 1));
+        assertEquals("show_unavailable on", 1L, varintField(query, 8));
+        byte[] policy = nestedBytes(request, 3);
+        assertEquals("the list's name", 1L, varintField(nestedBytes(policy, 1), 3));
+        byte[] user = nestedBytes(nestedBytes(policy, 4), 11);
+        assertEquals("username", 1L, varintField(user, 1));
+        assertEquals("link", 1L, varintField(user, 2));
+        assertEquals("display name", 1L, varintField(user, 3));
     }
 
     @Test
@@ -349,6 +545,17 @@ public class EsperantoTest {
         Wire.Writer state = new Wire.Writer();
         state.message(7, providedTrack);
         return state.toByteArray();
+    }
+
+    private static Wire.Writer optionalInt64(long value) {
+        Wire.Writer optional = new Wire.Writer();
+        optional.varint(1, value);
+        return optional;
+    }
+
+    /** {@code OptionalDouble{1 value}}. Wire.Writer writes no doubles: field 1's tag, then 8 little-endian bytes. */
+    private static byte[] optionalDouble(double value) {
+        return ByteBuffer.allocate(9).order(ByteOrder.LITTLE_ENDIAN).put((byte) 0x09).putDouble(value).array();
     }
 
     private static Wire.Writer metadataEntry(String key, String value) {

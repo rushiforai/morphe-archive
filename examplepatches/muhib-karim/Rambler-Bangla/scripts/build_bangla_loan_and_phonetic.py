@@ -216,7 +216,12 @@ def main():
                     en_rank[w] = idx
 
     en_java = (JAVA_DIR / "GboardRamblerEnglishWords.java").read_text(encoding="utf-8")
-    en_dict = {w.lower() for s in re.findall(r'"([^"]+)"', en_java) for w in s.split() if w.isalpha() and w.isascii()}
+    en_gz = re.search(r"GZIP_BASE64_CHUNKS\s*=\s*new\s+String\[\]\s*\{(.*?)\};", en_java, re.S)
+    if en_gz:
+        en_raw = gzip.decompress(base64.b64decode("".join(re.findall(r'"([A-Za-z0-9+/=]+)"', en_gz.group(1))))).decode("ascii")
+        en_dict = {w.lower() for w in en_raw.split() if w.isalpha() and w.isascii()}
+    else:
+        en_dict = {w.lower() for s in re.findall(r'"([^"]+)"', en_java) for w in s.split() if w.isalpha() and w.isascii()}
 
     cmu_tsv = REPO / "data/loanspell/loan-table.tsv"
     cmu_table = {}
@@ -226,8 +231,18 @@ def main():
             cmu_table[parts[0].lower()] = unicodedata.normalize("NFC", parts[1].strip())
 
     t1_java = (JAVA_DIR / "GboardRamblerTier1.java").read_text(encoding="utf-8")
-    tier1 = {m.group(1): unicodedata.normalize("NFC", m.group(2))
-             for m in re.finditer(r'(?:\\n|")([a-z]+)\\t([^\\n"]+)', t1_java)}
+    t1_gz = re.search(r"GZIP_BASE64_CHUNKS\s*=\s*new\s+String\[\]\s*\{(.*?)\};", t1_java, re.S)
+    if t1_gz:
+        t1_raw = gzip.decompress(base64.b64decode("".join(re.findall(r'"([A-Za-z0-9+/=]+)"', t1_gz.group(1))))).decode("utf-8")
+        tier1 = {}
+        for line in t1_raw.splitlines():
+            if "\t" in line:
+                k, v = line.split("\t", 1)
+                if k:
+                    tier1[k] = unicodedata.normalize("NFC", v)
+    else:
+        tier1 = {m.group(1): unicodedata.normalize("NFC", m.group(2))
+                 for m in re.finditer(r'(?:\\n|")([a-z]+)\\t([^\\n"]+)', t1_java)}
 
     # Load all Aksharantar ben pairs
     ak_raw = collections.defaultdict(collections.Counter)

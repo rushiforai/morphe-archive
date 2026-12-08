@@ -12,7 +12,7 @@ private const val THEMES_PACKAGE = "es.rafalense.telegram.themes"
 /** org.telegram.messenger.a.c(String) — ссылка на группу поддержки Plus. */
 internal object SupportLinkFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
-    parameters = listOf("Ljava/lang/String;"),
+    parameters = emptyList(),
     strings = listOf(PLUS_SUPPORT_GROUP_LINK),
 )
 

@@ -11,6 +11,7 @@ import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_GET_BY_ID_LONG
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX
+import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_LOAD_CONST_TRUE
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT_L
 
@@ -28,6 +29,9 @@ internal object CommunityEnhancementsRewriter {
     private val USERNAME_GUARD = hexToBytes("11111403081711920711131714169209170b19180b1719922d17")
     private val OVERLAY_ITEMS_GETTER =
         hexToBytes("2900002e000002360100015c7600510201003701020288947300adcc53000102005c00")
+    // Timing config inside AnimatedEmojiV2.play() in Locket 1.247.3 (toidicakhia/morphe-app-patches@34a226fd, GPL-3.0).
+    private val EMOJI_TIMING_CONFIG =
+        hexToBytes("2e090a04370c0907b894370b0c08e15b37080907b8943708080923a753080b0c08400508be62")
 
     private data class CaptionPreset(
         val id: String,
@@ -116,6 +120,59 @@ internal object CommunityEnhancementsRewriter {
             patchOffset = getterOffset,
             byteCount = replacement.size,
             register = 0,
+        )
+    }
+
+    /**
+     * Keeps reaction emoji rain visible when Android's system animation scale is 0 (e.g. Samsung
+     * "Remove animations") by rewriting `AnimatedEmojiV2.play()`'s timing config in-place to
+     * `{ easing: Easing.quad, reduceMotion: true }` (credit: toidicakhia/morphe-app-patches, GPL-3.0).
+     */
+    fun applyKeepReactionAnimations(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        mutation: HermesMutation.KeepReactionAnimations,
+    ): AppliedSite {
+        val offset = findUniqueBytePattern(doc, EMOJI_TIMING_CONFIG, "AnimatedEmojiV2.play() reaction timing config")
+        val easingId = stringIds.getValue("Easing")
+        val quadId = stringIds.getValue("quad")
+        val easingKeyId = stringIds.getValue("easing")
+        val reduceMotionId = stringIds.getValue("reduceMotion")
+
+        val bodyBytes = HbcAssembler(doc).apply {
+            loadFromEnv(9, 10, 4)
+            // Preserve the exact read-cache slots (7 & 9) already allocated in AnimatedEmojiV2.play().
+            getById(8, 9, easingId, explicitCacheIdx = 7)
+            getById(8, 8, quadId, explicitCacheIdx = 9)
+            putNewOwnById(5, 8, easingKeyId)
+            loadConstOp(OP_LOAD_CONST_TRUE, 8)
+            putNewOwnById(5, 8, reduceMotionId)
+        }.finish()
+
+        val padBytes = EMOJI_TIMING_CONFIG.size - 5 - bodyBytes.size
+        require(padBytes >= 0) {
+            "KeepReactionAnimations replacement body (${bodyBytes.size}B + 5B jmp) exceeds ${EMOJI_TIMING_CONFIG.size}B."
+        }
+
+        val replacement = HbcAssembler(doc).apply {
+            val body = createLabel("emojiTimingBody")
+            jmp(body)
+            if (padBytes > 0) emitRaw(ByteArray(padBytes))
+            bind(body)
+            emitRaw(bodyBytes)
+        }.finish()
+
+        require(replacement.size == EMOJI_TIMING_CONFIG.size) {
+            "KeepReactionAnimations replacement size mismatch (${replacement.size} != ${EMOJI_TIMING_CONFIG.size})."
+        }
+
+        doc.writeBytes(offset, replacement)
+        return AppliedSite(
+            label = mutation.label,
+            functionIndex = -1,
+            patchOffset = offset,
+            byteCount = replacement.size,
+            register = 8,
         )
     }
 

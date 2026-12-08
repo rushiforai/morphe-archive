@@ -129,4 +129,12 @@ internal object NetflixFeatureId {
     const val PLAYER_TOUCH_LOCK = "player_touch_lock"
     const val WATCH_TIME_GUARD = "watch_time_guard"
     const val APP_LOCK = "app_lock"
+    const val DOUBLE_BACK_EXIT = "double_back_exit"
+    const val EAR_HEALTH_GUARD = "ear_health_guard"
+    const val PER_DEVICE_AUDIO_PROFILES = "per_device_audio_profiles"
+    const val AUTO_PAUSE_NOISY = "auto_pause_noisy"
+    const val VOLUME_KEY_SEEK = "volume_key_seek"
+    const val SCENE_BOOKMARKS = "scene_bookmarks"
+    const val AUDIO_CHANNEL_BALANCE = "audio_channel_balance"
+    const val WATCHLIST_NOTES = "watchlist_notes"
 }

@@ -67,17 +67,9 @@ val hideCastIconPatch = patch(
                     it.definingClass == "Landroidx/mediarouter/app/MediaRouteButton;" && it.name == "setDialogFactory"
                 } == true
             }
-            addInstructionsWithLabels(
+            addInstruction(
                 idx + 1,
-                """
-                    const-string v0, "${SoundCloudFeatureId.HIDE_CAST_ICON}"
-                    invoke-static { v0 }, $RUNTIME_CLASS->isFeatureActive(Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :zaxor_keep_cast_view
-                    const/16 v0, 0x8
-                    invoke-virtual { p1, v0 }, Landroid/view/View;->setVisibility(I)V
-                """.trimIndent(),
-                ExternalLabel("zaxor_keep_cast_view", getInstruction(idx + 1)),
+                "invoke-static/range { p1 .. p1 }, $RUNTIME_CLASS->maybeHideCastView(Landroid/view/View;)V",
             )
         }
     }

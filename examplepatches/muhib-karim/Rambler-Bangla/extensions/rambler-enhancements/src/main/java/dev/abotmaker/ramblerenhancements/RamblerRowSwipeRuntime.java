@@ -7,6 +7,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.util.Log;
+import android.util.SparseIntArray;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -58,8 +59,14 @@ public final class RamblerRowSwipeRuntime {
             Collections.synchronizedMap(new WeakHashMap<View, RamblerRowSwipeGesture>());
     private static final ThreadLocal<Boolean> CANCELLING =
             new ThreadLocal<Boolean>();
-    private static final ConcurrentHashMap<Integer, Integer> KEY_ROW_CACHE =
-            new ConcurrentHashMap<Integer, Integer>();
+    private static final int KEY_ROW_UNCACHED = -1;
+    private static final int MAX_SURFACE_CLASS_CACHE = 64;
+    private static final Object KEY_ROW_CACHE_LOCK = new Object();
+    private static final SparseIntArray KEY_ROW_CACHE = new SparseIntArray(64);
+    private static final ConcurrentHashMap<Class<?>, Boolean> DISALLOWED_SURFACE_CACHE =
+            new ConcurrentHashMap<Class<?>, Boolean>();
+    private static final ConcurrentHashMap<Class<?>, Boolean> EXCLUDED_CONTAINER_CACHE =
+            new ConcurrentHashMap<Class<?>, Boolean>();
     private static final ConcurrentHashMap<Integer, String> TEST_KEY_NAMES =
             new ConcurrentHashMap<Integer, String>();
 
@@ -68,6 +75,11 @@ public final class RamblerRowSwipeRuntime {
 
     private static volatile WeakReference<Object> undoExtensionRef;
     private static volatile UndoReflectCache cachedUndoReflect;
+
+    private static volatile float cachedTouchConfigDensity = -1f;
+    private static volatile float cachedTouchSlop = 8f;
+    private static volatile long cachedLongPressTimeout =
+            RamblerRowSwipeGesture.DEFAULT_LONG_PRESS_TIMEOUT_MS;
 
     private static volatile long lastSettingsReadMs = -SETTINGS_CACHE_TTL_MS;
     private static volatile boolean cachedEnabled;
@@ -159,7 +171,9 @@ public final class RamblerRowSwipeRuntime {
         } else {
             TEST_KEY_NAMES.put(viewId, resourceEntryName);
         }
-        KEY_ROW_CACHE.remove(viewId);
+        synchronized (KEY_ROW_CACHE_LOCK) {
+            KEY_ROW_CACHE.delete(viewId);
+        }
     }
 
     /** Called from Gboard IME session lifecycle hooks to isolate restore history across sessions. */
@@ -175,7 +189,11 @@ public final class RamblerRowSwipeRuntime {
     public static void resetForTesting() {
         GESTURES.clear();
         CANCELLING.remove();
-        KEY_ROW_CACHE.clear();
+        synchronized (KEY_ROW_CACHE_LOCK) {
+            KEY_ROW_CACHE.clear();
+        }
+        DISALLOWED_SURFACE_CACHE.clear();
+        EXCLUDED_CONTAINER_CACHE.clear();
         TEST_KEY_NAMES.clear();
         undoExtensionRef = null;
         synchronized (UNDO_REFLECT_LOCK) {
@@ -187,6 +205,9 @@ public final class RamblerRowSwipeRuntime {
             activeEditorSignature = "";
             DELETED_WORD_STACK.clear();
         }
+        cachedTouchConfigDensity = -1f;
+        cachedTouchSlop = 8f;
+        cachedLongPressTimeout = RamblerRowSwipeGesture.DEFAULT_LONG_PRESS_TIMEOUT_MS;
         lastSettingsReadMs = -SETTINGS_CACHE_TTL_MS;
         cachedEnabled = false;
         cachedMode = RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_MODE;
@@ -286,23 +307,41 @@ public final class RamblerRowSwipeRuntime {
         }
 
         float density = 1f;
-        float touchSlop = 8f;
-        long longPressTimeout = RamblerRowSwipeGesture.DEFAULT_LONG_PRESS_TIMEOUT_MS;
         try {
             Resources res = keyboardView.getResources();
             if (res != null && res.getDisplayMetrics() != null) {
                 density = res.getDisplayMetrics().density;
             }
-            Context ctx = keyboardView.getContext();
-            if (ctx != null) {
-                ViewConfiguration vc = ViewConfiguration.get(ctx);
-                if (vc != null) {
-                    touchSlop = vc.getScaledTouchSlop();
-                }
-            }
-            longPressTimeout = ViewConfiguration.getLongPressTimeout();
         } catch (Throwable ignored) {
-            // Keep safe defaults.
+            density = 1f;
+        }
+        float touchSlop;
+        long longPressTimeout;
+        if (density == cachedTouchConfigDensity) {
+            touchSlop = cachedTouchSlop;
+            longPressTimeout = cachedLongPressTimeout;
+        } else {
+            touchSlop = 8f;
+            longPressTimeout = RamblerRowSwipeGesture.DEFAULT_LONG_PRESS_TIMEOUT_MS;
+            boolean resolvedVc = false;
+            try {
+                Context ctx = keyboardView.getContext();
+                if (ctx != null) {
+                    ViewConfiguration vc = ViewConfiguration.get(ctx);
+                    if (vc != null) {
+                        touchSlop = vc.getScaledTouchSlop();
+                        resolvedVc = true;
+                    }
+                }
+                longPressTimeout = ViewConfiguration.getLongPressTimeout();
+            } catch (Throwable ignored) {
+                // Keep safe defaults.
+            }
+            if (resolvedVc) {
+                cachedTouchSlop = touchSlop;
+                cachedLongPressTimeout = longPressTimeout;
+                cachedTouchConfigDensity = density;
+            }
         }
 
         int pointerId = event.getPointerId(pointerIndex);
@@ -834,9 +873,33 @@ public final class RamblerRowSwipeRuntime {
     }
 
     private static boolean isDisallowedKeyboardSurface(View view) {
-        String name = view.getClass().getName();
-        return name.contains("WidgetSoftKeyboardView")
+        Class<?> cls = view.getClass();
+        Boolean cached = DISALLOWED_SURFACE_CACHE.get(cls);
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        String name = cls.getName();
+        boolean disallowed = name.contains("WidgetSoftKeyboardView")
                 || name.contains("RamblerAlWidget");
+        if (DISALLOWED_SURFACE_CACHE.size() < MAX_SURFACE_CLASS_CACHE) {
+            DISALLOWED_SURFACE_CACHE.putIfAbsent(cls, Boolean.valueOf(disallowed));
+        }
+        return disallowed;
+    }
+
+    private static boolean isExcludedKeyContainer(View view) {
+        Class<?> cls = view.getClass();
+        Boolean cached = EXCLUDED_CONTAINER_CACHE.get(cls);
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        String className = cls.getName();
+        boolean excluded = className.contains("AccessPointsBar")
+                || className.contains("ProactiveSuggestions");
+        if (EXCLUDED_CONTAINER_CACHE.size() < MAX_SURFACE_CLASS_CACHE) {
+            EXCLUDED_CONTAINER_CACHE.putIfAbsent(cls, Boolean.valueOf(excluded));
+        }
+        return excluded;
     }
 
     private static View findTargetRowKey(View root, float x, float y, String activeRowsPref) {
@@ -850,8 +913,7 @@ public final class RamblerRowSwipeRuntime {
         if (!(root instanceof ViewGroup group)) {
             return null;
         }
-        String className = root.getClass().getName();
-        if (className.contains("AccessPointsBar") || className.contains("ProactiveSuggestions")) {
+        if (isExcludedKeyContainer(root)) {
             return null;
         }
         int scrollX = group.getScrollX();
@@ -880,11 +942,13 @@ public final class RamblerRowSwipeRuntime {
         if (id == View.NO_ID) {
             return ROW_NONE;
         }
-        Integer cached = KEY_ROW_CACHE.get(id);
-        if (cached != null) {
-            return cached.intValue();
+        synchronized (KEY_ROW_CACHE_LOCK) {
+            int cached = KEY_ROW_CACHE.get(id, KEY_ROW_UNCACHED);
+            if (cached != KEY_ROW_UNCACHED) {
+                return cached;
+            }
         }
-        String name = TEST_KEY_NAMES.get(id);
+        String name = TEST_KEY_NAMES.isEmpty() ? null : TEST_KEY_NAMES.get(id);
         if (name == null) {
             try {
                 Resources res = view.getResources();
@@ -896,7 +960,9 @@ public final class RamblerRowSwipeRuntime {
             }
         }
         int classified = classifyKeyName(name);
-        KEY_ROW_CACHE.put(id, classified);
+        synchronized (KEY_ROW_CACHE_LOCK) {
+            KEY_ROW_CACHE.put(id, classified);
+        }
         return classified;
     }
 
@@ -909,6 +975,13 @@ public final class RamblerRowSwipeRuntime {
         cachedEnabled = RamblerEnhancementsSettings.readRowSwipeUndoEnabled(context);
         cachedMode = RamblerEnhancementsSettings.readRowSwipeUndoMode(context);
         cachedRows = RamblerEnhancementsSettings.readRowSwipeUndoRows(context);
+        if (cachedTouchConfigDensity >= 0f) {
+            try {
+                cachedLongPressTimeout = ViewConfiguration.getLongPressTimeout();
+            } catch (Throwable ignored) {
+                // Keep cached timeout.
+            }
+        }
     }
 
     private static InputMethodService resolveInputMethodService(View view) {

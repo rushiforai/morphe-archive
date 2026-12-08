@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Backup e restauração do save completo do New Star Soccer 4.34 (Android).
+ * Backup e restauração do save completo do New Star Soccer 4.35 (Android).
  *
  * Todo o progresso do jogo (dados globais + os 3 slots de carreira) é persistido em uma única
  * string texto-puro em {@code Activity.getPreferences(0)} sob a chave {@code ".monkeystate"}

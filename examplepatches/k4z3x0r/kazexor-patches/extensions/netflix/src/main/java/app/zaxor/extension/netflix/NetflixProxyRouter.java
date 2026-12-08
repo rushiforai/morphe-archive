@@ -80,6 +80,11 @@ public final class NetflixProxyRouter {
                     if (getRequestorType() != RequestorType.PROXY) {
                         return null;
                     }
+                    String reqHost = getRequestingHost();
+                    int reqPort = getRequestingPort();
+                    if (reqHost == null || !finalHost.equalsIgnoreCase(reqHost) || reqPort != finalPort) {
+                        return null;
+                    }
                     return new PasswordAuthentication(user, pass == null ? new char[0] : pass.toCharArray());
                 }
             });

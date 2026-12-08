@@ -1,3 +1,49 @@
+## [1.8.0](https://github.com/na-x-ril/onlynazril-patches/compare/v1.7.0...v1.8.0) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feature flags:** Long and double flags fail class verification ([8eea2ce](https://github.com/na-x-ril/onlynazril-patches/commit/8eea2ce5392dd0daf1c2770887c35ce50176b133))
+* **TikTok - Feed filter:** stop restoring the item a range filtered out ([11881b0](https://github.com/na-x-ril/onlynazril-patches/commit/11881b09ff44a3de18f5885c5ea9a9519d13918b))
+* **TikTok - Handle:** stop the ROM's own "Copied" toast stacking ([18ca3e8](https://github.com/na-x-ril/onlynazril-patches/commit/18ca3e89e9317f6ca9ce2c6ea75f016170db1813))
+
+### ✨ New Features
+
+* **TikTok - Tweaks:** add a warning dialog behind an information mark ([eb6802b](https://github.com/na-x-ril/onlynazril-patches/commit/eb6802b1a7cb15f8ad2dfcbfda5085ce9ce1125e))
+
+### 🔧 Improvements
+
+* **TikTok:** cache failed reflection lookups and guard hook entries ([fc39195](https://github.com/na-x-ril/onlynazril-patches/commit/fc39195945835fbc0acd2589b5907afe62fcdaef))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
+## [1.8.0-dev.2](https://github.com/na-x-ril/onlynazril-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feature flags:** Long and double flags fail class verification ([8eea2ce](https://github.com/na-x-ril/onlynazril-patches/commit/8eea2ce5392dd0daf1c2770887c35ce50176b133))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
+## [1.8.0-dev.1](https://github.com/na-x-ril/onlynazril-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **TikTok - Feed filter:** stop restoring the item a range filtered out ([11881b0](https://github.com/na-x-ril/onlynazril-patches/commit/11881b09ff44a3de18f5885c5ea9a9519d13918b))
+* **TikTok - Handle:** stop the ROM's own "Copied" toast stacking ([18ca3e8](https://github.com/na-x-ril/onlynazril-patches/commit/18ca3e89e9317f6ca9ce2c6ea75f016170db1813))
+
+### ✨ New Features
+
+* **TikTok - Tweaks:** add a warning dialog behind an information mark ([eb6802b](https://github.com/na-x-ril/onlynazril-patches/commit/eb6802b1a7cb15f8ad2dfcbfda5085ce9ce1125e))
+
+### 🔧 Improvements
+
+* **TikTok:** cache failed reflection lookups and guard hook entries ([fc39195](https://github.com/na-x-ril/onlynazril-patches/commit/fc39195945835fbc0acd2589b5907afe62fcdaef))
+
+
+### [Add to Morphe](https://morphe.software/add-source?github=na-x-ril/onlynazril-patches)
+
 ## [1.7.0](https://github.com/na-x-ril/onlynazril-patches/compare/v1.6.0...v1.7.0) (2026-11-28)
 
 ### 🐛 Bug Fixes

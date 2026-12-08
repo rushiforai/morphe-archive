@@ -644,11 +644,16 @@ public final class LocketFriendMuteDialog extends Dialog {
         LinearLayout col = new LinearLayout(hostActivity);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setMinimumWidth(theme.dp(46));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = leftMarginPx;
         col.setLayoutParams(lp);
         col.addView(label);
+        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        toggleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        toggle.setLayoutParams(toggleLp);
         col.addView(toggle);
         return col;
     }

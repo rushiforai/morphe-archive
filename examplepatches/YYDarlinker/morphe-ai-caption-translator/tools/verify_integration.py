@@ -23,7 +23,7 @@ HOST_ABI = {
     'NativeCaptionBridge': (
         'onOriginalTrackList(Ljava/util/List;)V', 'onNativeTrackApplied(Ljava/lang/Object;Ljava/lang/Object;)V',
         'onNativeAppliedEvent(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/String;)V',
-        'suppressNativeDraw()Z', 'onNativeRendererAttached(Landroid/view/View;)V',
+        'suppressNativeDraw()Z', 'onNativeRendererAttached(Landroid/view/View;)V', 'onCommunityCaptionOwnership(Z)V',
         'nativeModelVideo(Ljava/lang/Object;)Ljava/lang/String;',
         'nativeTracks(Ljava/lang/Object;)Ljava/util/List;', 'language(Ljava/lang/Object;)Ljava/lang/String;',
         'vss(Ljava/lang/Object;)Ljava/lang/String;', 'url(Ljava/lang/Object;)Ljava/lang/String;',

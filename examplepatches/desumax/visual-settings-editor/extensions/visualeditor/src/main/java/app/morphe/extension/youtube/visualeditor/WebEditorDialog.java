@@ -107,7 +107,7 @@ final class WebEditorDialog extends Dialog {
     private final NativeDialogMirror mirror;
     /**
      * YouTube is dark right now (its own Appearance setting, or the phone's when YouTube follows it).
-     * Every design of the page follows it (Max, Dec 1), so the page is told (state().ytDark).
+     * Every design of the page follows it, so the page is told (state().ytDark).
      */
     private final boolean ytDark;
     /** The page's background colour, which the window behind it takes (the page sends it, MorpheApp.backdrop). */
@@ -124,8 +124,11 @@ final class WebEditorDialog extends Dialog {
         root = new FrameLayout(activity);
         root.setBackgroundColor(backdrop);
         // Until the page has drawn, the editor shows nothing at all: YouTube's settings stay on
-        // screen (no black gap), then the editor comes in as one motion (reveal).
-        root.setAlpha(0f);
+        // screen (no black gap), then the editor comes in as one motion (reveal). The window is
+        // what is hidden (its alpha, below), not this view: a view at alpha 0 is never drawn, so the
+        // WebView drew nothing until the reveal and showed a dark empty frame for up to 110 ms first
+        // (a black flash on entering, filmed in every light run). Hidden this way the
+        // WebView keeps drawing out of sight and the reveal shows its finished frame.
         // Keep the editor inside the status bar and navigation bar (edge-to-edge is enforced on
         // new Android versions, which drew test 1 under the status bar).
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -161,7 +164,7 @@ final class WebEditorDialog extends Dialog {
         s.setTextZoom(100);
         // Android's WebView draws no text smaller than 8 px by default; the editor's small story phones use 6 to 7.5 px
         // text, which then came out wider on the phone than in the preview and wrapped ("Search settings" in Show
-        // settings search history: Max, Dec 2). With no minimum the phone draws exactly what the preview draws.
+        // settings search history). With no minimum the phone draws exactly what the preview draws.
         s.setMinimumFontSize(1);
         s.setMinimumLogicalFontSize(1);
         web.addJavascriptInterface(new Bridge(), "MorpheApp");
@@ -226,6 +229,14 @@ final class WebEditorDialog extends Dialog {
             w.setStatusBarColor(0); // YouTube's bars show through too until the reveal
             w.setNavigationBarColor(0);
             w.setWindowAnimations(0); // appears at once over the settings list, no pop-in
+            // Always a see-through surface: the window turns opaque once the editor is in (reveal), and a format
+            // change from see-through to opaque makes the window manager build a new surface, a long frame
+            // right at the end of the editor's growth (phone rounds entry2 and entry3: 78 to 100 ms each time)
+            w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
+            // drawn but out of sight until the page has drawn its first screen (reveal)
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.alpha = 0f;
+            w.setAttributes(lp);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
             if (Build.VERSION.SDK_INT >= 30) {
@@ -295,16 +306,91 @@ final class WebEditorDialog extends Dialog {
         }
     }
 
+    /**
+     * The page says its first screen is laid out: the window shows once the WebView has that screen on its
+     * next frame (its visual state callback), so the first frame seen is the finished one. A WebView that
+     * never answers is shown after REVEAL_WAIT_MS anyway.
+     */
+    private void revealOnceDrawn() {
+        if (revealed || destroyed) return;
+        try {
+            web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long requestId) {
+                    afterPresented(WebEditorDialog.this::reveal);
+                }
+            });
+        } catch (Throwable ex) {
+            afterPresented(this::reveal);
+            return;
+        }
+        root.postDelayed(() -> afterPresented(this::reveal), REVEAL_WAIT_MS);
+    }
+
+    /**
+     * Runs once the window's next frame has been handed to the screen, plus one more frame. The WebView having the
+     * page's screen only means its NEXT frame shows it; the window's alpha goes through the window manager on its
+     * own clock, so showing the window right away could show the frame before (phone round entry2: 3 of 10 light
+     * runs still showed a dark undrawn frame for 34 to 56 ms, each when the page was ready early).
+     */
+    private void afterPresented(Runnable then) {
+        // the first editor since YouTube started (a cold WebView) draws more frames out of sight: entry4 filmed its
+        // one remaining undrawn frame there
+        afterPresented(then, coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
+    }
+
+    private void afterPresented(Runnable then, int frames) {
+        if (revealed || destroyed) return;
+        if (frames <= 0) {
+            // never sooner than MIN_HIDDEN_MS after the editor was made: the WebView's first frames out of sight
+            // can still be undrawn (phone round entry3: 1 dark frame, only in the 2 runs that were ready earliest)
+            long wait = openedAt + MIN_HIDDEN_MS - SystemClock.uptimeMillis();
+            Runnable last = () -> android.view.Choreographer.getInstance().postFrameCallback(t -> then.run());
+            if (wait > 0) root.postDelayed(last, wait);
+            else last.run();
+            return;
+        }
+        // (the commit callback's thread is not promised: back to the main thread first)
+        Runnable next = () -> root.post(() -> afterPresented(then, frames - 1));
+        try {
+            Window w = getWindow();
+            if (Build.VERSION.SDK_INT >= 29 && w != null) {
+                w.getDecorView().getViewTreeObserver().registerFrameCommitCallback(next);
+                w.getDecorView().invalidate(); // a frame to commit, also when nothing else draws
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        android.view.Choreographer.getInstance().postFrameCallback(t -> next.run());
+    }
+
+    /** Frames the window draws out of sight after the WebView has the page's screen, before it shows. */
+    private static final int PRESENTED_FRAMES = 3, PRESENTED_FRAMES_COLD = 6;
+    /** No editor has shown in this process yet. */
+    private static boolean firstInProcess = true;
+    private final boolean coldStart = firstInProcess;
+    /** The editor stays out of sight at least this long after it was made (its ready time was 114 to 275 ms on the phone). */
+    private static final long MIN_HIDDEN_MS = 150;
+
+    /** How long the reveal waits for the WebView's drawn frame at most (about 10 frames). */
+    private static final long REVEAL_WAIT_MS = 160;
+
     private void reveal() {
         if (revealed || destroyed) return;
         revealed = true;
+        firstInProcess = false;
         android.util.Log.i("MorpheVisualEditor", "ready after " + (SystemClock.uptimeMillis() - openedAt) + " ms");
-        // Max, Nov 26: the fade and lift of the whole WebView here hitched. The window is shown at once
+        // the fade and lift of the whole WebView here hitched. The window is shown at once
         // (the page is drawn but out of sight) and the page grows itself in on its compositor: the
         // leave motion played backwards (app-post.js morpheEnter, Android's 450 ms screen timing). Then the window turns dark
         // and the list hides, as before.
         root.setTranslationY(0f);
-        root.setAlpha(1f);
+        Window win = getWindow();
+        if (win != null) {
+            WindowManager.LayoutParams lp = win.getAttributes();
+            lp.alpha = 1f;
+            win.setAttributes(lp);
+        }
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
         root.postDelayed(() -> {
             if (destroyed) return;
@@ -318,7 +404,7 @@ final class WebEditorDialog extends Dialog {
         }, ENTER_MS + 30);
     }
 
-    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion, Max, Dec 5). */
+    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion). */
     private static final long ENTER_MS = 450;
 
     // ------------------------------------------------------------------ files
@@ -397,6 +483,8 @@ final class WebEditorDialog extends Dialog {
                 out.put("meta", new JSONObject(meta));
                 out.put("confirmTitle", confirmTitle());
                 out.put("ytDark", ytDark);
+                // the colour behind everything, which the page wears from its first paint (app-pre.js)
+                out.put("backdrop", String.format("#%06x", backdrop & 0xFFFFFF));
                 String accent = systemAccent(activity);
                 if (accent != null) out.put("accent", accent);
                 JSONObject device = deviceInfo(activity);
@@ -430,6 +518,10 @@ final class WebEditorDialog extends Dialog {
         public void backdrop(String hex) {
             try {
                 int c = 0xFF000000 | (Integer.parseInt(hex.replace("#", "").substring(0, 6), 16) & 0xFFFFFF);
+                try {
+                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(ytDark ? "backdrop_dark" : "backdrop_light", c).apply();
+                } catch (Throwable ignored) {
+                }
                 if (c == backdrop) return;
                 backdrop = c;
                 Utils.runOnMainThread(() -> {
@@ -437,6 +529,14 @@ final class WebEditorDialog extends Dialog {
                     root.setBackgroundColor(c);
                     web.setBackgroundColor(c);
                     Window w = getWindow();
+                    if (!revealed) {
+                        // the settings screen behind, seen while it slides in, takes the page's exact colour too
+                        try {
+                            Window aw = activity.getWindow();
+                            if (aw != null) aw.getDecorView().setBackgroundColor(c);
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     if (revealed && w != null) {
                         w.setBackgroundDrawable(new ColorDrawable(c));
                         w.setStatusBarColor(c);
@@ -455,7 +555,7 @@ final class WebEditorDialog extends Dialog {
 
         @JavascriptInterface
         public void ready() {
-            Utils.runOnMainThread(WebEditorDialog.this::reveal);
+            Utils.runOnMainThread(WebEditorDialog.this::revealOnceDrawn);
         }
 
         /**
@@ -646,7 +746,7 @@ final class WebEditorDialog extends Dialog {
         }
 
         /**
-         * Light taps under the finger (iOS-like feel, Max, Nov 24): the system's own haptics, so they are
+         * Light taps under the finger (iOS-like feel): the system's own haptics, so they are
          * crisp on any motor and follow the phone's touch-feedback setting. toggle: a setting switched;
          * tick: a slider step; snap: a dragged tab or card took a new place; lock: a locked setting was
          * tried; lift: a hold picked something up.
@@ -931,7 +1031,7 @@ final class WebEditorDialog extends Dialog {
      * Morphe's import writes every key its text names, also the ones Morphe itself never exports:
      * its internal state (the cached player script hash, sign-in tokens, client ids). A text from an
      * older Morphe can carry such a line, and an out-of-date player script hash stops every video a
-     * few seconds in for up to three days (Max, Nov 24). An import made from the editor leaves that
+     * few seconds in for up to three days. An import made from the editor leaves that
      * state as it was. Only state that existed before is put back: Morphe's old setting names are
      * also "not exported", empty until an import fills them, and must stay filled so Morphe moves
      * them to the new names at its next start.
@@ -980,7 +1080,7 @@ final class WebEditorDialog extends Dialog {
     /** Closes the editor together with the Morphe settings screen, without showing the list. */
     private void leaveSettings() {
         hiddenList = null; // stays hidden: the activity is finishing
-        // Max, Nov 25: leaving went white, then animated. The page has already faded into the editor's dark
+        // leaving went white, then animated. The page has already faded into the editor's dark
         // background; the settings screen under the editor is made that same dark, with its own views hidden,
         // so taking the editor's window away shows no change and the screen then closes as one dark page.
         try {
@@ -1037,17 +1137,31 @@ final class WebEditorDialog extends Dialog {
     /**
      * The background YouTube's settings have right now: Morphe's own colour for it (its light or dark theme colour
      * setting) when this Morphe build offers it, else YouTube's plain light or dark. The page sends the exact one
-     * once it has loaded (MorpheApp.backdrop); until then everything behind it wears this one (Max, Dec 5: a black
+     * once it has loaded (MorpheApp.backdrop); until then everything behind it wears this one (a black
      * screen showed while the editor came in on a light YouTube).
      */
     static int themeBackground(Activity activity) {
+        // The page's own colour from the last visit in this theme (it can differ from Morphe's: phone round entry2
+        // filmed Morphe's pure black under the page's own dark colour for 100 ms)
+        boolean dark = isYouTubeDark(activity);
         try {
-            Object v = Utils.class.getMethod("getAppBackgroundColor").invoke(null);
-            if (v instanceof Integer c) return 0xFF000000 | c;
+            int seen = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(dark ? "backdrop_dark" : "backdrop_light", 0);
+            if (seen != 0) return seen;
         } catch (Throwable ignored) {
         }
-        return isYouTubeDark(activity) ? 0xFF0F0F0F : 0xFFFFFFFF;
+        // Morphe keeps it in ThemeUtils (its theme colour settings); older builds had it in Utils.
+        for (String owner : new String[]{"app.morphe.extension.shared.theme.ThemeUtils", "app.morphe.extension.shared.Utils"}) {
+            try {
+                Object v = Class.forName(owner).getMethod("getAppBackgroundColor").invoke(null);
+                if (v instanceof Integer c) return 0xFF000000 | c;
+            } catch (Throwable ignored) {
+            }
+        }
+        return dark ? 0xFF0F0F0F : 0xFFFFFFFF;
     }
+
+    /** Where the page's last colour is kept per theme (two ints). */
+    private static final String PREFS = "morphe_visual_editor_entry";
 
     static boolean isYouTubeDark(Activity activity) {
         try {
@@ -1085,7 +1199,7 @@ final class WebEditorDialog extends Dialog {
     }
 
     /**
-     * The lowest Chromium the page is written for (Max, Nov 24: 138, the last version Android 8 and
+     * The lowest Chromium the page is written for (138, the last version Android 8 and
      * 9 get, so only a WebView that never updates is older). The page checks it too (index.html),
      * for a WebView that does not say its version.
      */

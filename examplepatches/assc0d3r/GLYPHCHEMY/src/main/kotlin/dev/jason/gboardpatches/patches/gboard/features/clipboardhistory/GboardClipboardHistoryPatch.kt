@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.shared.isPatchOwned
 
@@ -33,7 +33,7 @@ import dev.jason.gboardpatches.patches.shared.isPatchOwned
 internal val gboardClipboardHistoryPatch = bytecodePatch(
     description = "How long Gboard's clipboard history keeps an item before it is deleted.",
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
 
     val keep by stringOption(
         key = "clipboardKeep",
@@ -130,3 +130,4 @@ private const val STOCK_RETENTION_MILLIS = MILLIS_PER_HOUR
 // 100 years: Gboard deletes on cleanup and the loader's cutoff is now - window, so a century is
 // "never" for a clipboard while staying a real, comparable long.
 private const val KEEP_FOREVER_MILLIS = 100L * 365 * 24 * MILLIS_PER_HOUR
+

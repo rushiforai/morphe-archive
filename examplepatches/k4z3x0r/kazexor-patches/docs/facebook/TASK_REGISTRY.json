@@ -1,0 +1,43 @@
+{
+  "app": "Facebook",
+  "brand": "Facebook X0R",
+  "package": "com.facebook.katana",
+  "clone_package": "com.facebook.katana.x0r",
+  "target_version": "589.0.0.103.55",
+  "target_version_code": 707827228,
+  "target_xapk_sha256": "d590e91d8abf4a41f7fe5d3331f6d3eadb5757ce6b44e81187cf182c1402e200",
+  "patched_default17_sha256": "fe670f37d4c967790ba183a024086af42330b27ce6bcc8a090a03a384eb6b205",
+  "patched_clone24_sha256": "767c5626ac79740de5aa77cb5508713aebe87a1fe94bad0f090cc4a3ecd4e5a6",
+  "patch_count": 24,
+  "feature_count": 23,
+  "default_enabled_count": 17,
+  "zero_stub_verified": true,
+  "status": "VERIFIED_ARM64_AND_AUDITED",
+  "devices_verified": [
+    {
+      "serial": "49d8c506",
+      "model": "22081212G",
+      "sdk": 35,
+      "abi": "arm64-v8a",
+      "configs": ["ConfigC_All24_Clone_ARM64"],
+      "stock_untouched": "589.0.0.100.55",
+      "cold_launch_ms": 662,
+      "pss_kb": 278168,
+      "p90_ms": 6,
+      "fatals": 0
+    },
+    {
+      "serial": "127.0.0.1:16544",
+      "model": "ASUS_AI2205_A",
+      "sdk": 32,
+      "abi": "x86_64",
+      "non_root": true,
+      "art_verify": true,
+      "exported_false_enforced": true,
+      "translated_start_hook_fired": true,
+      "init_applied_count": 16,
+      "java_fatals": 0,
+      "note": "ARM64-only libdexload.so requires native arm64-v8a hardware; 0 Java exceptions."
+    }
+  ]
+}

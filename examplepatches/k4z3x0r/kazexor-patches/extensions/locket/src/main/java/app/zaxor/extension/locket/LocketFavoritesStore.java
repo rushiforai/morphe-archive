@@ -377,12 +377,8 @@ public final class LocketFavoritesStore {
         File tmp = new File(dir, item.localFileName + ".tmp");
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(item.mediaUrl);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            conn.setReadTimeout(READ_TIMEOUT_MS);
-            conn.setInstanceFollowRedirects(true);
-            conn.setRequestProperty("User-Agent", "Locket/1.247.3 Android");
+            conn = LocketVipStore.openSafeHttpsGet(
+                    item.mediaUrl, "Locket/1.247.3 Android", null, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, 3);
             if (conn.getResponseCode() == 200) {
                 long cap = item.isVideo ? MAX_VIDEO_BYTES : MAX_IMG_BYTES;
                 try (InputStream is = conn.getInputStream();
@@ -396,6 +392,9 @@ public final class LocketFavoritesStore {
                     }
                     //noinspection ResultOfMethodCallIgnored
                     tmp.renameTo(dst);
+                } else if (tmp.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
                 }
             }
         } catch (Throwable t) {

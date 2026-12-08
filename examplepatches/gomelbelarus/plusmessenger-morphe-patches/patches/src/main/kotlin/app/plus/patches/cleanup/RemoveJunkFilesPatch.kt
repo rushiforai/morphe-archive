@@ -80,15 +80,28 @@ internal object CommonmarkEntitiesFingerprint : Fingerprint(
     strings = listOf(COMMONMARK_ENTITIES),
 )
 
+/**
+ * Ln0a (n0a).r() — сборка строки ссылки канала. Содержит строки «ChannelLink» и
+ * «https://t.me/plusmsgr», которые нужно очистить.
+ */
+internal object Ln0aChannelLinkFingerprint : Fingerprint(
+    name = "r",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("ChannelLink", "https://t.me/plusmsgr"),
+)
+
 @Suppress("unused")
 val removeJunkFilesPatch = patch(
-    name = "09 Clean resources",
+    name = "06 Clean resources",
     description = "Удаляет папки kotlin, com, fabric, META-INF, okhttp3, org, assets/dexopt, " +
             "служебные файлы в корне APK (*.properties, *.proto, version.txt, builddef.lst, " +
             "DebugProbesKt.bin и т.д.), конфигурацию рекламных сервисов gma_ad_services_config " +
             "(res/XrZ.xml) и лишние бинарные файлы локализаций из assets (остаются ru и en). " +
-            "Также меняет ссылку поддержки на t.me/DroidModded, подсказку цвета в редакторе " +
-            "темы на синий FF2196F3 и отключает домашнюю рекламу тем Plus. Автор: Айфона нет (4PDA).",
+            "Также очищает строки брендинга: ссылку поддержки на t.me/DroidModded, " +
+            "строку ссылки канала Ln0a.r() (убирает https://t.me/plusmsgr, оставляет ChannelLink), " +
+            "подсказку цвета в редакторе темы на синий FF2196F3 и отключает домашнюю рекламу " +
+            "тем Plus. Автор: Айфона нет (4PDA).",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -171,6 +184,13 @@ val removeJunkFilesPatch = patch(
         // Support link: ссылка на группу Plus → DroidModded.
         SupportLinkFingerprint.methodOrNull?.apply {
             replaceStringConstant("https://t.me/+uufT4kle-OU0ZTJk", NEW_SUPPORT_LINK)
+        }
+
+        // Ln0a.r() — строка ссылки на канал Plus: убираем из неё «https://t.me/plusmsgr»
+        // (оставляем «ChannelLink»).
+        Ln0aChannelLinkFingerprint.methodOrNull?.apply {
+            replaceStringConstant("https://t.me/plusmsgr", "")
+            replaceStringConstant("ChannelLink", "ChannelLink")
         }
 
         // Theme editor blue color: подсказка HEX-цвета FF009688 (зелёный) → FF2196F3 (синий).

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v38.0.1 — Feature Overview Poster</title>
-  <desc id="desc">Six-pillar architectural overview of Rambler Bangla v38.0.1: RBLM v4 Context LM (112.6k trigrams, 1,808 merges, 499k BD YouTube/dialect lines) + RBLR v1 Loanword Repair + RBCS v2/RBPN v2 CRFs, Optional AI Cleanup &amp; Direct BD Audio ASR, Live Dictation Playground with 3-Mode Bangla ITN, Personalized Strip 2.0, Row Swipe Undo &amp; Calculator 2.0, Zero-Overlap Settings with Native Voice Toolbar, and AMOLED Dark with SHA-256 OTA.</desc>
+  <title id="title">Rambler Bangla v40.1.0 — Feature Overview Poster</title>
+  <desc id="desc">Six-pillar architectural overview of Rambler Bangla v40.1.0: 68 Morphe 2.6 patches for Gboard 18.5.4, movable Floating Voice Toolbar &amp; Shrinkable Circular Rambler+ Orb with animated perimeter waveform border &amp; GTA 5 radial wheel, RBLM v5 Context LM (116 BanglaBERT zero-FP confusables, 112.6k trigrams, 1,809 merges) + RBLR v2 Loanword Repair (16,412 pairs) + True Viterbi RBPN v2 &amp; Leak-Free RBCS v2 CRFs in 14.43 MB flat arrays, 16 zero-alloc waveform styles + 280 ms Commit Sweep &amp; 5 procedural Dictation Sounds, Second Toolbar Row &amp; Snippets &amp; Scripts (QuickJS-NG v0.18.0), Unlimited Undo &amp; Translate + Inline Spell Checker Chips + Emoji Kitchen Browse, Upgraded Patches UX with live status badges, and AMOLED Dark with SHA-256 OTA.</desc>
   <defs>
     <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#040B16"/>
@@ -17,41 +17,41 @@
 
   <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
     <!-- Header -->
-    <text x="44" y="52" font-size="25" font-weight="800" fill="#F2F6FC">Everything Inside Rambler Bangla <tspan fill="#F6B13E">v38.0.1</tspan></text>
-    <text x="44" y="78" font-size="14.2" fill="#AFC5DF">RBLM v4 + RBLR v1 (499k BD YouTube ML) · Optional Direct BD ASR · Row Swipe Undo · Voice Toolbar · Strip 2.0 · 62 Patches · GPL-3.0.</text>
+    <text x="44" y="52" font-size="25" font-weight="800" fill="#F2F6FC">Everything Inside Rambler Bangla <tspan fill="#F6B13E">v40.1.0</tspan></text>
+    <text x="44" y="78" font-size="14.2" fill="#AFC5DF">68 Morphe 2.6 Patches · Movable Floating Voice Toolbar &amp; Circular Orb · GTA 5 Radial Wheel · 16 Animated Border Waveforms · QuickJS v0.18 · RBLM v5 + RBLR v2.</text>
 
     <!-- Row 1 -->
-    <!-- Card 1: Deterministic Orthography & RBLM v4 + RBLR v1 + CRFs -->
+    <!-- Card 1: Deterministic Orthography & RBLM v5 + RBLR v2 + CRFs -->
     <g transform="translate(44 104)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#F6B13E" stroke-opacity="0.55" stroke-width="1.5"/>
       <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#F6B13E"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">v38.0.1 · ZERO-JANK + 499K BD YOUTUBE ML</text>
-      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">RBLM v4, RBLR v1 &amp; CRFs</text>
-      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">150,887-word BD lexicon, 112.6k trigrams, 1,808</text>
-      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">merges, 1,564 zero-FP RBLR v1 loan repairs &amp;</text>
-      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">RBCS v2 / RBPN v2 + optional Direct BD ASR.</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">v40.0.0 · 57% LESS RAM + -127.6 KB DEX</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">RBLM v5, RBLR v2 &amp; Viterbi CRFs</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">14.43 MB flat arrays, 116 BanglaBERT zero-FP</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">confusables, 16,412 RBLR v2 loan repairs &amp;</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">true PyTorch Viterbi RBPN v2 + RBCS v2 CRFs.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
-      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">&lt;5 ms · Zero native weights · Zero hallucinations</text>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">&lt;1 ms mean · 6,726 V37-V40 cases · 0.00% EN FP</text>
     </g>
 
     <!-- Card 2: Live Dictation Playground, ITN & 3-Mode Voice -->
     <g transform="translate(450 104)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
       <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#8BE3A8"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">3-MODE VOICE · LIVE PLAYGROUND</text>
-      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Live Dictation Playground &amp; ITN</text>
-      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Pure Bangla, Mixed (RBCS v1) &amp; English bypass,</text>
-      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Spoken Bangla ITN, Spoken Edit Commands &amp;</text>
-      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">interactive stage-by-stage Playground + Fix 2.0.</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">NEW IN v40.1.0 · FLOATING TOOLBAR &amp; ORB</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Voice Toolbar, Orb &amp; 16 Waves</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Drag Horizontal/Vertical pill or Circular Orb</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">anywhere, GTA 5 hold wheel, live 16-style</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">border waveform + 280 ms Sweep &amp; 5 Sounds.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
-      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">20,607 Loans · 25,074 Banglish · Fix &amp; Learn 2.0</text>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">Zero bottom popup · Zero per-frame allocs</text>
     </g>
 
     <!-- Card 3: Personalized Strip 2.0 -->
     <g transform="translate(856 104)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#5FA3DA" stroke-opacity="0.6" stroke-width="1.5"/>
       <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#5FA3DA"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8EC2EE" letter-spacing="0.7">NEW IN v37.2.0 · STRIP 2.0</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8EC2EE" letter-spacing="0.7">STRIP 2.0 · MACROS &amp; PLAYGROUND</text>
       <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Personalized Strip 2.0 &amp; Macros</text>
       <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Learns @mentions, #hashtags, /commands &amp;</text>
       <text x="22" y="112" font-size="12.8" fill="#C4D7EC">/snippets on Gboard's strip, live /date /time</text>
@@ -65,26 +65,26 @@
     <g transform="translate(44 328)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
       <rect x="14" y="0" width="352" height="3" rx="1.5" fill="#8BE3A8" fill-opacity="0.65"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">NEW IN v37.4.0 · ROW SWIPE &amp; CALCULATOR 2.0</text>
-      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Row Swipe Undo &amp; Typing Tools</text>
-      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Swipe rows 2 &amp; 3 left/right for native Undo/</text>
-      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Redo or Flexboard Delete/Restore; inline %, ^,</text>
-      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">Bengali Calculator 2.0 &amp; opt-in SwiftKey tools.</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">NEW IN v40.0.0 · GBOARDWU v4.7 + PIXELBOARD</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">2nd Toolbar, QuickJS &amp; Undo</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Second Toolbar Row, Snippets &amp; Scripts (32</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">QuickJS v0.18 APIs), Hide Accents, Unlimited</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">Undo/Translate, Spell Chips &amp; Row Swipe Undo.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
-      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">Fail-closed privacy · SwiftKey OFF by default</text>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">Calculator 2.0 · Emoji Kitchen · TalkBack Fix</text>
     </g>
 
     <!-- Card 5: Reorganized Settings & Insights 2.0 -->
     <g transform="translate(450 328)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
       <rect x="14" y="0" width="352" height="3" rx="1.5" fill="#F6B13E" fill-opacity="0.65"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">REORGANIZED SETTINGS · INSIGHTS 2.0</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">UPGRADED PATCHES UX · LIVE BADGES</text>
       <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Clean Settings &amp; Power Tools</text>
-      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Deduplicated Settings: AMOLED in Appearance,</text>
-      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Quick Hub in Voice, Hide Icon in System; 7-day</text>
-      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">sparklines, Hex waves &amp; atomic drag clipboard.</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Live On/Off badges, named subsections, 1-tap</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">App Updates in System, Live Hub Search, 1–10</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">clipboard columns &amp; atomic drag reorder.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
-      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">62 Morphe patches · Direct Boot CE safe</text>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">68 Morphe 2.6 patches · Direct Boot CE safe</text>
     </g>
 
     <!-- Card 6: Themes & Auto-OTA -->
@@ -97,7 +97,7 @@
       <text x="22" y="112" font-size="12.8" fill="#C4D7EC">in-app back stack + Hub update banner, 5 MB</text>
       <text x="22" y="132" font-size="12.8" fill="#C4D7EC">backups &amp; single-flight SHA256SUMS.txt OTA.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
-      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">Settings → About → Updates · Zero telemetry</text>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">About / Patches → App Updates · Zero telemetry</text>
     </g>
   </g>
 </svg>

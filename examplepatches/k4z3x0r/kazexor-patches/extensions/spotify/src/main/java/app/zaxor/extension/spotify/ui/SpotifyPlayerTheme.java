@@ -71,27 +71,221 @@ public final class SpotifyPlayerTheme {
         return MINI_PLAYER_BG[Math.max(0, Math.min(MINI_PLAYER_BG.length - 1, idx))];
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Field> FEATURE_TYPE_FIELD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Field> SECTION_INFO_FIELD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Field[]> DECLARED_FIELDS_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.lang.reflect.Field NO_FIELD;
+    static {
+        java.lang.reflect.Field f = null;
+        try {
+            f = SpotifyPlayerTheme.class.getDeclaredField("PLAYER_BG");
+        } catch (NoSuchFieldException ignored) {
+        }
+        NO_FIELD = f;
+    }
+
+    private static java.lang.reflect.Field findCachedField(
+            Class<?> cls, String name, java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Field> cache) {
+        java.lang.reflect.Field cached = cache.get(cls);
+        if (cached != null) return cached == NO_FIELD ? null : cached;
+        java.lang.reflect.Field found = null;
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            try {
+                found = cur.getDeclaredField(name);
+                found.setAccessible(true);
+                break;
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        if (NO_FIELD != null) {
+            cache.put(cls, found != null ? found : NO_FIELD);
+        }
+        return found;
+    }
+
+    private static java.lang.reflect.Field[] getCachedFields(Class<?> cls) {
+        java.lang.reflect.Field[] cached = DECLARED_FIELDS_CACHE.get(cls);
+        if (cached != null) return cached;
+        java.util.ArrayList<java.lang.reflect.Field> list = new java.util.ArrayList<>();
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            String cn = cur.getName();
+            if (cn.startsWith("java.") || cn.startsWith("android.") || cn.startsWith("com.google.protobuf.")) break;
+            for (java.lang.reflect.Field f : cur.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (f.getType().isPrimitive()) continue;
+                try {
+                    f.setAccessible(true);
+                    list.add(f);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        java.lang.reflect.Field[] arr = list.toArray(new java.lang.reflect.Field[0]);
+        DECLARED_FIELDS_CACHE.put(cls, arr);
+        return arr;
+    }
+
+    private static final class ScanResult {
+        boolean hasAd;
+        boolean hasPodcastUriOrId;
+        boolean hasMusicUri;
+        int visited;
+    }
+
+    private static final int MAX_SCAN_DEPTH = 5;
+    private static final int MAX_SCAN_VISITED = 120;
+
+    private static void scanSectionStrings(
+            Object obj, int depth, java.util.IdentityHashMap<Object, Boolean> seen, ScanResult out) {
+        if (obj == null || out.hasAd) return;
+        if (obj instanceof String) {
+            String lower = ((String) obj).toLowerCase(java.util.Locale.ROOT);
+            if (lower.isEmpty()) return;
+            if (lower.contains("brand_ad") || lower.contains("display_ad")
+                    || lower.contains("sponsorship") || lower.contains("sponsored")
+                    || lower.contains("spotify:ad:")) {
+                out.hasAd = true;
+                return;
+            }
+            if (lower.contains("spotify:show:") || lower.contains("spotify:episode:")
+                    || lower.contains("spotify:audiobook:") || lower.contains("podcast") || lower.contains("audiobook")) {
+                out.hasPodcastUriOrId = true;
+            }
+            if (lower.contains("spotify:track:") || lower.contains("spotify:album:")
+                    || lower.contains("spotify:playlist:") || lower.contains("spotify:artist:")) {
+                out.hasMusicUri = true;
+            }
+            return;
+        }
+        if (depth > MAX_SCAN_DEPTH || out.visited >= MAX_SCAN_VISITED) return;
+        if (obj instanceof CharSequence || obj instanceof Number || obj instanceof Boolean || obj instanceof Enum<?>) {
+            return;
+        }
+        if (seen.put(obj, Boolean.TRUE) != null) return;
+        out.visited++;
+        if (obj instanceof Iterable<?>) {
+            int count = 0;
+            for (Object elem : (Iterable<?>) obj) {
+                if (++count > 24 || out.visited >= MAX_SCAN_VISITED || out.hasAd) break;
+                scanSectionStrings(elem, depth, seen, out);
+            }
+            return;
+        }
+        if (obj instanceof java.util.Map<?, ?>) {
+            int count = 0;
+            for (java.util.Map.Entry<?, ?> e : ((java.util.Map<?, ?>) obj).entrySet()) {
+                if (++count > 24 || out.visited >= MAX_SCAN_VISITED || out.hasAd) break;
+                scanSectionStrings(e.getValue(), depth, seen, out);
+            }
+            return;
+        }
+        for (java.lang.reflect.Field f : getCachedFields(obj.getClass())) {
+            if (out.visited >= MAX_SCAN_VISITED || out.hasAd) break;
+            try {
+                scanSectionStrings(f.get(obj), depth + 1, seen, out);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static boolean hasEmbeddedAdMarker(Object section, Object feature) {
+        try {
+            ScanResult scan = new ScanResult();
+            java.util.IdentityHashMap<Object, Boolean> seen = new java.util.IdentityHashMap<>();
+            java.lang.reflect.Field siField = findCachedField(section.getClass(), "sectionInfo_", SECTION_INFO_FIELD_CACHE);
+            if (siField != null) {
+                scanSectionStrings(siField.get(section), 0, seen, scan);
+            }
+            if (!scan.hasAd) {
+                scanSectionStrings(feature, 0, seen, scan);
+            }
+            return scan.hasAd;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /**
-     * Live filter for Home shelves when user opts into Hide Podcasts or Hide Video Shelves.
-     * Strictly filters ONLY user media-format preferences (podcasts, audiobooks, watch/video carousels)
-     * and never suppresses ad placements.
+     * Live R8-immune filter for Home shelves when user opts into Hide Podcasts, Hide Video Shelves,
+     * or Hide Concerts & Live Events cards. Inspects unobfuscated protobuf {@code featureType_} class
+     * names plus runtime UTF-8 strings (because R8 renames protobuf {@code get*()} methods, breaking
+     * {@code GeneratedMessageLite.toString()}). Strictly never suppresses ad placements.
      */
     public static boolean shouldHideHomeSection(Object section) {
         if (section == null) return false;
         boolean hidePod = SpotifySettings.isActive("hide_podcasts_filter");
         boolean hideVid = SpotifySettings.isActive("hide_video_shelves");
-        if (!hidePod && !hideVid) return false;
+        boolean hideConcerts = SpotifySettings.isActive("hide_concerts_promos");
+        boolean hideClipsMerch = SpotifySettings.isActive("hide_clips_merch_minichat");
+        if (!hidePod && !hideVid && !hideConcerts && !hideClipsMerch) return false;
         try {
+            java.lang.reflect.Field ftField = findCachedField(section.getClass(), "featureType_", FEATURE_TYPE_FIELD_CACHE);
+            if (ftField != null) {
+                Object feature = ftField.get(section);
+                if (feature != null) {
+                    String fName = feature.getClass().getSimpleName();
+                    // Strict ad/monetization guard: NEVER hide ImageBrandAd / VideoBrandAd / Sponsorship / Sponsored* / *Ad.
+                    if (fName.contains("BrandAd") || fName.contains("DisplayAd")
+                            || fName.contains("Sponsorship") || fName.contains("Sponsored")
+                            || fName.endsWith("Ad")) {
+                        return false;
+                    }
+                    if (hidePod && "PodcastHeroCarousel".equals(fName)) {
+                        return !hasEmbeddedAdMarker(section, feature);
+                    }
+                    if (hideVid && ("WatchFeed".equals(fName)
+                            || "VideoCarousel".equals(fName)
+                            || "VideoPromo".equals(fName))) {
+                        return !hasEmbeddedAdMarker(section, feature);
+                    }
+                    if (hideConcerts && ("ConcertCampaign".equals(fName) || "LiveEvent".equals(fName))) {
+                        return !hasEmbeddedAdMarker(section, feature);
+                    }
+                    if (hideClipsMerch && ("MerchCarousel".equals(fName)
+                            || "ArtistMerch".equals(fName)
+                            || "ClipsCarousel".equals(fName)
+                            || "MusicClips".equals(fName)
+                            || "ShortFormVideo".equals(fName))) {
+                        return !hasEmbeddedAdMarker(section, feature);
+                    }
+                }
+                if (hidePod) {
+                    ScanResult scan = new ScanResult();
+                    java.util.IdentityHashMap<Object, Boolean> seen = new java.util.IdentityHashMap<>();
+                    java.lang.reflect.Field siField = findCachedField(section.getClass(), "sectionInfo_", SECTION_INFO_FIELD_CACHE);
+                    if (siField != null) {
+                        scanSectionStrings(siField.get(section), 0, seen, scan);
+                    }
+                    scanSectionStrings(feature, 0, seen, scan);
+                    if (scan.hasAd) return false;
+                    if (scan.hasPodcastUriOrId && !scan.hasMusicUri) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            // Legacy/non-protobuf fallback (e.g., pre-Casita builds or unit test plain objects)
             String desc = section.toString();
             if (desc == null || desc.isEmpty()) return false;
             String lower = desc.toLowerCase(java.util.Locale.ROOT);
-            if (lower.contains("brand_ad") || lower.contains("display_ad") || lower.contains("sponsorship")) {
+            if (lower.contains("brand_ad") || lower.contains("display_ad")
+                    || lower.contains("sponsorship") || lower.contains("sponsored")
+                    || lower.contains("spotify:ad:")) {
                 return false;
             }
             if (hidePod && (lower.contains("podcast") || lower.contains("audiobook") || lower.contains("spotify:show:") || lower.contains("spotify:episode:"))) {
                 return true;
             }
             if (hideVid && (lower.contains("watch_feed") || lower.contains("video_carousel") || lower.contains("music_video"))) {
+                return true;
+            }
+            if (hideConcerts && (lower.contains("concert_campaign") || lower.contains("live_event"))) {
+                return true;
+            }
+            if (hideClipsMerch && (lower.contains("merch_carousel") || lower.contains("clips_carousel") || lower.contains("short_form_video"))) {
                 return true;
             }
         } catch (Throwable ignored) {
@@ -132,7 +326,10 @@ public final class SpotifyPlayerTheme {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.List<?> filterHomeSections(java.util.List<?> sections) {
         if (sections == null || sections.isEmpty()) return sections;
-        if (!SpotifySettings.isActive("hide_podcasts_filter") && !SpotifySettings.isActive("hide_video_shelves")) {
+        if (!SpotifySettings.isActive("hide_podcasts_filter")
+                && !SpotifySettings.isActive("hide_video_shelves")
+                && !SpotifySettings.isActive("hide_concerts_promos")
+                && !SpotifySettings.isActive("hide_clips_merch_minichat")) {
             return sections;
         }
         java.util.ArrayList<Object> kept = new java.util.ArrayList<>(sections.size());

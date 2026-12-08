@@ -53,7 +53,8 @@ app table in `README.md`. Keep those anchors stable when changing the generator.
 Releases are created manually. Run the [release workflow](.github/workflows/release.yml)
 from the Actions tab (**Run workflow**) on `main`. [`.releaserc`](.releaserc) determines
 the next version from the commit history and publishes the bundle with
-[semantic-release](https://semantic-release.gitbook.io/).
+[semantic-release](https://semantic-release.gitbook.io/). The patch component is
+kept in `0..9`: a patch release after `1.13.9` becomes `1.14.0`, not `1.13.10`.
 
 Do not create releases or edit generated files by hand. Do not force-push
 semantic-release commits: if a release is broken, create a new release instead of

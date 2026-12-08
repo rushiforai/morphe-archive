@@ -1,3 +1,15 @@
+## [1.1.1](https://github.com/Saurabh825/morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+### 🚀 Updated App Support
+
+* **BlaBlaCar:** Add support for `6.42.0` ([8f066dc](https://github.com/Saurabh825/morphe-patches/commit/8f066dc5fe1b8a44f005f4b19474a4721eeb329b))
+
+## [1.1.1-dev.1](https://github.com/Saurabh825/morphe-patches/compare/v1.1.0...v1.1.1-dev.1) (2026-12-07)
+
+### 🚀 Updated App Support
+
+* **BlaBlaCar:** Add support for `6.42.0` ([8f066dc](https://github.com/Saurabh825/morphe-patches/commit/8f066dc5fe1b8a44f005f4b19474a4721eeb329b))
+
 ## [1.1.0](https://github.com/Saurabh825/morphe-patches/compare/v1.0.2...v1.1.0) (2026-12-06)
 
 ### ✨ New Features

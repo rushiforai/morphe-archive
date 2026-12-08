@@ -11,20 +11,20 @@ import android.view.animation.PathInterpolator;
  * ({@code r(theta) in [0, 1]}), guaranteeing smooth {@code C1} cubic Bezier interpolation between
  * any pair of shapes with zero self-intersections and zero per-frame allocations.
  */
-final class ExpressiveCoverShapes {
+public final class ExpressiveCoverShapes {
 
     static final int SAMPLE_COUNT = 72;
 
-    static final int SHAPE_CIRCLE = 0;
-    static final int SHAPE_SQUIRCLE = 1;
-    static final int SHAPE_CLOVER_4 = 2;
-    static final int SHAPE_COOKIE_6 = 3;
-    static final int SHAPE_PUFFY_DIAMOND = 4;
-    static final int SHAPE_COOKIE_8 = 5;
-    static final int SHAPE_SOFT_BURST = 6;
+    public static final int SHAPE_CIRCLE = 0;
+    public static final int SHAPE_SQUIRCLE = 1;
+    public static final int SHAPE_CLOVER_4 = 2;
+    public static final int SHAPE_COOKIE_6 = 3;
+    public static final int SHAPE_PUFFY_DIAMOND = 4;
+    public static final int SHAPE_COOKIE_8 = 5;
+    public static final int SHAPE_SOFT_BURST = 6;
 
     /** Ordered standby sequence cycled while a track is actively playing. */
-    static final int[] STANDBY_SEQUENCE = {
+    public static final int[] STANDBY_SEQUENCE = {
             SHAPE_SQUIRCLE,
             SHAPE_CLOVER_4,
             SHAPE_COOKIE_6,
@@ -33,9 +33,9 @@ final class ExpressiveCoverShapes {
             SHAPE_SOFT_BURST
     };
 
-    static final float HOLD_DURATION_SEC = 2.1f;
-    static final float MORPH_DURATION_SEC = 0.85f;
-    static final float ROTATION_DEG_PER_SEC = 10f;
+    public static final float HOLD_DURATION_SEC = 2.1f;
+    public static final float MORPH_DURATION_SEC = 0.85f;
+    public static final float ROTATION_DEG_PER_SEC = 10f;
 
     private static final float[] COS_TABLE = new float[SAMPLE_COUNT];
     private static final float[] SIN_TABLE = new float[SAMPLE_COUNT];
@@ -85,17 +85,66 @@ final class ExpressiveCoverShapes {
     }
 
     /** Scratch buffers owned by a single View instance to avoid per-frame allocations. */
-    static final class Scratch {
+    public static final class Scratch {
         final float[] ptsX = new float[SAMPLE_COUNT];
         final float[] ptsY = new float[SAMPLE_COUNT];
+
+        public Scratch() {
+        }
     }
 
     private ExpressiveCoverShapes() {
     }
 
-    static float evaluateMorphCurve(float linearProgress) {
+    /**
+     * Populates {@code outPath} with a static closed cubic-Bezier contour for {@code shapeIndex}
+     * centered at {@code (cx, cy)} with outer radius {@code maxRadiusPx}.
+     */
+    public static void buildStaticShapePath(
+            Path outPath,
+            Scratch scratch,
+            float cx,
+            float cy,
+            float maxRadiusPx,
+            int shapeIndex
+    ) {
+        buildMorphedPath(outPath, scratch, cx, cy, maxRadiusPx, 1f, shapeIndex, shapeIndex, 0f);
+    }
+
+    public static float evaluateMorphCurve(float linearProgress) {
         float clamped = Math.max(0f, Math.min(1f, linearProgress));
         return MORPH_INTERPOLATOR.getInterpolation(clamped);
+    }
+
+    /** Deterministically selects an expressive standby shape from an arbitrary integer seed. */
+    public static int pickExpressiveShape(int seed) {
+        int idx = (seed & 0x7FFFFFFF) % STANDBY_SEQUENCE.length;
+        return STANDBY_SEQUENCE[idx];
+    }
+
+    /** Deterministically selects an expressive standby shape from a title or media key. */
+    public static int pickExpressiveShape(String key) {
+        if (key == null) {
+            return SHAPE_SQUIRCLE;
+        }
+        String trimmed = key.trim();
+        if (trimmed.isEmpty()) {
+            return SHAPE_SQUIRCLE;
+        }
+        int h = trimmed.hashCode();
+        h ^= (h >>> 16);
+        h *= 0x85ebca6b;
+        h ^= (h >>> 13);
+        return pickExpressiveShape(h);
+    }
+
+    /** Returns true when width and height form an approximately square cover thumbnail. */
+    public static boolean isApproximatelySquare(float w, float h) {
+        if (w <= 4f || h <= 4f) {
+            return false;
+        }
+        float ratio = w / h;
+        return ratio >= 0.85f && ratio <= 1.18f;
     }
 
     /**
@@ -104,7 +153,7 @@ final class ExpressiveCoverShapes {
      * (when {@code playMorph == 0}) into the active standby morph between {@code fromShape} and
      * {@code toShape}.
      */
-    static void buildMorphedPath(
+    public static void buildMorphedPath(
             Path outPath,
             Scratch scratch,
             float cx,
@@ -115,7 +164,38 @@ final class ExpressiveCoverShapes {
             int toShape,
             float morphT
     ) {
-        float[] circleR = SHAPE_RADII[SHAPE_CIRCLE];
+        buildRestingToStandbyPath(
+                outPath,
+                scratch,
+                cx,
+                cy,
+                maxRadiusPx,
+                SHAPE_CIRCLE,
+                playMorph,
+                fromShape,
+                toShape,
+                morphT);
+    }
+
+    /**
+     * Populates {@code outPath} with a smooth closed cubic-Bezier contour centered at
+     * {@code (cx, cy)} with outer radius {@code maxRadiusPx}, blending from {@code restingShape}
+     * (when {@code playMorph == 0}) into the active standby morph between {@code fromShape} and
+     * {@code toShape}.
+     */
+    public static void buildRestingToStandbyPath(
+            Path outPath,
+            Scratch scratch,
+            float cx,
+            float cy,
+            float maxRadiusPx,
+            int restingShape,
+            float playMorph,
+            int fromShape,
+            int toShape,
+            float morphT
+    ) {
+        float[] restR = SHAPE_RADII[clampShapeIndex(restingShape)];
         float[] fromR = SHAPE_RADII[clampShapeIndex(fromShape)];
         float[] toR = SHAPE_RADII[clampShapeIndex(toShape)];
         float[] px = scratch.ptsX;
@@ -123,7 +203,7 @@ final class ExpressiveCoverShapes {
 
         for (int i = 0; i < SAMPLE_COUNT; i++) {
             float standbyR = fromR[i] + (toR[i] - fromR[i]) * morphT;
-            float rNorm = circleR[i] + (standbyR - circleR[i]) * playMorph;
+            float rNorm = restR[i] + (standbyR - restR[i]) * playMorph;
             float r = maxRadiusPx * Math.max(0.5f, rNorm);
             px[i] = cx + r * COS_TABLE[i];
             py[i] = cy + r * SIN_TABLE[i];

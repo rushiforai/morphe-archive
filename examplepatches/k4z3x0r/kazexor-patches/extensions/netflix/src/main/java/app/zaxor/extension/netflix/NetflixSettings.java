@@ -7,8 +7,10 @@ import android.content.SharedPreferences;
 import org.json.JSONObject;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -144,6 +146,20 @@ public final class NetflixSettings {
     public static final String KEY_SLEEP_TIMER_END_MS = "nf_sleep_timer_end_ms";
     public static final String KEY_SLEEP_TIMER_MINUTES = "nf_sleep_timer_minutes";
 
+    // Wave B: Ear Health Guard, Per-Device Audio Profiles, Volume-Key Seek
+    public static final String KEY_EAR_HEALTH_THRESHOLD_MIN = "nf_ear_health_threshold_min";
+    public static final String KEY_EAR_HEALTH_AUTO_STEP_DOWN = "nf_ear_health_auto_step_down";
+    public static final String KEY_VOLUME_KEY_HOLD_MS = "nf_volume_key_hold_ms";
+    public static final String KEY_AUDIO_PROF_BT_DB = "nf_audio_prof_bt_db";
+    public static final String KEY_AUDIO_PROF_BT_DSP = "nf_audio_prof_bt_dsp";
+    public static final String KEY_AUDIO_PROF_WIRED_DB = "nf_audio_prof_wired_db";
+    public static final String KEY_AUDIO_PROF_WIRED_DSP = "nf_audio_prof_wired_dsp";
+    public static final String KEY_AUDIO_PROF_SPK_DB = "nf_audio_prof_spk_db";
+    public static final String KEY_AUDIO_PROF_SPK_DSP = "nf_audio_prof_spk_dsp";
+
+    // Wave J: Stereo Audio Balance (-100..+100)
+    public static final String KEY_AUDIO_BALANCE_PCT = "nf_audio_balance_pct";
+
     private static final Set<String> APPLIED_FEATURES = Collections.synchronizedSet(new HashSet<String>());
     private static final Map<String, String> PATCH_DEFAULTS = new ConcurrentHashMap<>();
     private static final Map<String, Object> MEMORY_PREFS = new ConcurrentHashMap<>();
@@ -164,7 +180,13 @@ public final class NetflixSettings {
         }
         appContext = app;
         if (prefs == null) {
-            prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            try {
+                if (!android.os.Process.isIsolated()) {
+                    prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                }
+            } catch (Throwable ignored) {
+                // Isolated / Direct-Boot child processes cannot access credential-encrypted SharedPreferences.
+            }
         }
     }
 
@@ -277,7 +299,9 @@ public final class NetflixSettings {
     }
 
     public static void setLanguage(String lang) {
-        putString(KEY_LANGUAGE, lang == null ? NetflixI18n.LANG_AUTO : lang);
+        String clean = app.zaxor.aurora.AuroraI18n.normalizeMode(lang);
+        app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(clean);
+        putString(KEY_LANGUAGE, clean);
     }
 
     public static boolean isSkipIntros() {
@@ -639,11 +663,11 @@ public final class NetflixSettings {
 
     public static String getSubtitleColor() {
         String raw = getString(KEY_SUB_COLOR, defaultString(KEY_SUB_COLOR, "white"));
-        return (raw == null || raw.trim().isEmpty()) ? "white" : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? "white" : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setSubtitleColor(String color) {
-        putString(KEY_SUB_COLOR, (color == null || color.trim().isEmpty()) ? "white" : color.trim().toLowerCase());
+        putString(KEY_SUB_COLOR, (color == null || color.trim().isEmpty()) ? "white" : color.trim().toLowerCase(Locale.ROOT));
     }
 
     public static int getSubtitleSizePercent() {
@@ -660,20 +684,20 @@ public final class NetflixSettings {
 
     public static String getSubtitleBgOpacity() {
         String raw = getString(KEY_SUB_BG_OPACITY, defaultString(KEY_SUB_BG_OPACITY, "NONE"));
-        return (raw == null || raw.trim().isEmpty()) ? "NONE" : raw.trim().toUpperCase();
+        return (raw == null || raw.trim().isEmpty()) ? "NONE" : raw.trim().toUpperCase(Locale.ROOT);
     }
 
     public static void setSubtitleBgOpacity(String opacity) {
-        putString(KEY_SUB_BG_OPACITY, (opacity == null || opacity.trim().isEmpty()) ? "NONE" : opacity.trim().toUpperCase());
+        putString(KEY_SUB_BG_OPACITY, (opacity == null || opacity.trim().isEmpty()) ? "NONE" : opacity.trim().toUpperCase(Locale.ROOT));
     }
 
     public static String getSubtitleEdgeStyle() {
         String raw = getString(KEY_SUB_EDGE, defaultString(KEY_SUB_EDGE, "DROP_SHADOW"));
-        return (raw == null || raw.trim().isEmpty()) ? "DROP_SHADOW" : raw.trim().toUpperCase();
+        return (raw == null || raw.trim().isEmpty()) ? "DROP_SHADOW" : raw.trim().toUpperCase(Locale.ROOT);
     }
 
     public static void setSubtitleEdgeStyle(String edge) {
-        putString(KEY_SUB_EDGE, (edge == null || edge.trim().isEmpty()) ? "DROP_SHADOW" : edge.trim().toUpperCase());
+        putString(KEY_SUB_EDGE, (edge == null || edge.trim().isEmpty()) ? "DROP_SHADOW" : edge.trim().toUpperCase(Locale.ROOT));
     }
 
     public static int getPersistentSpeedX100() {
@@ -828,32 +852,32 @@ public final class NetflixSettings {
 
     public static String getPrefAudioLang() {
         String raw = getString(KEY_PREF_AUDIO_LANG, defaultString(KEY_PREF_AUDIO_LANG, "default"));
-        return (raw == null || raw.trim().isEmpty()) ? "default" : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? "default" : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setPrefAudioLang(String lang) {
-        putString(KEY_PREF_AUDIO_LANG, (lang == null || lang.trim().isEmpty()) ? "default" : lang.trim().toLowerCase());
+        putString(KEY_PREF_AUDIO_LANG, (lang == null || lang.trim().isEmpty()) ? "default" : lang.trim().toLowerCase(Locale.ROOT));
     }
 
     public static String getPrefSubLang() {
         String raw = getString(KEY_PREF_SUB_LANG, defaultString(KEY_PREF_SUB_LANG, "default"));
-        return (raw == null || raw.trim().isEmpty()) ? "default" : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? "default" : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setPrefSubLang(String lang) {
-        putString(KEY_PREF_SUB_LANG, (lang == null || lang.trim().isEmpty()) ? "default" : lang.trim().toLowerCase());
+        putString(KEY_PREF_SUB_LANG, (lang == null || lang.trim().isEmpty()) ? "default" : lang.trim().toLowerCase(Locale.ROOT));
     }
 
     // ---- Wave 5 Getters / Setters ----
 
     public static String getAudioDspPreset() {
         String raw = getString(KEY_AUDIO_DSP_PRESET, defaultString(KEY_AUDIO_DSP_PRESET, NetflixAudioDsp.PRESET_OFF));
-        return (raw == null || raw.trim().isEmpty()) ? NetflixAudioDsp.PRESET_OFF : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? NetflixAudioDsp.PRESET_OFF : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setAudioDspPreset(String preset) {
         putString(KEY_AUDIO_DSP_PRESET, (preset == null || preset.trim().isEmpty())
-                ? NetflixAudioDsp.PRESET_OFF : preset.trim().toLowerCase());
+                ? NetflixAudioDsp.PRESET_OFF : preset.trim().toLowerCase(Locale.ROOT));
     }
 
     public static int getSubtitleBottomMarginPct() {
@@ -867,11 +891,11 @@ public final class NetflixSettings {
 
     public static String getSubtitleFontFamily() {
         String raw = getString(KEY_SUB_FONT_FAMILY, defaultString(KEY_SUB_FONT_FAMILY, "default"));
-        return (raw == null || raw.trim().isEmpty()) ? "default" : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? "default" : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setSubtitleFontFamily(String font) {
-        putString(KEY_SUB_FONT_FAMILY, (font == null || font.trim().isEmpty()) ? "default" : font.trim().toLowerCase());
+        putString(KEY_SUB_FONT_FAMILY, (font == null || font.trim().isEmpty()) ? "default" : font.trim().toLowerCase(Locale.ROOT));
     }
 
     public static String getCustomCarrierName() {
@@ -888,21 +912,21 @@ public final class NetflixSettings {
         if (v < 0) {
             return 0; // 0 = never auto-hide
         }
-        return v;
+        return Math.min(v, 60_000);
     }
 
     public static void setControlsTimeoutMs(int ms) {
-        putInt(KEY_CONTROLS_TIMEOUT_MS, Math.max(0, ms));
+        putInt(KEY_CONTROLS_TIMEOUT_MS, Math.max(0, Math.min(60_000, ms)));
     }
 
     public static String getPlayerOrientationMode() {
         String raw = getString(KEY_PLAYER_ORIENTATION_MODE, defaultString(KEY_PLAYER_ORIENTATION_MODE, NetflixRotationLock.ORIENT_DEFAULT));
-        return (raw == null || raw.trim().isEmpty()) ? NetflixRotationLock.ORIENT_DEFAULT : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? NetflixRotationLock.ORIENT_DEFAULT : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setPlayerOrientationMode(String mode) {
         putString(KEY_PLAYER_ORIENTATION_MODE, (mode == null || mode.trim().isEmpty())
-                ? NetflixRotationLock.ORIENT_DEFAULT : mode.trim().toLowerCase());
+                ? NetflixRotationLock.ORIENT_DEFAULT : mode.trim().toLowerCase(Locale.ROOT));
     }
 
     public static int getNightDimPercent() {
@@ -916,12 +940,12 @@ public final class NetflixSettings {
 
     public static String getNightTintMode() {
         String raw = getString(KEY_NIGHT_TINT_MODE, defaultString(KEY_NIGHT_TINT_MODE, NetflixPlayerToolbox.TINT_WARM));
-        return (raw == null || raw.trim().isEmpty()) ? NetflixPlayerToolbox.TINT_OFF : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? NetflixPlayerToolbox.TINT_OFF : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setNightTintMode(String tint) {
         putString(KEY_NIGHT_TINT_MODE, (tint == null || tint.trim().isEmpty())
-                ? NetflixPlayerToolbox.TINT_OFF : tint.trim().toLowerCase());
+                ? NetflixPlayerToolbox.TINT_OFF : tint.trim().toLowerCase(Locale.ROOT));
     }
 
     public static boolean isShowPlayerToolboxPill() {
@@ -934,22 +958,22 @@ public final class NetflixSettings {
 
     public static String getRefreshRateMode() {
         String raw = getString(KEY_REFRESH_RATE_MODE, defaultString(KEY_REFRESH_RATE_MODE, NetflixLifecycleController.HZ_SMART));
-        return (raw == null || raw.trim().isEmpty()) ? NetflixLifecycleController.HZ_AUTO : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? NetflixLifecycleController.HZ_AUTO : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setRefreshRateMode(String mode) {
         putString(KEY_REFRESH_RATE_MODE, (mode == null || mode.trim().isEmpty())
-                ? NetflixLifecycleController.HZ_AUTO : mode.trim().toLowerCase());
+                ? NetflixLifecycleController.HZ_AUTO : mode.trim().toLowerCase(Locale.ROOT));
     }
 
     public static String getProxyType() {
         String raw = getString(KEY_PROXY_TYPE, defaultString(KEY_PROXY_TYPE, NetflixProxyRouter.TYPE_SOCKS));
-        return (raw == null || raw.trim().isEmpty()) ? NetflixProxyRouter.TYPE_SOCKS : raw.trim().toLowerCase();
+        return (raw == null || raw.trim().isEmpty()) ? NetflixProxyRouter.TYPE_SOCKS : raw.trim().toLowerCase(Locale.ROOT);
     }
 
     public static void setProxyType(String type) {
         putString(KEY_PROXY_TYPE, (type == null || type.trim().isEmpty())
-                ? NetflixProxyRouter.TYPE_SOCKS : type.trim().toLowerCase());
+                ? NetflixProxyRouter.TYPE_SOCKS : type.trim().toLowerCase(Locale.ROOT));
     }
 
     public static String getProxyHost() {
@@ -994,7 +1018,7 @@ public final class NetflixSettings {
         if (host.isEmpty() || port <= 0) {
             return "";
         }
-        return getProxyType().toUpperCase() + " " + host + ":" + port;
+        return getProxyType().toUpperCase(Locale.ROOT) + " " + host + ":" + port;
     }
 
     // ---- Local Watch Statistics ----
@@ -1061,6 +1085,97 @@ public final class NetflixSettings {
 
     public static void setSleepTimerEndMs(long endMs) {
         putLong(KEY_SLEEP_TIMER_END_MS, Math.max(0L, endMs));
+    }
+
+    // ---- Wave B Settings: Ear Health Guard, Per-Device Audio Profiles, Volume-Key Seek ----
+
+    public static int getEarHealthThresholdMin() {
+        int v = getInt(KEY_EAR_HEALTH_THRESHOLD_MIN, defaultInt(KEY_EAR_HEALTH_THRESHOLD_MIN, 45));
+        return Math.max(15, Math.min(120, v));
+    }
+
+    public static void setEarHealthThresholdMin(int minutes) {
+        putInt(KEY_EAR_HEALTH_THRESHOLD_MIN, Math.max(15, Math.min(120, minutes)));
+    }
+
+    public static boolean isEarHealthAutoStepDown() {
+        return getBoolean(KEY_EAR_HEALTH_AUTO_STEP_DOWN, defaultBoolean(KEY_EAR_HEALTH_AUTO_STEP_DOWN, false));
+    }
+
+    public static void setEarHealthAutoStepDown(boolean enabled) {
+        putBoolean(KEY_EAR_HEALTH_AUTO_STEP_DOWN, enabled);
+    }
+
+    public static int getVolumeKeyHoldMs() {
+        int v = getInt(KEY_VOLUME_KEY_HOLD_MS, defaultInt(KEY_VOLUME_KEY_HOLD_MS, 450));
+        return Math.max(300, Math.min(800, v));
+    }
+
+    public static void setVolumeKeyHoldMs(int ms) {
+        putInt(KEY_VOLUME_KEY_HOLD_MS, Math.max(300, Math.min(800, ms)));
+    }
+
+    private static String profileDbKey(String route) {
+        if (NetflixDeviceAudioProfile.ROUTE_BLUETOOTH.equals(route)) {
+            return KEY_AUDIO_PROF_BT_DB;
+        }
+        if (NetflixDeviceAudioProfile.ROUTE_WIRED.equals(route)) {
+            return KEY_AUDIO_PROF_WIRED_DB;
+        }
+        return KEY_AUDIO_PROF_SPK_DB;
+    }
+
+    private static String profileDspKey(String route) {
+        if (NetflixDeviceAudioProfile.ROUTE_BLUETOOTH.equals(route)) {
+            return KEY_AUDIO_PROF_BT_DSP;
+        }
+        if (NetflixDeviceAudioProfile.ROUTE_WIRED.equals(route)) {
+            return KEY_AUDIO_PROF_WIRED_DSP;
+        }
+        return KEY_AUDIO_PROF_SPK_DSP;
+    }
+
+    public static int getDeviceProfileBoostDb(String route) {
+        int fallback = NetflixDeviceAudioProfile.ROUTE_SPEAKER.equals(route) ? 6 : 0;
+        int v = getInt(profileDbKey(route), fallback);
+        return Math.max(0, Math.min(15, v));
+    }
+
+    public static void setDeviceProfileBoostDb(String route, int db) {
+        putInt(profileDbKey(route), Math.max(0, Math.min(15, db)));
+    }
+
+    public static String getDeviceProfileDspPreset(String route) {
+        String fallback = NetflixDeviceAudioProfile.ROUTE_SPEAKER.equals(route)
+                ? NetflixAudioDsp.PRESET_DIALOGUE
+                : NetflixAudioDsp.PRESET_OFF;
+        String raw = getString(profileDspKey(route), fallback);
+        if (NetflixAudioDsp.PRESET_NIGHT_DRC.equals(raw)
+                || NetflixAudioDsp.PRESET_DIALOGUE.equals(raw)
+                || NetflixAudioDsp.PRESET_CINEMA_BASS.equals(raw)
+                || NetflixAudioDsp.PRESET_OFF.equals(raw)) {
+            return raw;
+        }
+        return fallback;
+    }
+
+    public static void setDeviceProfileDspPreset(String route, String preset) {
+        String clean = NetflixAudioDsp.PRESET_OFF;
+        if (NetflixAudioDsp.PRESET_NIGHT_DRC.equals(preset)
+                || NetflixAudioDsp.PRESET_DIALOGUE.equals(preset)
+                || NetflixAudioDsp.PRESET_CINEMA_BASS.equals(preset)) {
+            clean = preset;
+        }
+        putString(profileDspKey(route), clean);
+    }
+
+    public static int getAudioBalancePct() {
+        int v = getInt(KEY_AUDIO_BALANCE_PCT, defaultInt(KEY_AUDIO_BALANCE_PCT, 0));
+        return Math.max(-100, Math.min(100, v));
+    }
+
+    public static void setAudioBalancePct(int pct) {
+        putInt(KEY_AUDIO_BALANCE_PCT, Math.max(-100, Math.min(100, pct)));
     }
 
     public static boolean getBoolean(String key, boolean fallback) {
@@ -1185,25 +1300,169 @@ public final class NetflixSettings {
     }
 
     public static void resetAllToDefaults() {
-        MEMORY_PREFS.clear();
+        String lockKey = NetflixPatchFeature.APP_LOCK.prefKey;
         SharedPreferences p = ensurePrefs();
+        boolean hadLock = MEMORY_PREFS.containsKey(lockKey) || (p != null && p.contains(lockKey));
+        boolean keepLock = getBoolean(lockKey, false);
+        boolean hadTimeout = MEMORY_PREFS.containsKey(KEY_APP_LOCK_TIMEOUT_SEC) || (p != null && p.contains(KEY_APP_LOCK_TIMEOUT_SEC));
+        int keepTimeout = getAppLockTimeoutSec();
+        MEMORY_PREFS.clear();
+        if (hadLock) MEMORY_PREFS.put(lockKey, keepLock);
+        if (hadTimeout) MEMORY_PREFS.put(KEY_APP_LOCK_TIMEOUT_SEC, keepTimeout);
         if (p != null) {
-            p.edit().clear().apply();
+            SharedPreferences.Editor ed = p.edit().clear();
+            if (hadLock) ed.putBoolean(lockKey, keepLock);
+            if (hadTimeout) ed.putInt(KEY_APP_LOCK_TIMEOUT_SEC, keepTimeout);
+            ed.commit();
         }
     }
 
     private static final int MAX_BACKUP_JSON_CHARS = 65_536;
     private static final int MAX_BACKUP_KEYS = 256;
 
+    /** Strict per-type positive allowlists for portable, non-sensitive Netflix X0R keys (excludes proxy, App Lock, Master Pause, PII, stats, ephemeral state). */
+    private static final Set<String> BOOLEAN_EXPORT_KEYS = buildBooleanExportKeys();
+    private static final Map<String, int[]> INT_EXPORT_RANGES = buildIntExportRanges();
+    private static final Set<String> STRING_EXPORT_KEYS = buildStringExportKeys();
+    private static final Map<String, Set<String>> STRING_ENUM_ALLOWLISTS = buildStringEnumAllowlists();
+
+    private static Set<String> buildBooleanExportKeys() {
+        Set<String> s = new HashSet<>();
+        for (NetflixPatchFeature f : NetflixPatchFeature.values()) {
+            if (f != NetflixPatchFeature.APP_LOCK && f != NetflixPatchFeature.NETWORK_PROXY
+                    && f.prefKey != null && !f.prefKey.isEmpty()) {
+                s.add(f.prefKey);
+            }
+        }
+        Collections.addAll(s,
+                KEY_SKIP_INTROS, KEY_SKIP_RECAPS, KEY_SKIP_CUSTOM, KEY_AUTO_NEXT_EPISODE,
+                KEY_DISABLE_PREVIEWS, KEY_DISABLE_NEXT_EPISODE,
+                KEY_HIDE_TAB_CLIPS, KEY_HIDE_TAB_UPNEXT, KEY_HIDE_TAB_SEARCH, KEY_HIDE_TAB_MY_NETFLIX, KEY_HIDE_TAB_GAMES,
+                KEY_AMOLED_ELEVATED,
+                KEY_SPOOF_ANDROID_ID, KEY_SPOOF_WIFI, KEY_HIDE_VPN, KEY_ZERO_AD_ID, KEY_MINIMIZE_NET_FP, KEY_HIDE_CARRIER,
+                KEY_FORCE_AV1, KEY_FORCE_HDR10, KEY_FORCE_DOLBY_VISION, KEY_FORCE_AV1_HDR10PLUS, KEY_FORCE_SDR,
+                KEY_HIDE_BILLBOARD, KEY_HIDE_COMING_SOON, KEY_HIDE_TOP_TEN, KEY_HIDE_TRENDING_CLIPS,
+                KEY_OFFLINE_MULTICHANNEL, KEY_OFFLINE_FORCE_ENABLE,
+                KEY_SWIPE_BRIGHTNESS, KEY_SWIPE_VOLUME,
+                KEY_CATALOG_MERGE_TRACKS, KEY_AUTO_PROFILE_COLD_ONLY,
+                KEY_BLOCK_HARD_UMA, KEY_STRIP_SHARE_LOCALE,
+                KEY_HIDE_BTN_MOMENTS, KEY_HIDE_BTN_CAST, KEY_HIDE_BTN_LOCK, KEY_HIDE_BTN_REPORT, KEY_HIDE_BTN_NEXT, KEY_HIDE_BTN_KEYPLAYS,
+                KEY_SHOW_TOOLBOX_PILL, KEY_EAR_HEALTH_AUTO_STEP_DOWN
+        );
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static Map<String, int[]> buildIntExportRanges() {
+        Map<String, int[]> m = new HashMap<>();
+        m.put(KEY_HOLD_SPEED_X10, new int[]{10, 30});
+        m.put(KEY_SEEK_STEP_SECONDS, new int[]{3, 60});
+        m.put(KEY_WATCH_GUARD_MINUTES, new int[]{15, 240});
+        m.put(KEY_SUB_SIZE_PCT, new int[]{50, 220});
+        m.put(KEY_PERSISTENT_SPEED_X100, new int[]{50, 300});
+        m.put(KEY_SPEED_SLIDER_MAX_X10, new int[]{15, 30});
+        m.put(KEY_AUDIO_BOOST_DB, new int[]{0, 15});
+        m.put(KEY_SUB_BOTTOM_MARGIN_PCT, new int[]{0, 35});
+        m.put(KEY_CONTROLS_TIMEOUT_MS, new int[]{0, 60_000});
+        m.put(KEY_NIGHT_DIM_PCT, new int[]{0, 80});
+        m.put(KEY_EAR_HEALTH_THRESHOLD_MIN, new int[]{15, 120});
+        m.put(KEY_VOLUME_KEY_HOLD_MS, new int[]{300, 800});
+        m.put(KEY_AUDIO_PROF_BT_DB, new int[]{0, 15});
+        m.put(KEY_AUDIO_PROF_WIRED_DB, new int[]{0, 15});
+        m.put(KEY_AUDIO_PROF_SPK_DB, new int[]{0, 15});
+        m.put(KEY_AUDIO_BALANCE_PCT, new int[]{-100, 100});
+        return Collections.unmodifiableMap(m);
+    }
+
+    private static Set<String> buildStringExportKeys() {
+        Set<String> s = new HashSet<>();
+        Collections.addAll(s,
+                KEY_LANGUAGE,
+                KEY_FAVORITE_GENRES,
+                KEY_CATALOG_LOCALE,
+                KEY_SUB_COLOR, KEY_SUB_BG_OPACITY, KEY_SUB_EDGE, KEY_SUB_FONT_FAMILY,
+                KEY_AUDIO_DSP_PRESET,
+                KEY_PREF_AUDIO_LANG, KEY_PREF_SUB_LANG,
+                KEY_CUSTOM_CARRIER_NAME,
+                KEY_PLAYER_ORIENTATION_MODE,
+                KEY_NIGHT_TINT_MODE,
+                KEY_REFRESH_RATE_MODE,
+                KEY_AUDIO_PROF_BT_DSP, KEY_AUDIO_PROF_WIRED_DSP, KEY_AUDIO_PROF_SPK_DSP
+        );
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static Set<String> setOf(String... vals) {
+        Set<String> s = new HashSet<>();
+        Collections.addAll(s, vals);
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static Map<String, Set<String>> buildStringEnumAllowlists() {
+        Map<String, Set<String>> m = new HashMap<>();
+        Set<String> dspPresets = setOf(
+                NetflixAudioDsp.PRESET_OFF,
+                NetflixAudioDsp.PRESET_NIGHT_DRC,
+                NetflixAudioDsp.PRESET_DIALOGUE,
+                NetflixAudioDsp.PRESET_CINEMA_BASS
+        );
+        m.put(KEY_LANGUAGE, setOf(NetflixI18n.LANG_AUTO, NetflixI18n.LANG_VI, NetflixI18n.LANG_TR, NetflixI18n.LANG_EN));
+        m.put(KEY_AUDIO_DSP_PRESET, dspPresets);
+        m.put(KEY_AUDIO_PROF_BT_DSP, dspPresets);
+        m.put(KEY_AUDIO_PROF_WIRED_DSP, dspPresets);
+        m.put(KEY_AUDIO_PROF_SPK_DSP, dspPresets);
+        m.put(KEY_NIGHT_TINT_MODE, setOf(
+                NetflixPlayerToolbox.TINT_OFF,
+                NetflixPlayerToolbox.TINT_WARM,
+                NetflixPlayerToolbox.TINT_CANDLE,
+                NetflixPlayerToolbox.TINT_AMBER
+        ));
+        m.put(KEY_REFRESH_RATE_MODE, setOf(
+                NetflixLifecycleController.HZ_AUTO,
+                NetflixLifecycleController.HZ_SMART,
+                NetflixLifecycleController.HZ_120,
+                NetflixLifecycleController.HZ_90,
+                NetflixLifecycleController.HZ_60
+        ));
+        m.put(KEY_PLAYER_ORIENTATION_MODE, setOf(
+                NetflixRotationLock.ORIENT_DEFAULT,
+                NetflixRotationLock.ORIENT_LANDSCAPE,
+                NetflixRotationLock.ORIENT_REVERSE_LANDSCAPE,
+                NetflixRotationLock.ORIENT_SENSOR_LANDSCAPE,
+                NetflixRotationLock.ORIENT_PORTRAIT,
+                NetflixRotationLock.ORIENT_AUTO_SENSOR
+        ));
+        return Collections.unmodifiableMap(m);
+    }
+
+    private static String sanitizeImportedString(String key, String raw) {
+        if (raw == null) {
+            return null;
+        }
+        int maxLen = KEY_FAVORITE_GENRES.equals(key) ? 2048 : 128;
+        if (raw.length() > maxLen) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c < 0x20 || c == 0x7F || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069)) {
+                continue;
+            }
+            sb.append(c);
+        }
+        String clean = sb.toString().trim();
+        Set<String> allowed = STRING_ENUM_ALLOWLISTS.get(key);
+        if (allowed != null) {
+            String lower = clean.toLowerCase(Locale.ROOT);
+            return allowed.contains(lower) ? lower : null;
+        }
+        return clean;
+    }
+
     static boolean isExportableKey(String k) {
-        return k != null
-                && k.startsWith("nf_")
-                && !KEY_SLEEP_TIMER_END_MS.equals(k)
-                && !KEY_PROXY_USER.equals(k)
-                && !KEY_PROXY_PASS.equals(k)
-                && !KEY_PAUSED.equals(k)
-                && !KEY_APP_LOCK_TIMEOUT_SEC.equals(k)
-                && !NetflixPatchFeature.APP_LOCK.prefKey.equals(k);
+        return k != null && (BOOLEAN_EXPORT_KEYS.contains(k)
+                || INT_EXPORT_RANGES.containsKey(k)
+                || STRING_EXPORT_KEYS.contains(k));
     }
 
     public static String exportJson() {
@@ -1216,15 +1475,21 @@ public final class NetflixSettings {
             if (p != null) {
                 for (Map.Entry<String, ?> entry : p.getAll().entrySet()) {
                     String k = entry.getKey();
-                    if (isExportableKey(k)) {
-                        settings.put(k, entry.getValue());
+                    Object v = entry.getValue();
+                    if ((BOOLEAN_EXPORT_KEYS.contains(k) && v instanceof Boolean)
+                            || (INT_EXPORT_RANGES.containsKey(k) && v instanceof Integer)
+                            || (STRING_EXPORT_KEYS.contains(k) && v instanceof String)) {
+                        settings.put(k, v);
                     }
                 }
             } else {
                 for (Map.Entry<String, Object> entry : MEMORY_PREFS.entrySet()) {
                     String k = entry.getKey();
-                    if (isExportableKey(k)) {
-                        settings.put(k, entry.getValue());
+                    Object v = entry.getValue();
+                    if ((BOOLEAN_EXPORT_KEYS.contains(k) && v instanceof Boolean)
+                            || (INT_EXPORT_RANGES.containsKey(k) && v instanceof Integer)
+                            || (STRING_EXPORT_KEYS.contains(k) && v instanceof String)) {
+                        settings.put(k, v);
                     }
                 }
             }
@@ -1232,6 +1497,15 @@ public final class NetflixSettings {
         } catch (Throwable ignored) {
         }
         return root.toString();
+    }
+
+    /** Returns expected value type ('b' boolean, 'i' int, 's' string, or 0 if not exportable). */
+    static char expectedExportType(String k) {
+        if (k == null) return 0;
+        if (STRING_EXPORT_KEYS.contains(k)) return 's';
+        if (INT_EXPORT_RANGES.containsKey(k)) return 'i';
+        if (BOOLEAN_EXPORT_KEYS.contains(k)) return 'b';
+        return 0;
     }
 
     public static int importJson(String json) {
@@ -1244,24 +1518,64 @@ public final class NetflixSettings {
             if (settings == null) {
                 settings = root;
             }
+            SharedPreferences p = ensurePrefs();
+            SharedPreferences.Editor batch = p != null ? p.edit() : null;
             int count = 0;
+            int inspected = 0;
+            int maxInspect = MAX_BACKUP_KEYS * 2;
+            String importedLang = null;
             Iterator<String> keys = settings.keys();
-            while (keys.hasNext() && count < MAX_BACKUP_KEYS) {
+            while (keys.hasNext() && count < MAX_BACKUP_KEYS && inspected < maxInspect) {
+                inspected++;
                 String k = keys.next();
-                if (!isExportableKey(k)) {
+                char expected = expectedExportType(k);
+                if (expected == 0) {
                     continue;
                 }
                 Object val = settings.get(k);
-                if (val instanceof Boolean) {
-                    putBoolean(k, (Boolean) val);
-                    count++;
-                } else if (val instanceof Number) {
-                    putInt(k, ((Number) val).intValue());
-                    count++;
-                } else if (val instanceof String) {
-                    putString(k, (String) val);
-                    count++;
+                if (expected == 'b') {
+                    if (val instanceof Boolean) {
+                        boolean bv = (Boolean) val;
+                        MEMORY_PREFS.put(k, bv);
+                        if (batch != null) {
+                            batch.putBoolean(k, bv);
+                        }
+                        count++;
+                    }
+                } else if (expected == 'i') {
+                    if (val instanceof Integer || val instanceof Long) {
+                        long lv = ((Number) val).longValue();
+                        int[] range = INT_EXPORT_RANGES.get(k);
+                        int min = range[0];
+                        int max = range[1];
+                        int clamped = lv < min ? min : (lv > max ? max : (int) lv);
+                        MEMORY_PREFS.put(k, clamped);
+                        if (batch != null) {
+                            batch.putInt(k, clamped);
+                        }
+                        count++;
+                    }
+                } else if (expected == 's') {
+                    if (val instanceof String) {
+                        String clean = sanitizeImportedString(k, (String) val);
+                        if (clean != null) {
+                            MEMORY_PREFS.put(k, clean);
+                            if (batch != null) {
+                                batch.putString(k, clean);
+                            }
+                            if (KEY_LANGUAGE.equals(k)) {
+                                importedLang = clean;
+                            }
+                            count++;
+                        }
+                    }
                 }
+            }
+            if (batch != null && count > 0) {
+                batch.commit();
+            }
+            if (importedLang != null) {
+                app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(importedLang);
             }
             return count;
         } catch (Throwable t) {

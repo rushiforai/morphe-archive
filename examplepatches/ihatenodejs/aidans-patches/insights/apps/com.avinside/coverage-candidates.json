@@ -1,0 +1,52 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/365-pay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 46,
+            "start": 40
+          },
+          "note": "Documentation describes the marketing, analytics and telemetry surface.",
+          "path": "docs/365-pay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-avinside-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.avinside",
+      "patchId": "Remove Tracking",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents Firebase, Crashlytics, Instana, Branch and OneSignal telemetry; compiled metadata declares Remove Tracking for 10.2606.1. Advertising identifier clients are outside this candidate scope. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "10.2606.1",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.avinside",
+  "schemaVersion": 1
+}

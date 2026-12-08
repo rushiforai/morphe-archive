@@ -931,6 +931,8 @@
         for (var i = 0; i < quickNavBtns.length; i++) {
             var b = quickNavBtns[i];
             var isFoc = quickNavFocused && i === quickNavIdx;
+            if (b._birdyFocState === isFoc) continue;
+            b._birdyFocState = isFoc;
             b.style.background = isFoc ? "#ffffff" : "rgba(255, 255, 255, 0.14)";
             b.style.color = isFoc ? "#0f0f0f" : "#f1f1f1";
             b.style.transform = isFoc ? "scale(1.04)" : "scale(1)";
@@ -1066,19 +1068,82 @@
         youtv.report("@home");
     }
 
-    function ensureQuickNavBar(pivot) {
-        if (!pivot) return null;
-        if (quickNavEl && quickNavEl.parentNode === pivot) return quickNavEl;
+    var quickNavRafId = 0;
+    var quickNavRafUntil = 0;
+
+    function kickQuickNavTracking(durationMs) {
+        if (typeof requestAnimationFrame !== "function") return;
+        var until = Date.now() + (durationMs || 380);
+        if (until > quickNavRafUntil) quickNavRafUntil = until;
+        if (quickNavRafId) return;
+        function step() {
+            quickNavRafId = 0;
+            positionQuickNavBar();
+            if (Date.now() < quickNavRafUntil && quickNavEl) {
+                quickNavRafId = requestAnimationFrame(step);
+            }
+        }
+        quickNavRafId = requestAnimationFrame(step);
+    }
+
+    function positionQuickNavBar() {
+        if (!quickNavEl || typeof document === "undefined") return;
+        var pivot = document.querySelector("ytlr-pivot");
+        if (!pivot || !pivot.getBoundingClientRect) {
+            if (quickNavEl.style.visibility !== "hidden") quickNavEl.style.visibility = "hidden";
+            return;
+        }
+        var blocked = !!document.querySelector(".birdy-yt-screen.show, #birdytv-settings-hub, #birdy-dim-drawer-backdrop, #birdy-queue-drawer-backdrop, #birdy-custom-speed-drawer, ytlr-overlay-panel, ytlr-dialog-renderer, [role='dialog']");
+        if (blocked) {
+            quickNavFocused = false;
+            if (quickNavEl.style.visibility !== "hidden") quickNavEl.style.visibility = "hidden";
+            return;
+        }
+        var vw = window.innerWidth || 1920;
+        var vh = window.innerHeight || 1080;
+        var r = pivot.getBoundingClientRect();
+        var op = 1;
+        if (typeof window.getComputedStyle === "function") {
+            var cur = pivot;
+            var hops = 0;
+            while (cur && cur !== document.documentElement && hops < 6) {
+                var cs = window.getComputedStyle(cur);
+                if (cs.display === "none" || cs.visibility === "hidden") { op = 0; break; }
+                var curOp = parseFloat(cs.opacity);
+                if (isFinite(curOp)) op *= curOp;
+                if (op < 0.02) { op = 0; break; }
+                cur = cur.parentElement;
+                hops++;
+            }
+        }
+        var topY = Math.round(r.top + 12);
+        var onScreen = op >= 0.05 && r.width > 40 && r.height > 40 && topY < vh - 10 && (topY + 72) > 0 && r.left < vw - 10;
+        if (!onScreen) {
+            if (quickNavEl.style.visibility !== "hidden") quickNavEl.style.visibility = "hidden";
+            return;
+        }
+        var tf = "translate3d(0," + topY + "px,0)";
+        if (quickNavEl.style.transform !== tf) quickNavEl.style.transform = tf;
+        var opStr = op >= 0.99 ? "1" : op.toFixed(2);
+        if (quickNavEl.style.opacity !== opStr) quickNavEl.style.opacity = opStr;
+        if (quickNavEl.style.visibility !== "visible") quickNavEl.style.visibility = "visible";
+    }
+
+    function ensureQuickNavBar() {
+        if (typeof document === "undefined") return null;
+        var mount = document.body || document.documentElement;
+        if (!mount) return null;
+        if (quickNavEl && quickNavEl.parentNode === mount) return quickNavEl;
         if (quickNavEl && quickNavEl.parentNode) {
             try { quickNavEl.parentNode.removeChild(quickNavEl); } catch (eRm) {}
         }
-        if (typeof document === "undefined") return null;
 
         var bar = document.createElement("div");
         bar.id = "birdy-quick-nav-bar";
         bar.style.cssText =
-            "position:absolute;top:12px;left:4.5%;display:flex;flex-direction:row;align-items:center;gap:16px;" +
-            "z-index:25;pointer-events:auto;background:transparent;" +
+            "position:fixed;top:0;left:4.5%;display:flex;flex-direction:row;align-items:center;gap:16px;" +
+            "z-index:25;pointer-events:auto;background:transparent;visibility:hidden;" +
+            "transform:translate3d(0,0,0);backface-visibility:hidden;" +
             "font-family:Roboto,'YouTube Sans',Arial,sans-serif;";
 
         var defs = [
@@ -1109,7 +1174,7 @@
                 quickNavBtns.push(btn);
             })(defs[i]);
         }
-        pivot.insertBefore(bar, pivot.firstChild);
+        mount.appendChild(bar);
         quickNavEl = bar;
         updateQuickNavVisuals();
         return bar;
@@ -1122,10 +1187,9 @@
         restoreNativeFocusVisuals();
         if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList) {
             document.documentElement.classList.remove("birdy-quick-nav-active");
+            document.documentElement.classList.remove("birdy-has-quick-nav");
         }
-        if (quickNavEl) quickNavEl.style.display = "none";
-        var pv = typeof document !== "undefined" ? document.querySelector("ytlr-pivot.birdy-pivot-has-nav") : null;
-        if (pv && pv.classList) pv.classList.remove("birdy-pivot-has-nav");
+        if (quickNavEl) quickNavEl.style.visibility = "hidden";
     }
 
     function syncQuickNavBar() {
@@ -1140,12 +1204,12 @@
             return;
         }
         ensureCtrlUiSheet();
-        if (pivot.classList) pivot.classList.add("birdy-pivot-has-nav");
-        var bar = ensureQuickNavBar(pivot);
+        if (document.documentElement && document.documentElement.classList) {
+            document.documentElement.classList.add("birdy-has-quick-nav");
+        }
+        var bar = ensureQuickNavBar();
         if (!bar) return;
-        var blocked = !!document.querySelector(".birdy-yt-screen.show, #birdytv-settings-hub, #birdy-dim-drawer-backdrop, #birdy-queue-drawer-backdrop, #birdy-custom-speed-drawer, ytlr-overlay-panel, ytlr-dialog-renderer, [role='dialog']");
-        bar.style.display = blocked ? "none" : "flex";
-        if (blocked) quickNavFocused = false;
+        positionQuickNavBar();
         updateQuickNavVisuals();
     }
 
@@ -1208,7 +1272,7 @@
                 ".birdy-dim-backdrop { animation: birdyDimFadeIn 0.3s ease-out forwards !important; }\n" +
                 ".birdy-dim-backdrop.closing { animation: birdyDimFadeOut 0.22s ease-in forwards !important; }\n" +
                 "#birdy-dim-list::-webkit-scrollbar { display: none !important; width: 0 !important; }\n" +
-                "ytlr-pivot.birdy-pivot-has-nav { position: relative !important; padding-top: 92px !important; box-sizing: border-box !important; }\n" +
+                "html.birdy-has-quick-nav ytlr-pivot { position: relative !important; padding-top: 92px !important; box-sizing: border-box !important; }\n" +
                 ".birdy-quick-nav-active ytlr-transport-controls .focused, .birdy-quick-nav-active ytlr-transport-controls [focused], .birdy-quick-nav-active ytlr-transport-controls .zylon-focus," +
                 " .birdy-quick-nav-active ytlr-transport-controls-renderer .focused, .birdy-quick-nav-active ytlr-transport-controls-renderer [focused], .birdy-quick-nav-active ytlr-transport-controls-renderer .zylon-focus," +
                 " .birdy-quick-nav-active ytlr-watch-metadata .focused, .birdy-quick-nav-active ytlr-watch-metadata [focused], .birdy-quick-nav-active ytlr-watch-metadata .zylon-focus {" +
@@ -1318,6 +1382,7 @@
             if (kc === 37 || kc === 39) lastHorizontalArrow = kc;
             setTimeout(syncPlayerButtonStates, 30);
             setTimeout(syncDimInsideSettingsMenu, 120);
+            kickQuickNavTracking(420);
             setTimeout(syncQuickNavBar, 80);
         }, true);
     }
@@ -2104,9 +2169,16 @@
     }
 
     function formatCurrentTime() {
-        var now = new Date();
-        var h = now.getHours();
-        var m = now.getMinutes();
+        var h, m;
+        if (typeof window !== "undefined" && typeof window.__birdyTzOffsetMin === "number" && isFinite(window.__birdyTzOffsetMin)) {
+            var shifted = new Date(Date.now() + window.__birdyTzOffsetMin * 60000);
+            h = shifted.getUTCHours();
+            m = shifted.getUTCMinutes();
+        } else {
+            var now = new Date();
+            h = now.getHours();
+            m = now.getMinutes();
+        }
         var mm = m < 10 ? ("0" + m) : String(m);
         if (getClockFormat() === "24h") {
             var hh24 = h < 10 ? ("0" + h) : String(h);

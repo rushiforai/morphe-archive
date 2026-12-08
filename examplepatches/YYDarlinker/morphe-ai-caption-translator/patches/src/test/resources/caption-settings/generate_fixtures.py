@@ -26,14 +26,12 @@ package="com.google.android.youtube" android:versionCode="1" android:versionName
 <application android:label="Host fixture" android:usesCleartextTraffic="true" android:allowBackup="false"'''
         + network + '/></manifest>', encoding='utf-8')
     stock = '<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"><Preference android:key="host_row" android:title="Host row"/></PreferenceScreen>'
-    morphe = '''<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
-<PreferenceScreen android:key="morphe_settings_screen_12_video" android:title="Video">
-<PreferenceScreen android:key="morphe_vot_screen" android:title="Voice over translation"/>
-<Preference android:key="host_row" android:title="Host row"/>
-</PreferenceScreen></PreferenceScreen>'''
-    names = ('settings_fragment', 'settings_fragment_cairo') if case == 'absent' else ('morphe_prefs', 'morphe_prefs_icons', 'morphe_prefs_icons_bold')
-    for name in names:
-        (folder / f'res/xml/{name}.xml').write_text(stock if case == 'absent' else morphe, encoding='utf-8')
+    for name in ('settings_fragment', 'settings_fragment_cairo'):
+        (folder / f'res/xml/{name}.xml').write_text(stock, encoding='utf-8')
+    if case != 'absent':
+        # The official settings patch creates empty templates before populating them.
+        for name in ('morphe_prefs', 'morphe_prefs_icons', 'morphe_prefs_icons_bold'):
+            (folder / f'res/xml/{name}.xml').write_text('<PreferenceScreen/>', encoding='utf-8')
     if case != 'absent':
         loop = '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain></domain-config>' if case == 'existing-loopback' else ''
         (folder / 'res/raw').mkdir()

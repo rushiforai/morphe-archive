@@ -32,6 +32,7 @@ val hideSuspensionBannerPatch =
                     section = FEED,
                     title = "Hide suspension banner",
                     summary = "Hides the banner shown while your account is suspended or permanently banned. The suspension itself still applies.",
+                    aiHint = "Get rid of the warning bar at the top for banned or restricted accounts",
                     default = false,
                 ),
             )

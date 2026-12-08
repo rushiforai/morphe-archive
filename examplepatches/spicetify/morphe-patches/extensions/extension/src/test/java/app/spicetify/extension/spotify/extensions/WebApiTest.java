@@ -18,8 +18,12 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -238,6 +242,94 @@ public class WebApiTest {
         assertEquals("the Web API quota is used up (QUOTA_EXCEEDED) until Spotify restarts", stopped.getMessage());
         assertTrue(stopped.quotaExceeded);
         assertEquals("nothing more is sent", 1, sent.size());
+    }
+
+    @Test
+    public void getJsonSendsTheTokenAndHandsBackTheParsedAnswerOrWhyNot() throws Exception {
+        PlayerBridgeTest.FakeRouter router = new PlayerBridgeTest.FakeRouter();
+        PlayerBridge.attach(router);
+        List<String> sent = new CopyOnWriteArrayList<>();
+        BlockingQueue<String> got = new LinkedBlockingQueue<>();
+        String url = "https://api.spotify.com/v1/tracks/x";
+        // The answer, and what the caller hears.
+        String[][] cases = {
+            {"{\"name\":\"Song\"}", "done Song"},
+            {"[1]", "failed the Web API's answer isn't a JSON object"},
+            {"{}", "failed No value for name"}, // done threw
+        };
+
+        for (String[] answer : cases) {
+            WebApi.getJson((to, token) -> {
+                sent.add(to + " " + token);
+                return answer[0];
+            }, url, hears(got));
+            router.next().callback.onResponse(200, "{\"accessToken\":\"abc\"}".getBytes(UTF_8));
+            assertEquals(answer[1], got.poll(CEILING_SECONDS, TimeUnit.SECONDS));
+        }
+
+        assertEquals(Arrays.asList(url + " abc", url + " abc", url + " abc"), sent);
+        WebApi.getJson((to, token) -> {
+            throw new WebApi.RateLimited("the Web API answered HTTP 429, retry after 3 s", 3, false);
+        }, url, hears(got));
+        router.next().callback.onResponse(200, "{\"accessToken\":\"abc\"}".getBytes(UTF_8));
+        assertEquals("failed the Web API answered HTTP 429, retry after 3 s", got.poll(CEILING_SECONDS, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void getJsonNeverSendsTheTokenAnywhereButTheWebApi() throws Exception {
+        PlayerBridgeTest.FakeRouter router = new PlayerBridgeTest.FakeRouter();
+        PlayerBridge.attach(router);
+        BlockingQueue<String> got = new LinkedBlockingQueue<>();
+
+        for (String url : new String[] {"https://api.spotify.com.example.net/v1/me", "http://api.spotify.com/v1/me",
+                "https://example.net/?https://api.spotify.com/"}) {
+            WebApi.getJson((to, token) -> {
+                throw new AssertionError("sent to " + to);
+            }, url, hears(got));
+            assertEquals(url, "failed not a Web API address", got.poll(CEILING_SECONDS, TimeUnit.SECONDS));
+        }
+
+        assertTrue("no token was even asked for", router.requests.isEmpty());
+    }
+
+    @Test
+    public void theRealGetRefusesAnAnswerOverTheCap() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            new Thread(() -> {
+                try (Socket client = server.accept()) {
+                    BufferedReader request = new BufferedReader(new InputStreamReader(client.getInputStream(), UTF_8));
+                    for (String line; (line = request.readLine()) != null && !line.isEmpty(); ) {
+                        // read the request's headers
+                    }
+                    client.getOutputStream().write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n".getBytes(UTF_8));
+                    byte[] megabyte = new byte[1024 * 1024];
+                    for (int i = 0; i < 9; i++) client.getOutputStream().write(megabyte);
+                } catch (IOException closedByTheClient) {
+                    // The GET gives up before it has all of it.
+                }
+            }, "Web API test server").start();
+
+            try {
+                WebApi.blockingGet("http://127.0.0.1:" + server.getLocalPort() + "/v1/me", "abc");
+                fail("expected IOException");
+            } catch (IOException expected) {
+                assertEquals("the Web API's answer is too large", expected.getMessage());
+            }
+        }
+    }
+
+    private static WebApi.Json hears(BlockingQueue<String> got) {
+        return new WebApi.Json() {
+            @Override
+            public void done(JSONObject answer) throws Exception {
+                got.add("done " + answer.getString("name"));
+            }
+
+            @Override
+            public void failed(String reason) {
+                got.add("failed " + reason);
+            }
+        };
     }
 
     /** Serves one 429 with {@code headers} and {@code body} to the real GET, and returns what it threw. */

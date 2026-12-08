@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -95,7 +96,15 @@ val expressiveNavbarPatch = patch(
         // 2. Discover TIDAL obfuscated Scaffold / TabBar / MiniPlayer types.
         val appScaffoldOuterMatch = AppScaffoldOuterFingerprint.matchSingle()
         val appScaffoldInnerMatch = AppScaffoldInnerFingerprint.matchSingle()
-        val shapesClinitMatch = AppScaffoldShapesClinitFingerprint.matchSingle()
+        val shapesType = appScaffoldInnerMatch.method.instructions.firstNotNullOfOrNull { insn ->
+            if (insn.opcode != Opcode.SGET_OBJECT) return@firstNotNullOfOrNull null
+            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstNotNullOfOrNull null
+            if (ref.type == "Landroidx/compose/foundation/shape/RoundedCornerShape;") ref.definingClass else null
+        } ?: throw PatchException(
+            "Could not resolve AppScaffoldShapes class from ${appScaffoldInnerMatch.method.definingClass}.${appScaffoldInnerMatch.method.name}",
+        )
+        val shapesClinitMethod = mutableClassDefBy(shapesType).methods.singleOrNull { it.name == "<clinit>" }
+            ?: throw PatchException("Could not find <clinit> in $shapesType")
         val tabBarMatch = TabBarComposableFingerprint.matchSingle()
         val miniPlayerOuterMatch = MiniPlayerOuterComposableFingerprint.matchSingle()
         val miniPlayerMatch = MiniPlayerComposableFingerprint.matchSingle()
@@ -426,12 +435,12 @@ val expressiveNavbarPatch = patch(
             )
         }
 
-        shapesClinitMatch.method.let { m ->
+        shapesClinitMethod.let { m ->
             val clipIdx = m.instructions.indexOfFirst { insn ->
                 insn is NarrowLiteralInstruction && insn.narrowLiteral == 0x42100000
             }
             if (clipIdx < 0) {
-                throw PatchException("Could not find 36dp clip literal 0x42100000 in Lqj0;.<clinit>")
+                throw PatchException("Could not find 36dp clip literal 0x42100000 in $shapesType.<clinit>")
             }
             val clipReg = (m.getInstruction(clipIdx) as OneRegisterInstruction).registerA
             m.replaceInstruction(clipIdx, "const/4 v$clipReg, 0x0")
@@ -445,11 +454,11 @@ val expressiveNavbarPatch = patch(
                     } == true
             }
             if (getBlackIdx < 0) {
-                throw PatchException("Could not find Color.getBlack in Lqj0;.<clinit>")
+                throw PatchException("Could not find Color.getBlack in $shapesType.<clinit>")
             }
             val moveRes = m.getInstruction(getBlackIdx + 1)
             if (moveRes.opcode != Opcode.MOVE_RESULT_WIDE) {
-                throw PatchException("Expected move-result-wide after Color.getBlack in Lqj0;.<clinit>, got ${moveRes.opcode}")
+                throw PatchException("Expected move-result-wide after Color.getBlack in $shapesType.<clinit>, got ${moveRes.opcode}")
             }
             val colorReg = (moveRes as OneRegisterInstruction).registerA
             m.addInstructions(

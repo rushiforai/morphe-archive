@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T03:45:00+07:00",
+  "updated_at": "2026-12-07T19:20:00+07:00",
   "application": {
     "name": "Zalo",
     "package_name": "com.zing.zalo",
@@ -8,17 +8,17 @@
     "target_version": "26.12.01",
     "target_abi": "arm64-v8a",
     "input_apks_sha256": "108086EF62E9BD4CB9D656E71358F67A4557D0D7CA58ECD132E3619E2B16EAE5",
-    "final_apk_version_tag": "v102",
-    "final_apk_sha256": "CA8A501A08E721E527342C848F0C271DC7E3AC4725E8F5A81C6D369008E90A6C",
-    "final_apk_size_bytes": 187228785,
+    "final_apk_version_tag": "v103",
+    "final_apk_sha256": "022DCCD91DEEFFFFCB9928CE1CD031E858A254D50326BAB1B7A4D542EF7B2B7C",
+    "final_apk_size_bytes": 187130319,
     "final_clone_apk_sha256": "1E6DF9A638A457717DCDFF79EB7E9F20DEA89E8154F94855156D83CBAF5E6542",
     "final_clone_apk_size_bytes": 187261553,
     "signer_cert_sha256": "056a8a0aa000200314d869de9f10ab7fda6b298606e3165d77e747ef07fd841c",
-    "total_patches_in_bundle": 127,
-    "applied_patches_in_final_apk": 124,
-    "applied_patches_in_clone_apk": 125,
-    "junit_suites": 55,
-    "junit_tests_passed": 299,
+    "total_patches_in_bundle": 130,
+    "applied_patches_in_final_apk": 121,
+    "applied_patches_in_clone_apk": 122,
+    "junit_suites": 58,
+    "junit_tests_passed": 310,
     "animalsniffer_api_26": "PASS"
   },
   "shared_device_coordinator": {
@@ -30,16 +30,16 @@
     "lock_released": true
   },
   "independent_reviews": {
-    "code_reviewer": "PASS_AFTER_REMEDIATION (Batches 1-9 + Wave 10: all 24 findings 10H/9M/5L resolved)",
-    "security_auditor": "PASS_AFTER_REMEDIATION (Batches 1-9 + Wave 10: all 11 findings 3H/5M/3L resolved and independently re-verified PASS)"
+    "code_reviewer": "APPROVE (Batches 1-10 + Wave 11 Round 3 final APPROVE, 0 remaining defects)",
+    "security_auditor": "PASS (Batches 1-10 + Wave 11 Round 3 final PASS, 0 Critical/High/Medium/Low)"
   },
   "non_root_compatibility": {
     "static_root_api_matches": 0,
     "privileged_permissions_added": 0,
-    "runtime_selinux_context": "u:r:untrusted_app:s0:c66,c256,c512,c768",
-    "runtime_uid": "u0_a66",
+    "runtime_selinux_context": "u:r:untrusted_app:s0:c137,c256,c512,c768",
+    "runtime_uid": "u0_a137",
     "separate_non_root_device_or_emulator_tested": true,
-    "non_root_device_proof": "Verified live on TWO genuine 100% NON-ROOT devices (su absent): (1) ASUS_AI2205_A Android 12 (API 32, 124/124 v102 final main APK CA8A501A...): ART verify=Success, 9/9 zaxor.icon.* aliases, pid=15751 u:r:untrusted_app, CRASH_BUF_LEN=0, 0 runtime errors, TOTAL PSS 248,408 KB; (2) Samsung Galaxy S23+ Android 17 (API 37, su absent): ART verify=Success, 9/9 icon aliases, live cold launch untrusted_app, CRASH_BUFFER_EMPTY."
+    "non_root_device_proof": "Verified live on genuine 100% NON-ROOT Android 12 (ASUS_AI2205_A, sdk=32, su=NO_SU) for Wave 11 v103 Main APK (121/121, 022DCCD9..., FIFO job zaxor-patches-zalo-w11-1287f8093d): streamed install Success, ART verify=Success, aapt2 verified ReminderReceiver exported=false, cold launch pid=21449 u:r:untrusted_app, Displayed +1s293ms, FATAL_COUNT=0, TOTAL PSS 252,152 KB; plus prior non-root Android 17 S23+ verification."
   },
   "tasks": [
     {
@@ -843,6 +843,26 @@
         "extensions/zalo/src/test/java/app/zaxor/extension/zalo/chat/Wave10MegaSuiteTest.java"
       ],
       "evidence": "Dual-audited (24/24 code-reviewer + 11/11 security-auditor findings resolved and independently re-verified PASS), 299/299 Zalo JUnit tests + patches:test + AnimalSniffer API 26 PASS, Default Main (118/118), Full Main (124/124) & Full Clone (125/125) --validate + apksigner PASS, verified live on Genuine Non-Root Android 12 (ASUS_AI2205_A, su absent, 9/9 icon aliases, ART verify=Success, pid=15751 untrusted_app, 0 errors, TOTAL PSS 248,408 KB) and Xiaomi 12T Pro Android 15 via FIFO device_coordinator.py."
+    },
+    {
+      "id": "ZALO-W11-001",
+      "title": "Wave 11 — Confirm Media/File/Voice Send Upgrade, Local Message Reminders, Media Info & Chat Focus Reader (#2-#6)",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "files": [
+        "patches/src/main/kotlin/app/zaxor/patches/zalo/ConfirmSendGuardPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/zalo/LocalMessageReminderPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/zalo/MediaInfoPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatFocusReaderPatch.kt",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ConfirmSendGuard.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/MessageReminders.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ReminderReceiver.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/media/MediaInfoInspector.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/ui/ChatFocusReader.java",
+        "extensions/zalo/src/main/java/app/zaxor/extension/zalo/passcode/BiometricLock.java",
+        "extensions/zalo/src/test/java/app/zaxor/extension/zalo/chat/Wave11FeaturesTest.java"
+      ],
+      "evidence": "3-round independent dual audit (code-reviewer APPROVE + security-auditor PASS, 0 remaining findings), 310/310 Zalo JUnit tests (58 suites) + patches:test + AnimalSniffer API 26 PASS, 121/121 default main & 122/122 clone --validate + apksigner + dexdump -c (8/8) + 24/24 baked stubs PASS, verified live on Genuine Non-Root Android 12 (ASUS_AI2205_A, su=NO_SU, FIFO job zaxor-patches-zalo-w11-1287f8093d): ART verify=Success, ReminderReceiver exported=false, pid=21449 untrusted_app, FATAL_COUNT=0, TOTAL PSS 252,152 KB; latest stable Zalo verified 26.12.01 across Play Store VN (26.11.02), Uptodown (26.11.02), and APKPure (26.12.01)."
     }
   ]
 }

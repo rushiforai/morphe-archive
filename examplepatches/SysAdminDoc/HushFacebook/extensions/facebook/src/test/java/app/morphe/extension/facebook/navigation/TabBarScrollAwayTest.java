@@ -91,6 +91,9 @@ public class TabBarScrollAwayTest {
         Settings.HIDE_REELS_TAB_BAR.resetToDefault();
         ReelsTabBarHidden.insetsForTests = null;
         ReelsTabBarHidden.forgetWindow();
+        TabBarScrollAway.frontInsetsForTests = null;
+        TabBarScrollAway.listInsetsForTests = null;
+        TabBarScrollAway.listIdForTests = 0;
         TabBarScrollAway.topBarsTakenBack();
         TabBarScrollAway.mainScreenCreated(null);
         TabBarScrollAway.forgetBuilt();
@@ -1467,6 +1470,118 @@ public class TabBarScrollAwayTest {
         main.resume();
         viewer.stop().destroy();
         assertEquals("back on the main screen", 2231, TabBarScrollAway.rowFor(2105, -1, 0));
+    }
+
+    /**
+     * #585, S22 589 with three-button navigation: the Shorts viewer a feed video opens in made its
+     * rows 35 px short of its list, so each reel ended at 2146 over buttons from 2181 and the next one
+     * showed in the strip. A row there gets the list's height down to the top of the buttons, and
+     * gesture navigation, a gap too wide to be that, or no list laid out leaves Facebook's row.
+     */
+    @Test
+    public void aViewersRowReachesThreeButtonNavigation() throws Exception {
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        TabBarScrollAway.mainScreenCreated(screen);
+        main.pause();
+        ActivityController<Activity> viewer = Robolectric.buildActivity(Activity.class).setup();
+        FrameLayout root = new FrameLayout(viewer.get());
+        View list = new View(viewer.get());
+        list.setId(0x7f0a2358);
+        TabBarScrollAway.listIdForTests = 0x7f0a2358;
+        root.addView(list, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        int buttons = 48;
+        TabBarScrollAway.frontInsetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, buttons))
+                .setInsets(WindowInsets.Type.tappableElement(), Insets.of(0, 0, 0, buttons))
+                .build();
+        assertEquals("a row made before its list is in the window changed", 300, TabBarScrollAway.rowFor(300, -1, 0));
+        viewer.get().setContentView(root);
+        layOut(viewer.get());
+        View decor = viewer.get().getWindow().getDecorView();
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        int fit = decor.getHeight() - buttons - at[1];
+        assertTrue("the list didn't run down to the buttons: " + at[1] + " + " + list.getHeight() + " in " + decor.getHeight(),
+                at[1] + list.getHeight() > decor.getHeight() - buttons);
+
+        ShimmerTitleTest.appVisible(list, true);
+        assertEquals("the viewer's window doesn't show", View.VISIBLE, list.getWindowVisibility());
+
+        assertEquals("the row stopped short of the buttons", fit, TabBarScrollAway.rowFor(fit - 35, -1, 0));
+        assertEquals("a row already the list's height changed", fit, TabBarScrollAway.rowFor(fit, -1, 0));
+        assertTrue(HookStatus.report().toString().contains(TabBarScrollAway.REEL_ROW_ABOVE_BUTTONS + " 1"));
+        assertEquals("a row much shorter than the list was made something it isn't", 200, TabBarScrollAway.rowFor(200, -1, 0));
+
+        TabBarScrollAway.frontInsetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 16))
+                .build();
+        assertEquals("gesture navigation's row changed", fit - 35, TabBarScrollAway.rowFor(fit - 35, -1, 0));
+
+        viewer.pause();
+        main.resume();
+        viewer.stop().destroy();
+        TabBarScrollAway.frontInsetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, buttons))
+                .setInsets(WindowInsets.Type.tappableElement(), Insets.of(0, 0, 0, buttons))
+                .build();
+        assertEquals("the main screen's row went by the viewer's list", fit - 35, TabBarScrollAway.rowFor(fit - 35, -1, 0));
+    }
+
+    /**
+     * With the tab bar at the top, Facebook 589 runs the main screen's Reels list down behind the
+     * navigation bar: 2241 from 75 in the S22's 2316 window with its 42 px gesture bar (2026-12-07),
+     * where 588's stopped above it at 2199. Each row was the whole list, so a 9:16 video centered
+     * 160 px down showed 34 px of its black band under the 126 px tab bar, and the name, sound line
+     * and caption Facebook keeps at the row's bottom sat on the gesture bar, the caption off the
+     * screen (a Reddit report). The list counts down to the navigation bar's top there, as on 588.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2316dp-mdpi")
+    public void aReelsRowUnderTheTabsAtTheTopEndsAboveTheNavigationBar() throws Exception {
+        Settings.TOP_TAB_BAR.save(true);
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        FrameLayout root = new FrameLayout(screen);
+        View list = new View(screen);
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        under.topMargin = 75;
+        root.addView(list, under);
+        screen.setContentView(root);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab(), new NotificationsTab()), null);
+        layOut(screen);
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        TabBarScrollAway.listInsetsForTests = navigationBar(42);
+        View decor = screen.getWindow().getDecorView();
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        int whole = list.getHeight();
+        assertEquals("the list runs down to the window's bottom", decor.getHeight(), at[1] + whole);
+        // Facebook's own row: 2075 in the S22's list of 2241.
+        int made = whole - 166;
+
+        assertEquals("counted down to the navigation bar's top", whole - 42, TabBarScrollAway.reelsListHeight());
+        assertEquals("the row ends there", whole - 42, TabBarScrollAway.rowFor(made, -1, TabBarScrollAway.reelsListHeight()));
+
+        TabBarScrollAway.listInsetsForTests = navigationBar(126);
+        assertEquals("three-button navigation", whole - 126, TabBarScrollAway.reelsListHeight());
+        TabBarScrollAway.listInsetsForTests = navigationBar(0);
+        assertEquals("the navigation bar hidden", whole, TabBarScrollAway.reelsListHeight());
+
+        TabBarScrollAway.listInsetsForTests = navigationBar(42);
+        list.setPadding(0, 0, 0, 42);
+        assertEquals("a list padded up off the navigation bar", whole - 42, TabBarScrollAway.reelsListHeight());
+        list.setPadding(0, 0, 0, 0);
+
+        Settings.BOTTOM_TAB_BAR.save(true);
+        assertEquals("the tabs at the bottom, the whole list", whole, TabBarScrollAway.reelsListHeight());
+    }
+
+    private static WindowInsets navigationBar(int bottom) {
+        return new WindowInsets.Builder().setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, bottom)).build();
     }
 
     private static void place(FrameLayout parent, View child, int top, int bottom) {

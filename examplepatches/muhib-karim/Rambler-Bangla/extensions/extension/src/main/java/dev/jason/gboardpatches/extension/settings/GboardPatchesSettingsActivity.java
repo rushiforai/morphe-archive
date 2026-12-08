@@ -953,8 +953,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             GboardPatchesSettingsContract.TextValueConsumer consumer) {
         EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setHint(hint);
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setSingleLine(false);
+        input.setHorizontallyScrolling(false);
+        input.setMaxLines(6);
+        if (hint != null && !hint.isEmpty()) {
+            input.setHint(hint);
+        }
         input.setText(initialValue == null ? "" : initialValue);
         input.setSelectAllOnFocus(true);
 
@@ -3869,6 +3875,9 @@ public final class GboardPatchesSettingsActivity extends Activity
                 panelContainer.addView(createSectionView(section));
             }
         }
+        if (rootScreen) {
+            panelContainer.addView(buildRootVersionFooter());
+        }
 
         screenActionContainer.removeAllViews();
         GboardPatchesSettingsContract.CommandRow primaryAction = screen.getPrimaryAction();
@@ -3944,6 +3953,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (row instanceof GboardPatchesSettingsContract.SelectorRow selectorRow) {
             return selectorRow.getCurrentValue() == null ? "" : selectorRow.getCurrentValue();
         }
+        if (row instanceof GboardPatchesSettingsContract.SliderRow sliderRow) {
+            return Integer.toString(sliderRow.getValue());
+        }
         return null;
     }
 
@@ -3999,11 +4011,11 @@ public final class GboardPatchesSettingsActivity extends Activity
         TextView titleView = new TextView(this);
         String title = rowModel.getTitle() == null ? "" : rowModel.getTitle().toString();
         String screenName = screenTitle == null ? "" : screenTitle;
-        if (title.equals("啟用") || title.length() <= 2) {
+        if (title.equals("啟用") || title.equals("启用")) {
             title = "使用" + screenName;
-        } else if (title.startsWith("啟用")) {
+        } else if (title.startsWith("啟用") || title.startsWith("启用")) {
             title = "使用" + title.substring(2);
-        } else if (title.equalsIgnoreCase("Enable")) {
+        } else if (title.equalsIgnoreCase("Enable") || title.equalsIgnoreCase("Enabled")) {
             title = "Use " + screenName;
         } else if (title.startsWith("Enable ")) {
             title = "Use " + title.substring(7);
@@ -4354,10 +4366,19 @@ public final class GboardPatchesSettingsActivity extends Activity
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         Context context = host == null ? null : host.getContext();
         for (GboardPatchesSettingsContract.Feature feature : rootFeatures) {
+            String entryBadge = null;
+            if (!feature.showRootEntryToggle() && context != null) {
+                try {
+                    entryBadge = feature.getEntryBadge(context);
+                } catch (Throwable ignored) {
+                    entryBadge = null;
+                }
+            }
             GboardPatchesSettingsContract.NavigationRow navigationRow =
                     new GboardPatchesSettingsContract.NavigationRow(
                             feature.getEntryTitle(),
                             feature.getEntrySummary(),
+                            entryBadge,
                             true,
                             () -> feature.openRootEntry(host));
             GboardPatchesSettingsContract.RowDecoration decoration = null;
@@ -4533,6 +4554,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (row instanceof GboardPatchesSettingsContract.SelectorRow selectorRow) {
             return createSelectorRow(selectorRow);
         }
+        if (row instanceof GboardPatchesSettingsContract.SliderRow sliderRow) {
+            return createSliderRow(sliderRow);
+        }
         if (row instanceof GboardPatchesSettingsContract.DetailRow detailRow) {
             return createDetailRow(detailRow);
         }
@@ -4624,7 +4648,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         row.addView(textColumn);
         TextView valueView = null;
         if (rowModel.getTrailingText() != null && !rowModel.getTrailingText().isEmpty()) {
-            valueView = buildTrailingValue(rowModel.getTrailingText());
+            valueView = buildTrailingBadge(rowModel.getTrailingText());
             row.addView(valueView, trailingLayoutParams(dp(10)));
         }
         ImageView chevronView = null;
@@ -4740,6 +4764,49 @@ public final class GboardPatchesSettingsActivity extends Activity
                 runSafely("handle selector row", rowModel.getAction());
             }
         });
+        return row;
+    }
+
+    private View createSliderRow(GboardPatchesSettingsContract.SliderRow rowModel) {
+        GboardPatchesSliderRowView.Colors sliderColors = new GboardPatchesSliderRowView.Colors(
+                palette.surface,
+                palette.textPrimary,
+                palette.textSecondary,
+                palette.textTertiary,
+                palette.accent,
+                palette.onAccent,
+                palette.accentContainer,
+                palette.onAccentContainer,
+                palette.pressedOverlay);
+        LinearLayout row = GboardPatchesSliderRowView.create(
+                this,
+                rowModel,
+                sliderColors,
+                committedValue -> {
+                    boolean restartRequired = rowModel.isRestartRequired();
+                    String localeTag = restartRequired ? currentLocaleTag() : "";
+                    try {
+                        backgroundStateExecutor.execute(() -> {
+                            try {
+                                if (rowModel.getChangeAction() != null) {
+                                    rowModel.getChangeAction().accept(committedValue);
+                                }
+                                if (restartRequired) {
+                                    GboardRestartPendingChanges.observe(
+                                            rowModel.getRestartKey(),
+                                            Integer.toString(committedValue),
+                                            localeTag);
+                                    postToDecorView(this::renderCurrentScreenSafely);
+                                }
+                            } catch (Throwable throwable) {
+                                Log.w(TAG, "Failed to persist slider row value", throwable);
+                            }
+                        });
+                    } catch (RejectedExecutionException ignored) {
+                        // Activity is already tearing down.
+                    }
+                });
+        addPreviewBelowSummary(row, rowModel);
         return row;
     }
 
@@ -5246,6 +5313,46 @@ public final class GboardPatchesSettingsActivity extends Activity
         valueView.setEllipsize(TextUtils.TruncateAt.END);
         valueView.setMaxWidth(dp(160));
         return valueView;
+    }
+
+    private TextView buildTrailingBadge(String text) {
+        TextView badgeView = new TextView(this);
+        badgeView.setText(text);
+        badgeView.setTextColor(palette.accent);
+        badgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        badgeView.setTypeface(mediumTypeface());
+        badgeView.setGravity(Gravity.CENTER);
+        badgeView.setSingleLine(true);
+        badgeView.setEllipsize(TextUtils.TruncateAt.END);
+        badgeView.setMaxWidth(dp(132));
+        badgeView.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setShape(GradientDrawable.RECTANGLE);
+        pill.setCornerRadius(dp(12));
+        pill.setColor(blendAlpha(palette.accent, 0.13f));
+        badgeView.setBackground(pill);
+        return badgeView;
+    }
+
+    private View buildRootVersionFooter() {
+        TextView footer = new TextView(this);
+        footer.setText("Rambler Bangla v" + BuildConfig.PATCH_VERSION
+                + " · by " + BuildConfig.PATCH_AUTHOR + " (GPLv3)");
+        footer.setTextColor(palette.textSecondary);
+        footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(dp(16), dp(22), dp(16), dp(12));
+        footer.setClickable(true);
+        footer.setFocusable(true);
+        footer.setBackground(buildRippleDrawable(dp(12)));
+        footer.setOnClickListener(view ->
+                runSafely("open repository", () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(4);
+        footer.setLayoutParams(params);
+        return footer;
     }
 
     private void addLeadingIcon(LinearLayout row, GboardPatchesSettingsContract.Row rowModel) {

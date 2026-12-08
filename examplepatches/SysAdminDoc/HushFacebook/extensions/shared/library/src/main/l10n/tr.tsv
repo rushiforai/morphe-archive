@@ -181,10 +181,8 @@ Pause Hushfacebook	Hushfacebook'u duraklat
 Hides posts Facebook labels as promotions rather than ads.	Facebook'un reklam yerine tanıtım olarak sınıflandırdığı gönderileri gizler.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Facebook'un takip etmediğiniz kişilerden ve Sayfalardan, katılmadığınız gruplardan eklediği gönderileri gizler.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Facebook'un kendi tespitinin yapay zekayla üretildi olarak işaretlediği gönderileri gizler. Yalnızca yaratıcısının işaretlediği gönderiler kalır. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Yamalı bir Facebook'ta profiller, fotoğraflar, gönderiler ve bazı Ayarlar sayfaları açılmazdı. Bu, sorunu giderir.
-Profiles, photos and posts won't open	Profiller, fotoğraflar ve gönderiler açılmayacak
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	%1$s seçiliyken yeniden yamalayın. Yamalı bir Facebook'un profilleri, fotoğrafları, gönderileri ve bazı Facebook Ayarları sayfalarını açabilmesi için buna ihtiyacı var.
-Profiles and posts work again	Profiller ve gönderiler yeniden çalışır
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Aynı Morphe Manager'da yamalanan bir Messenger ya da Facebook Lite bu Facebook üzerinden giriş yapabilir, Instagram ve Threads bağlantıları da yamalı bir Instagram ya da Threads'te açılır.
+Patched Meta apps work with this one	Yamalı Meta uygulamaları bununla çalışır
 Reading the settings file	Ayar dosyası okunuyor
 Reels and Watch	Reels ve Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -875,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	facebook.com ve m.me bağlantıları artık burada açılıyor.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	facebook.com bağlantıları artık burada açılıyor.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s, Facebook'un bazı web adreslerini kendine alıyor, bu da bu uygulamanın o adresler için bağlantı anahtarlarını yeniden kapatır. Dokunun, orada Desteklenen bağlantıları aç seçeneğini kapatın (yeni Android sürümlerinde Tarayıcınızda seçeneğini seçin), sonra yukarıdaki Desteklenen bağlantılar'ı yeniden kontrol edin.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	%1$s uygulamasının aldığı adresler artık burada açılıyor.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s ayarları açılamadı. Uygulamanın simgesinden Uygulama bilgileri'ni, ardından Varsayılan olarak aç'ı açın.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Kaydediliyor… İptal etmek için Hushfacebook ayarlarında İndirmeler'i açın.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -2810,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Altı haneli bir renk kodu yaz, örne
 Pick Custom color again to change it.	Değiştirmek için Özel renk seçeneğini tekrar seç.
 Switches that are on	Açık olan anahtarlar
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Açtığın tüm anahtarlar tek bir listede. Burada birini kapatırsan her yerde kapanır.
+Switches Meta can see	Meta'nın görebildiği anahtarlar
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Kırmızı ! işaretli her anahtar, bulunduğu sayfayla birlikte. Burada birini açar ya da kapatırsan her yerde değişir.
 No switches are on yet.	Henüz açık anahtar yok.
 Turned off lately	Son kapatılanlar
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -3387,12 +3393,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	Reels'te kare profil fotoğrafları
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Reels'in altındaki profil fotoğrafını, Facebook'un bir Sayfanın fotoğrafına verdiği şekil olan yuvarlatılmış kare olarak çizer, hikâye veya CANLI halkası da ona uyar. Değişiklik bir sonraki reel'den itibaren görünür.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	Gönderilerde Çevirisini gör'ü gizle
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Başka dildeki gönderilerin altındaki Facebook'un Çevirisini gör bağlantısını kaldırır, böylece yanlışlıkla dokunmazsın. Otomatik çeviriyi kapat da açıksa her gönderi yazıldığı gibi, bağlantısız görünür.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	Gönderilerde ve yorumlarda Çevirisini gör'ü gizle
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	Başka dildeki gönderilerin ve yorumların altındaki Facebook'un Çevirisini gör bağlantısını kaldırır, böylece yanlışlıkla dokunmazsın. Otomatik çeviriyi kapat da açıksa her gönderi yazıldığı gibi, bağlantısız görünür. Her yorumu çevir açıksa yorumlar yüklenirken yine çevrilir.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Forum uygulaması teklifini atla
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Bir gruba girdiğinde Facebook'un Forum uygulamasını yükleme teklifini, kendi kapat düğmesinin yapacağı gibi kapatır. Gruplar eskisi gibi çalışır.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	Bir gruba girdiğinde Facebook'un Forum uygulamasını yükleme teklifini, kendi kapat düğmesinin yapacağı gibi kapatır ve Gruplar sekmesindeki ve bir grubun en üstündeki Forum kartlarını gizler. Gruplar eskisi gibi çalışır.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Sade gönderi metni
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Gönderiler metinlerini normal yazı tipi ve boyutta gösterir, bazı gönderilerin kullandığı kalın yazı, büyük başlıklar ve kod yazı tipi olmadan. İtalik kalır.
@@ -3562,3 +3568,27 @@ Opens each section on a page of its own. Off, a section opens under its row.	Her
 Shows the sections as tiles in two columns instead of rows.	Bölümleri satırlar yerine iki sütunlu kutucuklar olarak gösterir.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki ? işaretine dokun.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	Reels'te "Desteğini göster" etiketini gizle
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Reels ve Watch videolarının açıklamasının altındaki "Desteğini göster" etiketini kaldırır. Diğer etiketler kalır. Değişiklik bir sonraki reel'den itibaren görünür.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	Ayar adı kopyalandı
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Yorumlar yalnızca okunur
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Yorumlar yalnızca okumak içindir. Beğen, Yanıtla ve aşağı başparmak her yorumun altındaki satırdan kalkar, yorum kutusu kaybolur ve bir yorumu basılı tuttuğunda artık tepkiler ve Yanıtla sunulmaz. Kopyala ve Paylaş kalır.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	Son uygulamalarda uygulama simgesi
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Son uygulamalar ekranı, Facebook'un kartında Facebook'un gri logosu yerine ana ekran simgeni gösterir. Facebook'un açtığı bir sonraki ekrandan itibaren görünür.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	Az tepki alan Reels videolarını gizle
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	Reels sekmesi, Facebook'un yüklediği bir sonraki gruptan itibaren aşağıdaki sayıdan az tepki alan videoları atlar. Tepki sayısı olmadan gelen videolar kalır. Varsayılan olarak kapalı.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	En az tepki
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Az tepki alan Reels videolarını gizle açıkken bu sayıdan az tepki alan videolar Reels sekmesinden çıkar, %1$s ile %2$s arası. %3$s için boş bırakın.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	%1$s tepkiden az alan videolar Reels sekmesinden çıkar.

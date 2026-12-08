@@ -1,0 +1,182 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 51,
+            "start": 48
+          },
+          "note": "Unity LevelPlay mediation and SDK packages.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-vo-threes-free-3.1.196608-001",
+      "implementationId": "unity-levelplay",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "a3c7671ccf1799b73e4a97012eeaae0f16caba7cc68bb88e6361d39207d66381",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 51,
+            "start": 48
+          },
+          "note": "Unity Ads SDK and LevelPlay adapter.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-vo-threes-free-3.1.196608-002",
+      "implementationId": "unity-ads",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "cb6d15b5652a5c0dc15c118b839fd88477ca69420726db09a771d6bf1d4309aa",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 51,
+            "start": 51
+          },
+          "note": "IronSource SDK packages in DEX.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-vo-threes-free-3.1.196608-003",
+      "implementationId": "ironsource",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "c98414080405165a58aceaf167cc99d84520df32555cbc7d52b07836de30d06f",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 63,
+            "start": 60
+          },
+          "note": "Google Analytics wrapper and Google Play services Tracker.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-vo-threes-free-3.1.196608-004",
+      "implementationId": "google-analytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "9dfd478eb3f2a94a3c4db3105ffd2a081b6926eb904c6572b5bd3f7c24eab0a4",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "vo.threes.free",
+  "schemaVersion": 1,
+  "versionCode": 53,
+  "versionName": "3.1.196608"
+}

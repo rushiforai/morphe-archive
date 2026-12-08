@@ -41,7 +41,7 @@ val smartAutoReplyPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -71,10 +71,11 @@ val smartAutoReplyPatch = patch(
         // Hook right before NotificationPrivacyShield.apply (if already patched) or NotificationManager dispatch
         // (Le7i.d) so SmartAutoReply runs AFTER Zalo's notify_skipped / uid_changed / NotificationRules guards
         // and BEFORE NotificationPrivacyShield strips RemoteInput quick-reply actions.
-        val privacyRef = "$NOTIFICATION_PRIVACY->apply(ILandroid/app/Notification;)Landroid/app/Notification;"
         var dispatchIndices = postCode.withIndex().filter { (_, insn) ->
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                (insn as? ReferenceInstruction)?.reference?.toString() == privacyRef
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.definingClass == NOTIFICATION_PRIVACY && ref.name == "apply"
+                } == true
         }.map { it.index }
         if (dispatchIndices.isEmpty()) {
             dispatchIndices = postCode.withIndex().filter { (_, insn) ->
@@ -100,7 +101,10 @@ val smartAutoReplyPatch = patch(
             val originalInvoke = when (insn.opcode) {
                 Opcode.INVOKE_STATIC -> {
                     val f = insn as FiveRegisterInstruction
-                    "invoke-static {v${f.registerC}, v${f.registerD}}, $refStr"
+                    val regs = listOf(f.registerC, f.registerD, f.registerE, f.registerF, f.registerG)
+                        .take(f.registerCount)
+                        .joinToString(", ") { "v$it" }
+                    "invoke-static {$regs}, $refStr"
                 }
                 Opcode.INVOKE_STATIC_RANGE -> {
                     val r = insn as RegisterRangeInstruction

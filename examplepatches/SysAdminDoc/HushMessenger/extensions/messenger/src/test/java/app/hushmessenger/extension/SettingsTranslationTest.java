@@ -245,6 +245,43 @@ public class SettingsTranslationTest {
             assertEquals(tag, "Controls", new SettingsText(Locale.forLanguageTag(tag)).get("controls"));
     }
 
+    /** #281: a language picked under Appearance wins over Messenger's, stays out of backups, and Same as Messenger undoes it. */
+    @Test public void aPickedSettingsLanguageWinsOverMessengersAndStaysOutOfBackups() {
+        String spanishControls = SettingsTranslations.LOCALES.get("es").get("controls");
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            root.findViewWithTag("tab_app").performClick();
+            assertTrue(((android.widget.RadioButton) root.findViewWithTag(SettingsLanguageRow.FOLLOW)).isChecked());
+            // Every shipped table is offered, named in its own language.
+            for (String tag : new String[] {"bg", "es", "it", "ru", "th", "tr", "vi", "zh-TW"}) {
+                assertTrue(tag, SettingsTranslations.LOCALES.containsKey(tag));
+                assertNotNull(tag, root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_" + tag));
+            }
+            assertEquals("Español", ((TextView) root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_es")).getText().toString());
+            root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_es").performClick();
+            // The pick reopens the settings, already in Spanish.
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals(spanishControls, ((TextView) screen.get().getWindow().getDecorView().findViewWithTag("tab_controls")).getText().toString());
+        }
+        assertEquals("es", Settings.preferences.getString(SettingsText.PICKED_LANGUAGE, null));
+        assertEquals(spanishControls, new SettingsText(RuntimeEnvironment.getApplication()).get("controls"));
+        assertFalse(ChoiceCodec.encode(Settings.preferences, Settings.installed).contains(SettingsText.PICKED_LANGUAGE));
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            assertEquals(spanishControls, ((TextView) root.findViewWithTag("tab_controls")).getText().toString());
+            root.findViewWithTag("tab_app").performClick();
+            assertTrue(((android.widget.RadioButton) root.findViewWithTag(SettingsText.PICKED_LANGUAGE + "_es")).isChecked());
+            root.findViewWithTag(SettingsLanguageRow.FOLLOW).performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals("Controls", ((TextView) screen.get().getWindow().getDecorView().findViewWithTag("tab_controls")).getText().toString());
+        }
+        assertNull(Settings.preferences.getString(SettingsText.PICKED_LANGUAGE, null));
+        assertEquals("Controls", new SettingsText(RuntimeEnvironment.getApplication()).get("controls"));
+        // A tag that's no longer offered follows Messenger again.
+        Settings.preferences.edit().putString(SettingsText.PICKED_LANGUAGE, "xx").commit();
+        assertEquals("Controls", new SettingsText(RuntimeEnvironment.getApplication()).get("controls"));
+    }
+
     @Test public void vietnameseReachesEveryVietnameseTag() {
         for (String tag : new String[] {"vi", "vi-VN", "vi-US", "vi-VN-u-nu-latn"})
             assertEquals(tag, "Điều khiển tính năng", new SettingsText(Locale.forLanguageTag(tag)).get("controls"));

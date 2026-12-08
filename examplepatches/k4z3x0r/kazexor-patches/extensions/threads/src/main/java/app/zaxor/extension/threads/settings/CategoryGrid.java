@@ -36,6 +36,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * The main page's categories as tiles in two columns (three on a screen 600 dp wide or more), in
  * place of their rows on the group cards. One row of the list holds the whole grid. A tile shows
@@ -140,7 +144,7 @@ final class CategoryGrid extends Preference {
     }
 
     private View tile(Context context, Tile category) {
-        ScreenColors colors = ScreenColors.DEFAULT;
+        AuroraTokens.AuroraPalette ap = ScreenColors.aurora(context);
         int pad = dp(context, PADDING_DP);
         TileView tile = new TileView(context, category);
         tile.setTag(TILE_TAG);
@@ -150,14 +154,9 @@ final class CategoryGrid extends Preference {
         tile.setMinimumHeight(dp(context, MIN_HEIGHT_DP));
         tile.setClickable(true);
         tile.setFocusable(true);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(colors.card);
-        surface.setCornerRadius(dp(context, ScreenColors.CARD_RADIUS_DP));
-        // The card's own color until focus outlines it, as the rows' cards are.
-        surface.setStroke(dp(context, 1), colors.rowOutline());
-        tile.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
+        tile.setBackground(AuroraGraphics.makeGlassCard(context, ap, false, true, 0));
+        AuroraMotion.attachSpringPress(tile, ap);
 
-        // The same colored tile and white glyph the category's row wears.
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(SettingsIcons.icon(context, CategoryTiles.glyphOf(category.id), Color.WHITE));
         icon.setBackground(CategoryTiles.tile(context, CategoryTiles.colorOf(category.id), CategoryTiles.RADIUS_DP));
@@ -171,7 +170,7 @@ final class CategoryGrid extends Preference {
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
         title.setText(category.title);
-        title.setTextColor(colors.title);
+        title.setTextColor(ap.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -184,7 +183,7 @@ final class CategoryGrid extends Preference {
             TextView summary = new TextView(context);
             summary.setId(android.R.id.summary);
             summary.setText(category.detail);
-            summary.setTextColor(colors.summary);
+            summary.setTextColor(ap.textSecondary);
             summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             summary.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(

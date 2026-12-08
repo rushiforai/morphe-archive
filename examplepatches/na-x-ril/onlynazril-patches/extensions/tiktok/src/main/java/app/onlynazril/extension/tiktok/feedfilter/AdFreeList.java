@@ -2,7 +2,6 @@ package app.onlynazril.extension.tiktok.feedfilter;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 /**
  * A list's item storage, with ads refused at insertion.
@@ -21,11 +20,11 @@ public final class AdFreeList extends ArrayList<Object> {
     public AdFreeList(Collection<?> source) {
         super(source == null ? 0 : source.size());
         if (source == null) return;
-        List<Object> kept = new ArrayList<>(source.size());
+        // The source is filtered as it is copied, into this list directly: a second ArrayList only
+        // held the survivors for the length of this constructor.
         for (Object item : source) {
-            if (!FeedFilter.shouldRefuse(item)) kept.add(item);
+            if (!FeedFilter.shouldRefuse(item)) super.add(item);
         }
-        super.addAll(kept);
     }
 
     @Override
@@ -48,7 +47,7 @@ public final class AdFreeList extends ArrayList<Object> {
 
     @Override
     public boolean addAll(Collection<?> items) {
-        if (items == null) return false;
+        if (items == null || items.isEmpty()) return false;
         boolean changed = false;
         for (Object item : items) {
             if (FeedFilter.shouldRefuse(item)) {
@@ -62,7 +61,7 @@ public final class AdFreeList extends ArrayList<Object> {
 
     @Override
     public boolean addAll(int index, Collection<?> items) {
-        if (items == null) return false;
+        if (items == null || items.isEmpty()) return false;
         int at = index;
         boolean changed = false;
         for (Object item : items) {

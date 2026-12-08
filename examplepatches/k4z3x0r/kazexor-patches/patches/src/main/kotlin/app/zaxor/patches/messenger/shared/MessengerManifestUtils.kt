@@ -153,3 +153,40 @@ internal fun Document.ensureQueriesIntent(action: String, mimeType: String? = nu
     }
     queries.appendChild(intentEl)
 }
+
+internal fun Document.disableManifestComponents(patchName: String, componentNames: Set<String>): Int {
+    val tags = setOf("activity", "activity-alias", "receiver", "service", "provider")
+    val remaining = componentNames.toMutableSet()
+    val elements = getElementsByTagName("*")
+    var disabled = 0
+    for (i in 0 until elements.length) {
+        val el = elements.item(i) as? Element ?: continue
+        if (el.tagName !in tags) continue
+        val name = el.getAttribute("android:name")
+        if (name in componentNames) {
+            el.setAttribute("android:enabled", "false")
+            // Prevent Meta's AppComponentManager from re-enabling disabled components at runtime.
+            var foundDefaultState = false
+            val children = el.childNodes
+            for (c in 0 until children.length) {
+                val child = children.item(c) as? Element ?: continue
+                if (child.tagName == "meta-data" && child.getAttribute("android:name") == "default-state") {
+                    child.setAttribute("android:value", "false")
+                    foundDefaultState = true
+                }
+            }
+            if (!foundDefaultState) {
+                val meta = createElement("meta-data")
+                meta.setAttribute("android:name", "default-state")
+                meta.setAttribute("android:value", "false")
+                el.appendChild(meta)
+            }
+            remaining.remove(name)
+            disabled++
+        }
+    }
+    if (disabled == 0) {
+        throw PatchException("$patchName: none of the target manifest components were found: ${remaining.joinToString()}")
+    }
+    return disabled
+}

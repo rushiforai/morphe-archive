@@ -85,6 +85,23 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_EASY_VOICE_RECORDER = Compatibility(
+        name = "Easy Voice Recorder",
+        packageName = "com.coffeebeanventures.easyvoicerecorder",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFF5722,
+        signatures = setOf(
+            // SHA-256 do certificado do signer do base.apk analisado (apksigner
+            // --print-certs; o Source Stamp 3257d599... fica à parte).
+            "30f59bae6b6855f781c1fe1cdfeea5665d5389255ff4679377c2f3259dbb192b"
+        ),
+        targets = listOf(
+            // APKM analisado: SHA-256 0E449769F09A92668C2185EC9DDFD95B0F2B80700E1C7498581648F7CB99A8D0.
+            // base.apk:          3D5D7D2D3DDE0F818E30AD2D1610FC245391DD972A70DE66CCC7BA86FEF0AB52.
+            AppTarget(version = "3.1.0", versionCode = 363100301, minSdk = 30)
+        )
+    )
+
     val COMPATIBILITY_HABITNOW = Compatibility(
         name = "HabitNow",
         packageName = "com.habitnow",
@@ -116,6 +133,21 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_LOLLIPOP_SCREEN_RECORDER = Compatibility(
+        name = "Lollipop Screen Recorder",
+        packageName = "com.blogspot.byterevapps.lollipopscreenrecorder",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x00BCD4,
+        signatures = setOf(
+            // SHA-256 do certificado do signer (v1/v2) do APK analisado, lido com keytool -printcert (CN=Byte Rev).
+            "9d20994e0cb3ee32a1a39ea4e3e59dce3b7c064975d2084c7a77f4077588c5b5"
+        ),
+        targets = listOf(
+            // APK analisado: SHA-256 20B935419FB91E347FE50FDDF5A576EFDDF9CBF5ADA2DDEB750756AC727F5112.
+            AppTarget(version = "4.22.1", versionCode = 185)
+        )
+    )
+
     val COMPATIBILITY_MYTHERAPY = Compatibility(
         name = "MyTherapy",
         packageName = "eu.smartpatient.mytherapy",
@@ -141,8 +173,8 @@ object Constants {
             "bec73a9ac3f4e7da49ab4f5ecc56fe3162011fe87d6eba0eb6454bd167dd8086"
         ),
         targets = listOf(
-            // APKS analisado: SHA-256 bc76b635a3ac82967e6973273485abb27796b67975653ad7827691211bb796c3.
-            AppTarget(version = "4.34", versionCode = 142)
+            // APKM analisado: SHA-256 271972df9296ea2e10d810f3250be54fe50c423ee6780fc75224196a3e0d1778.
+            AppTarget(version = "4.35", versionCode = 143)
         )
     )
 
@@ -182,6 +214,23 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_READEST = Compatibility(
+        name = "Readest",
+        packageName = "com.bilingify.readest",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            // SHA-256 do certificado v2/v3 do base.apk analisado (distribuição Play,
+            // CN=Android com Source Stamp; o stamp 3257d599... fica à parte).
+            "e0e76055808d3adea0d1cf7c208540a3dd4be64d175c0fde26577d9c5b295f51"
+        ),
+        targets = listOf(
+            // Bundle analisado: SHA-256 DB22541C0F6F17D56B5F611BC20A991E11D644B73D536A95952CDD1DC922FA93.
+            // base.apk:          D8ABCBC6D177C224C88879036E639A347B22C670289F2418B7CC7CE1ADDA0EF6.
+            AppTarget(version = "0.12.26", versionCode = 12027, minSdk = 26)
+        )
+    )
+
     val COMPATIBILITY_RECOVER_DELETED_MESSAGES = Compatibility(
         name = "Recover Deleted Messages",
         packageName = "recover.deleted.messages.business.messagerecovery",
@@ -196,6 +245,39 @@ object Constants {
             // Bundle analisado: SHA-256 F636E2B4479C241D0F9DAE9B08506975012F3341591D865FC02C7F46865270EC.
             // base.apk:          80FD14942727E1C4B9D6CC813714C4576CC77CEC3895B501CF36AB3B20D27C7B.
             AppTarget(version = "1.0.30", versionCode = 30, minSdk = 24)
+        )
+    )
+
+    val COMPATIBILITY_RETRO_BOWL = Compatibility(
+        name = "Retro Bowl",
+        packageName = "com.newstargames.retrobowl",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0D47A1,
+        signatures = setOf(
+            // SHA-256 do certificado declarado do base.apk analisado (v1/v2/v3,
+            // lido via REA inspect_apk_signature; builds de loja podem divergir).
+            "d335f9b71fe66c859360bf89220bb1a89d88b54da0aa822e57d42947dca7b1a8"
+        ),
+        targets = listOf(
+            // XAPK analisado: base.apk 3a38df8ee6e1e34cc0dc0d3174321a1c47cabf7b1044fafe4b4def54ea7ae42d.
+            AppTarget(version = "1.6.54", versionCode = 1006054)
+        )
+    )
+
+    val COMPATIBILITY_THECATAPULT = Compatibility(
+        name = "The Catapult",
+        packageName = "com.byv.TheCatapult",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x795548,
+        signatures = setOf(
+            // SHA-256 do certificado do signer (v2/v3) do base.apk analisado
+            // (REA inspect_apk_signature; Source Stamp 3257d599... à parte).
+            "5130f154bcbdff870b0815e7e2cd08555c8131906f7bd0e9c9e6400fa690e4d4"
+        ),
+        targets = listOf(
+            // APKS analisado: SHA-256 FDF05645D38FCF0F02348256ED50957FBC76320F77E5061474341FBFC6E855AC.
+            // base.apk:          D4AF79CA118CB973BEBBB9519C33E483E85549845530FD0E647E1352210902C3.
+            AppTarget(version = "1.4.1", versionCode = 41, minSdk = 24)
         )
     )
 
@@ -233,6 +315,22 @@ object Constants {
             // base.apk:          CDC5F5A7347644174D6CA6E5B01425D627129A19C57BA8B83A3B33D44ECDAA83.
             // versionName literal do manifest: "v4.0.11".
             AppTarget(version = "v4.0.11", versionCode = 640, minSdk = 29)
+        )
+    )
+
+    val COMPATIBILITY_TDM = Compatibility(
+        name = "TDM",
+        packageName = "com.tdm.manager",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFB8C00,
+        signatures = setOf(
+            // SHA-256 do signer do base.apk analisado (v1/v2/v3, mesmo certificado).
+            "d0576253f7a9f0e5b4c1d1c40a75eb7d3794aafc2dfe0bb49f0ae9917b38a94e"
+        ),
+        targets = listOf(
+            // Bundle APKS analisado: SHA-256 EF5F8B81E71B90BF4169184F65E9A4BE9732E74CB0C0203C1A4CBE75C1F108B6.
+            // base.apk:            SHA-256 EEAC071A5E29B82A130EE6ABD597CC78824725375102C5EC6DE3425122C57A91.
+            AppTarget(version = "2.2.4", versionCode = 61, minSdk = 21)
         )
     )
 

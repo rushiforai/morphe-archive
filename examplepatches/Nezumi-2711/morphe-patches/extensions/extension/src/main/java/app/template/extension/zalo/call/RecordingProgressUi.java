@@ -54,8 +54,9 @@ import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
- * The popup that shows {@link RecordingProgress}: a card above the bottom of whichever Zalo screen
- * is in front, which the user can hide into a draggable chip on the side edge and reopen with a tap.
+ * The popup that shows {@link RecordingProgress}: a draggable chip on the side edge of whichever Zalo
+ * screen is in front, which opens with a tap into a card above the bottom and can be hidden again. It
+ * starts as the chip; an error opens the card once by itself, but not over the call screen.
  * It is added to the resumed activity's decor view (no overlay permission) and moves along when
  * another Zalo screen comes to the front. Finished successes collapse and go away on their own;
  * problems stay until closed. With the option off, or with no Zalo screen in front, the old toasts
@@ -135,11 +136,10 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         }
     }
 
-    /** The call ended: show the card, also when processing started as a chip during the call. */
+    /** The call ended: draw again, so an error held back during the call can open the card. */
     static void onCallEnded() {
         MAIN.post(() -> {
             if (RecordingProgress.INSTANCE.jobs().isEmpty()) return;
-            INSTANCE.mode = MODE_CARD;
             INSTANCE.render();
         });
     }
@@ -188,15 +188,15 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
                 return;
             }
             Activity activity = resumed.get();
-            if (mode == MODE_NONE) {
-                // Stopped during the call: start small so the call buttons stay free.
-                mode = activity != null && CallScreen.isForeground(activity) ? MODE_CHIP : MODE_CARD;
-            }
+            // Start small: the screen stays clean, and the call buttons stay free. A tap opens the card.
+            if (mode == MODE_NONE) mode = MODE_CHIP;
             scheduleDismiss(jobs);
             if (activity == null || activity.isFinishing() || !enabled(activity)) {
                 detach();
                 return;
             }
+            // An error opens the card once, but not over the call buttons; hidden again, it stays a chip.
+            if (!CallScreen.isForeground(activity) && RecordingProgress.takeNewErrors(jobs)) mode = MODE_CARD;
             if (!attach(activity)) return;
             bars.clear();
             percents.clear();

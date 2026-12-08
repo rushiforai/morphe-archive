@@ -556,6 +556,12 @@ public class Utils {
         // Only now may a hook read one. See settingsReady().
         settingsReady = true;
 
+        // Initialize per-app HTTP proxy BEFORE Meta's native Tigon stack initializes during Application.onCreate().
+        try {
+            app.zaxor.extension.threads.system.ThreadsWindowController.onApplicationStart();
+        } catch (Throwable ignored) {
+        }
+
         // Follow the activity rather than keeping the first one. The host recreates its main
         // activity on a configuration change it does not swallow, and this hook runs again for
         // the new one; holding the old instance left every overlay attaching to a window nobody

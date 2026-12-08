@@ -868,7 +868,7 @@
                 {
                     "key": "cloneFacebookPackage",
                     "title": "Facebook package to open",
-                    "description": "Which Facebook app Messenger opens profiles and other links in. Leave com.facebook.katana for the regular app, or use a Facebook clone's ID, like com.facebook.katana.morphe. Sign-in and account sharing keep using the regular app.",
+                    "description": "Which Facebook app Messenger opens profiles and other links in. Leave com.facebook.katana for the regular app, or put in a Facebook clone's ID. HushFacebook's clone is com.facebook.katana.hush unless you renamed it. Sign-in and account sharing keep using the regular app.",
                     "required": true,
                     "type": "kotlin.String",
                     "default": "com.facebook.katana",

@@ -311,7 +311,7 @@ val hideDeviceIdentifiersPatch = bytecodePatch(
                 val impl = m.implementation ?: return@filter false
                 val hasAndroidId = "android_id" in m.stringConstants() &&
                     impl.instructions.any { ins ->
-                        ins.opcode == Opcode.INVOKE_STATIC &&
+                        (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
                             ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
                                 ref.definingClass == "Landroid/provider/Settings\$Secure;" && ref.name == "getString"
                             } == true
@@ -370,13 +370,17 @@ val hideDeviceIdentifiersPatch = bytecodePatch(
                         virtualRewriteTarget(ref) != null
                     ) {
                         method.replaceVirtualWithStatic(i, ins, virtualRewriteTarget(ref)!!)
-                    } else if (ins.opcode == Opcode.INVOKE_VIRTUAL &&
+                    } else if ((ins.opcode == Opcode.INVOKE_VIRTUAL || ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                         ref.definingClass == "Landroid/net/NetworkCapabilities;" &&
                         ref.name == "hasTransport" &&
                         i + 1 < insns.size &&
                         insns[i + 1].opcode == Opcode.MOVE_RESULT
                     ) {
-                        val argReg = (ins as FiveRegisterInstruction).registerD
+                        val argReg = when (ins) {
+                            is FiveRegisterInstruction -> ins.registerD
+                            is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> ins.startRegister + 1
+                            else -> continue
+                        }
                         val resultReg = (insns[i + 1] as OneRegisterInstruction).registerA
                         if (resultReg >= 16) continue
 

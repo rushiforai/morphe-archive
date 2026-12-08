@@ -7,16 +7,10 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.implementationOrPatchException
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
+import app.onlynazril.patches.tiktok.shared.parameterLabel
+import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-
-/** The field types that hold the list itself, not the contract the model reads it through. */
-private val COLLECTION_TYPES = setOf(
-    "Ljava/util/List;",
-    "Ljava/util/Collection;",
-    "Ljava/util/ArrayList;",
-    "Ljava/util/LinkedList;",
-)
 
 /**
  * Drops ads, survey cards, LIVE items, drama videos and out-of-range videos from the feed page.
@@ -111,26 +105,17 @@ val tiktokFeedFilterPatch = bytecodePatch(
             } ?: throw PatchException("Feed filter: the adapter's item list was not found.")
 
         var wrapped = 0
-        for (target in listOf(adapterModel)) {
-            val mutableTarget = mutableClassDefBy(target)
-            for (method in target.methods) {
-                if (method.name != "<init>" || method.implementation == null) continue
-                val mutableInit = mutableTarget.findMutableMethodOf(method)
-                val returns = mutableInit.implementation
-                    ?.instructions
-                    ?.withIndex()
-                    ?.filter { it.value.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID }
-                    ?.map { it.index }
-                    ?.sortedDescending()
-                    ?: emptyList()
-                for (index in returns) {
-                    mutableInit.addInstructions(
-                        index,
-                        "invoke-static {p0}, $FEED_FILTER_CLASS->wrapStorage(Ljava/lang/Object;)V",
-                    )
-                }
-                wrapped++
+        val mutableTarget = mutableClassDefBy(adapterModel)
+        for (method in adapterModel.methods) {
+            if (method.name != "<init>" || method.implementation == null) continue
+            val mutableInit = mutableTarget.findMutableMethodOf(method)
+            for (index in mutableInit.returnIndexesDescending("Feed filter", Opcode.RETURN_VOID)) {
+                mutableInit.addInstructions(
+                    index,
+                    "invoke-static {p0}, $FEED_FILTER_CLASS->wrapStorage(Ljava/lang/Object;)V",
+                )
             }
+            wrapped++
         }
         if (wrapped == 0) {
             throw PatchException("Feed filter: the adapter list has no constructor to wrap.")
@@ -152,14 +137,17 @@ val tiktokFeedFilterPatch = bytecodePatch(
 
         // The feed panel's insert callback. The ad path in the detail feed does not touch
         // `FeedItemList` or the pager storage; it inserts the ad through `DataLayerAbility`, which
-        // ends here with a bare list. `p3` is that list, replaced with a copy without ads.
+        // ends here with a bare list. The list is `(int, String, List)`'s last parameter, replaced
+        // with a copy without ads.
         val insert = FeedPanelInsertFingerprint.methodOrNull
             ?: throw PatchException("Feed filter: the feed panel's insert callback was not found.")
+        val source = insert.parameterLabel(1)
+        val list = insert.parameterLabel(2)
         insert.addInstructions(
             0,
-            "invoke-static {p2, p3}, $FEED_FILTER_CLASS->filterInsertList(" +
+            "invoke-static {$source, $list}, $FEED_FILTER_CLASS->filterInsertList(" +
                 "Ljava/lang/String;Ljava/util/List;)Ljava/util/List;\n" +
-                "move-result-object p3",
+                "move-result-object $list",
         )
 
         // The direct survey-card insert does not pass through the callback above. Skip the whole

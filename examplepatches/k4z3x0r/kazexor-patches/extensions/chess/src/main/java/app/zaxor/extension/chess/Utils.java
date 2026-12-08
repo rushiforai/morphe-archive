@@ -63,6 +63,11 @@ public final class Utils {
                 CrashHandler.install(app);
             }
         } catch (Throwable ignored) {}
+        try {
+            if (Features.discordPatched()) {
+                DiscordPresence.install(app);
+            }
+        } catch (Throwable ignored) {}
         app.registerActivityLifecycleCallbacks(new ActivityTracker());
     }
 
@@ -146,8 +151,25 @@ public final class Utils {
             String name = c.getPackageName();
             try {
                 int label = c.getApplicationInfo().labelRes;
-                if (label != 0) name = c.getResources().getResourcePackageName(label);
-            } catch (Throwable ignored) {}
+                if (label != 0) {
+                    name = c.getResources().getResourcePackageName(label);
+                } else {
+                    int icon = c.getApplicationInfo().icon;
+                    if (icon != 0) {
+                        name = c.getResources().getResourcePackageName(icon);
+                    } else if (c.getApplicationInfo().theme != 0) {
+                        name = c.getResources().getResourcePackageName(c.getApplicationInfo().theme);
+                    } else if (c.getResources().getIdentifier("app_name", "string", "com.chess") != 0) {
+                        name = "com.chess";
+                    }
+                }
+            } catch (Throwable ignored) {
+                try {
+                    if (c.getResources().getIdentifier("app_name", "string", "com.chess") != 0) {
+                        name = "com.chess";
+                    }
+                } catch (Throwable ignored2) {}
+            }
             resourcePackage = name;
         }
         return resourcePackage;
@@ -206,6 +228,7 @@ public final class Utils {
         @Override
         public void onActivityStarted(Activity activity) {
             startedCount++;
+            safeRun("BiometricStart", () -> BiometricAppLock.onActivityStarted(activity));
         }
 
         @Override
@@ -238,13 +261,14 @@ public final class Utils {
             if (resumedActivity.get() == activity) {
                 resumedActivity = new WeakReference<>(null);
             }
+            safeRun("BiometricPause", () -> BiometricAppLock.onActivityPaused(activity));
             safeRun("SessionStatsPause", () -> SessionStats.onActivityPaused(activity));
         }
 
         @Override
         public void onActivityStopped(Activity activity) {
             startedCount = Math.max(0, startedCount - 1);
-            if (startedCount == 0) {
+            if (startedCount == 0 && !activity.isChangingConfigurations()) {
                 safeRun("SessionStatsBg", SessionStats::onAppBackgrounded);
                 safeRun("BiometricBg", BiometricAppLock::onAppBackgrounded);
                 safeRun("DiscordBg", () -> {

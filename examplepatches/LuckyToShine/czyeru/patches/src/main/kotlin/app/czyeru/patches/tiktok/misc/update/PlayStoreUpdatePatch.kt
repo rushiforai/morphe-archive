@@ -12,7 +12,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.czyeru.patches.shared.compat.AppCompatibilities
 
 /** TikTok 48.0.2, the only build this patch declares; any other version code is refused. */
-private val TIKTOK_VERSION_CODES = setOf("2024800020")
+private val TIKTOK_VERSION_CODES = setOf("2024801030", "2024800020")
 
 private const val MAX_VERSION_CODE = Int.MAX_VALUE
 

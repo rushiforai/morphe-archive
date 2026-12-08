@@ -30,10 +30,13 @@ private const val MODEL = "Lapbb;"
 private const val MODEL_2644 = "Laphb;"
 /** 26.47 shifted the picker model's fields: d is the size cap, h the selection state. */
 private const val MODEL_2647 = "Laptd;"
+/** 26.49 keeps the d cap and f(RectF) setter on apyo, with MutableState swapped to dtm.a(Object). */
+private const val MODEL_2649 = "Lapyo;"
 /** Compose MutableState.setValue. */
 private const val STATE_SET = "Ldyl;->b(Ljava/lang/Object;)V"
 private const val STATE_SET_2644 = "Ldzc;->b(Ljava/lang/Object;)V"
 private const val STATE_SET_2647 = "Ldtg;->b(Ljava/lang/Object;)V"
+private const val STATE_SET_2649 = "Ldtm;->a(Ljava/lang/Object;)V"
 
 /**
  * The live offline area picker's layout callback (a Compose lambda; the old
@@ -83,6 +86,23 @@ internal object OfflinePickerLayoutFingerprint2647 : Fingerprint(
     ),
 )
 
+/** 26.49 merged this Compose lambda into a multi-case switch lambda; still reads apyo.d and calls apyo.f(RectF). */
+internal object OfflinePickerLayoutFingerprint2649 : Fingerprint(
+    name = "a",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_WIDE, definingClass = MODEL_2649, name = "d", type = "J"),
+        methodCall(definingClass = "Ljava/lang/Math;", name = "sqrt"),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = MODEL_2649,
+            name = "f",
+            parameters = listOf("Landroid/graphics/RectF;"),
+        ),
+    ),
+)
+
 private fun BuilderInstruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 private fun BuilderInstruction.isStateSet(stateSet: String): Boolean =
@@ -107,15 +127,31 @@ val betterOfflineMapsPatch = bytecodePatch(
 
         val is2644 = packageMetadata.versionName == "26.44.06.1006895251"
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val modelType = if (is2644) MODEL_2644 else if (is2647) MODEL_2647 else MODEL
-        val capField = if (is2647) "d" else "c"
-        val stateSet = if (is2644) STATE_SET_2644 else if (is2647) STATE_SET_2647 else STATE_SET
-        val pickerFingerprint = if (is2644) OfflinePickerLayoutFingerprint2644 else if (is2647) OfflinePickerLayoutFingerprint2647 else OfflinePickerLayoutFingerprint
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val modelType = when {
+            is2644 -> MODEL_2644
+            is2647 -> MODEL_2647
+            is2649 -> MODEL_2649
+            else -> MODEL
+        }
+        val capField = if (is2647 || is2649) "d" else "c"
+        val stateSet = when {
+            is2644 -> STATE_SET_2644
+            is2647 -> STATE_SET_2647
+            is2649 -> STATE_SET_2649
+            else -> STATE_SET
+        }
+        val pickerFingerprint = when {
+            is2644 -> OfflinePickerLayoutFingerprint2644
+            is2647 -> OfflinePickerLayoutFingerprint2647
+            is2649 -> OfflinePickerLayoutFingerprint2649
+            else -> OfflinePickerLayoutFingerprint
+        }
 
-        if (is2647) {
-            // 26.47 keeps the same three beats but writes the window selection through
-            // `aptd.f(RectF)` instead of a state field, and the "not too big" path
-            // overwrites the test register on its second move rather than its first.
+        if (is2647 || is2649) {
+            // 26.47+ writes the window selection through `model.f(RectF)` instead of a state field.
+            // 26.49 also merges the lambda into a multi-case switch lambda, so scope searches and
+            // liveness analysis to this switch case (capRead..caseEnd).
             pickerFingerprint.method.apply {
                 val instructions = implementation!!.instructions
                 fun reg(i: Int) = (instructions[i] as OneRegisterInstruction).registerA
@@ -125,7 +161,10 @@ val betterOfflineMapsPatch = bytecodePatch(
                 val capRead = instructions.indices.filter { i ->
                     instructions[i].field()?.let { f -> f.definingClass == modelType && f.name == capField } == true
                 }.singleOrNull() ?: throw PatchException("size cap is not read exactly once")
-                val test = (capRead + 1 until instructions.size - 1).firstOrNull { i ->
+                val caseEnd = (capRead + 1 until instructions.size).firstOrNull { i ->
+                    instructions[i].opcode == Opcode.RETURN_OBJECT
+                } ?: (instructions.size - 1)
+                val test = (capRead + 1 until caseEnd).firstOrNull { i ->
                     instructions[i].opcode == Opcode.CMPG_DOUBLE &&
                         instructions[i + 1].opcode == Opcode.IF_LEZ &&
                         (instructions[i] as ThreeRegisterInstruction).registerA == reg(i + 1)
@@ -140,9 +179,56 @@ val betterOfflineMapsPatch = bytecodePatch(
                     (insn.opcode == Opcode.MOVE_OBJECT || insn.opcode == Opcode.MOVE_OBJECT_FROM16) &&
                         (insn as TwoRegisterInstruction).registerA == flag && insn.registerB != flag
                 }
-                if (!overwrites) throw PatchException("the not-too-big path no longer overwrites the test register")
+                fun isFlagDeadFromTarget(): Boolean {
+                    for (k in target..caseEnd) {
+                        val insn = instructions[k]
+                        val op = insn.opcode
+                        when (insn) {
+                            is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> {
+                                val regs = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
+                                    .take(insn.registerCount)
+                                if (flag in regs) return false
+                            }
+                            is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> {
+                                if (flag in insn.startRegister until insn.startRegister + insn.registerCount) return false
+                            }
+                            is ThreeRegisterInstruction -> {
+                                val isArrayPut = op.name.startsWith("APUT")
+                                if (isArrayPut) {
+                                    if (flag == insn.registerA || flag == insn.registerB || flag == insn.registerC) return false
+                                } else {
+                                    if (flag == insn.registerB || flag == insn.registerC) return false
+                                    if (flag == insn.registerA) return true
+                                }
+                            }
+                            is TwoRegisterInstruction -> {
+                                val readsBoth = op.name.startsWith("IPUT") || op.name.startsWith("IF_") || op.name.endsWith("_2ADDR")
+                                if (readsBoth) {
+                                    if (flag == insn.registerA || flag == insn.registerB) return false
+                                } else {
+                                    if (flag == insn.registerB) return false
+                                    if (flag == insn.registerA) return true
+                                }
+                            }
+                            is OneRegisterInstruction -> {
+                                val writesA = op.name.startsWith("CONST") || op.name.startsWith("SGET") ||
+                                    op == Opcode.NEW_INSTANCE || op.name.startsWith("MOVE_RESULT") || op == Opcode.MOVE_EXCEPTION
+                                if (writesA) {
+                                    if (flag == insn.registerA) return true
+                                } else {
+                                    if (flag == insn.registerA) return false
+                                }
+                            }
+                        }
+                        if (insn is BuilderOffsetInstruction) return false
+                    }
+                    return true
+                }
+                if (!overwrites && !isFlagDeadFromTarget()) {
+                    throw PatchException("the not-too-big path reads the test register v$flag before overwriting it")
+                }
 
-                val localWrites = instructions.indices.filter { i ->
+                val localWrites = ((test + 1) until caseEnd).filter { i ->
                     i > 0 && instructions[i].isStateSet(stateSet) && instructions[i - 1].opcode == Opcode.IGET_OBJECT &&
                         instructions[i - 1].field()?.let { f -> f.definingClass == definingClass && f.name == "c" } == true
                 }
@@ -150,7 +236,7 @@ val betterOfflineMapsPatch = bytecodePatch(
                     ?: throw PatchException("local selection write found ${localWrites.size} times")
                 val local = instructions[localWrite] as Instruction35c
 
-                val windowWrites = instructions.indices.filter { i ->
+                val windowWrites = ((capRead + 1) until caseEnd).filter { i ->
                     val ref = (instructions[i] as? ReferenceInstruction)?.reference as? MethodReference
                     ref != null && ref.definingClass == modelType && ref.name == "f" &&
                         ref.parameterTypes.map(CharSequence::toString) == listOf("Landroid/graphics/RectF;")
@@ -161,28 +247,63 @@ val betterOfflineMapsPatch = bytecodePatch(
                 val model = window.registerC
                 val rect = window.registerD
                 val state = local.registerC
+                val localRect = local.registerD
                 if (state != (instructions[localWrite - 1] as OneRegisterInstruction).registerA) {
                     throw PatchException("local selection write uses another state")
                 }
                 if (!(test < localWrite && localWrite < windowWrite)) throw PatchException("picker callback changed order")
-                val used = setOf(flag, model, rect, state)
-                val first = (0..15).firstOrNull { it !in used } ?: throw PatchException("no scratch register")
-                val second = (0..15).firstOrNull { it !in used && it != first } ?: throw PatchException("no second scratch register")
+                if (listOf(state, localRect, model, rect).any { it > 15 }) {
+                    throw PatchException("picker registers out of range for invoke-static")
+                }
+                val paramRegs = 1 + parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+                val localCount = (implementation!!.registerCount - paramRegs).coerceAtLeast(0)
+                if (windowWrite + 1 < instructions.size && instructions[windowWrite + 1].location.labels.isNotEmpty()) {
+                    throw PatchException("window selection write follower is a branch target")
+                }
+                val liveAfterWindow = mutableSetOf<Int>()
+                for (tail in instructions.subList(windowWrite + 1, caseEnd + 1)) {
+                    when (tail) {
+                        is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> {
+                            listOf(tail.registerC, tail.registerD, tail.registerE, tail.registerF, tail.registerG)
+                                .take(tail.registerCount)
+                                .forEach(liveAfterWindow::add)
+                        }
+                        is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> {
+                            for (r in tail.startRegister until tail.startRegister + tail.registerCount) {
+                                liveAfterWindow.add(r)
+                            }
+                        }
+                        is ThreeRegisterInstruction -> {
+                            liveAfterWindow.add(tail.registerA)
+                            liveAfterWindow.add(tail.registerB)
+                            liveAfterWindow.add(tail.registerC)
+                        }
+                        is TwoRegisterInstruction -> {
+                            liveAfterWindow.add(tail.registerA)
+                            liveAfterWindow.add(tail.registerB)
+                        }
+                        is OneRegisterInstruction -> liveAfterWindow.add(tail.registerA)
+                    }
+                }
+                val used = setOf(flag, model, rect, state, localRect) + liveAfterWindow
+                val scratch = (0 until minOf(16, localCount)).firstOrNull { it !in used }
+                    ?: throw PatchException("no dead scratch register in 0..${minOf(15, localCount - 1)}")
 
+                // Bottom-up so earlier indices stay valid.
+                // On 26.47, window selection is written via model.f(RectF) rather than a Compose state field,
+                // so pass `model` as windowState; OfflinePicker.pickerSet dispatches to model.f(RectF).
                 addInstructions(
                     windowWrite + 1,
                     """
-                        move-object/from16 v$first, p0
-                        iget-object v$first, v$first, $definingClass->c:Ljava/lang/Object;
-                        iget-object v$second, v$model, $modelType->a:Landroid/app/Activity;
-                        invoke-static { v$second, v$first, v$rect, v$model }, $PICKER->pickerOverlay(Landroid/app/Activity;Ljava/lang/Object;Landroid/graphics/RectF;Ljava/lang/Object;)V
+                        iget-object v$scratch, v$model, $modelType->a:Landroid/app/Activity;
+                        invoke-static { v$scratch, v$model, v$rect, v$model }, $PICKER->pickerOverlay(Landroid/app/Activity;Ljava/lang/Object;Landroid/graphics/RectF;Ljava/lang/Object;)V
                     """,
                 )
                 addInstructions(
                     localWrite,
                     """
-                        invoke-static { v$state, v$rect }, $PICKER->pickerRect(Ljava/lang/Object;Landroid/graphics/RectF;)Landroid/graphics/RectF;
-                        move-result-object v$rect
+                        invoke-static { v$state, v$localRect }, $PICKER->pickerRect(Ljava/lang/Object;Landroid/graphics/RectF;)Landroid/graphics/RectF;
+                        move-result-object v$localRect
                     """,
                 )
                 addInstructionsWithLabels(

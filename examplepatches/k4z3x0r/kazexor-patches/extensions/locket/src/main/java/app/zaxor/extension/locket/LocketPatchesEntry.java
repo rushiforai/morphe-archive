@@ -129,6 +129,9 @@ public final class LocketPatchesEntry {
         }
         enforceScreenshotPrivacy(activity);
         applyWindowPreferences(activity);
+        if (!LocketPatchesSettings.isPaused() && LocketMusicSpoofer.isFeatureActive()) {
+            LocketLiveMusicReader.ensureBroadcastReceiverRegistered(activity);
+        }
         LocketMicrophone.requestIfNeeded(activity);
         LocketGridDrawable.refreshAll();
         registerLauncherShortcut(activity);
@@ -202,6 +205,52 @@ public final class LocketPatchesEntry {
     /** Called from {@code MainActivity.onNewIntent} before {@code super.onNewIntent(Intent)}. */
     public static void handleIntent(Activity activity, Intent intent) {
         if (activity == null || intent == null) {
+            return;
+        }
+
+        if (LocketScheduleStore.ACTION_LAUNCH_SCHEDULED.equals(intent.getAction())) {
+            String schedId = intent.getStringExtra(LocketScheduleStore.EXTRA_SCHEDULE_ID);
+            intent.setAction(null);
+            intent.removeExtra(LocketScheduleStore.EXTRA_SCHEDULE_ID);
+            if (!LocketScheduleStore.isFeatureActive()
+                    || LocketAppLock.isLocked()
+                    || LocketPanicShield.isShieldActive()) {
+                return;
+            }
+            LocketScheduleStore.ScheduledItem item = LocketScheduleStore.findById(schedId);
+            if (item != null) {
+                if (!item.photoPath.isEmpty()) {
+                    java.io.File pf = new java.io.File(item.photoPath);
+                    if (LocketScheduleStore.isInsideScheduleDir(activity, pf) && pf.isFile()) {
+                        android.graphics.Bitmap bmp = LocketBitmapLoader.decodeOriented(pf, 1080);
+                        if (bmp != null) {
+                            LocketTextStatusRenderer.stageNextCameraReview(bmp);
+                            if (!bmp.isRecycled()) bmp.recycle();
+                        }
+                    }
+                }
+                if (!item.caption.isEmpty()
+                        && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.SCHEDULE_AUTO_COPY_CAPTION)) {
+                    try {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            android.content.ClipData clip = android.content.ClipData.newPlainText("Scheduled Locket", item.caption);
+                            android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                            extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                            clip.getDescription().setExtras(extras);
+                            cm.setPrimaryClip(clip);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                android.widget.Toast.makeText(
+                        activity,
+                        LocketI18n.tr("⏰ Đã nạp Locket hẹn giờ! Bấm chụp để gửi & dán chú thích.",
+                                "⏰ Scheduled Locket staged! Tap shutter to send & paste caption."),
+                        android.widget.Toast.LENGTH_LONG
+                ).show();
+            }
             return;
         }
 

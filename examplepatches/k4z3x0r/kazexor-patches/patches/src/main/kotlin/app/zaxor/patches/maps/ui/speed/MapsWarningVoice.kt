@@ -48,6 +48,16 @@ internal val mapsVoiceContracts2647=mapOf(
     "Lbmvq;->t()V" to MapsVoiceContract(2, 10, 17, "a514128393f4d71637ed57a32981be8ba9f57b2de7b96e80ac7aec0f83fc26da"),
 )
 
+/** 26.49 warning-voice contract hashes verified against GoogleMaps_26.49.00.1032234246.apk. */
+internal val mapsVoiceContracts2649=mapOf(
+    "Lbmnm;->b(Ljava/lang/Object;)V" to MapsVoiceContract(16, 537, 4113, "83ba4ea3d8e7d8a977521f91f5914b2ca12a1df690e510c0471a5494f9d33a3e"),
+    "Lbnhx;->g(Lbnks;I)Z" to MapsVoiceContract(7, 66, 17, "c597ee9496796a797d44f71db72a5239cf7aa0eff709fa9107e15b598f77986f"),
+    "Lbnjp;->a(Lbnkk;)V" to MapsVoiceContract(4, 35, 17, "a99e668030d7e4dc236ee91dbc36fd304ef3617268a77f2b49663e69966dc39d"),
+    "Lbmxx;-><init>(Lbmxf;Lbmxk;Landroid/content/Context;Lbnuu;Lcrko;Lcrko;Ljava/util/concurrent/Executor;Lbagn;Laxpm;Lbmtl;)V" to MapsVoiceContract(14, 41, 65537, "49613ad71ba394028987db1fed6143841c4ca917f2b5a0f4405db2b2f0a09597"),
+    "Lbmxx;->u(Lyja;)V" to MapsVoiceContract(6, 44, 17, "be93f81c5328daec33e2012d7237a2e3d76b37849663e84a5692aa2927d99a73"),
+    "Lbmxx;->v()V" to MapsVoiceContract(2, 10, 17, "2bff7456eed81e3fe2f6fb09b344c8f7f1fa2c347ab78651670bc05d38fa13c8"),
+)
+
 /** Same primitive JSON body representation as the independent original-DEX inspector. */
 internal fun mapsVoiceFingerprint(method:Method):String {
     val body=method.implementation ?: error("Missing Maps voice body")
@@ -92,6 +102,40 @@ internal fun mapsVoiceFingerprint(method:Method):String {
 internal fun validateMapsWarningVoice(classes:Iterable<ClassDef>):Map<String,Method> {
     val byType=classes.associateBy { it.type }
     validateMapsGuidanceComponent { byType.getValue(it) }
+    // 26.49 warning model (verified by route preview Lbmxx;->u(Lyja;)V).
+    if (byType["Lbmxx;"]?.methods?.any {
+            it.name=="u" && it.parameterTypes.map(CharSequence::toString)==listOf("Lyja;") && it.returnType=="V"
+        }==true) {
+        listOf(
+            Triple("Lnht;","hX","Lcrng;"),
+            Triple("Lbnhj;","f","Lbnix;"),
+            Triple("Lbnhj;","j","Lcabb;"),
+            Triple("Lbnhj;","p","Lcrko;"),
+            Triple("Lbnhj;","q","Lcrko;"),
+            Triple("Lbnjt;","s","Ljava/util/concurrent/atomic/AtomicBoolean;"),
+            Triple("Lbnjt;","w","Lbnki;"),
+            Triple("Lbnjp;","a","Lbnjt;"),
+            Triple("Lbmxx;","a","Lcrko;"),
+            Triple("Lbmxx;","b","Lcrko;"),
+            Triple("Lbmxx;","c","Lbmxf;"),
+            Triple("Lbmxx;","d","Landroid/content/Context;"),
+            Triple("Lbmxx;","e","Lbmdm;"),
+            Triple("Lbmxx;","o","Lyja;"),
+            Triple("Lbnis;","a","Landroid/media/MediaPlayer;"),
+            Triple("Lbnkc;","a","Lbnkk;"),
+            Triple("Lbnip;","a","[Lbnkk;"),
+        ).forEach { (owner,name,type) ->
+            check(byType.getValue(owner).fields.count { it.name==name && it.type==type }==1) { "Changed Maps warning field $owner->$name" }
+        }
+        listOf(Triple("Lbmdm;","b","Lyij;"),Triple("Lyij;","k","Lbkbe;")).forEach { (owner,name,type) ->
+            check(byType.getValue(owner).fields.count { it.name==name && it.type==type }==1) { "Changed Maps native route geometry field $owner->$name" }
+        }
+        return mapsVoiceContracts2649.mapValues { (descriptor,c) ->
+            val m=byType.getValue(descriptor.substringBefore("->")).methods.single { it.toString()==descriptor }
+            check(m.accessFlags==c.flags && m.implementation?.registerCount==c.registers && m.implementation!!.instructions.count()==c.count && mapsVoiceFingerprint(m)==c.hash) { "Changed or already patched Maps warning voice $descriptor" }
+            m
+        }
+    }
     // 26.47 warning model (verified by field type on the target APK). Detect it by the shape of the
     // route preview: several 26.44 classes reuse these obfuscated names, so names alone are unsafe.
     if (byType["Lbmvq;"]?.methods?.any {
@@ -160,21 +204,34 @@ internal fun validateMapsWarningVoice(classes:Iterable<ClassDef>):Map<String,Met
 
 context(context:BytecodePatchContext)
 internal fun bindMapsWarningVoice() {
-    val is2647=runCatching {
+    val is2649=runCatching {
+        context.classDefBy("Lbmxx;").methods.any {
+            it.name=="u" && it.parameterTypes.map(CharSequence::toString)==listOf("Lyja;") && it.returnType=="V"
+        }
+    }.getOrDefault(false)
+    val is2647=!is2649 && runCatching {
         context.classDefBy("Lbmvq;").methods.any {
             it.name=="s" && it.parameterTypes.map(CharSequence::toString)==listOf("Lyga;") && it.returnType=="V"
         }
     }.getOrDefault(false)
-    val bindingTypes=if(is2647) listOf(
-        "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;",
-        "Lnuq;", "Lnbh;", "Lnup;", "Lnbe;", "Lnbn;", "Lcrin;", "Lngt;", "Lblxy;", "Lblxx;",
-        "Lbnfl;", "Lbnhu;", "Lbnhq;", "Lbmvq;", "Lbngu;", "Lbnid;", "Lbngr;", "Lbmca;", "Lyfm;",
-    ) else listOf(
-        "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;",
-        "Lnsn;", "Lngb;", "Lnsm;", "Lcqwl;", "Lnjz;", "Lblrb;", "Lblra;",
-        "Lbmxs;", "Lbnad;", "Lbmzz;", "Lbmon;", "Lbmzd;", "Lbnam;", "Lbmza;", "Lblvb;", "Lycj;", "Lbjpp;",
-    )
-    val contracts=if(is2647)mapsVoiceContracts2647 else mapsVoiceContracts
+    val bindingTypes=when {
+        is2649 -> listOf(
+            "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;",
+            "Lnvn;", "Lncg;", "Lnvm;", "Lncd;", "Lncm;", "Lcrlq;", "Lnht;", "Lblzm;", "Lblzl;",
+            "Lbnhj;", "Lbnjt;", "Lbnjp;", "Lbmxx;", "Lbnis;", "Lbnkc;", "Lbnip;", "Lbmdm;", "Lyij;",
+        )
+        is2647 -> listOf(
+            "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;",
+            "Lnuq;", "Lnbh;", "Lnup;", "Lnbe;", "Lnbn;", "Lcrin;", "Lngt;", "Lblxy;", "Lblxx;",
+            "Lbnfl;", "Lbnhu;", "Lbnhq;", "Lbmvq;", "Lbngu;", "Lbnid;", "Lbngr;", "Lbmca;", "Lyfm;",
+        )
+        else -> listOf(
+            "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;",
+            "Lnsn;", "Lngb;", "Lnsm;", "Lcqwl;", "Lnjz;", "Lblrb;", "Lblra;",
+            "Lbmxs;", "Lbnad;", "Lbmzz;", "Lbmon;", "Lbmzd;", "Lbnam;", "Lbmza;", "Lblvb;", "Lycj;", "Lbjpp;",
+        )
+    }
+    val contracts=when { is2649 -> mapsVoiceContracts2649; is2647 -> mapsVoiceContracts2647; else -> mapsVoiceContracts }
     val classes=(contracts.keys.map { it.substringBefore("->") }+bindingTypes).distinct().map { context.classDefBy(it) }
     val originals=validateMapsWarningVoice(classes)
     val methods=originals.keys.associateWith { descriptor -> context.mutableClassDefBy(descriptor.substringBefore("->")).methods.single { it.toString()==descriptor } }
@@ -187,33 +244,37 @@ internal fun bindMapsWarningVoice() {
         replay.methods.count { it.name==MAPS_RESUME_VOICE && it.parameterTypes.isEmpty() && it.returnType=="V" }==1) {
         "Missing Maps native voice-only recovery interface"
     }
-    val routeOwner=if(is2647)"Lbmvq;" else "Lbmon;"
-    bindMapsVoiceResume(context.mutableClassDefBy(routeOwner),originals.getValue(if(is2647)"Lbmvq;->s(Lyga;)V" else "Lbmon;->u(Lycx;)V"))
-    bindMapsNativeVoice(methods,is2647)
+    val routeOwner=when { is2649 -> "Lbmxx;"; is2647 -> "Lbmvq;"; else -> "Lbmon;" }
+    val routeResumeDesc=when { is2649 -> "Lbmxx;->u(Lyja;)V"; is2647 -> "Lbmvq;->s(Lyga;)V"; else -> "Lbmon;->u(Lycx;)V" }
+    bindMapsVoiceResume(context.mutableClassDefBy(routeOwner),originals.getValue(routeResumeDesc))
+    bindMapsNativeVoice(methods,is2647,is2649)
     val installed=extension.methods.single { it.name=="hooksInstalled" }
     installed.replaceInstruction(0,"const/4 v0, 0x1")
 }
 
-internal fun bindMapsNativeVoice(methods:Map<String,MutableMethod>,is2647:Boolean) {
+internal fun bindMapsNativeVoice(methods:Map<String,MutableMethod>,is2647:Boolean,is2649:Boolean=false) {
     fun pick(owner:String,name:String)=methods.values.single { it.definingClass==owner && it.name==name }
-    // 26.47 renamed the whole voice engine; every hook below keeps its 26.44 role, verified by body.
-    val dispatchOwner=if(is2647)"Lbmcw;" else "Lbmyo;"
-    val anchorInvoke=if(is2647)"Lbnil;->d(Lbnij;)V" else "Lbnau;->d(Lbnas;)V"
-    val anchorField=if(is2647)"Lbnhu;->w:Lbnij;" else "Lbnad;->w:Lbnas;"
-    val anchorIndex=if(is2647)370 else 366
-    val focusOwner=if(is2647)"Lbnfz;" else "Lbmyh;"
-    val terminalOwner=if(is2647)"Lbnhq;" else "Lbmzz;"
-    val routeOwner=if(is2647)"Lbmvq;" else "Lbmon;"
-    val routeEndName=if(is2647)"t" else "v"
+    // 26.47/26.49 renamed the whole voice engine; every hook below keeps its 26.44 role, verified by body.
+    val dispatchOwner=when { is2649 -> "Lbmnm;"; is2647 -> "Lbmcw;"; else -> "Lbmyo;" }
+    val anchorInvoke=when { is2649 -> "Lbnkk;->d(Lbnki;)V"; is2647 -> "Lbnil;->d(Lbnij;)V"; else -> "Lbnau;->d(Lbnas;)V" }
+    val anchorField=when { is2649 -> "Lbnjt;->w:Lbnki;"; is2647 -> "Lbnhu;->w:Lbnij;"; else -> "Lbnad;->w:Lbnas;" }
+    val anchorIndex=when { is2649 -> 356; is2647 -> 370; else -> 366 }
+    val focusOwner=when { is2649 -> "Lbnhx;"; is2647 -> "Lbnfz;"; else -> "Lbmyh;" }
+    val terminalOwner=when { is2649 -> "Lbnjp;"; is2647 -> "Lbnhq;"; else -> "Lbmzz;" }
+    val routeOwner=when { is2649 -> "Lbmxx;"; is2647 -> "Lbmvq;"; else -> "Lbmon;" }
+    val routeEndName=when { is2649 -> "v"; is2647 -> "t"; else -> "v" }
     val dispatch=pick(dispatchOwner,"b")
     val anchors=dispatch.instructions.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString()==anchorInvoke }
     check(anchors.size==1)
     val at=anchors.single().index;val call=anchors.single().value as FiveRegisterInstruction
-    check(at==anchorIndex && call.registerCount==2 && call.registerC==1 && call.registerD==3)
+    val jobReg=(dispatch.instructions[at-1] as TwoRegisterInstruction).registerB
+    val playerReg=call.registerC
+    val callbackReg=call.registerD
+    check(at==anchorIndex && call.registerCount==2 && jobReg<=15 && playerReg<=15 && callbackReg<=15)
     check((dispatch.instructions[at-1] as ReferenceInstruction).reference.toString()==anchorField)
-    check((dispatch.instructions[at-1] as TwoRegisterInstruction).registerB==0)
+    if (!is2649) check(jobReg==0 && playerReg==1 && callbackReg==3)
     // Replace the existing invoke so all incoming branches run the final asynchronous fence.
-    dispatch.replaceInstruction(at,"invoke-static {v0, v1, v3}, $COORDINATOR->dispatch(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V")
+    dispatch.replaceInstruction(at,"invoke-static {v$jobReg, v$playerReg, v$callbackReg}, $COORDINATOR->dispatch(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V")
     dispatch.addInstructionsWithLabels(0,"""
         invoke-static/range {p0 .. p0}, $COORDINATOR->cancelPreparedCallback(Ljava/lang/Object;)Z
         move-result v0
@@ -221,8 +282,12 @@ internal fun bindMapsNativeVoice(methods:Map<String,MutableMethod>,is2647:Boolea
         return-void
     """,ExternalLabel("maps_native_ready_callback",dispatch.getInstruction(0)))
     val focus=pick(focusOwner,"g")
-    val outlineSuffix="->m\$1(Landroid/media/AudioManager;Landroid/media/AudioFocusRequest;)I"
-    val focusAt=focus.instructions.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString()?.endsWith(outlineSuffix)==true }.single().index
+    val outlineSuffix1="->m\$1(Landroid/media/AudioManager;Landroid/media/AudioFocusRequest;)I"
+    val outlineSuffix2="->m(Landroid/media/AudioManager;Landroid/media/AudioFocusRequest;)I"
+    val focusAt=focus.instructions.withIndex().filter {
+        val ref=(it.value as? ReferenceInstruction)?.reference?.toString()
+        ref != null && (ref.endsWith(outlineSuffix1) || ref.endsWith(outlineSuffix2))
+    }.single().index
     val focusCall=focus.instructions[focusAt] as FiveRegisterInstruction
     check(focusCall.registerCount==2 && focus.instructions[focusAt].opcode==Opcode.INVOKE_STATIC)
     focus.replaceInstruction(focusAt,"invoke-static {v${focusCall.registerC}, v${focusCall.registerD}}, $COORDINATOR->requestNativeFocus(Landroid/media/AudioManager;Landroid/media/AudioFocusRequest;)I")

@@ -540,6 +540,8 @@ Events only chooses the opening tab. Your previous choice stays saved.	الأح�
 Every letter the same width, like a typewriter.	كل حرف بالعرض نفسه، كما في الآلة الكاتبة.
 Every switch but Debug logging and Lock Facebook acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	كل مفتاح عدا سجل التصحيح وقفل فيسبوك يعمل كأنه متوقف، وما كان مضبوطًا عند التعديل يبقى. إعداداتك تبقى كما هي.
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	كل مفتاح تشغّله، في قائمة واحدة. أوقف واحدًا هنا ويكون متوقفًا في كل مكان.
+Switches Meta can see	مفاتيح يمكن لـ Meta رؤيتها
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	كل مفتاح عليه علامة ! الحمراء، مع الصفحة التي هو فيها. شغّل أحدها أو أوقفه هنا فيتغيّر في كل مكان.
 Every word from %1$s is already in the list.	كل كلمة من %1$s موجودة في القائمة بالفعل.
 Everything except Marketplace	كل شيء عدا Marketplace
 Example without post details	مثال دون تفاصيل المنشور
@@ -586,6 +588,12 @@ Facebook will pick the quality videos play at.	سيختار فيسبوك الج�
 Facebook will run at the refresh rate your phone picks for it.	سيعمل فيسبوك بمعدل التحديث الذي يختاره هاتفك له.
 facebook.com and m.me links open here now.	تُفتح روابط facebook.com و m.me هنا الآن.
 facebook.com links open here now.	تُفتح روابط facebook.com هنا الآن.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s يحتفظ ببعض عناوين فيسبوك على الويب لنفسه، مما يعيد إيقاف مفاتيح روابط هذا التطبيق لها. اضغط، عطّل فتح الروابط المدعومة هناك (على أندرويد الأحدث، اختر في متصفحك)، ثم تحقق من الروابط المدعومة أعلاه.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	العناوين التي كان %1$s يحتفظ بها تُفتح هنا الآن.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	إعدادات %1$s لم تُفتح. افتح معلومات التطبيق من أيقونته، ثم الفتح افتراضيًا.
 Facebook's "On this day" memories stop showing up in your notifications.	ذكريات فيسبوك في هذا اليوم تتوقف عن الظهور في إشعاراتك.
 Facebook's choice	اختيار فيسبوك
 Facebook's connections go through the proxy at %1$s.	اتصالات فيسبوك تمر عبر الوسيط على %1$s.
@@ -1259,7 +1267,7 @@ Offer to download copied links	عرض تنزيل الروابط المنسوخة
 OK	موافق
 Oldest	الأقدم
 On	مفعّل
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	على فيسبوك معدّل، الملفات الشخصية، الصور، المنشورات وبعض صفحات الإعدادات لن تُفتح. هذا يُصلح ذلك.
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	يمكن لـ Messenger أو Facebook Lite المعدّل في Morphe Manager نفسه تسجيل الدخول عبر فيسبوك هذا، وتُفتح روابط Instagram وThreads في Instagram أو Threads المعدّل.
 On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a column down the middle of the screen instead of stretching from edge to edge. Reels keep the whole screen.	على جهاز لوحي أو هاتف مطوي، الخلاصة وقوائم فيسبوك الأخرى تبقى في عمود في منتصف الشاشة بدلًا من الامتداد من حافة لأخرى. الريلز تحتفظ بالشاشة بأكملها.
 On carriers with Facebook Flex, hides the Data mode bar under the top bar and its button to buy mobile data.	على شركات الاتصال التي لديها Facebook Flex، يخفي شريط وضع البيانات أسفل الشريط العلوي وزر شراء بيانات الجوال.
 On carriers with Facebook Flex, hides the purple Free mode bar. That bar is also how you go back to Data mode, so turn this off when you want to switch.	على شركات الاتصال التي لديها Facebook Flex، يخفي الشريط البنفسجي للوضع المجاني. ذلك الشريط هو أيضًا كيف تعود إلى وضع البيانات، لذلك أوقف هذا عندما تريد التبديل.
@@ -1319,7 +1327,6 @@ Opt-out read: %1$s. Triggered read: %2$s.	قراءة إلغاء الاشتراك
 Orange	برتقالي
 Pages	الصفحات
 Part of the Reels ad blocking	جزء من حظر إعلانات الريلز
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	عدّل مرة أخرى مع تحديد %1$s. فيسبوك معدّل يحتاجه لفتح الملفات الشخصية والصور والمنشورات وبعض صفحات إعدادات فيسبوك.
 Pause	إيقاف مؤقت
 Pause feed video	إيقاف فيديو الخلاصة مؤقتًا
 Pause Hushfacebook	إيقاف Hushfacebook مؤقتًا
@@ -1393,8 +1400,7 @@ Preview	معاينة
 Previous match	المطابقة السابقة
 Privacy	الخصوصية
 Professional dashboard	لوحة الاحتراف
-Profiles and posts work again	الملفات الشخصية والمنشورات تعمل مجددًا
-Profiles, photos and posts won't open	الملفات الشخصية والصور والمنشورات لن تُفتح
+Patched Meta apps work with this one	تطبيقات Meta المعدّلة تعمل مع هذا التطبيق
 Progress bar at the bottom	شريط التقدم في الأسفل
 Purple	بنفسجي
 Put %1$d reels in the reel queue	ضع %1$d ريل في قائمة انتظار الريل
@@ -2465,12 +2471,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	صور ملف شخصي مربعة في الريلز
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	يرسم صورة الملف الشخصي في أسفل الريلز كمربع بزوايا مستديرة، وهو الشكل الذي يعطيه فيسبوك لصورة الصفحة، وتتبعها حلقة القصة أو البث المباشر. يظهر التغيير من الريل التالي.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	إخفاء عرض الترجمة في المنشورات
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	يزيل رابط عرض الترجمة من فيسبوك عن المنشورات المكتوبة بلغة أخرى، حتى لا تضغط عليه بالخطأ. ومع تشغيل إيقاف الترجمة التلقائية أيضًا، يظهر كل منشور كما كُتب بلا رابط.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	إخفاء عرض الترجمة في المنشورات والتعليقات
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	يزيل رابط عرض الترجمة من فيسبوك عن المنشورات والتعليقات المكتوبة بلغة أخرى، حتى لا تضغط عليه بالخطأ. ومع تشغيل إيقاف الترجمة التلقائية أيضًا، يظهر كل منشور كما كُتب بلا رابط. ومع تشغيل ترجمة كل تعليق، تظل التعليقات تُترجم عند تحميلها.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	تخطي عرض تطبيق Forum
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	يغلق عرض فيسبوك لتثبيت تطبيق Forum عند دخولك إلى مجموعة، كما يفعل زر الإغلاق فيه. تعمل المجموعات كما كانت.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	يغلق عرض فيسبوك لتثبيت تطبيق Forum عند دخولك إلى مجموعة، كما يفعل زر الإغلاق فيه، ويخفي بطاقات Forum في تبويب المجموعات وفي أعلى المجموعة. تعمل المجموعات كما كانت.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	نص المنشورات العادي
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	تعرض المنشورات نصها بالخط والحجم العاديين، بدون الخط العريض والعناوين الأكبر وخط الكود الذي تستخدمه بعض المنشورات. يبقى الخط المائل.
@@ -2640,3 +2646,27 @@ Opens each section on a page of its own. Off, a section opens under its row.	ي�
 Shows the sections as tiles in two columns instead of rows.	يعرض الأقسام كمربعات في عمودين بدلًا من صفوف.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	يعرض كل مفتاح بالاسم وحده. انقر على علامة ? بجانب الاسم لقراءة وظيفته.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	إخفاء تسمية "أظهر دعمك" على ريلز
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	يزيل تسمية "أظهر دعمك" من الريلز ومقاطع Watch، أسفل الوصف. تبقى التسميات الأخرى. يظهر التغيير من الريل التالي.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	تم نسخ اسم الإعداد
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	تعليقات للقراءة فقط
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	التعليقات للقراءة فقط. تختفي أزرار الإعجاب والرد والإبهام لأسفل من الصف أسفل كل تعليق، ويختفي مربع التعليق، ولم يعد الضغط مطولا على تعليق يعرض التفاعلات أو الرد. يبقى النسخ والمشاركة.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	أيقونة التطبيق في التطبيقات الحديثة
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	تعرض شاشة التطبيقات الحديثة أيقونة الشاشة الرئيسية الخاصة بك على بطاقة فيسبوك بدلا من شعار فيسبوك الرمادي. يظهر ذلك بدءا من الشاشة التالية التي يفتحها فيسبوك.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	إخفاء مقاطع ريلز ذات الإعجابات القليلة
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	يستبعد تبويب ريلز المقاطع التي لديها إعجابات أقل من الرقم أدناه، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. تبقى المقاطع التي تصل بدون عدد إعجابات. متوقف افتراضيًا.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	أقل عدد من الإعجابات
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	تغادر المقاطع التي لديها إعجابات أقل من هذا العدد تبويب ريلز أثناء تشغيل إخفاء مقاطع ريلز ذات الإعجابات القليلة، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	تغادر المقاطع التي لديها أقل من %1$s إعجاب تبويب ريلز.

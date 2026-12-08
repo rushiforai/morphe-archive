@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * coexists cleanly alongside upstream GboardWu.</p>
  */
 public final class RamblerContactsRuntime {
+    private static volatile Handler cachedContactsMainHandler;
     private static final String TAG = "RamblerContacts";
     static final int MAX_NAME_LENGTH = RamblerMuseStatsBridge.MAX_WORD_LENGTH;
     /**
@@ -167,7 +168,12 @@ public final class RamblerContactsRuntime {
         } catch (Throwable ignored) {
         }
         if (mainLooper != null) {
-            new Handler(mainLooper).post(() -> {
+            Handler h = cachedContactsMainHandler;
+            if (h == null || h.getLooper() != mainLooper) {
+                h = new Handler(mainLooper);
+                cachedContactsMainHandler = h;
+            }
+            h.post(() -> {
                 try {
                     callback.onComplete(result);
                 } catch (Throwable err) {

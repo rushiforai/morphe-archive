@@ -50,10 +50,11 @@ public final class SoundCloudDeviceAudioProfile {
 
     public static void register(Context context) {
         if (context == null || registered) return;
+        Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         synchronized (SoundCloudDeviceAudioProfile.class) {
             if (registered) return;
             try {
-                AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
                 if (am == null) return;
                 registered = true;
                 evaluateCurrentOutputs(am, false);
@@ -78,6 +79,34 @@ public final class SoundCloudDeviceAudioProfile {
         applyRouteProfile(activeRoute);
     }
 
+    /** Returns true ONLY for personal close-to-ear headphone/earbud/headset/USB-DAC routes (never speakers/AUX/HDMI). */
+    public static boolean isPersonalHeadphoneRoute(Context context) {
+        if (context == null) return false;
+        try {
+            Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return false;
+            AudioDeviceInfo[] outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            if (outs == null) return false;
+            for (AudioDeviceInfo info : outs) {
+                if (info == null) continue;
+                int type = info.getType();
+                if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || type == 26 /* TYPE_BLE_HEADSET */
+                        || type == 23 /* TYPE_HEARING_AID */
+                        || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+                        || type == AudioDeviceInfo.TYPE_USB_HEADSET
+                        || type == AudioDeviceInfo.TYPE_USB_DEVICE) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static void evaluateCurrentOutputs(AudioManager am, boolean applyIfChanged) {
         try {
             AudioDeviceInfo[] outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
@@ -85,6 +114,7 @@ public final class SoundCloudDeviceAudioProfile {
             boolean hasWired = false;
             if (outs != null) {
                 for (AudioDeviceInfo info : outs) {
+                    if (info == null) continue;
                     int type = info.getType();
                     if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
                             || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO

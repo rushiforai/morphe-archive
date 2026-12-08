@@ -10,6 +10,7 @@ import java.lang.ref.WeakReference;
 import java.util.Collections;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Opens the Locket Extra dialog from Locket's settings (profile menu).
@@ -74,6 +75,7 @@ public final class LocketExtraEntry {
         if (current != null && current.isShowing()) {
             return;
         }
+        LocketLogger.d("LocketExtra", "Opened the Extra menu");
 
         LocketExtraDialog dialog = new LocketExtraDialog(activity);
         dialog.setOnDismissListener(ignored -> {

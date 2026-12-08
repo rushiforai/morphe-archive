@@ -207,6 +207,11 @@ final class M3NavigationViews {
         private static final int TARGET_LIBRARY = 2;
         private static final int TARGET_SEARCH = 3;
         private static final int TARGET_IDLE_MINI = 4;
+        private static final int TARGET_NATIVE_MINI = 5;
+
+        private static final int MINI_GESTURE_PENDING = 0;
+        private static final int MINI_GESTURE_HORIZONTAL = 1;
+        private static final int MINI_GESTURE_VERTICAL = 2;
 
         final RectF homeRect = new RectF();
         final RectF miniRect = new RectF();
@@ -258,10 +263,18 @@ final class M3NavigationViews {
         private int lastContainerPaintColor = 0;
         private int lastActiveContainerPaintColor = 0;
         private int lastSearchContainerPaintColor = 0;
+        private int lastOuterRoundnessPct = -1;
+        private int lastInnerRoundnessPct = -1;
 
         private final int touchSlop;
         private float downX, downY;
+        private long miniDownTimeMs;
         private int activeTouchTarget = TARGET_NONE;
+        private int miniGestureMode = MINI_GESTURE_PENDING;
+
+        boolean isTrackingNativeMiniTouch() {
+            return activeTouchTarget == TARGET_NATIVE_MINI;
+        }
 
         M3NavCapsulesView(Context context) {
             super(context);
@@ -371,7 +384,9 @@ final class M3NavigationViews {
                     || rectChanged(searchRect, searchL, searchT, searchR, searchB)
                     || containerPaint.getColor() != lastContainerPaintColor
                     || activeContainerPaint.getColor() != lastActiveContainerPaintColor
-                    || searchContainerPaint.getColor() != lastSearchContainerPaintColor;
+                    || searchContainerPaint.getColor() != lastSearchContainerPaintColor
+                    || M3NavigationFilter.prefBarOuterRoundnessPct != lastOuterRoundnessPct
+                    || M3NavigationFilter.prefBarInnerRoundnessPct != lastInnerRoundnessPct;
 
             this.barAlpha = bAlpha;
             this.searchAlpha = sAlpha;
@@ -386,6 +401,8 @@ final class M3NavigationViews {
             lastContainerPaintColor = containerPaint.getColor();
             lastActiveContainerPaintColor = activeContainerPaint.getColor();
             lastSearchContainerPaintColor = searchContainerPaint.getColor();
+            lastOuterRoundnessPct = M3NavigationFilter.prefBarOuterRoundnessPct;
+            lastInnerRoundnessPct = M3NavigationFilter.prefBarInnerRoundnessPct;
 
             int searchIconTint = M3NavigationFilter.prefInvertSearch ? currentContainerColor : currentContentColor;
             if (homeIcon != cachedHomeIconSrc || currentContentColor != cachedHomeIconTint) {
@@ -441,14 +458,21 @@ final class M3NavigationViews {
         @SuppressLint("ClickableViewAccessibility")
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (getVisibility() != VISIBLE || !isMinimizedState) return false;
+            if (M3NavigationFilter.isForwardingMiniTouch) return false;
+            int action = event.getActionMasked();
+            if (activeTouchTarget == TARGET_NONE
+                    && (getVisibility() != VISIBLE || getAlpha() <= 0.01f || !isMinimizedState)) {
+                return false;
+            }
             float x = event.getX(), y = event.getY();
 
-            switch (event.getActionMasked()) {
+            switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     downX = event.getRawX();
                     downY = event.getRawY();
+                    miniDownTimeMs = event.getDownTime();
                     activeTouchTarget = TARGET_NONE;
+                    miniGestureMode = MINI_GESTURE_PENDING;
                     if (searchAlpha > 0.35f && searchRect.contains(x, y)) {
                         activeTouchTarget = TARGET_SEARCH;
                         return true;
@@ -456,22 +480,60 @@ final class M3NavigationViews {
                     if (barAlpha > 0.35f) {
                         if (homeRect.contains(x, y)) { activeTouchTarget = TARGET_HOME; return true; }
                         if (libRect.contains(x, y)) { activeTouchTarget = TARGET_LIBRARY; return true; }
-                        if (!nativeMiniVisible && miniRect.contains(x, y)) {
-                            activeTouchTarget = TARGET_IDLE_MINI;
+                        if (miniRect.contains(x, y)) {
+                            activeTouchTarget = nativeMiniVisible ? TARGET_NATIVE_MINI : TARGET_IDLE_MINI;
                             return true;
                         }
                     }
                     return false;
 
                 case MotionEvent.ACTION_MOVE:
+                    if (activeTouchTarget == TARGET_NATIVE_MINI) {
+                        float dx = event.getRawX() - downX;
+                        float dy = event.getRawY() - downY;
+                        if (miniGestureMode == MINI_GESTURE_PENDING) {
+                            if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
+                                miniGestureMode = MINI_GESTURE_HORIZONTAL;
+                                M3NavigationFilter.dispatchNativeMiniHorizontalSwipe(
+                                        event, miniDownTimeMs, downX, downY, true);
+                            } else if (Math.abs(dy) > touchSlop && Math.abs(dy) >= Math.abs(dx)) {
+                                miniGestureMode = MINI_GESTURE_VERTICAL;
+                                M3NavigationFilter.dispatchNativeMiniVerticalDrag(
+                                        event, miniDownTimeMs, downX, downY, true);
+                            }
+                        } else if (miniGestureMode == MINI_GESTURE_HORIZONTAL) {
+                            M3NavigationFilter.dispatchNativeMiniHorizontalSwipe(
+                                    event, miniDownTimeMs, downX, downY, false);
+                        } else if (miniGestureMode == MINI_GESTURE_VERTICAL) {
+                            M3NavigationFilter.dispatchNativeMiniVerticalDrag(
+                                    event, miniDownTimeMs, downX, downY, false);
+                        }
+                        return true;
+                    }
                     return activeTouchTarget != TARGET_NONE;
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     int target = activeTouchTarget;
+                    int gesture = miniGestureMode;
                     activeTouchTarget = TARGET_NONE;
+                    miniGestureMode = MINI_GESTURE_PENDING;
                     if (target == TARGET_NONE) return false;
-                    boolean isTap = event.getActionMasked() == MotionEvent.ACTION_UP
+                    if (target == TARGET_NATIVE_MINI) {
+                        if (gesture == MINI_GESTURE_HORIZONTAL) {
+                            M3NavigationFilter.dispatchNativeMiniHorizontalSwipe(
+                                    event, miniDownTimeMs, downX, downY, false);
+                        } else if (gesture == MINI_GESTURE_VERTICAL) {
+                            M3NavigationFilter.dispatchNativeMiniVerticalDrag(
+                                    event, miniDownTimeMs, downX, downY, false);
+                        } else if (action == MotionEvent.ACTION_UP) {
+                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                            M3NavigationFilter.handleNativeMiniTap(event.getRawX(), event.getRawY());
+                        }
+                        M3NavigationFilter.resetNativeMiniGestureState();
+                        return true;
+                    }
+                    boolean isTap = action == MotionEvent.ACTION_UP
                             && Math.hypot(event.getRawX() - downX, event.getRawY() - downY) < touchSlop * 1.5f;
                     if (isTap) {
                         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -498,8 +560,10 @@ final class M3NavigationViews {
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
-            float rOuter = homeRect.height() * 0.5f;
-            float rInner = M3NavigationFilter.dpToPx(M3NavigationFilter.INNER_CORNER_DP);
+            float barH = !homeRect.isEmpty() ? homeRect.height()
+                    : (!libRect.isEmpty() ? libRect.height() : miniRect.height());
+            float rOuter = M3NavigationFilter.resolveBarOuterCornerPx(barH);
+            float rInner = M3NavigationFilter.resolveBarInnerCornerPx(barH);
 
             if (barAlpha > 0.01f) {
                 int save = canvas.save();
@@ -508,7 +572,8 @@ final class M3NavigationViews {
                 }
                 if (!homeRect.isEmpty()) {
                     drawSegment(canvas, homeRect, rOuter, rInner, rInner, rOuter, homeSelected ? activeContainerPaint : containerPaint);
-                    drawCenteredIcon(canvas, homeRect, homeIconDrawable, 24f);
+                    float homeOpticalDx = computeOpticalCenterOffsetX(homeRect.width(), homeRect.height(), rOuter, rInner);
+                    drawCenteredIcon(canvas, homeRect, homeIconDrawable, 24f, homeOpticalDx);
                 }
                 if (!nativeMiniVisible && !miniRect.isEmpty()) {
                     drawSegment(canvas, miniRect, rInner, rInner, rInner, rInner, containerPaint);
@@ -516,11 +581,12 @@ final class M3NavigationViews {
                 }
                 if (!libRect.isEmpty()) {
                     drawSegment(canvas, libRect, rInner, rOuter, rOuter, rInner, libSelected ? activeContainerPaint : containerPaint);
+                    float libOpticalDx = computeOpticalCenterOffsetX(libRect.width(), libRect.height(), rInner, rOuter);
                     if (useLibraryActionInRightSlot) {
-                        if (libActionIconDrawable != null) drawCenteredIcon(canvas, libRect, libActionIconDrawable, 24f);
-                        else drawFallbackPlus(canvas, libRect);
+                        if (libActionIconDrawable != null) drawCenteredIcon(canvas, libRect, libActionIconDrawable, 24f, libOpticalDx);
+                        else drawFallbackPlus(canvas, libRect, libOpticalDx);
                     } else {
-                        drawCenteredIcon(canvas, libRect, libIconDrawable, 24f);
+                        drawCenteredIcon(canvas, libRect, libIconDrawable, 24f, libOpticalDx);
                     }
                 }
                 canvas.restoreToCount(save);
@@ -532,7 +598,7 @@ final class M3NavigationViews {
                     canvas.saveLayerAlpha(searchRect.left - 4, searchRect.top - 4, searchRect.right + 4, searchRect.bottom + 4, Math.round(255 * searchAlpha));
                 }
                 drawWavySearchButton(canvas, searchRect, searchContainerPaint);
-                drawCenteredIcon(canvas, searchRect, searchIconDrawable, 28.5f);
+                drawCenteredIcon(canvas, searchRect, searchIconDrawable, 28.5f, 0f);
                 canvas.restoreToCount(save);
             }
 
@@ -620,16 +686,44 @@ final class M3NavigationViews {
             canvas.drawPath(wavyCirclePath, fillPaint);
         }
 
-        private void drawCenteredIcon(Canvas canvas, RectF rect, @Nullable Drawable icon, float sizeDp) {
+        /**
+         * Horizontal area centroid offset relative to rect.centerX() for a rounded rectangle with
+         * left corner radius rLeft and right corner radius rRight. Shifts icons away from rounder
+         * outer edges so visual clearance feels balanced on all sides (0 when corners are equal).
+         */
+        static float computeOpticalCenterOffsetX(float width, float height, float rLeft, float rRight) {
+            if (width <= 0f || height <= 0f) return 0f;
+            float maxR = Math.min(width, height) * 0.5f;
+            float rl = Math.max(0f, Math.min(maxR, rLeft));
+            float rr = Math.max(0f, Math.min(maxR, rRight));
+            if (rl + rr > width) {
+                float scale = width / (rl + rr);
+                rl *= scale;
+                rr *= scale;
+            }
+            final float kArea = 0.21460184f; // 1 - pi/4
+            final float kDist = 0.22338688f; // (5/6 - pi/4) / (1 - pi/4)
+            float cutAreaL = 2f * kArea * rl * rl;
+            float cutAreaR = 2f * kArea * rr * rr;
+            float shapeArea = width * height - cutAreaL - cutAreaR;
+            if (shapeArea <= 1e-3f) return 0f;
+            float halfW = width * 0.5f;
+            return (cutAreaL * (halfW - kDist * rl) - cutAreaR * (halfW - kDist * rr)) / shapeArea;
+        }
+
+        private void drawCenteredIcon(Canvas canvas, RectF rect, @Nullable Drawable icon, float sizeDp, float offsetX) {
             if (icon == null) return;
             int sz = Math.round(M3NavigationFilter.dpToPx(sizeDp));
-            int cx = Math.round(rect.centerX()), cy = Math.round(rect.centerY());
-            icon.setBounds(cx - sz / 2, cy - sz / 2, cx + sz / 2, cy + sz / 2);
+            int cx = Math.round(rect.centerX() + offsetX);
+            int cy = Math.round(rect.centerY());
+            int left = cx - sz / 2;
+            int top = cy - sz / 2;
+            icon.setBounds(left, top, left + sz, top + sz);
             icon.draw(canvas);
         }
 
-        private void drawFallbackPlus(Canvas canvas, RectF rect) {
-            float cx = rect.centerX(), cy = rect.centerY(), arm = M3NavigationFilter.dpToPx(8f);
+        private void drawFallbackPlus(Canvas canvas, RectF rect, float offsetX) {
+            float cx = rect.centerX() + offsetX, cy = rect.centerY(), arm = M3NavigationFilter.dpToPx(8f);
             canvas.drawLine(cx - arm, cy, cx + arm, cy, fallbackPlusPaint);
             canvas.drawLine(cx, cy - arm, cx, cy + arm, fallbackPlusPaint);
         }
@@ -648,7 +742,15 @@ final class M3NavigationViews {
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
-            if (!M3NavigationFilter.prefEnabled || !M3NavigationFilter.isAutoHideEnabled()) {
+            if (event != null) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                    M3NavigationFilter.isTouchDown = true;
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    M3NavigationFilter.isTouchDown = false;
+                }
+            }
+            if (event == null || !M3NavigationFilter.prefEnabled || !M3NavigationFilter.isAutoHideEnabled()) {
                 return delegate.dispatchTouchEvent(event);
             }
             M3NavCapsulesView overlay = M3NavigationFilter.overlayViewRef.get();
@@ -701,7 +803,13 @@ final class M3NavigationViews {
         @Override public boolean onMenuItemSelected(int id, MenuItem item) { return delegate.onMenuItemSelected(id, item); }
         @Override public void onWindowAttributesChanged(WindowManager.LayoutParams a) { delegate.onWindowAttributesChanged(a); }
         @Override public void onContentChanged() { delegate.onContentChanged(); }
-        @Override public void onWindowFocusChanged(boolean f) { delegate.onWindowFocusChanged(f); }
+        @Override
+        public void onWindowFocusChanged(boolean f) {
+            if (!f) {
+                M3NavigationFilter.isTouchDown = false;
+            }
+            delegate.onWindowFocusChanged(f);
+        }
         @Override public void onAttachedToWindow() { delegate.onAttachedToWindow(); }
         @Override public void onDetachedFromWindow() { delegate.onDetachedFromWindow(); }
         @Override public void onPanelClosed(int id, Menu m) { delegate.onPanelClosed(id, m); }

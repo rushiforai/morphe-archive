@@ -1,3 +1,22 @@
+## [1.8.1](https://github.com/Ayufa/ayufa-patches/compare/v1.8.0...v1.8.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **KakaoTalk:** internal resource cleanup ([fa9fa31](https://github.com/Ayufa/ayufa-patches/commit/fa9fa3175032f2dcb44f6a90825a18ede0751130))
+
+## [1.8.0](https://github.com/Ayufa/ayufa-patches/compare/v1.7.0...v1.8.0) (2026-12-08)
+
+### ✨ New Features
+
+* **KakaoTalk:** add the KakaoTalk patch set ([987c8bf](https://github.com/Ayufa/ayufa-patches/commit/987c8bfd4c510aae6760da0330e23978d9d0d164))
+* **KakaoTalk:** restore the original English patch descriptions ([0e2ba10](https://github.com/Ayufa/ayufa-patches/commit/0e2ba10d90a61ef4313b35c19c972a7445694c9c))
+
+### 🐛 Bug Fixes
+
+* **KakaoTalk:** force-add BaseSpoofBuildInfoPatch.kt (ignored by the **/build/ gitignore pattern) ([8a79bc8](https://github.com/Ayufa/ayufa-patches/commit/8a79bc885121182f61c3b50fdcb82ff27319001f))
+* **KakaoTalk:** include Japanese in the injected resource locales ([2b1587a](https://github.com/Ayufa/ayufa-patches/commit/2b1587afa9f38dd1a36f7c24e4870ce65fbe5949))
+* **KakaoTalk:** restore the original Morphe settings tab label ([403d181](https://github.com/Ayufa/ayufa-patches/commit/403d181535961cdc5030d06e807e8f32e06a72d5))
+
 ## [1.7.0](https://github.com/Ayufa/ayufa-patches/compare/v1.6.0...v1.7.0) (2026-12-06)
 
 ### 🚀 Updated App Support

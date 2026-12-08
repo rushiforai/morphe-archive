@@ -1,3 +1,22 @@
+## [1.11.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Zalo:** Rename Drive backup via microG to Replace Google services via microG ([9e9692f](https://github.com/Nezumi-2711/morphe-patches/commit/9e9692f570092afef8c6eb7fcfd8f481eed9b1c7)), closes [#81](https://github.com/Nezumi-2711/morphe-patches/issues/81)
+
+### 🔧 Improvements
+
+* **Zalo:** Highlight recalled message label in accent color ([5d74051](https://github.com/Nezumi-2711/morphe-patches/commit/5d740514fd6766dea4fda7be571a6a9a604d3ad9)), closes [#78](https://github.com/Nezumi-2711/morphe-patches/issues/78)
+
+### 🐛 Bug Fixes
+
+* **zalo:** backfill Chat File Keeper files missed while it was broken ([5c6b17e](https://github.com/Nezumi-2711/morphe-patches/commit/5c6b17ea0d1c63b1eb67663f7eb863412b5a1b6e)), closes [#80](https://github.com/Nezumi-2711/morphe-patches/issues/80)
+* **zalo:** show Chat File Keeper hook errors and backfill progress in status ([4391f6d](https://github.com/Nezumi-2711/morphe-patches/commit/4391f6dd135d481f211bab9107bd6d2f0b388ef8)), closes [#80](https://github.com/Nezumi-2711/morphe-patches/issues/80)
+* **Zalo:** Show Google Maps through microG ([cf07fe6](https://github.com/Nezumi-2711/morphe-patches/commit/cf07fe6f36e925bb8f32ffc5eb26b65c7ebde020)), closes [#81](https://github.com/Nezumi-2711/morphe-patches/issues/81)
+* **Zalo:** Show recall label on rich message and web content rows ([84c0faa](https://github.com/Nezumi-2711/morphe-patches/commit/84c0faaed1ef1be85043da03d9f1a5f6a4bcef10))
+* **zalo:** start the recording progress popup minimized ([5f329a2](https://github.com/Nezumi-2711/morphe-patches/commit/5f329a2b3c68495d7eb3f6e9b98d485755b9a789)), closes [#77](https://github.com/Nezumi-2711/morphe-patches/issues/77)
+* **zalo:** stop Android 10 from rejecting Chat File Keeper's bridge ([79c2bcc](https://github.com/Nezumi-2711/morphe-patches/commit/79c2bcc5124ce38c6c1a2108e74663eabec937c0)), closes [#80](https://github.com/Nezumi-2711/morphe-patches/issues/80)
+
 ## [1.10.0](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-05)
 
 ### ✨ New Features

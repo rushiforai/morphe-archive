@@ -45,14 +45,15 @@ public final class GboardLanFtpSettingsFeatureTest {
                 host, settings.toConfigSnapshot(), state(settings, runtime), GboardLanFtpSettingsFeature.Callbacks.noop());
 
         Assert.assertEquals(List.of(
-                "Runtime status", "Endpoint", "Copy connection details", "Connected clients",
-                "Disconnect client 192.168.1.8",
                 "Enabled", "Keep connection when screen is off",
                 "Control port", "Passive port range",
                 "Root folder", "Read-only access",
+                "Runtime status", "Endpoint", "Copy connection details", "Connected clients",
+                "Disconnect client 192.168.1.8",
                 "Allow anonymous login", "Username", "Password", "Regenerate password"),
                 screen.getRows().stream().map(row -> row.getTitle().toString()).toList());
-        Assert.assertEquals("Status", screen.getSections().get(0).getTitle());
+        Assert.assertEquals("Server", screen.getSections().get(0).getTitle());
+        Assert.assertEquals("Status", screen.getSections().get(1).getTitle());
         Assert.assertEquals(0L, screen.getRefreshPolicy().getIntervalMs());
         Assert.assertFalse(screen.getRefreshPolicy().isLiveStatusOnly());
         Assert.assertEquals("abcdef", row(screen, "Password",
@@ -98,7 +99,7 @@ public final class GboardLanFtpSettingsFeatureTest {
     }
 
     @Test
-    public void disabledServerKeepsOnlyEnableAndControlPortInteractive() {
+    public void disabledServerKeepsSetupControlsInteractiveWhileDimmingRuntimeRows() {
         GboardLanFtpSettingsFeature feature = GboardLanFtpSettingsFeature.forTests();
         CapturingHost host = new CapturingHost();
         LanFtpPreferences.Snapshot settings = new LanFtpPreferences.Snapshot(
@@ -112,12 +113,18 @@ public final class GboardLanFtpSettingsFeatureTest {
 
         Assert.assertTrue(row(screen, "Enabled",
                 GboardPatchesSettingsContract.ToggleRow.class).isEnabled());
-        Assert.assertTrue(row(screen, "Control port",
+        Assert.assertTrue(row(screen, "Root folder",
                 GboardPatchesSettingsContract.SelectorRow.class).isEnabled());
-        Assert.assertEquals(List.of("Enabled", "Control port"), screen.getRows().stream()
-                .filter(GboardPatchesSettingsContract.Row::isEnabled)
-                .map(item -> item.getTitle().toString())
-                .toList());
+        Assert.assertTrue(row(screen, "Read-only access",
+                GboardPatchesSettingsContract.ToggleRow.class).isEnabled());
+        Assert.assertTrue(row(screen, "Allow anonymous login",
+                GboardPatchesSettingsContract.ToggleRow.class).isEnabled());
+        Assert.assertTrue(row(screen, "Password",
+                GboardPatchesSettingsContract.SelectorRow.class).isEnabled());
+        Assert.assertFalse(row(screen, "Runtime status",
+                GboardPatchesSettingsContract.DetailRow.class).isEnabled());
+        Assert.assertFalse(row(screen, "Copy connection details",
+                GboardPatchesSettingsContract.CommandRow.class).isEnabled());
         Assert.assertEquals(0L, screen.getRefreshPolicy().getIntervalMs());
         Assert.assertFalse(screen.getRefreshPolicy().isLiveStatusOnly());
     }

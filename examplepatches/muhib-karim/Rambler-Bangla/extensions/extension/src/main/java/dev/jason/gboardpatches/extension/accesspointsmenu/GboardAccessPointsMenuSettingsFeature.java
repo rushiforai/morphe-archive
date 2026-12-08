@@ -15,7 +15,7 @@ public final class GboardAccessPointsMenuSettingsFeature
         super(
                 GboardPatchesFeatureAvailability.FEATURE_ACCESS_POINTS_MENU_STYLE,
                 text(context, R.string.gboard_patches_access_points_menu_title),
-                "",
+                text(context, R.string.gboard_patches_access_points_menu_summary),
                 text(context, R.string.gboard_patches_access_points_menu_toggle_title),
                 text(context, R.string.gboard_patches_header_badge),
                 text(context, R.string.gboard_patches_flag_patch_error_title),

@@ -349,12 +349,6 @@ val expressiveSheetsAndMenusPatch = patch(
                     move-result-wide v$containerReg
                     invoke-static/range { v$contentReg .. v$contentRegHi }, $EXPRESSIVE_SHEETS_BRIDGE_CLASS->resolveSheetContentColorCompose(J)J
                     move-result-wide v$contentReg
-                    const v$s0, 0x3f800000
-                    invoke-static {}, $EXPRESSIVE_SHEETS_BRIDGE_CLASS->getSheetBorderColorCompose()J
-                    move-result-wide v$s1
-                    invoke-static/range { v$s0 .. v$s2 }, Landroidx/compose/foundation/BorderStrokeKt;->BorderStroke-cXLIe8U(FJ)Landroidx/compose/foundation/BorderStroke;
-                    move-result-object v$borderReg
-                    and-int/lit8 v$defaultReg, v$defaultReg, -0x41
                     :mt_skip_compose_sheet
                     nop
                 """.trimIndent(),
@@ -413,15 +407,13 @@ val expressiveSheetsAndMenusPatch = patch(
         }
 
         // Hook 10: Compose M3 DropdownMenuContent-Qj0Zi0g -> 22dp rounded container, Monet surfaceContainerHigh,
-        // elevated shadow, and crisp 1dp border when caller did not supply a custom border.
+        // elevated shadow, and zero outline border.
         ComposeDropdownMenuContentFingerprint.matchSingle().method.let { m ->
-            val (cloned, _) = m.addFreeRegisters(3)
+            val (cloned, _) = m.addFreeRegisters(1)
             val regCount = cloned.implementation!!.registerCount
-            val s0 = regCount - 3
-            val s1 = regCount - 2
-            val s2 = regCount - 1
-            if (s2 > 255) {
-                throw PatchException("Register index overflow in DropdownMenuContent: s2=$s2")
+            val s0 = regCount - 1
+            if (s0 > 255) {
+                throw PatchException("Register index overflow in DropdownMenuContent: s0=$s0")
             }
 
             val surfaceIdx = findSingleSurfaceCallIndex(cloned)
@@ -448,13 +440,8 @@ val expressiveSheetsAndMenusPatch = patch(
                     move-result-object v$shapeReg
                     invoke-static/range { v$containerReg .. v$containerRegHi }, $EXPRESSIVE_SHEETS_BRIDGE_CLASS->resolveMenuContainerColorCompose(J)J
                     move-result-wide v$containerReg
-                    const v$shadowReg, 0x41000000
-                    if-nez v$borderReg, :mt_skip_compose_menu
-                    const v$s0, 0x3f800000
-                    invoke-static {}, $EXPRESSIVE_SHEETS_BRIDGE_CLASS->getMenuBorderColorCompose()J
-                    move-result-wide v$s1
-                    invoke-static/range { v$s0 .. v$s2 }, Landroidx/compose/foundation/BorderStrokeKt;->BorderStroke-cXLIe8U(FJ)Landroidx/compose/foundation/BorderStroke;
-                    move-result-object v$borderReg
+                    const v$shadowReg, 0x41200000
+                    const/16 v$borderReg, 0x0
                     :mt_skip_compose_menu
                     nop
                 """.trimIndent(),
@@ -462,15 +449,13 @@ val expressiveSheetsAndMenusPatch = patch(
         }
 
         // Hook 11: Compose M3 AlertDialogContent-4hvqGtA -> 28dp rounded container, Monet surfaceContainerHigh,
-        // and 1dp outlineVariant border.
+        // zero outline border.
         ComposeAlertDialogContentFingerprint.matchSingle().method.let { m ->
-            val (cloned, _) = m.addFreeRegisters(3)
+            val (cloned, _) = m.addFreeRegisters(1)
             val regCount = cloned.implementation!!.registerCount
-            val s0 = regCount - 3
-            val s1 = regCount - 2
-            val s2 = regCount - 1
-            if (s2 > 255) {
-                throw PatchException("Register index overflow in AlertDialogContent: s2=$s2")
+            val s0 = regCount - 1
+            if (s0 > 255) {
+                throw PatchException("Register index overflow in AlertDialogContent: s0=$s0")
             }
 
             val surfaceIdx = findSingleSurfaceCallIndex(cloned)
@@ -482,8 +467,6 @@ val expressiveSheetsAndMenusPatch = patch(
             val shapeReg = r0 + 1
             val containerReg = r0 + 2
             val containerRegHi = containerReg + 1
-            val borderReg = r0 + 8
-            val defaultReg = r0 + 12
 
             cloned.addInstructionsWithLabels(
                 surfaceIdx,
@@ -497,12 +480,6 @@ val expressiveSheetsAndMenusPatch = patch(
                     move-result-object v$shapeReg
                     invoke-static/range { v$containerReg .. v$containerRegHi }, $EXPRESSIVE_SHEETS_BRIDGE_CLASS->resolveDialogContainerColorCompose(J)J
                     move-result-wide v$containerReg
-                    const v$s0, 0x3f800000
-                    invoke-static {}, $EXPRESSIVE_SHEETS_BRIDGE_CLASS->getDialogBorderColorCompose()J
-                    move-result-wide v$s1
-                    invoke-static/range { v$s0 .. v$s2 }, Landroidx/compose/foundation/BorderStrokeKt;->BorderStroke-cXLIe8U(FJ)Landroidx/compose/foundation/BorderStroke;
-                    move-result-object v$borderReg
-                    and-int/lit8 v$defaultReg, v$defaultReg, -0x41
                     :mt_skip_compose_dialog
                     nop
                 """.trimIndent(),

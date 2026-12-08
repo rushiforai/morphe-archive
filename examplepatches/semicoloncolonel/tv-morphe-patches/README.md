@@ -48,13 +48,19 @@ No. This project does not take requests to bypass subscription paywalls. Virtual
 
 Open an issue with one of the [forms in this repository](https://github.com/semicoloncolonel/tv-morphe-patches/issues/new/choose). For a security problem, follow the [security policy](SECURITY.md) instead.
 
+## Contributing
+
+If you've patched an Android TV app this project covers, please send it here instead of starting a new source. See [CONTRIBUTING](CONTRIBUTING.md).
+
 ## Support
 
 These patches are free and will stay free. If they save you time and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional, and it unlocks nothing.
 
 ## Credits
 
-Some patches are based on [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are their work. [NOTICE](NOTICE) lists every project these patches build on.
+This project stands on other people's work. Many patches are ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are theirs, as are the Hulu and Prime Video native ad strips. The YouTube TV script injection comes from [FaroTV](https://github.com/jair1c/farotv-patches), which builds on [ysamjo](https://github.com/ysamjo/morphe-patches) and [utv-runtime](https://github.com/DylanDuff/utv-runtime). [Morphe](https://github.com/MorpheApp/morphe-patches) and [ReVanced](https://github.com/ReVanced) built the patcher and the GmsCore support these patches use, and RookieEnough, hoo-dles, ShadowHook, and TinyXML-2 cover the rest.
+
+[NOTICE](NOTICE) lists every project these patches build on and what each one contributed.
 
 ## License
 

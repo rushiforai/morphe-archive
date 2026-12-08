@@ -1,3 +1,41 @@
+## 2.4.3 (2026-12-08)
+
+## 🐛 Bug Fixes
+
+* **nicoid:** Fix unintended horizontal swipe seeking in normal and fullscreen playback when the setting is disabled ([#191](https://github.com/chikuwadon/nicoid-re-patches/issues/191))
+* **nicoid:** Improve discovery compatibility for Cast devices that do not appear in the device picker
+
+## 🔧 Improvements
+
+* **nicoid:** Improve Predictive Back handling in video screens on Android 13 and later
+* **nicoid:** Centralize playback position and play state used when switching playback modes
+* **nicoid:** Improve gesture compatibility with settings saved by older versions
+
+## 2.4.2 (2026-12-08)
+
+## 🐛 Bug Fixes
+
+* **nicoid:** Fix delayed comment display in NicoLive TV commentary streams
+* **nicoid:** Fix playback quality and comment visibility not being preserved when switching between normal and popup playback
+* **nicoid:** Prevent outdated search suggestions, list updates, and thumbnail loading results from being applied
+* **nicoid:** Fix compatibility issues with legacy settings and settings backups
+
+## 🔧 Improvements
+
+* **nicoid:** Improve Google Cast device discovery with active scanning and continuous device list updates
+* **nicoid:** Unify the Cast device selection dialog across playback controls and settings
+* **nicoid:** Improve Cast device selection dialog layout and item spacing
+* **nicoid:** Improve Cast discovery lifecycle management
+* **nicoid:** Disable the Cast disconnect and logout options when unavailable
+* **nicoid:** Improve playback position and playback state management across floating playback modes
+* **nicoid:** Preserve playback quality and comment preferences when initiating Cast playback
+* **nicoid:** Adjust the inertial movement duration of popup playback and mini players
+* **nicoid:** Improve Predictive Back behavior in login and NicoLive screens
+* **nicoid:** Optimize asynchronous processing and screen lifecycle management
+* **nicoid:** Improve playback preference management and backward compatibility
+* **nicoid:** Improve patching reliability with automatic fallback for dependency optimization failures
+* **nicoid:** Improve compatibility with Morphe Patcher
+
 ## 2.4.1 (2026-12-07)
 
 ## ✨ New Features

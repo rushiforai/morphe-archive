@@ -1,3 +1,18 @@
+## [2.0.2](https://github.com/YYDarlinker/morphe-ai-caption-translator/compare/v2.0.1...v2.0.2) (2026-12-07)
+
+> **Requires Morphe Manager 2.10.2+ or Morphe Desktop 2.6.3+** (built on Morphe Patcher 2.8.2; earlier versions are no longer supported).
+
+### 🐛 Bug Fixes
+
+* **Morphe 2.5+ & dev settings compatibility**: Registers the add-on through Morphe's official `morphe_addon_prefs.xml` protocol and restores **Playback → Captions → AI caption translation** on Morphe Patches `2.5.0` and `2.6.0-dev.2`. The entry still falls back to native YouTube settings when Morphe settings are unavailable and coexists with other add-ons.
+* **No native caption flash & dual-caption coexistence**: Keeps native captions suppressed for the active AI session with a reversible window alpha mask and primary-track deduplication. Native captions no longer flash on page changes after AI captions are turned off and back on, and the add-on avoids overlapping or competing for tracks with Morphe's official dual captions and NekoCap.
+* **YouTube 21.49+ & dialog polish**: Locates the shared caption-track dispatcher on YouTube `21.49.124` and detects Cronet requests through Morphe's Caption Cookies wrapper. Dialog buttons follow the correct direction and spacing in right-to-left locales.
+
+### 🔧 Improvements
+
+* **Toolchain & compatibility**: Upgraded to Gradle `9.9.3`, `app.morphe.patches` `2.2.0`, and Patcher `2.8.2`. Desktop `--validate` and DEX composition audits passed with official Morphe Patches `2.5.0` on YouTube `21.35.448` (stable) and `21.47.483` (experimental), and with `2.6.0-dev.2` on `21.35.448` and `21.49.124`.
+* **Seamless upgrade**: Upgrading over `v1.6.2`, `v2.0.0`, or `v2.0.1` automatically keeps existing settings, multiple API profiles, and Keystore-encrypted keys.
+
 ## [2.0.1](https://github.com/YYDarlinker/morphe-ai-caption-translator/compare/v2.0.0...v2.0.1) (2026-11-28)
 
 > **Requires Morphe Manager 2.8.0+ or Morphe Desktop 2.4.0+** (built on Morphe Patcher 2.6.0; Manager 2.7.x and earlier are no longer supported).

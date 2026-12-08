@@ -93,6 +93,13 @@ import dev.jason.gboardpatches.patches.gboard.features.textexpander.gboardTextEx
 import dev.jason.gboardpatches.patches.gboard.features.textexpander.gboardTextExpanderFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.typingsuggestions.gboardTypingSuggestionsLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.applanguage.gboardAppLanguageFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.appsuggestions.gboardAppSuggestionsBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.appsuggestions.gboardAppSuggestionsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.spaceswipe.gboardSpaceSwipeLanguageBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.spaceswipe.gboardSpaceSwipeLanguageFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.suggestionslots.gboardSuggestionSlotsBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.suggestionslots.gboardSuggestionSlotsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
@@ -391,6 +398,74 @@ val gboardTextExpanderPatch = gboardPublicResourcePatch(
         gboardTextExpanderFeatureMarkerPatch,
         gboardTextExpanderBytecodePatch,
         gboardTypingSuggestionsLifecyclePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardAppLanguagePatch = gboardPublicResourcePatch(
+    featureId = "app_language",
+    name = "Per-App Language",
+    description = "記住每個應用程式最後使用的鍵盤語言，切換到該應用程式時自動切回。\n" +
+        "Remembers the keyboard language you last used in each app and switches back to it when you return.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardAppLanguageFeatureMarkerPatch,
+        gboardTypingSuggestionsLifecyclePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardAppSuggestionsPatch = gboardPublicResourcePatch(
+    featureId = "app_suggestions",
+    name = "Per-App Suggestions Off",
+    description = "在選定的應用程式中關閉建議列與自動更正，其他應用程式不受影響。\n" +
+        "Turns off suggestions and autocorrect in the apps you pick, and leaves every other app alone.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardAppSuggestionsFeatureMarkerPatch,
+        gboardAppSuggestionsBytecodePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardSuggestionSlotsPatch = gboardPublicResourcePatch(
+    featureId = "suggestion_slots",
+    name = "Suggestion Strip Slots",
+    description = "讓鍵盤上方的建議列可顯示 5 個字詞，而不是 3 個（預設仍為 3）。\n" +
+        "Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default).",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSuggestionSlotsFeatureMarkerPatch,
+        gboardSuggestionSlotsBytecodePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardSpaceSwipeLanguagePatch = gboardPublicResourcePatch(
+    featureId = "space_swipe_language",
+    name = "Swipe Space to Switch Language",
+    description = "在空白鍵上左右滑動切換鍵盤語言，而不是移動游標。\n" +
+        "Swipe left or right on the space bar to switch keyboard language instead of moving the cursor.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSpaceSwipeLanguageFeatureMarkerPatch,
+        gboardSpaceSwipeLanguageBytecodePatch,
     )
 }
 
@@ -997,6 +1072,10 @@ object GboardPublishedPatchCatalog {
         gboardShiftDeletePatch,
         gboardTextExpanderPatch,
         gboardVietnameseToneStylePatch,
+        gboardAppLanguagePatch,
+        gboardAppSuggestionsPatch,
+        gboardSuggestionSlotsPatch,
+        gboardSpaceSwipeLanguagePatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,
         gboardCursorTrackpadPatch,

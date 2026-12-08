@@ -55,6 +55,19 @@ public final class GboardLanFtpSettingsFeature
     }
 
     @Override
+    public String getEntryBadge(Context context) {
+        if (context == null) {
+            return null;
+        }
+        try {
+            LanFtpServerState state = LanFtpServerController.from(context).requestState();
+            return state != null && state.active() ? "Running" : "Off";
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    @Override
     public int getEntryIcon() {
         return GboardPatchesIcons.LAN;
     }
@@ -159,7 +172,7 @@ public final class GboardLanFtpSettingsFeature
             return errorScreen();
         }
         boolean sharedStorageRoot = settings.isSharedStorageRoot();
-        boolean controlsEnabled = settings.enabled();
+        boolean runtimeInteractive = settings.enabled() || runtime.active();
         String rootDisplay = settings.rootTreeUri().isEmpty()
                 ? text(R.string.gboard_patches_lan_ftp_root_unselected, "Not selected")
                 : sharedStorageRoot ? "/sdcard" : friendlyRootName(settings.rootTreeUri());
@@ -183,7 +196,7 @@ public final class GboardLanFtpSettingsFeature
                         text(R.string.gboard_patches_lan_ftp_root_summary,
                                 "Only this folder and its contents are shared."),
                         rootDisplay,
-                        controlsEnabled,
+                        true,
                         () -> safelyRun(() -> showRootChoice(
                                 host, callbacks, settings.rootTreeUri())));
         GboardPatchesSettingsContract.Section serverSection =
@@ -202,13 +215,14 @@ public final class GboardLanFtpSettingsFeature
                                         value -> applyEnabledWithPermission(
                                                 host, callbacks, value, sharedStorageRoot,
                                                 runtime.localNetworkAccess(),
-                                                runtime.allFilesAccess())),
+                                                runtime.allFilesAccess()))
+                                        .setMasterToggle(true),
                                 new GboardPatchesSettingsContract.CommandRow(
                                         text(R.string.gboard_patches_lan_ftp_screen_off_title,
                                                 "Keep connection when screen is off"),
                                         text(R.string.gboard_patches_lan_ftp_screen_off_summary,
                                                 "If FTP disconnects after the screen turns off, set this app's battery policy to No restrictions."),
-                                        controlsEnabled,
+                                        true,
                                         () -> safelyRun(() ->
                                                 GboardPatchesSettingsContract
                                                         .openBatteryOptimizationSettings(
@@ -237,7 +251,7 @@ public final class GboardLanFtpSettingsFeature
                                         text(R.string.gboard_patches_lan_ftp_passive_summary,
                                                 "Each directory listing or file transfer uses one available data port. The default 10 ports already exceed this server's concurrency limits; a larger range does not increase transfer speed."),
                                         settings.passivePortStart() + "-" + settings.passivePortEnd(),
-                                        controlsEnabled,
+                                        true,
                                         () -> safelyRun(() ->
                                                 GboardPatchesSettingsContract.showTextInputDialog(
                                                         host,
@@ -257,7 +271,7 @@ public final class GboardLanFtpSettingsFeature
                                                 "Read-only access"),
                                         text(R.string.gboard_patches_lan_ftp_read_only_summary,
                                                 "Prevent FTP clients from changing files."),
-                                        controlsEnabled,
+                                        true,
                                         settings.readOnly(),
                                         value -> safelyRefresh(host,
                                                 () -> callbacks.setReadOnly(value)))));
@@ -275,7 +289,7 @@ public final class GboardLanFtpSettingsFeature
                                             "Granted for /sdcard")
                                     : text(R.string.gboard_patches_lan_ftp_all_files_required,
                                             "Required before the /sdcard server can start"),
-                            controlsEnabled,
+                            true,
                             () -> safelyRun(() -> GboardPatchesSettingsContract
                                     .openAllFilesAccessSettings(
                                             host,
@@ -294,7 +308,7 @@ public final class GboardLanFtpSettingsFeature
                                                 "Allow anonymous login"),
                                         text(R.string.gboard_patches_lan_ftp_anonymous_summary,
                                                 "Clients can sign in as anonymous without a password."),
-                                        controlsEnabled,
+                                        true,
                                         settings.allowAnonymous(),
                                         value -> safelyRefresh(host,
                                                 () -> callbacks.setAllowAnonymous(value))),
@@ -302,7 +316,7 @@ public final class GboardLanFtpSettingsFeature
                                         text(R.string.gboard_patches_lan_ftp_username_title,
                                                 "Username"),
                                         settings.username(),
-                                        controlsEnabled,
+                                        true,
                                         true),
                                 new GboardPatchesSettingsContract.SelectorRow(
                                         text(R.string.gboard_patches_lan_ftp_password_title,
@@ -310,7 +324,7 @@ public final class GboardLanFtpSettingsFeature
                                         text(R.string.gboard_patches_lan_ftp_password_summary,
                                                 "Tap to set exactly six lowercase letters."),
                                         settings.password(),
-                                        controlsEnabled,
+                                        true,
                                         () -> safelyRun(() ->
                                                 GboardPatchesSettingsContract.showTextInputDialog(
                                                         host,
@@ -326,7 +340,7 @@ public final class GboardLanFtpSettingsFeature
                                                 "Regenerate password"),
                                         text(R.string.gboard_patches_lan_ftp_regenerate_summary,
                                                 "Disconnects existing sessions when the server reloads."),
-                                        controlsEnabled,
+                                        true,
                                         () -> safelyRefresh(host,
                                                 callbacks::regeneratePassword))));
 
@@ -335,30 +349,30 @@ public final class GboardLanFtpSettingsFeature
                         text(R.string.gboard_patches_lan_ftp_runtime_title,
                                 "Runtime status"),
                         runtime.status(),
-                        controlsEnabled),
+                        runtimeInteractive),
                 new GboardPatchesSettingsContract.DetailRow(
                         text(R.string.gboard_patches_lan_ftp_endpoint_title,
                                 "Endpoint"),
                         endpoint,
-                        controlsEnabled,
+                        runtimeInteractive,
                         true),
                 new GboardPatchesSettingsContract.CommandRow(
                         text(R.string.gboard_patches_lan_ftp_copy_connection_title,
                                 "Copy connection details"),
                         connectionDetails,
-                        controlsEnabled,
+                        runtimeInteractive,
                         () -> copyConnectionDetails(host.getContext(), connectionDetails)),
                 new GboardPatchesSettingsContract.DetailRow(
                         text(R.string.gboard_patches_lan_ftp_clients_title,
                                 "Connected clients"),
                         Integer.toString(runtime.clientCount()),
-                        controlsEnabled)));
+                        runtimeInteractive)));
         runtime.clients().forEach(client -> statusRows.add(
                 new GboardPatchesSettingsContract.CommandRow(
                         text(R.string.gboard_patches_lan_ftp_disconnect_client_title,
                                 "Disconnect client") + " " + client.peer(),
                         clientSummary(client),
-                        controlsEnabled,
+                        runtimeInteractive,
                         () -> safelyRefresh(host,
                                 () -> callbacks.kickSession(client.id())))));
 
@@ -369,11 +383,11 @@ public final class GboardLanFtpSettingsFeature
 
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(),
-                text(R.string.gboard_patches_header_badge, "Gboard"),
+                text(R.string.gboard_patches_header_badge, "Rambler Bangla"),
                 getEntryTitle(),
                 getEntrySummary(),
                 Collections.emptyList(),
-                Arrays.asList(statusSection, serverSection, accountSection),
+                Arrays.asList(serverSection, statusSection, accountSection),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
     }

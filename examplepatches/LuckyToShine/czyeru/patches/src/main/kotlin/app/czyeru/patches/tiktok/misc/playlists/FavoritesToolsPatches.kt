@@ -53,3 +53,15 @@ val findDuplicatesPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.tiktok48())
     execute { enable("enableFindDuplicates") }
 }
+
+@Suppress("unused")
+val exportCollectionPatch = bytecodePatch(
+    name = "Export a collection",
+    description = "Adds Export to the menu you get by holding a collection card. It saves that collection to " +
+        "Downloads as a CSV or JSON file, read live, or from the last favorites scan when TikTok does not answer.",
+    default = true,
+) {
+    dependsOn(collectionCardLabelPatch, favoritesLibraryPatch)
+    compatibleWith(*AppCompatibilities.tiktok48())
+    execute { enable("enableExportCollection") }
+}

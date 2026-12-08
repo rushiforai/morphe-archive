@@ -1,7 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.features.swipeleftdelete
 
 import app.morphe.patcher.patch.bytecodePatch
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 
 val gboardSwipeLeftDeletePatch = bytecodePatch(
@@ -13,10 +13,11 @@ val gboardSwipeLeftDeletePatch = bytecodePatch(
 ) {
     // The pointer family the feature rides on was audited on 18.8.0: the owner moved from
     // Lqck;->B to Lagyw;->D and the update-target method from F to H.
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(
         gboardPatchesExtensionCarrierPatch,
         gboardSwipeLeftDeletePointerPatch,
     )
     extendWith("colorwheel.dex")
 }
+

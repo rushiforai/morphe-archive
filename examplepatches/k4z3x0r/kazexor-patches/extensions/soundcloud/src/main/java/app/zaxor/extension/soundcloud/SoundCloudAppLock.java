@@ -4,6 +4,7 @@
 package app.zaxor.extension.soundcloud;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.graphics.Color;
@@ -40,7 +41,13 @@ public final class SoundCloudAppLock {
     private static final Object LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<WeakReference<Activity>> SHIELDED = new ArrayList<>();
+    private static final List<WeakReference<Dialog>> TRACKED_DIALOGS = new ArrayList<>();
     private static final WeakHashMap<Window, Boolean> OUR_SECURE_WINDOWS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Integer> SAVED_A11Y = new WeakHashMap<>();
+    private static final java.util.Map<Activity, Object> BACK_INVOKED_CALLBACKS =
+            java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static final java.util.Map<Activity, Boolean> OWNED_RECENTS_GUARD =
+            java.util.Collections.synchronizedMap(new WeakHashMap<>());
 
     private static boolean unlockedThisSession;
     private static boolean locked;
@@ -78,6 +85,44 @@ public final class SoundCloudAppLock {
     public static boolean isLocked() {
         synchronized (LOCK) {
             return locked;
+        }
+    }
+
+    /** Applies FLAG_SECURE when App Lock is active and tracks dialogs for immediate dismissal on lock. */
+    public static void secureAndTrackDialog(Dialog dialog) {
+        if (dialog == null) return;
+        try {
+            Window w = dialog.getWindow();
+            if (w != null && (isLocked() || isEnabled(dialog.getContext()))) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+        } catch (Throwable ignored) {
+        }
+        synchronized (LOCK) {
+            for (int i = TRACKED_DIALOGS.size() - 1; i >= 0; i--) {
+                Dialog d = TRACKED_DIALOGS.get(i).get();
+                if (d == null || d == dialog) {
+                    TRACKED_DIALOGS.remove(i);
+                }
+            }
+            TRACKED_DIALOGS.add(new WeakReference<>(dialog));
+        }
+    }
+
+    private static void dismissAllTrackedDialogs() {
+        List<Dialog> toDismiss = new ArrayList<>();
+        synchronized (LOCK) {
+            for (int i = TRACKED_DIALOGS.size() - 1; i >= 0; i--) {
+                Dialog d = TRACKED_DIALOGS.get(i).get();
+                if (d != null) toDismiss.add(d);
+            }
+            TRACKED_DIALOGS.clear();
+        }
+        for (Dialog d : toDismiss) {
+            try {
+                if (d.isShowing()) d.dismiss();
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -159,7 +204,6 @@ public final class SoundCloudAppLock {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 builder.setAllowedAuthenticators(
                         BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                | BiometricManager.Authenticators.BIOMETRIC_WEAK
                                 | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
             } else {
                 //noinspection deprecation
@@ -185,6 +229,49 @@ public final class SoundCloudAppLock {
         } catch (Throwable t) {
             SoundCloudLogger.warn("SoundCloudAppLock.confirmSensitiveChange failed closed", t);
             if (onDenied != null) onDenied.run();
+        }
+    }
+
+    /** Split-screen guard: attaches veil as soon as Activity becomes visible while locked. */
+    public static void onActivityStarted(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (!isEnabled(activity)) return;
+        boolean needShield;
+        synchronized (LOCK) {
+            long now = SystemClock.elapsedRealtime();
+            if (!locked && !promptInFlight) {
+                if (shouldRequireUnlock(unlockedThisSession, backgroundedAtMs, now, SoundCloudSettings.getAppLockTimeoutSeconds())) {
+                    locked = true;
+                    autoPromptedCycle = false;
+                }
+            }
+            needShield = locked;
+        }
+        if (needShield) {
+            attachShield(activity);
+        }
+    }
+
+    /** Protects Recents snapshots before onActivityStopped when App Lock is enabled. */
+    public static void onActivityPaused(Activity activity) {
+        if (activity == null || !isEnabled(activity)) return;
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                activity.setRecentsScreenshotEnabled(false);
+                OWNED_RECENTS_GUARD.put(activity, Boolean.TRUE);
+            } catch (Throwable ignored) {}
+        } else {
+            try {
+                Window w = activity.getWindow();
+                if (w != null) {
+                    if ((w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                        synchronized (OUR_SECURE_WINDOWS) {
+                            OUR_SECURE_WINDOWS.put(w, Boolean.TRUE);
+                        }
+                    }
+                    w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -240,6 +327,8 @@ public final class SoundCloudAppLock {
 
     public static void onActivityDestroyed(Activity activity) {
         if (activity == null) return;
+        unregisterPredictiveBackGuard(activity);
+        OWNED_RECENTS_GUARD.remove(activity);
         synchronized (LOCK) {
             Activity curHost = promptHost != null ? promptHost.get() : null;
             if (curHost == activity) {
@@ -333,7 +422,6 @@ public final class SoundCloudAppLock {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 builder.setAllowedAuthenticators(
                         BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                | BiometricManager.Authenticators.BIOMETRIC_WEAK
                                 | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
             } else {
                 //noinspection deprecation
@@ -378,6 +466,8 @@ public final class SoundCloudAppLock {
 
     private static void attachShield(Activity activity) {
         SoundCloudSettingsDialog.dismissActive();
+        app.zaxor.aurora.AuroraComponents.dismissAllForActivity(activity);
+        dismissAllTrackedDialogs();
         Window w = activity.getWindow();
         if (w == null) return;
         if ((w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
@@ -389,6 +479,16 @@ public final class SoundCloudAppLock {
         View decorRaw = w.getDecorView();
         if (!(decorRaw instanceof ViewGroup)) return;
         ViewGroup decor = (ViewGroup) decorRaw;
+        for (int i = 0; i < decor.getChildCount(); i++) {
+            View child = decor.getChildAt(i);
+            if (child == null || SHIELD_TAG.equals(child.getTag())) continue;
+            synchronized (SAVED_A11Y) {
+                if (!SAVED_A11Y.containsKey(child)) {
+                    SAVED_A11Y.put(child, child.getImportantForAccessibility());
+                }
+            }
+            child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
         synchronized (LOCK) {
             boolean found = false;
             for (WeakReference<Activity> ref : SHIELDED) {
@@ -399,11 +499,23 @@ public final class SoundCloudAppLock {
         View existing = decor.findViewWithTag(SHIELD_TAG);
         if (existing != null) {
             existing.bringToFront();
+            registerPredictiveBackGuard(activity);
             return;
         }
 
         float d = activity.getResources().getDisplayMetrics().density;
-        FrameLayout shield = new FrameLayout(activity);
+        FrameLayout shield = new FrameLayout(activity) {
+            @Override
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                    if (event.getAction() == KeyEvent.ACTION_UP && !activity.isFinishing() && !activity.isDestroyed()) {
+                        activity.moveTaskToBack(true);
+                    }
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            }
+        };
         shield.setTag(SHIELD_TAG);
         shield.setBackgroundColor(0xFF0A0A0D);
         shield.setClickable(true);
@@ -468,11 +580,61 @@ public final class SoundCloudAppLock {
         decor.addView(shield, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         shield.requestFocus();
+        registerPredictiveBackGuard(activity);
+    }
+
+    private static void registerPredictiveBackGuard(final Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || activity == null) return;
+        if (BACK_INVOKED_CALLBACKS.containsKey(activity)) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher == null) return;
+            final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+            Object cb = java.lang.reflect.Proxy.newProxyInstance(
+                    cbClass.getClassLoader(),
+                    new Class<?>[]{cbClass},
+                    (proxy, method, args) -> {
+                        String name = method.getName();
+                        if ("onBackInvoked".equals(name)) {
+                            Activity a = hostRef.get();
+                            if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                                a.moveTaskToBack(true);
+                            }
+                            return null;
+                        }
+                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                        if ("toString".equals(name)) return "SoundCloudAppLockBackGuard";
+                        return null;
+                    });
+            dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass)
+                    .invoke(dispatcher, 1000000, cb);
+            BACK_INVOKED_CALLBACKS.put(activity, cb);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void unregisterPredictiveBackGuard(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) return;
+        Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
+        if (cb == null) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher != null) {
+                dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass).invoke(dispatcher, cb);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static void detachShield(Activity activity) {
+        unregisterPredictiveBackGuard(activity);
         if (activity == null) return;
         try {
+            if (Build.VERSION.SDK_INT >= 33 && !isEnabled(activity)
+                    && Boolean.TRUE.equals(OWNED_RECENTS_GUARD.remove(activity))) {
+                activity.setRecentsScreenshotEnabled(true);
+            }
             Window w = activity.getWindow();
             if (w == null) return;
             boolean wasOurs;
@@ -487,6 +649,17 @@ public final class SoundCloudAppLock {
                 ViewGroup decor = (ViewGroup) decorRaw;
                 View existing = decor.findViewWithTag(SHIELD_TAG);
                 if (existing != null) decor.removeView(existing);
+                for (int i = 0; i < decor.getChildCount(); i++) {
+                    View child = decor.getChildAt(i);
+                    if (child == null) continue;
+                    Integer orig;
+                    synchronized (SAVED_A11Y) {
+                        orig = SAVED_A11Y.remove(child);
+                    }
+                    if (orig != null) {
+                        child.setImportantForAccessibility(orig);
+                    }
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -502,6 +675,7 @@ public final class SoundCloudAppLock {
             pendingOnUnlocked = null;
             pendingHost = null;
             SHIELDED.clear();
+            TRACKED_DIALOGS.clear();
         }
         synchronized (OUR_SECURE_WINDOWS) {
             OUR_SECURE_WINDOWS.clear();

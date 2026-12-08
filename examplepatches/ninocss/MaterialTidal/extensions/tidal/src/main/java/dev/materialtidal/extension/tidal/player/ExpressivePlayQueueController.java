@@ -69,6 +69,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ExpressivePalette;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.PaletteTransitionController;
@@ -1333,7 +1334,8 @@ final class ExpressivePlayQueueController {
                 idVideoIcon,
                 idAiIcon,
                 idPayToStreamIcon,
-                isSuggestions
+                isSuggestions,
+                isPlayingNow && !destroyed
         );
         syncPlayingDotsOnRow(itemView, isCurrentlyPlaying);
     }
@@ -1378,9 +1380,29 @@ final class ExpressivePlayQueueController {
     }
 
     private void updatePlayingDotsState() {
+        boolean playing = isPlayingNow && !destroyed;
         for (PlayingDotsDrawable d : activeDotsDrawables) {
             if (d != null) {
-                d.setPlaying(isPlayingNow && !destroyed);
+                d.setPlaying(playing);
+            }
+        }
+        syncAttachedQueueArtworkStates(playQueueRv, playing);
+        syncAttachedQueueArtworkStates(suggestionsRv, playing);
+    }
+
+    private void syncAttachedQueueArtworkStates(RecyclerView rv, boolean playing) {
+        if (rv == null) {
+            return;
+        }
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            View child = rv.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            View art = ExpressiveMediaStyleKit.findView(child, idArtwork);
+            if (art != null) {
+                boolean isCur = child.getTag(TAG_PLAYING_DOTS) != null;
+                ExpressiveCoverShapeViews.updateExplicitPlayingState(art, isCur, playing);
             }
         }
     }
@@ -1418,7 +1440,8 @@ final class ExpressivePlayQueueController {
                 ExpressiveMediaStyleKit.getId(ctx, "videoIcon"),
                 ExpressiveMediaStyleKit.getId(ctx, "aiIcon"),
                 ExpressiveMediaStyleKit.getId(ctx, "payToStreamIcon"),
-                isSuggestions
+                isSuggestions,
+                false
         );
     }
 
@@ -1435,16 +1458,12 @@ final class ExpressivePlayQueueController {
             int idVideoIcon,
             int idAiIcon,
             int idPayToStreamIcon,
-            boolean isSuggestions
+            boolean isSuggestions,
+            boolean isPlayingNow
     ) {
         boolean lightMode = MaterialYouColorEngine.isLightMode(itemView.getContext());
 
         View artView = ExpressiveMediaStyleKit.findView(itemView, idArtwork);
-        if (artView != null) {
-            ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(
-                    artView, ExpressiveMediaStyleKit.dpf(density, 14f), density);
-        }
-
         View moveBtn = ExpressiveMediaStyleKit.findView(itemView, idMoveButton);
         View tView = ExpressiveMediaStyleKit.findView(itemView, idTitle);
         View aView = ExpressiveMediaStyleKit.findView(itemView, idArtistName);
@@ -1453,6 +1472,19 @@ final class ExpressivePlayQueueController {
         boolean isCurrentlyPlaying = !isSuggestions
                 && moveBtn != null
                 && moveBtn.getVisibility() != View.VISIBLE;
+
+        if (artView != null) {
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                CharSequence tCs = (tView instanceof TextView) ? ((TextView) tView).getText() : null;
+                CharSequence aCs = (aView instanceof TextView) ? ((TextView) aView).getText() : null;
+                String seed = (tCs != null ? tCs : "") + "|" + (aCs != null ? aCs : "");
+                ExpressiveCoverShapeViews.attachExplicitPlayingCover(
+                        artView, seed, isCurrentlyPlaying, isPlayingNow, density);
+            } else {
+                ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(
+                        artView, ExpressiveMediaStyleKit.dpf(density, 14f), density);
+            }
+        }
         boolean isHistory = !isSuggestions
                 && tView != null
                 && tView.getAlpha() < 0.75f;

@@ -1,45 +1,37 @@
 package app.zaxor.extension.instagram;
 
-import java.text.Normalizer;
-import java.util.Locale;
+import app.zaxor.aurora.AuroraI18n;
 
 /**
- * Bilingual Vietnamese / English localization helper with diacritic-insensitive search folding.
+ * Trilingual Vietnamese / Turkish / English localization helper with diacritic-insensitive search folding.
  */
 public final class InstagramI18n {
-    private static final String COMBINING_MARKS = "\\p{InCombiningDiacriticalMarks}+";
-
     private InstagramI18n() {
     }
 
     public static boolean isVietnamese() {
         String lang = InstagramSettings.getLanguage();
-        if ("vi".equals(lang)) {
-            return true;
-        }
-        if ("en".equals(lang)) {
-            return false;
-        }
-        Locale def = Locale.getDefault();
-        return def != null && "vi".equalsIgnoreCase(def.getLanguage());
+        AuroraI18n.syncActiveLanguageMode(lang);
+        return AuroraI18n.isVietnamese(lang);
+    }
+
+    public static boolean isTurkish() {
+        String lang = InstagramSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang);
+        return AuroraI18n.isTurkish(lang);
     }
 
     public static String t(String vi, String en) {
-        return isVietnamese() ? vi : en;
+        String lang = InstagramSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang);
+        return AuroraI18n.selectEnViOrTr(lang, en, vi);
     }
 
     /**
-     * Folds Vietnamese diacritics (including d-bar) and lowercases for instant diacritic-free search.
+     * Folds Vietnamese & Turkish diacritics (including đ/Đ and ı/İ) and lowercases for instant search.
      */
     public static String fold(String input) {
-        if (input == null || input.isEmpty()) {
-            return "";
-        }
-        String replaced = input
-                .replace('\u0111', 'd')
-                .replace('\u0110', 'D');
-        String normalized = Normalizer.normalize(replaced, Normalizer.Form.NFD);
-        return normalized.replaceAll(COMBINING_MARKS, "").toLowerCase(Locale.US);
+        return AuroraI18n.foldForSearch(input);
     }
 
     public static boolean containsFolded(String haystack, String foldedNeedle) {

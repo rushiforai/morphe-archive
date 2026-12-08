@@ -15,13 +15,13 @@ Every HushGram release, newest first.
 * `Items in the three-dot menus` under Feed can leave Copy username, Copy text and Show the whole story out of a story's menu too. Report and Mute are the only rows of Instagram's own there it can tell apart. Asked for in #1017.
 * `Save chat photos and videos` is new under Downloads. Holding a photo or video in a chat shows Save. One sent to be viewed once or replayed never gets it. Starts off. Thanks to @jizzy002 for PR #1040.
 * `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
-* `Keep the reel above other sheets` is new under Reels, below `Move comments up to the reel`. Likes, Share and the More menu open part way up with the reel still playing above them, like comments do. Starts off. Asked for in #939.
+* `Keep the reel above other sheets` is new under Reels, below `Move comments up to the reel`. Likes, Share and the More menu open part way up, like comments, and the reel keeps playing above Likes and Share. Starts off. Asked for in #939.
 * `Gap above the gesture line` is a new slider under `Seek bar right above the gesture line`. It lifts the reel's seek bar off the gesture line by as much as you set. Asked for in #956.
 * `Dim the like animation too` is new under Reels, below `Dim stories too`. The double tap heart, or your own picture, stays as faded as the buttons while `Burn-in guard` dims them. Starts off. Asked for in #937.
 * `Hide Instagram's countdown` is new under Feed. A feed video that shows the seek bar's time stops showing Instagram's countdown in the corner too. Starts off. Asked for in #788.
 * `Comment media folder` is new under Downloads, below `Download file name`. Media you save from a comment goes to a folder of its own. Blank keeps it with your other saves. Asked for in #959.
 * `Stop background photo scans` is new under Battery. It keeps Instagram from queueing a scan of your camera roll each time you leave the app. Posting photos still works. Starts off. Asked for in #341.
-* `Story controls spacing` is new under Stories, below `Move story controls off the story`. It keeps Instagram's spacing, centers the name and progress bar above the story, or puts the same gap between every part. Asked for in #957.
+* `Story controls spacing` is new under Stories, below `Move story controls off the story`. It keeps Instagram's spacing, centers the name and progress bar above the story, or spaces every part evenly, shrinking a tall story slightly if needed. Asked for in #957.
 * `Hide app credits on stories` is new under Stories. It takes the line naming the app a story was made with, like Made with Edits, off the story. Starts off. Asked for in #570.
 * `Start Home on Favorites` is new under Feed. Home opens on Favorites with the stories row still at the top, and a feed you pick at the top of Home holds until the next start. Starts off. Asked for in #643.
 * `Hide stories you've muted` is new under Stories. Accounts whose stories you muted stop sitting at the end of the row with a gray ring. Starts off. Asked for in discussion #977.
@@ -37,6 +37,28 @@ Every HushGram release, newest first.
 * `What to hide under names` is new under `Hide the line under names` on Feed and Reels. Pick the song, place, suggestions or other labels. What you leave stays put. It replaces `Keep the place`. Asked for in #771.
 * `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
+* `Smoother video playback` under Layout plays reels and feed videos on a SurfaceView, so fewer frames drop or show twice. Glass, blur, rounded corners and Turn off HDR brightness boosts still win over it. Starts off. Reported in #868.
+* `Your font on stickers` is new under Stories, below `Your story fonts`. Location, mention and hashtag stickers use the first of your story fonts, and viewers see it too. Starts off. Asked for in #275.
+* `Hide highlight rings` is new under `Story ring size`. A profile's highlights show without their colored ring, and the covers stay. Starts off. Asked for in #1036.
+* Explore has a new switch, Open Accounts first in search results. A keyword search then opens on the Accounts tab instead of For you, and the other tabs are still a tap away. Asked for in #1079.
+* iOS look for shared posts now puts a soft shadow under the post's name too, with a Shadow strength slider and a Your font on shared posts switch that uses your first story font. Asked for in #968.
+* Items in the three-dot menus can now leave out AI info and the Meta AI rows on posts and reels. Asked for in #1017.
+* Long press buttons on a reel now hide Instagram's pause and mute icons. Keep your finger down, slide onto a button and lift to run it, or lift anywhere else to close them. Asked for in #1061.
+* `Keep reels playing out of the window` is new under Playback. A reel playing in Instagram's small window keeps playing when you open it full screen again, and a pause you made in the window stays. Starts off. Asked for in #1089.
+* `Android bubble settings` under Notifications opens Android's bubble page for Instagram, where bubbles have to be allowed. Some phones, Xiaomi's among them, hide that page. Reported in #1072.
+* `Skip the map's introduction` is new under Messages. Instagram counts its map introduction as already seen, so a fresh install opens Messages without it. The map itself still opens. Asked for in #995.
+* `Toasts above the tab bar` is new under Tab bar. HushGram's own short messages, like Saved, show just above the tab bar, in its glass or its color. Asked for in #1084.
+* `See-through status bar on Reels` is new under Reels. A reel plays up behind the clock, with a soft shade that keeps the icons readable. Asked for in discussion #1078.
+* `Rim around the message bar` is new under Liquid glass. It draws a clearer edge around a chat's message bar over busy chat themes and bright photos. Asked for in discussion #966.
+* `Brighter rim on glass menus` is new under Liquid glass, so a dark glass menu stands out on a black screen. Asked for in discussion #966.
+* `Glass dialogs` is new under Liquid glass. HushGram's own dialogs, like Refresh this list? and Start a voice call?, open on the same rounded glass as the menus. Asked for in discussion #1075.
+* `Keep hidden accounts' reels` and `Keep hidden accounts' photos and carousels` are new under Hidden accounts. Each keeps that kind of post from your hidden accounts in Home. Asked for in #1056.
+* `Interested button on reels` puts an Interested icon above Not interested beside a reel. It does what Interested in the reel's menu does. Asked for in #1002.
+* `Start Reels on Following` opens the Reels tab on Following once you've picked Following there. Asked for in #1055.
+* `Reel names and captions in the accent color`, under Accent color, paints a reel's author name and caption in the accent you picked. Asked for in #1005.
+* `Date button on search results` puts a calendar on the search results' top bar. It picks the From and To days of `Filter search results by date`. Asked for in #898.
+* `Replay button at the end`, under `Stop videos looping`, shows a round replay button over a video that stopped at its last frame. Asked for in #1071.
+* `Don't suggest in the reel menu` adds Don't suggest posts from this account above Not interested in a reel's menu, and answers Instagram's follow-up question for you. Asked for in #1077.
 
 ### Bug Fixes
 
@@ -77,6 +99,33 @@ Every HushGram release, newest first.
 * `Save every page without asking` now saves a single photo with a song straight away, as a photo, wherever its post shows. It used to ask video or photo first. Reported in #1049.
 * `Seek bar on feed videos` stays put on a video opened from Explore instead of fading in and straight back out. Reported in #826.
 * `Glass tab bar` with the AMOLED tint turns frosted white in Instagram's light theme instead of staying black, and goes back to black in dark. Reported in #1001.
+* With `Match the video's frame rate` on, only the reel on the screen sets the refresh rate. The next reel Instagram readies off the screen no longer pulls it to another rate. Reported in #868.
+* With `Move story controls off the story` on, a story that leaves little room above it shrinks slightly so its whole header, name on top, sits above it. Reported in #950.
+* `Font` set to a font file now reaches feed captions and chat bubbles too. On some accounts they stayed in the phone's font. Reported in #1042.
+* `Font` now reaches the card a post or reel makes when you share it to your story, its caption and account name included. Reported in #1032.
+* `Glass top bar in chats` keeps its glass when you pull a chat past its newest or oldest message. The header used to turn dark and stay that way. Reported in #1051.
+* With `Keep in chat` on, a view once photo whose link ran out, or one quoted in a reply, shows Instagram's own view once bubble instead of a blank box. Reported in #1041.
+* The name on a story no longer shrinks to a dot or three with several story header buttons on. On a narrow screen HushGram's buttons take less room so the name fits. Reported in #1052.
+* A story no longer stays paused after a pinch with `Keep stories playing while zooming` on. It plays on once your fingers lift. Reported in #1012.
+* Fix the reel's three-dot menu stopping short of its last rows with Keep the reel above other sheets on. It now drags up to the whole screen. Reported in #1060.
+* Fix Hold Share showing the share sheet's apps in place of people on some accounts. The row now fetches the people to send to, the way Instagram's own row does. Reported in #889.
+* Fix Menu order not applying to a feed post's three-dot menu. Reported in #1016.
+* Fix Following showing two posts, then Instagram's Find Facebook friends card, when the feed switches took most of a page out. Following now asks for its next page. Reported in #1073.
+* Fix a topic search showing only accounts and a summary card with Hide Meta AI in search on. Posts and reels show in the results again. Reported in #1068.
+* Fix reels you've swiped past staying in memory with `Glass tab bar` on, which made Instagram's memory climb the longer you watched Reels. Reported in #1065.
+* Fix `Reel buttons in a row` keeping the reels you've swiped past in memory. Reported in #1065.
+* Fix `Chat bubbles` never showing on Instagram 457. A chat's message now gets its bubble even when Instagram posts its group summary first. Reported in #1072.
+* Fix the glass staying on the old account's tab bar after you switch accounts. The new account's bar gets it right away. Reported in discussion #1050.
+* Fix a Tall or Extra tall pill losing its height after a trip to Reels on Instagram's newer bar. A docked pill grows the way it should too. Reported in #1062.
+* Fix a reel running under Instagram's own bar with the Classic layout and `Glass tab bar` off, which covered clear mode's exit button. Reported in #1024.
+* Fix the Activity tab's reply box ending up under some Samsung keyboards when nothing is hidden and the glass pill is off. Reported in #1081.
+* Fix a chat opened under the floating pill putting its message box too low at first. It gets the navigation bar's height right away now. Reported in #1086.
+* Fix glass share and comment sheets getting hard to read over a bright reel. They keep more of their color over the blur, and nearly all of it where nothing blurs. Reported in #1070.
+* Fix the glass pill going see-through on phones where the blur draws nothing, seen on Android 17. It falls back to its firmer frosted tint. Reported in #1083.
+* Fix the comments button on stories missing its frosted disc, and neighboring discs touching. Each disc now sits a little in from its button. Reported in #1083.
+* Fix a tap off the pause button not opening the video full screen when `Show the pause button first` and `Taps on feed videos stay in the feed` are both on. Reported in #706.
+* Fix `Hide Meta AI in the share sheet` leaving a blank in the share sheet's app row. Reported in #899.
+* Fix `Ask before a follow` on reels, where the next tap on Follow after Cancel did nothing. It asks every time now. Reported in #1069.
 
 ### Improvements
 
@@ -87,6 +136,14 @@ Every HushGram release, newest first.
 * `Export HushGram settings` and `Import HushGram settings` now sit on the main page of HushGram settings, near the bottom, instead of inside a category. Asked for in #984.
 * **Tooling:** The release walk now accepts a Messages thread whose last message is your own, which Instagram labels with only the name and the "Sent" time, when both parts show in that row.
 * **Tooling:** Device scripts try an ADB call up to three times when the client couldn't reach the local ADB server, since that call never reached the phone. A failure on the device itself still returns at once.
+* The speed on the Reels speed button is bigger and uses Instagram's own rounded font, so it's easier to read. Asked for in #990.
+* The view count on reels shows the number alone, without the small play triangle in front of it. Asked for in #990.
+* HushGram's settings now come in Russian and Ukrainian, thanks to MANCrimSon in #978. Pick either one under `Settings language`, or let it follow Instagram's language.
+* `Stop the analytics upload alarm` under Battery is now called `Skip the upload wake-up`, and its help says what it really does. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends the same events the next time you use the app.
+* **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. They checked docs and tooling, not the patches.
+* `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
+* Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
+* `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
 
 ## 0.0.24 (2026-12-06)
 

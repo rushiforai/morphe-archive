@@ -72,6 +72,10 @@ public final class MessengerSettingsActivity extends Activity {
     private boolean mounted;
     private String pendingDestFile;
     private long pendingMaxBytes;
+    private volatile Uri deferredSafUri;
+    private volatile String deferredSafDest;
+    private volatile long deferredSafMax;
+    private volatile Runnable deferredSafCallback;
     private static volatile Runnable pendingCallback;
     private static volatile PendingSafRequest inProcessSafRequest;
 
@@ -96,6 +100,7 @@ public final class MessengerSettingsActivity extends Activity {
         super.onResume();
         if (!MessengerAppLock.isLockedOrTimedOut()) {
             ensureMounted();
+            processDeferredSafIfUnlocked();
         }
     }
 
@@ -144,7 +149,7 @@ public final class MessengerSettingsActivity extends Activity {
             long maxBytes,
             Runnable onImported
     ) {
-        if (host == null || !isSafeDestFileName(destFileName) || MessengerAppLock.isLocked()) return;
+        if (host == null || !isSafeDestFileName(destFileName) || MessengerAppLock.isLockedOrTimedOut()) return;
         long cap = maxBytesForFile(destFileName);
         long safeMax = Math.min(Math.max(1024L, maxBytes), cap);
         String safeMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "*/*";
@@ -178,7 +183,7 @@ public final class MessengerSettingsActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void launchDocumentPicker(String mimeType, String destFileName, long maxBytes) {
-        if (!isSafeDestFileName(destFileName) || MessengerAppLock.isLocked()) {
+        if (!isSafeDestFileName(destFileName) || MessengerAppLock.isLockedOrTimedOut()) {
             pendingCallback = null;
             return;
         }
@@ -199,6 +204,35 @@ public final class MessengerSettingsActivity extends Activity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            processDeferredSafIfUnlocked();
+        }
+    }
+
+    static void onAppLockUnlocked(Activity activity) {
+        if (activity instanceof MessengerSettingsActivity) {
+            final MessengerSettingsActivity act = (MessengerSettingsActivity) activity;
+            MAIN.post(act::processDeferredSafIfUnlocked);
+        }
+    }
+
+    private void processDeferredSafIfUnlocked() {
+        if (MessengerAppLock.isLockedOrTimedOut()) return;
+        Uri uri = deferredSafUri;
+        String dest = deferredSafDest;
+        long max = deferredSafMax;
+        Runnable cb = deferredSafCallback;
+        if (uri == null || !isSafeDestFileName(dest)) return;
+        deferredSafUri = null;
+        deferredSafDest = null;
+        deferredSafMax = 0L;
+        deferredSafCallback = null;
+        executeSafImport(uri, dest, max, cb);
+    }
+
+    @Override
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -209,10 +243,25 @@ public final class MessengerSettingsActivity extends Activity {
         pendingDestFile = null;
         pendingCallback = null;
         if (resultCode != RESULT_OK || data == null || data.getData() == null
-                || !isSafeDestFileName(dest) || MessengerAppLock.isLocked()) {
+                || !isSafeDestFileName(dest)) {
             return;
         }
         final Uri uri = data.getData();
+        if (MessengerAppLock.isLockedOrTimedOut()) {
+            // Defer SAF import until the user unlocks App Lock instead of silently dropping the picked file.
+            deferredSafUri = uri;
+            deferredSafDest = dest;
+            deferredSafMax = max;
+            deferredSafCallback = cb;
+            Toast.makeText(getApplicationContext(), MessengerI18n.t(
+                    "Mở khóa ứng dụng để hoàn tất nhập tệp.",
+                    "Unlock the app to finish importing the selected file."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        executeSafImport(uri, dest, max, cb);
+    }
+
+    private void executeSafImport(final Uri uri, final String dest, final long max, final Runnable cb) {
         final Context appCtx = getApplicationContext();
         SAF_IO_EXECUTOR.execute(() -> {
             final boolean ok = importSafUriToFilesDir(appCtx, uri, dest, max);

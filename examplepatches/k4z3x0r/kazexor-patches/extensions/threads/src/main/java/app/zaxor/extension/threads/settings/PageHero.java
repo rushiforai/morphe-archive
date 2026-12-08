@@ -22,6 +22,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * The top of a category's page: its colored tile with the glyph in white, and its name beside it
  * in large bold type, the two together in the middle of the page. One compact row, the same shape
@@ -61,10 +63,11 @@ final class PageHero {
         tileSpace.setMarginEnd(Math.round(12 * density));
         row.addView(tile, tileSpace);
 
+        AuroraTokens.AuroraPalette ap = ScreenColors.aurora(context);
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText(title);
-        name.setTextColor(ScreenColors.DEFAULT.title);
+        name.setTextColor(ap.textPrimary);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         // A long name at a large text size wraps under itself rather than losing its end.

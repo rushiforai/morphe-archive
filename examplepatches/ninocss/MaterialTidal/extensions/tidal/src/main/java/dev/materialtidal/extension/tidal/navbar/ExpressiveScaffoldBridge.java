@@ -244,6 +244,7 @@ public final class ExpressiveScaffoldBridge {
             latestMiniCanSkipNext = canSkipNext;
             latestMiniExplicit = isExplicit;
             view.updateState(hasMedia, title, artist, coverId, playState, canSkipNext, isExplicit);
+            ExpressiveCoverPlaybackBus.updateFromMiniPlayer(title, artist, coverId, playState);
         } catch (Throwable t) {
             Log.e(TAG, "Error extracting MiniPlayer ViewState", t);
         }

@@ -11,6 +11,8 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4F46E5,
         targets = listOf(
+            // Added automatically when a new release appeared (not hand-tested).
+            AppTarget(version = "1.42.0"),
             // Developed and verified against the official GitHub release.
             AppTarget(version = "1.41.0"),
             // The patched method is a stable, unobfuscated class name; likely fine on later versions.

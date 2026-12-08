@@ -72,4 +72,26 @@ public class MapsWaveCTest {
         assertTrue(MapsInstallerSpoof.shouldSpoofForPackage("app.zaxor.android.apps.maps", "app.zaxor.android.apps.maps"));
         assertFalse(MapsInstallerSpoof.shouldSpoofForPackage("com.other.app", "com.google.android.apps.maps"));
     }
+
+    @Test
+    public void waveG_appLockFailClosed_daytimeTint_and_rteptSupport() {
+        // 1. MapsAppLock.confirmSensitiveChange must fail CLOSED when Activity is null
+        final boolean[] verified = {false};
+        final boolean[] denied = {false};
+        MapsAppLock.confirmSensitiveChange(null, () -> verified[0] = true, () -> denied[0] = true);
+        assertFalse("confirmSensitiveChange must NEVER verify on null activity", verified[0]);
+        assertTrue("confirmSensitiveChange must invoke onDenied on null activity", denied[0]);
+
+        // 2. Cockpit night-vision tint must NOT tint bright daytime when Auto Night Dimmer is ON
+        assertEquals(0, MapsScreenComfort.resolveEffectiveCockpitDimPct(0, true, true, false, false, MapsScreenComfort.TINT_AMBER));
+        assertEquals(38, MapsScreenComfort.resolveEffectiveCockpitDimPct(0, true, true, true, true, MapsScreenComfort.TINT_AMBER));
+        assertEquals(28, MapsScreenComfort.resolveEffectiveCockpitDimPct(0, true, false, false, false, MapsScreenComfort.TINT_AMBER));
+
+        // 3. GPX 1.1 <rtept> route points parse cleanly alongside <wpt> and <trkpt>
+        List<MapsGpxImporter.Waypoint> rte = MapsGpxImporter.parseWaypoints(
+                "<gpx><rte><rtept lat=\"16.047079\" lon=\"108.206230\"><name>Da Nang</name></rtept></rte></gpx>");
+        assertEquals(1, rte.size());
+        assertEquals("Da Nang", rte.get(0).name);
+        assertEquals(16.047079, rte.get(0).lat, 1e-6);
+    }
 }

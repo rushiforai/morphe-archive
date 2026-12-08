@@ -29,6 +29,7 @@ public final class RamblerWaveformRuntime {
     private static final String TAG = "RamblerWaveform";
     private static final long SPEECH_STALE_MS = 260L;
     private static final long SETTINGS_CACHE_TTL_MS = 500L;
+    private static final long COMMIT_SWEEP_DURATION_MS = 280L;
     private static final int DEFAULT_THEME_ACCENT = 0xFF4285F4;
 
     private static final Object LOCK = new Object();
@@ -44,6 +45,7 @@ public final class RamblerWaveformRuntime {
 
     private static volatile Context applicationContext;
     private static volatile RamblerWaveformSettings.SettingsSnapshot snapshotOverrideForTesting;
+    private static volatile long commitSweepStartMs = 0L;
     private static final Map<Class<?>, ReflectionHandles> handlesByDrawableClass =
             new ConcurrentHashMap<>();
 
@@ -76,6 +78,7 @@ public final class RamblerWaveformRuntime {
     static void clearForTesting() {
         snapshotOverrideForTesting = null;
         applicationContext = null;
+        commitSweepStartMs = 0L;
         handlesByDrawableClass.clear();
         synchronized (LOCK) {
             SESSIONS.clear();
@@ -99,6 +102,24 @@ public final class RamblerWaveformRuntime {
         }
     }
 
+    /** Clears any active commit sweep when a new dictation session starts. */
+    public static void onVoiceStart() {
+        commitSweepStartMs = 0L;
+        RamblerVoiceOrbRuntime.onVoiceSessionStart();
+    }
+
+    /** Clears any active commit sweep when a dictation session aborts or errors. */
+    public static void onVoiceAbort() {
+        commitSweepStartMs = 0L;
+        RamblerVoiceOrbRuntime.onVoiceStop();
+    }
+
+    /** Triggers a smooth 280 ms incandescent commit sweep across the active waveform bar. */
+    public static void onDictationCommitted() {
+        commitSweepStartMs = SystemClock.uptimeMillis();
+        RamblerVoiceOrbRuntime.onDictationCommitted();
+    }
+
     public static void onAttach(View view, Drawable drawable) {
         try {
             if (view != null) {
@@ -113,7 +134,7 @@ public final class RamblerWaveformRuntime {
                     session = new Session();
                     SESSIONS.put(drawable, session);
                 }
-                if (view != null) {
+                if (view != null && (session.hostView == null || session.hostView.get() != view)) {
                     session.hostView = new WeakReference<View>(view);
                 }
             }
@@ -124,11 +145,9 @@ public final class RamblerWaveformRuntime {
 
     public static void onSpeechLevel(int level, Drawable drawable, View view) {
         try {
+            RamblerVoiceOrbRuntime.onVoiceSpeechLevel(level);
             if (view != null && applicationContext == null) {
                 seedApplicationContext(view.getContext());
-            }
-            if (RamblerDynamicConfig.FEATURE_VOICE_ORB) {
-                RamblerVoiceOrbRuntime.onVoiceSpeechLevel(level);
             }
             if (drawable == null) {
                 return;
@@ -140,7 +159,7 @@ public final class RamblerWaveformRuntime {
                     session = new Session();
                     SESSIONS.put(drawable, session);
                 }
-                if (view != null) {
+                if (view != null && (session.hostView == null || session.hostView.get() != view)) {
                     session.hostView = new WeakReference<View>(view);
                 }
                 session.speechLevel = Math.max(0, Math.min(100, level));
@@ -199,16 +218,26 @@ public final class RamblerWaveformRuntime {
                         ? speechLevel
                         : 0;
                 DrawableState stockState = readDrawableState(drawable, session, 1.0f / 60.0f);
-                boolean stockPainted = session.stockBarRenderer.draw(
+                return session.engine.drawFrame(
                         canvas,
                         stockBounds,
                         stockDensity,
+                        stockState.cornerRadiusPx,
+                        0.0f,
+                        0.0f,
+                        0.0f,
+                        true,
                         resolveThemeAccentCached(context, nowMs),
+                        settings,
+                        stockState.processing
+                                ? HexDotScopeSimulation.Stage.PROCESSING
+                                : HexDotScopeSimulation.Stage.RECORDING,
+                        1.0f / 60.0f,
                         stockLevel / 100.0f,
+                        HexDotScopeSimulation.loudnessFromSpeechLevel(stockLevel),
                         stockState.externalOpacity,
-                        stockState.processing,
-                        settings.isStockGradient());
-                return stockPainted;
+                        false,
+                        0.0f);
             }
 
             Rect bounds = drawable.getBounds();
@@ -236,6 +265,9 @@ public final class RamblerWaveformRuntime {
             session.lastDrawNanos = nowNanos;
 
             DrawableState state = readDrawableState(drawable, session, dt);
+            if (state.externalOpacity <= 0.002f) {
+                return false;
+            }
 
             int effectiveLevel = (lastSpeechMs > 0L && (nowMs - lastSpeechMs) <= SPEECH_STALE_MS)
                     ? speechLevel
@@ -255,39 +287,16 @@ public final class RamblerWaveformRuntime {
             computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
             float windowFadeDp = widthDp >= 220.0f ? 28.0f : 16.0f;
 
-            if (settings.isAndroidWaveListening()
-                    && stage == HexDotScopeSimulation.Stage.RECORDING) {
-                session.androidWaveSimulation.advance(
-                        dt, effectiveLevel / 100.0f, settings.getVoiceResponse(), reduceMotion);
-                session.simulation.configureForBounds(
-                        bounds.width(), bounds.height(), density, settings.getDotSpacingDp());
-                session.simulation.setProcessingMode(settings.getProcessingMode());
-                session.simulation.setVoiceResponse(settings.getVoiceResponse());
-                session.simulation.primeVisibleForHandoff();
-
-                boolean painted = session.androidWaveRenderer.draw(
-                        canvas,
-                        bounds,
-                        density,
-                        state.cornerRadiusPx,
-                        session.edgeInsets[0],
-                        session.edgeInsets[1],
-                        windowFadeDp,
-                        isDark,
-                        themeAccent,
-                        settings,
-                        session.androidWaveSimulation,
-                        state.externalOpacity);
-                return painted;
+            if (state.exitFade && !session.prevExitFade) {
+                session.exitFadeSweepStartMs = nowMs;
+            } else if (!state.exitFade) {
+                session.exitFadeSweepStartMs = 0L;
             }
+            session.prevExitFade = state.exitFade;
 
-            session.simulation.configureForBounds(
-                    bounds.width(), bounds.height(), density, settings.getDotSpacingDp());
-            session.simulation.setProcessingMode(settings.getProcessingMode());
-            session.simulation.setVoiceResponse(settings.getVoiceResponse());
-            session.simulation.advance(dt, stage, true, loudnessDb, reduceMotion);
-
-            boolean painted = session.renderer.draw(
+            float sweepProgress = computeCommitSweepProgress(
+                    nowMs, session.exitFadeSweepStartMs, reduceMotion);
+            return session.engine.drawFrame(
                     canvas,
                     bounds,
                     density,
@@ -298,9 +307,13 @@ public final class RamblerWaveformRuntime {
                     isDark,
                     themeAccent,
                     settings,
-                    session.simulation,
-                    state.externalOpacity);
-            return painted;
+                    stage,
+                    dt,
+                    effectiveLevel / 100.0f,
+                    loudnessDb,
+                    state.externalOpacity,
+                    reduceMotion,
+                    sweepProgress);
         } catch (Throwable throwable) {
             logWarningSafely("Failed in Rambler waveform maybeDraw", throwable);
             return false;
@@ -447,6 +460,9 @@ public final class RamblerWaveformRuntime {
                     if (fields.collapsingField != null) {
                         state.collapsing = fields.collapsingField.getBoolean(shader);
                     }
+                    if (fields.exitFadeField != null) {
+                        state.exitFade = fields.exitFadeField.getBoolean(shader);
+                    }
                     // Gboard animates its own fade through globalAlpha. Avoid snapping
                     // alpha <= 0.002f straight to 1.0f on frame 1 (which caused a 1-frame
                     // full-bright flash on fade-in); instead ramp gently only if this session
@@ -589,12 +605,32 @@ public final class RamblerWaveformRuntime {
         }
     }
 
+    private static float computeCommitSweepProgress(
+            long nowMs, long sessionExitFadeStartMs, boolean reduceMotion) {
+        if (reduceMotion) {
+            return 0.0f;
+        }
+        long startMs = commitSweepStartMs;
+        if (startMs > 0L) {
+            long elapsed = nowMs - startMs;
+            if (elapsed >= 0L && elapsed < COMMIT_SWEEP_DURATION_MS) {
+                return HexDotScopeSimulation.clamp(elapsed / (float) COMMIT_SWEEP_DURATION_MS, 0.0f, 1.0f);
+            }
+            if (elapsed >= COMMIT_SWEEP_DURATION_MS) {
+                commitSweepStartMs = 0L;
+            }
+        }
+        if (sessionExitFadeStartMs > 0L) {
+            long elapsed = nowMs - sessionExitFadeStartMs;
+            if (elapsed >= 0L && elapsed < COMMIT_SWEEP_DURATION_MS) {
+                return HexDotScopeSimulation.clamp(elapsed / (float) COMMIT_SWEEP_DURATION_MS, 0.0f, 1.0f);
+            }
+        }
+        return 0.0f;
+    }
+
     private static final class Session {
-        final HexDotScopeSimulation simulation = new HexDotScopeSimulation();
-        final HexDotScopeRenderer renderer = new HexDotScopeRenderer();
-        final HexAndroidWaveSimulation androidWaveSimulation = new HexAndroidWaveSimulation();
-        final HexAndroidWaveRenderer androidWaveRenderer = new HexAndroidWaveRenderer();
-        final GboardDefaultBarRenderer stockBarRenderer = new GboardDefaultBarRenderer();
+        final RamblerWaveformEngine engine = new RamblerWaveformEngine();
         final DrawableState drawableState = new DrawableState();
         final float[] edgeInsets = new float[2];
         WeakReference<View> hostView;
@@ -603,6 +639,8 @@ public final class RamblerWaveformRuntime {
         long lastDrawNanos;
         boolean seenPositiveAlpha;
         float zeroAlphaFallbackOpacity;
+        boolean prevExitFade;
+        long exitFadeSweepStartMs;
     }
 
     private static final class DrawableState {
@@ -610,12 +648,14 @@ public final class RamblerWaveformRuntime {
         boolean processing = false;
         boolean collapsing = false;
         float externalOpacity = 1.0f;
+        boolean exitFade = false;
 
         void reset() {
             cornerRadiusPx = 0.0f;
             processing = false;
             collapsing = false;
             externalOpacity = 1.0f;
+            exitFade = false;
         }
     }
 
@@ -624,16 +664,19 @@ public final class RamblerWaveformRuntime {
         final Field processingField;
         final Field collapsingField;
         final Field globalAlphaField;
+        final Field exitFadeField;
 
         ShaderFields(
                 Class<?> shaderClass,
                 Field processingField,
                 Field collapsingField,
-                Field globalAlphaField) {
+                Field globalAlphaField,
+                Field exitFadeField) {
             this.shaderClass = shaderClass;
             this.processingField = processingField;
             this.collapsingField = collapsingField;
             this.globalAlphaField = globalAlphaField;
+            this.exitFadeField = exitFadeField;
         }
     }
 
@@ -674,7 +717,8 @@ public final class RamblerWaveformRuntime {
                         cls,
                         findField(cls, RamblerDynamicConfig.SHADER_PROCESSING_FIELD, boolean.class),
                         findField(cls, RamblerDynamicConfig.SHADER_COLLAPSING_FIELD, boolean.class),
-                        findField(cls, RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD, float.class));
+                        findField(cls, RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD, float.class),
+                        findField(cls, RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD, boolean.class));
                 shaderFields = next;
                 return next;
             }

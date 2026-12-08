@@ -52,7 +52,7 @@ function stopDemo() {
   document.querySelectorAll("#stage .finger").forEach(f => { f.style.transition = "none"; f.classList.remove("show", "hold", "tap"); });
   document.querySelectorAll("#stage .toastin.dyn").forEach(n => n.remove()); document.querySelectorAll("#stage .demo-label.dyn").forEach(n => { n.style.opacity = "0"; setTimeout(() => { n.remove(); showSceneLabel(); }, 250); }); }
 const showSceneLabel = () => { if (!document.querySelector("#stage .demo-label.dyn")) document.querySelectorAll("#stage .demo-label:not(.dyn)").forEach(n => { n.style.visibility = ""; }); };
-// Demos no longer caption themselves (Max, Round 24: the animation explains itself). Only notes
+// Demos no longer caption themselves (the animation explains itself). Only notes
 // that say why nothing shows (force) still appear.
 function label(text, bad, ms, force) {
   if (!force) return;
@@ -76,12 +76,12 @@ function finger() { return document.querySelector("#stage .finger"); }
 function keepRest(el, prop) { if (el && el.dataset["rest_" + prop] === undefined) el.dataset["rest_" + prop] = el.style[prop]; }
 function toRest(el, prop) { if (el) el.style[prop] = el.dataset["rest_" + prop] || ""; }
 // A part that a demo moved goes back to its start without travelling there: it fades out where it
-// is and fades in at its start, like the finger but faster (Max, round 141, for every such part).
+// is and fades in at its start, like the finger but faster (for every such part).
 // `back` puts everything in its starting place; it runs while the parts are invisible.
 const FADE_BACK = 110;
 // The next round of a demo can begin before the fade has finished: fadeBackStop(els) at the start of a
 // round drops the steps still due, so they don't put a transition back onto a part that is now
-// following the finger (Max, round 142: the thumb lagged behind the finger in Seekbar thumbnails).
+// following the finger (the thumb lagged behind the finger in Seekbar thumbnails).
 function fadeBack(els, back) {
   els = els.filter(Boolean); if (!els.length) return back();
   const tok = {}, mine = () => els.every(e => e._fadeBack === tok);
@@ -100,8 +100,8 @@ function fadeBackStop(els) { els.forEach(e => { if (e && e._fadeBack) { e._fadeB
 // Demos give the finger's spot in the preview's coordinates (from #stage's box). The finger is drawn
 // inside a part of the scene, often one that scrolls (the watch page), so the spot is turned into that
 // part's own coordinates, scroll included: measured while the page still scrolled back to its top, the
-// finger otherwise appeared at the very top of the screen and stayed off its target (Max, Nov 25,
-// Video action bar layout). Every stage demo places its finger through here.
+// finger otherwise appeared at the very top of the screen and stayed off its target
+// (Video action bar layout). Every stage demo places its finger through here.
 function place(f, x, y, ms) {
   const p = f.offsetParent, st = $("stage");
   if (p && p !== st && st.contains(p)) { const a = st.getBoundingClientRect(), b = p.getBoundingClientRect(); x += a.left - b.left + p.scrollLeft - p.clientLeft; y += a.top - b.top + p.scrollTop - p.clientTop; }

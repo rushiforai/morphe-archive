@@ -1,6 +1,7 @@
 extension { name = "extensions/extension.mpe" }
 android {
     namespace = "app.yydarlinker.extension"
+    compileSdk = 36
     buildFeatures { buildConfig = true }
     defaultConfig {
         minSdk = 28

@@ -62,9 +62,19 @@ private object ReviewSummaryLayoutFingerprint2647 : Fingerprint(
     filters = listOf(literal(0x7f140217)),
 )
 
+/** 26.49 moved AI_REVIEW_SUMMARY_DISCLAIMER to 0x7f140219. */
+private object ReviewSummaryLayoutFingerprint2649 : Fingerprint(
+    filters = listOf(literal(0x7f140219)),
+)
+
 /** 26.47 moved ASKMAPS_ENTRYPOINT_LABEL to 0x7f14036d. */
 private object AskMapsChipFingerprint2647 : Fingerprint(
     filters = listOf(literal(0x7f14036d)),
+)
+
+/** 26.49 moved ASKMAPS_ENTRYPOINT_LABEL to 0x7f14036f. */
+private object AskMapsChipFingerprint2649 : Fingerprint(
+    filters = listOf(literal(0x7f14036f)),
 )
 
 /**
@@ -109,24 +119,77 @@ internal val hideAiPatch = bytecodePatch(
             m.parameterTypes.isEmpty() && m.returnType.startsWith("L") &&
                 m.implementation?.instructions?.map { it.opcode }?.takeLast(KBYG_GETTER_TAIL.size) == KBYG_GETTER_TAIL &&
                 header.methods.any { it != m && it.returnType == m.returnType && calls(it, m) }
-        }.singleOrNull() ?: throw PatchException("Know before you go getter not found in ${header.type}")
-        // v0 is its one local, overwritten by its own first instruction.
-        if (kbyg.implementation!!.registerCount < 2) throw PatchException("Know before you go getter has no local register")
-        kbyg.addInstructionsWithLabels(
-            0,
-            """
-                sget-boolean v0, $SHAPES->HIDE_AI:Z
-                if-eqz v0, :show_ai
-                const/4 v0, 0x0
-                return-object v0
-            """,
-            ExternalLabel("show_ai", kbyg.implementation!!.instructions.first()),
-        )
+        }.singleOrNull()
+        if (kbyg != null) {
+            // v0 is its one local, overwritten by its own first instruction.
+            if (kbyg.implementation!!.registerCount < 2) throw PatchException("Know before you go getter has no local register")
+            kbyg.addInstructionsWithLabels(
+                0,
+                """
+                    sget-boolean v0, $SHAPES->HIDE_AI:Z
+                    if-eqz v0, :show_ai
+                    const/4 v0, 0x0
+                    return-object v0
+                """,
+                ExternalLabel("show_ai", kbyg.implementation!!.instructions.first()),
+            )
+        } else {
+            // 26.49+ moved KBYG construction into a dedicated void populator (`Latbn;->n()V`) that
+            // builds the card via the header's static (place, int) factory and stores it into `d`,
+            // while the header resets `d = null` before calling it. Returning early leaves `d == null`.
+            val slotFactory = header.methods.singleOrNull { m ->
+                com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.parameterTypes.size == 2 && m.parameterTypes[1].toString() == "I" &&
+                    m.returnType.startsWith("L") && !m.returnType.startsWith("Ljava/")
+            } ?: throw PatchException("Know before you go getter/factory not found in ${header.type}")
+            val slotType = slotFactory.returnType
+            val nonKbygField = header.methods.firstOrNull { m ->
+                m.parameterTypes.isEmpty() && m.returnType == slotType
+            }?.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf {
+                    insn.opcode == Opcode.IGET_OBJECT && it.definingClass == header.type && it.type == slotType
+                }?.name
+            }
+            val kbygPopulator = header.methods.filter { m ->
+                m.parameterTypes.isEmpty() && m.returnType == "V" &&
+                    !com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.implementation?.instructions?.let { insns ->
+                        insns.firstOrNull()?.opcode == Opcode.IGET_BOOLEAN &&
+                            insns.any { insn ->
+                                val r = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                                r != null && r.definingClass == header.type && r.name == slotFactory.name && r.returnType == slotType
+                            } &&
+                            insns.any { insn ->
+                                val f = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                                insn.opcode == Opcode.IPUT_OBJECT && f != null &&
+                                    f.definingClass == header.type && f.type == slotType && f.name != nonKbygField
+                            }
+                    } == true
+            }.singleOrNull() ?: throw PatchException("Know before you go populator not found in ${header.type}")
+            if (kbygPopulator.implementation!!.registerCount < 2) {
+                throw PatchException("Know before you go populator has no local register")
+            }
+            kbygPopulator.addInstructionsWithLabels(
+                0,
+                """
+                    sget-boolean v0, $SHAPES->HIDE_AI:Z
+                    if-eqz v0, :show_ai
+                    return-void
+                """,
+                ExternalLabel("show_ai", kbygPopulator.implementation!!.instructions.first()),
+            )
+        }
 
         // The review summary. Both lists that add it (the Reviews tab and the overview's reviews
         // block) ask its view model "is there one" right before creating its layout; that is the
         // nearest call in front of the layout's new-instance.
-        val layoutFingerprint = if (packageMetadata.versionName == "26.47.00.1022347503") ReviewSummaryLayoutFingerprint2647 else ReviewSummaryLayoutFingerprint
+        val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val layoutFingerprint = when {
+            is2647 -> ReviewSummaryLayoutFingerprint2647
+            is2649 -> ReviewSummaryLayoutFingerprint2649
+            else -> ReviewSummaryLayoutFingerprint
+        }
         val layout = layoutFingerprint.originalMethod.definingClass
         // Interfaces with exactly one implementation: the summary's "is there one" check lives on
         // one of them, while the calls 26.47 puts between it and the layout (trace helpers,
@@ -184,7 +247,11 @@ internal val hideAiPatch = bytecodePatch(
 
         // Ask Maps' chip under the search bar (issues #68, #82). Every chip row asks one factory for it and adds
         // it only when it got one -- null is what a phone without Ask Maps gets -- so the factory answers null.
-        val chipFingerprint = if (packageMetadata.versionName == "26.47.00.1022347503") AskMapsChipFingerprint2647 else AskMapsChipFingerprint
+        val chipFingerprint = when {
+            is2647 -> AskMapsChipFingerprint2647
+            is2649 -> AskMapsChipFingerprint2649
+            else -> AskMapsChipFingerprint
+        }
         val chip = chipFingerprint.originalMethod.definingClass
         val factories = mutableListOf<Pair<String, Method>>()
         classDefForEach { classDef ->
@@ -197,10 +264,21 @@ internal val hideAiPatch = bytecodePatch(
                 if (builds) factories += classDef.type to method
             }
         }
-        val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val askMapsSearchHeaderButton = if (is2647) 0x7f141c76 else ASK_MAPS_SEARCH_HEADER_BUTTON
-        val askMapsPlaceAction = if (is2647) 0x7f1403a7 else ASK_MAPS_PLACE_ACTION
-        val askMapsListAction = if (is2647) 0x7f140390 else ASK_MAPS_LIST_ACTION
+        val askMapsSearchHeaderButton = when {
+            is2647 -> 0x7f141c76
+            is2649 -> 0x7f141c78
+            else -> ASK_MAPS_SEARCH_HEADER_BUTTON
+        }
+        val askMapsPlaceAction = when {
+            is2647 -> 0x7f1403a7
+            is2649 -> 0x7f1403a9
+            else -> ASK_MAPS_PLACE_ACTION
+        }
+        val askMapsListAction = when {
+            is2647 -> 0x7f140390
+            is2649 -> 0x7f140392
+            else -> ASK_MAPS_LIST_ACTION
+        }
         val (owner, built) = factories.singleOrNull()
             ?: throw PatchException("expected one Ask Maps chip factory, found ${factories.size}")
         val factory = mutableClassDefBy(owner).methods.single {
@@ -282,7 +360,7 @@ internal val hideAiPatch = bytecodePatch(
                 if (owner == null && c.methods.any { it.literalAt(askMapsPlaceAction) >= 0 }) owner = c.type
             }
             val askClass = mutableClassDefBy(owner ?: throw PatchException("place sheet Ask action not found"))
-            if (is2647) {
+            if (is2647 || is2649) {
                 // 26.47 answers with a plain boolean getter over its own field instead of
                 // boxing it, so hide the action by returning false at its entry.
                 val show = askClass.methods.singleOrNull {

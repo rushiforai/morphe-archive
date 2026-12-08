@@ -64,10 +64,53 @@ internal fun Document.renameApp(name: String): Int {
 /** The name the manifest half sets, from the option when the patch executes. */
 private var appName: String = DEFAULT_APP_NAME
 
+private const val X0R_THREADS_APP_NAME_RES = "@string/x0r_threads_app_name"
+
+private fun escapeAndroidXmlString(raw: String): String {
+    val sb = StringBuilder(raw.length + 8)
+    for (i in raw.indices) {
+        when (val ch = raw[i]) {
+            '\\' -> sb.append("\\\\")
+            '"' -> sb.append("\\\"")
+            '\'' -> sb.append("\\'")
+            '\n' -> sb.append("\\n")
+            '\t' -> sb.append("\\t")
+            '@', '?' -> {
+                if (i == 0) sb.append('\\')
+                sb.append(ch)
+            }
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
 private val changeAppNameManifestPatch = resourcePatch {
     finalize {
-        val labels = document("AndroidManifest.xml").use { it.renameApp(appName) }
-        patchLog.info("$CHANGE_APP_NAME: the app is now called \"$appName\" ($labels label(s)).")
+        val escaped = escapeAndroidXmlString(appName)
+        document("res/values/strings.xml").use { strings ->
+            val resources = strings.getElementsByTagName("resources").item(0) as? Element ?: return@use
+            val existing = strings.getElementsByTagName("string")
+            var updated = false
+            for (i in 0 until existing.length) {
+                val el = existing.item(i) as? Element ?: continue
+                if (el.getAttribute("name") == "x0r_threads_app_name") {
+                    el.setAttribute("formatted", "false")
+                    el.textContent = escaped
+                    updated = true
+                    break
+                }
+            }
+            if (!updated) {
+                val el = strings.createElement("string")
+                el.setAttribute("name", "x0r_threads_app_name")
+                el.setAttribute("formatted", "false")
+                el.textContent = escaped
+                resources.appendChild(el)
+            }
+        }
+        val labels = document("AndroidManifest.xml").use { it.renameApp(X0R_THREADS_APP_NAME_RES) }
+        patchLog.info("$CHANGE_APP_NAME: the app is now called \"$appName\" via $X0R_THREADS_APP_NAME_RES ($labels label(s)).")
     }
 }
 

@@ -105,6 +105,11 @@ internal object AppCompatibilities {
                     version = THREADS_TARGET_VERSION,
                     minSdk = THREADS_TARGET_MIN_SDK,
                 ),
+                AppTarget(
+                    version = null,
+                    isExperimental = true,
+                    minSdk = THREADS_TARGET_MIN_SDK,
+                ),
             ),
         ),
     )

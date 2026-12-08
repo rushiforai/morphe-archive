@@ -8,7 +8,7 @@ import { SCENES } from "./shared.js";
 import { indicatorColor } from "../stories/misc.js";
 
 // The two buttons Swap Create button with Notifications button trades stand for that setting too: picking it outlines
-// both and a change lights up both (Max, Dec 1: only the whole navigation bar flashed, the top bar's button didn't)
+// both and a change lights up both (only the whole navigation bar flashed, the top bar's button didn't)
 const SWAP = "swap_create_with_notifications_button";
 function navBar(plain) {
   const swap = !!V("morphe_swap_create_with_notifications_button");
@@ -35,7 +35,7 @@ function navBar(plain) {
 }
 function setNavBar(v) { return (navBar = v); } // set from another file
 // Morphe's glass (GlassCapsuleDrawable, dark style), one paint for the glass navigation bar and the glass miniplayer
-// (Max, Dec 2: Glass miniplayer changed nothing): the app background lifted 14% toward white at `alpha` (0.5 x Glass
+// (Glass miniplayer changed nothing): the app background lifted 14% toward white at `alpha` (0.5 x Glass
 // opacity / 50), a soft white sheen at the top, a rim lit from outside (top 30%, ends 20%, bottom 6%) with a dark line
 // inside it, a faint shadow, and the blurred page behind showing through
 const glassPaint = (alpha, rim = 1) => { const w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`; return `background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1.5px solid ${w(.12)};border-top-color:${w(.3)};border-bottom-color:${w(.06)};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 ${w(.2)},inset -1px 0 0 ${w(.2)},0 2px 10px rgba(0,0,0,.1)`; };
@@ -53,7 +53,7 @@ SCENES.nav = () => {
   // text cut at the frame) shows through the capsule and the room under it
   const glassBar = !!V("morphe_navigation_bar_glass") && !V("morphe_hide_navigation_bar");
   // Show Ghost mode toggle in top bar (GhostPlayToolbarButton): beside the top bar's icons while Ghost mode is on, at 72 %
-  // strength until Ghost mode is switched on with it (Max, Dec 6: a setting that adds a button shows it once turned on)
+  // strength until Ghost mode is switched on with it (a setting that adds a button shows it once turned on)
   const ghostTop = V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled") ? C("ghost_play_toolbar_button", `<div class="pbtn" style="opacity:.72">${I("ghost")}</div>`) : "";
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
     <div style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">

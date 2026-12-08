@@ -241,3 +241,153 @@ internal object LfvpVideoPlayerFragmentOnPauseFingerprint : Fingerprint(
     name = "onPause",
     returnType = "V"
 )
+
+// -----------------------------------------------------------------------------
+// New M-Patches fingerprints (Settings, Player, UI, Theme, Rotation)
+// -----------------------------------------------------------------------------
+
+internal object VtmGoMainActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/vtmgo/VtmGoMainActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;")
+)
+
+internal object SettingsFragmentOnCreateViewFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/lfvp/settings/SettingsFragment;",
+    name = "onCreateView",
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
+)
+
+internal object ProfileFragmentOnCreateViewFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/lfvp/profile/presentation/ProfileFragment;",
+    name = "onCreateView",
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
+)
+
+internal object ExoPlayerPlayerActualPlayFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/player/exoplayer/ExoPlayerPlayer;",
+    name = "actualPlay",
+    returnType = "V",
+    parameters = listOf()
+)
+
+internal object ExoPlayerPlayerUpdateTrackSelectionFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/player/exoplayer/ExoPlayerPlayer;",
+    name = "updateTrackSelection",
+    returnType = "V",
+    parameters = listOf()
+)
+
+internal object ExoPlayerPlayerSetupTrackSelectorParametersFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/player/exoplayer/ExoPlayerPlayer;",
+    name = "setupTrackSelectorParameters",
+    parameters = listOf("Lnet/persgroep/popcorn/player/Player\$Video\$Stream\$URL;")
+)
+
+internal object BaseVideoPlayerViewOnAttachedToWindowFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/BaseVideoPlayerView;",
+    name = "onAttachedToWindow",
+    returnType = "V",
+    parameters = listOf()
+)
+
+internal object BaseVideoPlayerViewSeekForwardFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/BaseVideoPlayerView;",
+    name = "seekForward",
+    returnType = "V",
+    parameters = listOf()
+)
+
+internal object BaseVideoPlayerViewSeekBackwardFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/BaseVideoPlayerView;",
+    name = "seekBackward",
+    returnType = "V",
+    parameters = listOf()
+)
+
+internal object BaseVideoPlayerViewOnVideoResolutionChangedFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/BaseVideoPlayerView;",
+    name = "onVideoResolutionChanged",
+    returnType = "V",
+    parameters = listOf("Lnet/persgroep/popcorn/player/Player\$Resolution;")
+)
+
+internal object BaseVideoPlayerViewSetSelectedSubtitlesFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/BaseVideoPlayerView;",
+    name = "setSelectedSubtitles",
+    returnType = "V",
+    parameters = listOf("Lnet/persgroep/popcorn/player/Player\$Video\$Subtitle;")
+)
+
+internal object BaseVideoPlayerViewOnVideoLoadedFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/BaseVideoPlayerView;",
+    name = "onVideoLoaded",
+    returnType = "V",
+    parameters = listOf("Lnet/persgroep/popcorn/player/Player\$Video;", "Lnet/persgroep/popcorn/player/Player;")
+)
+
+internal object SubtitlesTextViewUpdateCaptionScaleFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/subtitles/SubtitlesTextView;",
+    name = "updateCaptionScale",
+    returnType = "V",
+    parameters = listOf("F")
+)
+
+internal object SubtitlesTextViewUpdateCaptionStyleFingerprint : Fingerprint(
+    definingClass = "Lnet/persgroep/popcorn/subtitles/SubtitlesTextView;",
+    name = "updateCaptionStyle",
+    returnType = "V",
+    parameters = listOf("Landroid/view/accessibility/CaptioningManager\$CaptionStyle;")
+)
+
+internal object StorefrontViewStateInitFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/lfvp/storefront/presentation/domain/StorefrontViewState;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Z",
+        "Lbe/persgroep/lfvp/storefront/presentation/domain/StorefrontViewState\$Editing;",
+        "Lbe/persgroep/lfvp/storefront/presentation/domain/HeroContent;",
+        "Ljava/util/List;",
+        "Lbe/persgroep/lfvp/storefront/domain/TopOfScreen;"
+    )
+)
+
+internal object StorefrontContainerOnViewCreatedFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/lfvp/storefront/StorefrontContainerFragment;",
+    name = "onViewCreated",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+)
+
+internal object DefaultOrientationHelperSetRequestedOrientationFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/lfvp/common/DefaultOrientationHelper;",
+    name = "setRequestedOrientation",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/app/Activity;",
+        "Lbe/persgroep/lfvp/common/OrientationMode;"
+    )
+)
+
+internal object LfvpVideoPlayerViewModelOnPlaybackEndedFingerprint : Fingerprint(
+    definingClass = "Lbe/persgroep/lfvp/videoplayer/viewmodel/LfvpVideoPlayerFragmentViewModel;",
+    name = "onPlaybackEnded",
+    returnType = "V",
+    parameters = listOf("Lbe/persgroep/lfvp/libs/videoplayerview/domain/LfvpVideo;")
+)
+
+/**
+ * Matches RecoAutoAdvanceController.startCountdownIfApplicable(IIZZ)V regardless of
+ * the R8-obfuscated defining class name.
+ */
+internal object AutoAdvanceStartCountdownFingerprint : Fingerprint(
+    name = "startCountdownIfApplicable",
+    returnType = "V",
+    parameters = listOf("I", "I", "Z", "Z")
+)

@@ -206,6 +206,15 @@ internal val ACCENT_TOKENS: Map<String, Map<String, Pair<String, String>>> = lin
         "UITextPrimary" to ("aj6" to "ayh"),
         "UITextPrimaryDisplay" to ("aj7" to "ayi"),
     ),
+    "48.1.3" to linkedMapOf(
+        "UIShapePrimary" to ("ahf" to "awr"),
+        "UIShapePrimary2" to ("ahg" to "aws"),
+        "UIShapePrimary3" to ("ahh" to "awt"),
+        "UIShapePrimary4" to ("ahi" to "awu"),
+        "UIShapePrimary5" to ("ahj" to "awv"),
+        "UITextPrimary" to ("aj8" to "ayj"),
+        "UITextPrimaryDisplay" to ("aj9" to "ayk"),
+    ),
 )
 
 /** Every palette item name the patch recolors on this build, or a refusal. */
@@ -232,6 +241,7 @@ internal fun unreadAccentRefusal(versionName: String?): String {
  */
 internal val ACCENT_ICONS: Map<String, List<String>> = linkedMapOf(
     "48.0.2" to listOf("bta"),
+    "48.1.3" to listOf("btg"),
 )
 
 /** The drawables to recolor on this build, or a refusal. */
@@ -253,6 +263,7 @@ internal fun missingAccentIconRefusal(name: String): String =
  */
 internal val ACCENT_BADGES: Map<String, List<String>> = linkedMapOf(
     "48.0.2" to listOf("buv", "bw1"),
+    "48.1.3" to listOf("bv1", "bw7"),
 )
 
 /** The badge drawables to recolor on this build, or a refusal. */

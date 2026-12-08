@@ -54,6 +54,16 @@ public final class GboardTextExpander {
         }
     }
 
+    private static final String WRAP_OPEN = "([{<\"'`*_~“‘«「『";
+    private static final String WRAP_CLOSE = ")]}>\"'`*_~”’»」』";
+
+    /** The closing mark for a typed opening mark that wraps a selection, or null. */
+    public static String wrapClose(Object typed) {
+        String text = typed == null ? null : String.valueOf(typed);
+        int index = text == null || text.length() != 1 ? -1 : WRAP_OPEN.indexOf(text.charAt(0));
+        return index < 0 ? null : String.valueOf(WRAP_CLOSE.charAt(index));
+    }
+
     /** The word just typed: the run of non-whitespace before the cursor, or null. */
     public static String trailingToken(CharSequence before) {
         if (before == null) return null;

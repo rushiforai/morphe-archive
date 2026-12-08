@@ -9,7 +9,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.instagram.settings.instagramSettingsMenuPatch
 import app.zaxor.patches.instagram.shared.InstagramConstants.CATEGORY_PRIVACY
@@ -22,13 +25,14 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.NETWORK_FEED_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.PRIVACY_DM_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.USER_SESSION
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
-import app.zaxor.patches.instagram.shared.ensureKeepInChatHook
 import app.zaxor.patches.instagram.shared.ensureShareLinksHook
 import app.zaxor.patches.instagram.shared.ensureStorySwipeUpHook
 import app.zaxor.patches.instagram.shared.ensureTigonNetworkBlockedHook
 import app.zaxor.patches.instagram.shared.igArgRegs
 import app.zaxor.patches.instagram.shared.igBranchesToEntry
+import app.zaxor.patches.instagram.shared.igEl
 import app.zaxor.patches.instagram.shared.igFieldRef
+import app.zaxor.patches.instagram.shared.igJumpTargets
 import app.zaxor.patches.instagram.shared.igLoadsString
 import app.zaxor.patches.instagram.shared.igLocalCount
 import app.zaxor.patches.instagram.shared.igMakeClassPublic
@@ -43,8 +47,10 @@ import app.zaxor.patches.instagram.shared.igReturnStringIf
 import app.zaxor.patches.instagram.shared.igReturnVoidIf
 import app.zaxor.patches.instagram.shared.igRewriteStaticStub
 import app.zaxor.patches.instagram.shared.igRunState
+import app.zaxor.patches.instagram.shared.igStringLoadedAt
 import app.zaxor.patches.instagram.shared.igWrittenRegs
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
+import app.zaxor.patches.threads.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -406,7 +412,7 @@ val ghostInstantsPatch = bytecodePatch(
 @Suppress("unused")
 val ghostDmVisualMediaPatch = bytecodePatch(
     name = "View disappearing DM media anonymously",
-    description = "Blocks visual-item seen and replay beacons for View Once / disappearing chat photos and videos. [Toggle in Settings: Live]",
+    description = "Completes visual-item seen mutations locally so Opened receipts are never sent or retried after restart for disappearing chat photos and videos. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
@@ -417,7 +423,66 @@ val ghostDmVisualMediaPatch = bytecodePatch(
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.GHOST_DM_VISUAL_MEDIA)
         ensureTigonNetworkBlockedHook()
-        ensureKeepInChatHook()
+
+        // Hook visual seen mutation handler ("direct_v2/visual_threads/%s/item_seen/" + "raven_media")
+        // and complete callback(null, null) locally so the persisted mutation queue doesn't retry after restart!
+        val visualHandler = Fingerprint(
+            returnType = "V",
+            strings = listOf("direct_v2/visual_threads/%s/item_seen/"),
+            custom = { m, _ ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) && m.parameterTypes.size == 3 &&
+                    m.parameterTypes.all { it.toString().startsWith("L") } && m.igLoadsString("raven_media")
+            },
+        ).methodOrNull
+        if (visualHandler != null && visualHandler.igLocalCount() >= 2 && !visualHandler.igBranchesToEntry()) {
+            fun findVisualComplete(startType: String): Pair<com.android.tools.smali.dexlib2.iface.Method, Boolean>? {
+                val seen = HashSet<String>()
+                val q = ArrayDeque<String>()
+                q += startType
+                while (q.isNotEmpty()) {
+                    val cur = q.removeFirst()
+                    if (!seen.add(cur)) continue
+                    val cls = classDefByOrNull(cur) ?: continue
+                    val hit = cls.methods.singleOrNull { cm ->
+                        AccessFlags.PUBLIC.isSet(cm.accessFlags) &&
+                            !AccessFlags.STATIC.isSet(cm.accessFlags) &&
+                            !AccessFlags.CONSTRUCTOR.isSet(cm.accessFlags) &&
+                            !AccessFlags.SYNTHETIC.isSet(cm.accessFlags) &&
+                            !AccessFlags.BRIDGE.isSet(cm.accessFlags) &&
+                            cm.returnType == "V" && cm.parameterTypes.size == 2 &&
+                            cm.parameterTypes[0].toString().startsWith("L") && cm.parameterTypes[1].toString() == TEXT
+                    }
+                    if (hit != null) return hit to AccessFlags.INTERFACE.isSet(cls.accessFlags)
+                    cls.superclass?.let { if (it.startsWith("L")) q += it }
+                    cls.interfaces.forEach { q += it.toString() }
+                }
+                return null
+            }
+            val found = findVisualComplete(visualHandler.parameterTypes[1].toString())
+            if (found != null) {
+                val (complete, isIface) = found
+                val cbParamP = visualHandler.igParamPReg(1)
+                val invokeOp = if (isIface) "invoke-interface" else "invoke-virtual"
+                val completeDesc = "${complete.definingClass}->${complete.name}(${complete.parameterTypes.joinToString("")})V"
+                visualHandler.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static { }, $PRIVACY_DM_CLASS->isVisualSeenHidden()Z
+                        move-result v0
+                        if-eqz v0, :ig_orig_vis_seen
+                        move-object/from16 v1, p$cbParamP
+                        if-eqz v1, :ig_vis_done
+                        const/4 v0, 0x0
+                        $invokeOp { v1, v0, v0 }, $completeDesc
+                        :ig_vis_done
+                        return-void
+                    """.trimIndent(),
+                    ExternalLabel("ig_orig_vis_seen", visualHandler.getInstruction(0)),
+                )
+            } else {
+                visualHandler.igReturnVoidIf(PRIVACY_DM_CLASS, "isVisualSeenHidden")
+            }
+        }
     }
 }
 
@@ -498,6 +563,37 @@ val blockScreenshotDetectionPatch = bytecodePatch(
                 mut.igReturnVoidIf(PRIVACY_DM_CLASS, "isScreenshotHidden")
             }
         }
+
+        // Also intercept Android 14+ Activity.registerScreenCaptureCallback and Android 15+ WindowManager.addScreenRecordingCallback
+        val captureCallbackSig = "Landroid/app/Activity;->registerScreenCaptureCallback(Ljava/util/concurrent/Executor;Landroid/app/Activity\$ScreenCaptureCallback;)V"
+        val recordingCallbackSig = "Landroid/view/WindowManager;->addScreenRecordingCallback(Ljava/util/concurrent/Executor;Ljava/util/function/Consumer;)I"
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val hits = cls.methods.any { m ->
+                m.implementation?.instructions?.any { ins ->
+                    ins.opcode != Opcode.INVOKE_SUPER && ins.opcode != Opcode.INVOKE_SUPER_RANGE &&
+                        ins.igMethodRef()?.toString().let { it == captureCallbackSig || it == recordingCallbackSig }
+                } == true
+            }
+            if (!hits) return@classDefForEach
+            mutableClassDefBy(cls).methods.forEach { m ->
+                val code = m.implementation?.instructions?.toList() ?: return@forEach
+                code.forEachIndexed { idx, ins ->
+                    if (ins.opcode == Opcode.INVOKE_SUPER || ins.opcode == Opcode.INVOKE_SUPER_RANGE) return@forEachIndexed
+                    val ref = ins.igMethodRef()?.toString() ?: return@forEachIndexed
+                    val target = when (ref) {
+                        captureCallbackSig -> "$PRIVACY_DM_CLASS->registerScreenCaptureCallback(Landroid/app/Activity;Ljava/util/concurrent/Executor;Ljava/lang/Object;)V"
+                        recordingCallbackSig -> "$PRIVACY_DM_CLASS->addScreenRecordingCallback(Landroid/view/WindowManager;Ljava/util/concurrent/Executor;Ljava/util/function/Consumer;)I"
+                        else -> return@forEachIndexed
+                    }
+                    val isRange = ins.opcode.name.endsWith("_RANGE")
+                    m.replaceInstruction(
+                        idx,
+                        "invoke-static${if (isRange) "/range" else ""} { ${ins.igRegisterList()} }, $target",
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -542,13 +638,14 @@ val allowScreenshotsPatch = bytecodePatch(
             }
         }
 
+        val setSurfaceSecureSig = "Landroid/view/SurfaceView;->setSecure(Z)V"
         classDefForEach { cls ->
             if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
             val hits = cls.methods.any { m ->
                 m.implementation?.instructions?.any { ins ->
                     ins.opcode != Opcode.INVOKE_SUPER && ins.opcode != Opcode.INVOKE_SUPER_RANGE &&
                         ins.igMethodRef()?.toString().let {
-                            it == SET_WINDOW_FLAGS || it == ADD_WINDOW_FLAGS
+                            it == SET_WINDOW_FLAGS || it == ADD_WINDOW_FLAGS || it == setSurfaceSecureSig
                         }
                 } == true
             }
@@ -561,6 +658,7 @@ val allowScreenshotsPatch = bytecodePatch(
                     val target = when (ref) {
                         SET_WINDOW_FLAGS -> "$PRIVACY_DM_CLASS->setWindowFlags(Landroid/view/Window;II)V"
                         ADD_WINDOW_FLAGS -> "$PRIVACY_DM_CLASS->addWindowFlags(Landroid/view/Window;I)V"
+                        setSurfaceSecureSig -> "$PRIVACY_DM_CLASS->setSurfaceSecure(Landroid/view/SurfaceView;Z)V"
                         else -> return@forEachIndexed
                     }
                     val isRange = ins.opcode.name.endsWith("_RANGE")
@@ -766,15 +864,30 @@ val openLinksExternallyPatch = bytecodePatch(
 
 // ── 27. PIN App Lock & Recents Privacy Shield ────────────────────────────────
 
+private val biometricPermissionResourcePatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { manifest ->
+            val root = manifest.documentElement ?: return@use
+            val perms = root.getElementsByTagName("uses-permission")
+            val hasBio = (0 until perms.length).any { i ->
+                (perms.item(i) as? org.w3c.dom.Element)?.getAttribute("android:name") == "android.permission.USE_BIOMETRIC"
+            }
+            if (!hasBio) {
+                root.appendChild(manifest.igEl("uses-permission", "android:name" to "android.permission.USE_BIOMETRIC"))
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val appBiometricLockPatch = bytecodePatch(
     name = "PIN app lock and recents shield",
-    description = "Adds non-root PBKDF2-HMAC-SHA256 PIN app lock across Instagram and the X0R Hub, brute-force lockout, and Recents FLAG_SECURE privacy shielding. [Toggle in Settings: Live]",
+    description = "Adds non-root PBKDF2-HMAC-SHA256 PIN app lock across Instagram and the X0R Hub, opt-in Strong Biometric unlock, brute-force lockout, and Recents FLAG_SECURE privacy shielding. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsMenuPatch)
+    dependsOn(instagramSettingsMenuPatch, biometricPermissionResourcePatch)
     extendWith(EXTENSION_FILE)
 
     execute {
@@ -1038,5 +1151,288 @@ val dontSaveRecentSearchesPatch = bytecodePatch(
                     } == true
             }?.igReturnVoidIf(NETWORK_FEED_CLASS, "shouldSkipRecentSearchSave")
         }
+    }
+}
+
+// ── 31. Keep Photo Locations From Instagram (Wave 4) ─────────────────────────
+
+private const val IG_MEDIA_LOC_FAILED = "Could not extract media location."
+private const val IG_GPS_LATITUDE = "GPSLatitude"
+private const val IG_REQUIRE_ORIGINAL = "Landroid/provider/MediaStore;->setRequireOriginal(Landroid/net/Uri;)Landroid/net/Uri;"
+
+@Suppress("unused")
+val hideGalleryLocationsPatch = bytecodePatch(
+    name = "Keep photo locations from Instagram",
+    description = "Prevents Instagram from reading GPS coordinates from gallery photos and videos across all MediaStore.setRequireOriginal callers, gallery items, and EXIF GPS tag readers. [Toggle in Settings: Live]",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_INSTAGRAM)
+    category(CATEGORY_PRIVACY)
+    dependsOn(instagramSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.HIDE_GALLERY_LOCATIONS)
+
+        fun toMutable(stock: Method): app.morphe.patcher.util.proxy.mutableTypes.MutableMethod {
+            val sig = stock.parameterTypes.map(Any::toString)
+            return mutableClassDefBy(stock.definingClass).methods.single {
+                it.name == stock.name && it.returnType == stock.returnType && it.parameterTypes.map(Any::toString) == sig
+            }
+        }
+
+        // Route 1: APK-wide 1-for-1 bridge replacing ALL MediaStore.setRequireOriginal(Uri) calls (zero IF_EQZ hazard!)
+        val origOwners = linkedSetOf<String>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            val hits = cls.methods.any { m ->
+                m.implementation?.instructions?.any { ins ->
+                    (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                        ins.igMethodRef()?.toString() == IG_REQUIRE_ORIGINAL
+                } == true
+            }
+            if (hits) origOwners += cls.type
+        }
+        var rewrittenOrigCalls = 0
+        for (ownerType in origOwners) {
+            val mutCls = mutableClassDefBy(ownerType)
+            for (m in mutCls.methods) {
+                val code = m.implementation?.instructions?.toList() ?: continue
+                code.forEachIndexed { idx, ins ->
+                    if ((ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                        ins.igMethodRef()?.toString() == IG_REQUIRE_ORIGINAL
+                    ) {
+                        val isRange = ins.opcode == Opcode.INVOKE_STATIC_RANGE
+                        m.replaceInstruction(
+                            idx,
+                            "invoke-static${if (isRange) "/range" else ""} { ${ins.igRegisterList()} }, $PRIVACY_DM_CLASS->filterMediaStoreRequireOriginal(Landroid/net/Uri;)Landroid/net/Uri;",
+                        )
+                        rewrittenOrigCalls++
+                    }
+                }
+            }
+        }
+        if (rewrittenOrigCalls == 0) {
+            throw PatchException("Keep photo locations: No MediaStore.setRequireOriginal(Uri) call sites matched in APK.")
+        }
+
+        // Route 2: Gallery item location reader ("Could not extract media location.", instance (ContentResolver)[D)
+        val itemCandidates = mutableListOf<Method>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (!AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.returnType == "[D" &&
+                    m.parameterTypes.map(Any::toString) == listOf("Landroid/content/ContentResolver;") &&
+                    m.igLoadsString(IG_MEDIA_LOC_FAILED)
+                ) {
+                    itemCandidates += m
+                }
+            }
+        }
+        val galleryItem = toMutable(
+            itemCandidates.singleOrNull()
+                ?: throw PatchException("Keep photo locations: Expected 1 gallery item location reader, found ${itemCandidates.size}."),
+        )
+        if (galleryItem.igLocalCount() < 1 || galleryItem.igBranchesToEntry()) {
+            throw PatchException("Keep photo locations: Gallery item reader unsafe for entry guard.")
+        }
+        galleryItem.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { }, $PRIVACY_DM_CLASS->shouldHideGalleryItemLocation()Z
+                move-result v0
+                if-eqz v0, :ig_orig_gallery_loc
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent(),
+            ExternalLabel("ig_orig_gallery_loc", galleryItem.getInstruction(0)),
+        )
+
+        // Route 3: Static EXIF GPS tag reader ("GPSLatitude", static (L...)[D)
+        val exifCandidates = mutableListOf<Method>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.returnType == "[D" &&
+                    m.parameterTypes.size == 1 &&
+                    m.parameterTypes[0].toString().startsWith("L") &&
+                    m.igLoadsString(IG_GPS_LATITUDE)
+                ) {
+                    exifCandidates += m
+                }
+            }
+        }
+        val exifReader = toMutable(
+            exifCandidates.singleOrNull()
+                ?: throw PatchException("Keep photo locations: Expected 1 static EXIF GPS reader, found ${exifCandidates.size}."),
+        )
+        if (exifReader.igLocalCount() < 1 || exifReader.igBranchesToEntry()) {
+            throw PatchException("Keep photo locations: EXIF GPS reader unsafe for entry guard.")
+        }
+        exifReader.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { }, $PRIVACY_DM_CLASS->shouldHideExifLocation()Z
+                move-result v0
+                if-eqz v0, :ig_orig_exif_loc
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent(),
+            ExternalLabel("ig_orig_exif_loc", exifReader.getInstruction(0)),
+        )
+    }
+}
+
+// ── 32. Do Not Report Blend Visits (Wave 4) ──────────────────────────────────
+
+private const val IG_BLEND_MEDIAS = "clips/get_blend_medias/"
+private const val IG_BLEND_LAST_VISIT = "UpdateBlendLastVisitedTime"
+
+@Suppress("unused")
+val ghostBlendVisitsPatch = bytecodePatch(
+    name = "Do not report Blend visits",
+    description = "Prevents Instagram from notifying chats when you open a Blend by forcing the quiet visitation flag and skipping UpdateBlendLastVisitedTime beacons. [Toggle in Settings: Live]",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_INSTAGRAM)
+    category(CATEGORY_PRIVACY)
+    dependsOn(instagramSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.GHOST_BLEND_VISITS)
+
+        fun toMutable(stock: Method): app.morphe.patcher.util.proxy.mutableTypes.MutableMethod {
+            val sig = stock.parameterTypes.map(Any::toString)
+            return mutableClassDefBy(stock.definingClass).methods.single {
+                it.name == stock.name && it.returnType == stock.returnType && it.parameterTypes.map(Any::toString) == sig
+            }
+        }
+
+        // Route 1: clips/get_blend_medias/ static request builder boolean visit flag
+        val reqCandidates = mutableListOf<Method>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (m.implementation != null && m.igLoadsString(IG_BLEND_MEDIAS)) reqCandidates += m
+            }
+        }
+        val reqMut = toMutable(
+            reqCandidates.singleOrNull()
+                ?: throw PatchException("Do not report Blend visits: Expected 1 method loading \"$IG_BLEND_MEDIAS\", found ${reqCandidates.size}."),
+        )
+        if (!AccessFlags.STATIC.isSet(reqMut.accessFlags) || reqMut.igBranchesToEntry()) {
+            throw PatchException("Do not report Blend visits: Blend request builder ${reqMut.definingClass}->${reqMut.name} not static or branches to entry.")
+        }
+        val pTypes = reqMut.parameterTypes.map(Any::toString)
+        val boolIdx = pTypes.indices.filter { pTypes[it] == "Z" }.singleOrNull()
+            ?: throw PatchException("Do not report Blend visits: Blend request builder does not take exactly 1 boolean parameter.")
+        val flagReg = reqMut.igParamVReg(boolIdx)
+        if (flagReg > 255) {
+            throw PatchException("Do not report Blend visits: Visit flag register v$flagReg exceeds 8-bit move-result limit.")
+        }
+        val reqCode = reqMut.instructions.toList()
+        val flagCalls = reqCode.indices.filter { flagReg in reqCode[it].igArgRegs() }
+        val flagCallIdx = flagCalls.singleOrNull()
+            ?: throw PatchException("Do not report Blend visits: Expected 1 call reading visit flag, found ${flagCalls.size}.")
+        val flagCallRef = reqCode[flagCallIdx].igMethodRef()
+        val flagCallArgs = reqCode[flagCallIdx].igArgRegs()
+        if (flagCallRef == null || flagCallRef.returnType != "V" ||
+            flagCallRef.parameterTypes.map(Any::toString) != listOf("Ljava/lang/String;", "Z") ||
+            flagCallArgs.size < 2 || flagCallArgs.last() != flagReg ||
+            (0 until flagCallIdx).any { flagReg in reqCode[it].igWrittenRegs() }
+        ) {
+            throw PatchException("Do not report Blend visits: Visit flag usage shape changed in ${reqMut.definingClass}->${reqMut.name}.")
+        }
+        // Verify the String query parameter key is explicitly "force_disable_visitation_xma" (prevents polarity flip!)
+        var traceReg = flagCallArgs[flagCallArgs.size - 2]
+        var tracedKey: String? = null
+        for (i in flagCallIdx - 1 downTo 0) {
+            val ins = reqCode[i]
+            if (traceReg !in ins.igWrittenRegs()) continue
+            tracedKey = when {
+                ins.opcode == Opcode.MOVE_OBJECT || ins.opcode == Opcode.MOVE_OBJECT_FROM16 || ins.opcode == Opcode.MOVE_OBJECT_16 -> {
+                    traceReg = (ins as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB
+                    continue
+                }
+                ins.opcode == Opcode.MOVE_RESULT_OBJECT -> igStringLoadedAt(reqCode, i - 1)
+                else -> igStringLoadedAt(reqCode, i)
+            }
+            break
+        }
+        if (tracedKey != "force_disable_visitation_xma") {
+            throw PatchException("Do not report Blend visits: Expected query key \"force_disable_visitation_xma\" at blend flag call, found \"$tracedKey\".")
+        }
+        reqMut.addInstructions(
+            0,
+            """
+                invoke-static/range { v$flagReg .. v$flagReg }, $PRIVACY_DM_CLASS->shouldHideBlendVisitFlag(I)Z
+                move-result v$flagReg
+            """.trimIndent(),
+        )
+
+        // Route 2: UpdateBlendLastVisitedTime coroutine step early Unit return (pooled-aware, liveness-checked, enum-safe!)
+        val visitCandidates = mutableListOf<Method>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                if (m.implementation != null && m.igLoadsString(IG_BLEND_LAST_VISIT)) visitCandidates += m
+            }
+        }
+        val visitMut = toMutable(
+            visitCandidates.singleOrNull()
+                ?: throw PatchException("Do not report Blend visits: Expected 1 method loading \"$IG_BLEND_LAST_VISIT\", found ${visitCandidates.size}."),
+        )
+        if (visitMut.returnType != "Ljava/lang/Object;") {
+            throw PatchException("Do not report Blend visits: ${visitMut.definingClass}->${visitMut.name} returns ${visitMut.returnType}, expected Object.")
+        }
+        val vCode = visitMut.instructions.toList()
+        val loadIdx = vCode.indices.filter { idx -> igStringLoadedAt(vCode, idx) == IG_BLEND_LAST_VISIT }.singleOrNull()
+            ?: throw PatchException("Do not report Blend visits: Expected 1 load of \"$IG_BLEND_LAST_VISIT\".")
+        val injectIdx = if (vCode[loadIdx].opcode == Opcode.CONST_STRING || vCode[loadIdx].opcode == Opcode.CONST_STRING_JUMBO) {
+            loadIdx
+        } else {
+            // Pooled call: inject ahead of the preceding const integer argument load
+            (loadIdx - 1).coerceAtLeast(0)
+        }
+        if (injectIdx in visitMut.igJumpTargets()) {
+            throw PatchException("Do not report Blend visits: Branch targets \"$IG_BLEND_LAST_VISIT\" load.")
+        }
+        // Exclude enum classes (e.g. CoroutineSingletons.COROUTINE_SUSPENDED) when resolving Unit.INSTANCE!
+        val unitSingletons = vCode.indices.drop(1).mapNotNull { idx ->
+            val prev = vCode[idx - 1]
+            val f = prev.igFieldRef()
+            val ownerCd = f?.let { classDefByOrNull(it.definingClass) }
+            val isEnum = ownerCd != null && (AccessFlags.ENUM.isSet(ownerCd.accessFlags) || ownerCd.superclass == "Ljava/lang/Enum;")
+            if (prev.opcode == Opcode.SGET_OBJECT && f != null && f.type == f.definingClass && !isEnum &&
+                vCode[idx].opcode == Opcode.RETURN_OBJECT &&
+                (vCode[idx] as OneRegisterInstruction).registerA == (prev as OneRegisterInstruction).registerA
+            ) {
+                "${f.definingClass}->${f.name}:${f.type}"
+            } else null
+        }.distinct()
+        val unitField = unitSingletons.singleOrNull()
+            ?: throw PatchException("Do not report Blend visits: Expected 1 non-enum Unit singleton return in ${visitMut.definingClass}->${visitMut.name}, found ${unitSingletons.size}.")
+        val liveAtInject = RegisterLiveness.of(visitMut).liveInto(injectIdx)
+        val candReg = (vCode[loadIdx] as? OneRegisterInstruction)?.registerA
+        val deadReg = if (candReg != null && candReg <= 255 && candReg !in liveAtInject) {
+            candReg
+        } else {
+            (0 until minOf(256, visitMut.igLocalCount())).firstOrNull { it !in liveAtInject }
+                ?: throw PatchException("Do not report Blend visits: No dead register at ${visitMut.definingClass}->${visitMut.name}@$injectIdx.")
+        }
+        visitMut.addInstructionsWithLabels(
+            injectIdx,
+            """
+                invoke-static { }, $PRIVACY_DM_CLASS->shouldSkipBlendVisitTime()Z
+                move-result v$deadReg
+                if-eqz v$deadReg, :ig_send_blend_visit_time
+                sget-object v$deadReg, $unitField
+                return-object v$deadReg
+            """.trimIndent(),
+            ExternalLabel("ig_send_blend_visit_time", visitMut.getInstruction(injectIdx)),
+        )
     }
 }

@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.util.Log;
 
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Standalone Direct-Boot-safe settings store for Rambler's Hex by Anomaly waveform animations,
@@ -32,6 +31,11 @@ public final class RamblerWaveformSettings {
     // Listening styles (shown while you speak)
     public static final String LISTENING_HEX_DOT_SCOPE = "hex_dot_scope";
     public static final String LISTENING_HEX_ANDROID_WAVE = "hex_android_wave";
+    public static final String LISTENING_LIQUID_RIBBON = "liquid_ribbon";
+    public static final String LISTENING_SPECTRUM_BARS = "spectrum_bars";
+    public static final String LISTENING_AURORA_WAVE = "aurora_wave";
+    public static final String LISTENING_VOICE_FILAMENT = "voice_filament";
+    public static final String LISTENING_PARTICLE_STREAM = "particle_stream";
     public static final String LISTENING_STOCK = "stock";
     /**
      * Gboard's other stock look: the same bar, but tinted with Google's "GLIF" four-colour gradient
@@ -45,6 +49,10 @@ public final class RamblerWaveformSettings {
     public static final String PROCESSING_FLOW = "flow";
     public static final String PROCESSING_PULSE = "pulse";
     public static final String PROCESSING_SWEEP = "sweep";
+    public static final String PROCESSING_COMET_ORBIT = "comet_orbit";
+    public static final String PROCESSING_THINKING_WAVE = "thinking_wave";
+    public static final String PROCESSING_HARMONIC_RIPPLE = "harmonic_ripple";
+    public static final String PROCESSING_PRISM_SHIMMER = "prism_shimmer";
     public static final String DEFAULT_PROCESSING_STYLE = PROCESSING_FLOW;
 
     // Hex DotScopeShader.metal glow looks
@@ -170,6 +178,13 @@ public final class RamblerWaveformSettings {
         /** True for either of Gboard's own bar looks (solid or gradient). */
         public boolean isGboardDefault() {
             return isStock() || isStockGradient();
+        }
+
+        /** True when the chosen Processing style is rendered by {@link HexDotScopeSimulation}. */
+        public boolean isHexDotScopeProcessing() {
+            return PROCESSING_FLOW.equals(processingStyle)
+                    || PROCESSING_PULSE.equals(processingStyle)
+                    || PROCESSING_SWEEP.equals(processingStyle);
         }
 
         public boolean isAndroidWaveListening() {
@@ -317,18 +332,17 @@ public final class RamblerWaveformSettings {
             return cached;
         }
         try {
-            Map<String, ?> values = preferences.getAll();
-            String listeningStyle = normalizeListeningStyle(asString(values.get(PREF_KEY_LISTENING_STYLE)));
-            String processingStyle = normalizeProcessingStyle(asString(values.get(PREF_KEY_PROCESSING_STYLE)));
-            String listeningColor = normalizeColorValue(asString(values.get(PREF_KEY_LISTENING_COLOR)));
-            String processingColor = normalizeColorValue(asString(values.get(PREF_KEY_PROCESSING_COLOR)));
-            String glowLook = normalizeGlowLook(asString(values.get(PREF_KEY_GLOW_LOOK)));
+            String listeningStyle = normalizeListeningStyle(readStringPref(preferences, PREF_KEY_LISTENING_STYLE));
+            String processingStyle = normalizeProcessingStyle(readStringPref(preferences, PREF_KEY_PROCESSING_STYLE));
+            String listeningColor = normalizeColorValue(readStringPref(preferences, PREF_KEY_LISTENING_COLOR));
+            String processingColor = normalizeColorValue(readStringPref(preferences, PREF_KEY_PROCESSING_COLOR));
+            String glowLook = normalizeGlowLook(readStringPref(preferences, PREF_KEY_GLOW_LOOK));
             float dotSpacingDp = clampDotSpacingDp(
-                    asFloat(values.get(PREF_KEY_DOT_SPACING_DP), DEFAULT_DOT_SPACING_DP));
+                    readFloatPref(preferences, PREF_KEY_DOT_SPACING_DP, DEFAULT_DOT_SPACING_DP));
             float glowIntensity = clampGlowIntensity(
-                    asFloat(values.get(PREF_KEY_GLOW_INTENSITY), DEFAULT_GLOW_INTENSITY));
+                    readFloatPref(preferences, PREF_KEY_GLOW_INTENSITY, DEFAULT_GLOW_INTENSITY));
             float voiceResponse = clampVoiceResponse(
-                    asFloat(values.get(PREF_KEY_VOICE_RESPONSE), DEFAULT_VOICE_RESPONSE));
+                    readFloatPref(preferences, PREF_KEY_VOICE_RESPONSE, DEFAULT_VOICE_RESPONSE));
             SettingsSnapshot built = new SettingsSnapshot(
                     listeningStyle,
                     processingStyle,
@@ -364,12 +378,34 @@ public final class RamblerWaveformSettings {
         }
     }
 
+    private static String readStringPref(SharedPreferences preferences, String key) {
+        if (preferences == null || !preferences.contains(key)) {
+            return null;
+        }
+        try {
+            return preferences.getString(key, null);
+        } catch (ClassCastException wrongType) {
+            return asString(preferences.getAll().get(key));
+        }
+    }
+
+    private static float readFloatPref(SharedPreferences preferences, String key, float fallback) {
+        if (preferences == null || !preferences.contains(key)) {
+            return fallback;
+        }
+        try {
+            return preferences.getFloat(key, fallback);
+        } catch (ClassCastException wrongType) {
+            return asFloat(preferences.getAll().get(key), fallback);
+        }
+    }
+
     public static String readListeningColorSelection(SharedPreferences preferences) {
         if (preferences == null) {
             return COLOR_HEX_DEFAULT;
         }
         String stored = normalizeColorSelection(
-                asString(preferences.getAll().get(PREF_KEY_LISTENING_COLOR_SELECTION)));
+                readStringPref(preferences, PREF_KEY_LISTENING_COLOR_SELECTION));
         return stored != null
                 ? stored
                 : selectionForColorValue(snapshotFromPreferences(preferences).getListeningColorValue());
@@ -379,7 +415,7 @@ public final class RamblerWaveformSettings {
         if (preferences == null) {
             return null;
         }
-        return tryNormalizeColorHex(asString(preferences.getAll().get(PREF_KEY_LISTENING_CUSTOM_COLOR)));
+        return tryNormalizeColorHex(readStringPref(preferences, PREF_KEY_LISTENING_CUSTOM_COLOR));
     }
 
     public static String readProcessingColorSelection(SharedPreferences preferences) {
@@ -387,7 +423,7 @@ public final class RamblerWaveformSettings {
             return COLOR_HEX_DEFAULT;
         }
         String stored = normalizeColorSelection(
-                asString(preferences.getAll().get(PREF_KEY_PROCESSING_COLOR_SELECTION)));
+                readStringPref(preferences, PREF_KEY_PROCESSING_COLOR_SELECTION));
         return stored != null
                 ? stored
                 : selectionForColorValue(snapshotFromPreferences(preferences).getProcessingColorValue());
@@ -397,7 +433,7 @@ public final class RamblerWaveformSettings {
         if (preferences == null) {
             return null;
         }
-        return tryNormalizeColorHex(asString(preferences.getAll().get(PREF_KEY_PROCESSING_CUSTOM_COLOR)));
+        return tryNormalizeColorHex(readStringPref(preferences, PREF_KEY_PROCESSING_CUSTOM_COLOR));
     }
 
     public static boolean writeListeningStyle(Context context, String listeningStyle) {
@@ -543,6 +579,11 @@ public final class RamblerWaveformSettings {
         String trimmed = value.trim().toLowerCase(Locale.ROOT);
         if (LISTENING_HEX_DOT_SCOPE.equals(trimmed)
                 || LISTENING_HEX_ANDROID_WAVE.equals(trimmed)
+                || LISTENING_LIQUID_RIBBON.equals(trimmed)
+                || LISTENING_SPECTRUM_BARS.equals(trimmed)
+                || LISTENING_AURORA_WAVE.equals(trimmed)
+                || LISTENING_VOICE_FILAMENT.equals(trimmed)
+                || LISTENING_PARTICLE_STREAM.equals(trimmed)
                 || LISTENING_STOCK.equals(trimmed)
                 || LISTENING_STOCK_GRADIENT.equals(trimmed)) {
             return trimmed;
@@ -557,7 +598,11 @@ public final class RamblerWaveformSettings {
         String trimmed = value.trim().toLowerCase(Locale.ROOT);
         if (PROCESSING_FLOW.equals(trimmed)
                 || PROCESSING_PULSE.equals(trimmed)
-                || PROCESSING_SWEEP.equals(trimmed)) {
+                || PROCESSING_SWEEP.equals(trimmed)
+                || PROCESSING_COMET_ORBIT.equals(trimmed)
+                || PROCESSING_THINKING_WAVE.equals(trimmed)
+                || PROCESSING_HARMONIC_RIPPLE.equals(trimmed)
+                || PROCESSING_PRISM_SHIMMER.equals(trimmed)) {
             return trimmed;
         }
         return DEFAULT_PROCESSING_STYLE;

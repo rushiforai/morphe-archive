@@ -58,10 +58,19 @@ public final class SpotifyAppLock {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static volatile boolean unlocked;
+    private static volatile long backgroundedAtElapsedMs = -1L;
+    private static volatile long lockoutUntilElapsedMs = 0L;
     private static volatile boolean promptShowing;
     private static volatile WeakReference<Activity> promptedActivity = new WeakReference<>(null);
     private static volatile WeakReference<Dialog> activePinDialog = new WeakReference<>(null);
+    private static volatile CancellationSignal activeBiometricCancel;
     private static volatile Runnable pendingUnlockAction;
+    private static final java.util.Map<Activity, Object> BACK_INVOKED_CALLBACKS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.Map<Activity, Boolean> OWNED_RECENTS_GUARD =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.WeakHashMap<Window, Boolean> OUR_SECURE_WINDOWS = new java.util.WeakHashMap<>();
+    private static final java.util.WeakHashMap<View, Integer> SAVED_A11Y = new java.util.WeakHashMap<>();
 
     private SpotifyAppLock() {
     }
@@ -73,16 +82,19 @@ public final class SpotifyAppLock {
     }
 
     public static boolean isRecentsShieldRequired() {
-        return isLockEnabled() && (!unlocked || SpotifySettings.isRecentsShieldEnabled());
+        return isCurrentlyLocked() || SpotifySettings.isRecentsShieldEnabled();
     }
 
     public static boolean isCurrentlyLocked() {
-        return isLockEnabled() && !unlocked;
+        if (!isLockEnabled()) return false;
+        evaluateGraceTimeout();
+        return !unlocked;
     }
 
     /** Marks the current foreground session unlocked (used when enabling App Lock inside Settings). */
     public static void markSessionUnlocked() {
         unlocked = true;
+        backgroundedAtElapsedMs = -1L;
     }
 
     /** True when the device itself can authenticate without needing a backup PIN (API 29+ screen lock, or API 28 enrolled fingerprint). */
@@ -113,17 +125,69 @@ public final class SpotifyAppLock {
         }
     }
 
+    /** Pure-JVM re-lock grace-period evaluation helper. */
+    public static boolean shouldRequireUnlock(boolean currentlyUnlocked, long bgElapsedMs, long nowElapsedMs, int graceSec) {
+        if (!currentlyUnlocked) return true;
+        if (bgElapsedMs <= 0L) return false;
+        if (graceSec <= 0) return true;
+        long elapsed = nowElapsedMs - bgElapsedMs;
+        return elapsed < 0L || elapsed >= (long) graceSec * 1000L;
+    }
+
     /** Called by SpotifyRuntime when all Activities stop (app backgrounded) while not rotating. */
     public static void onAppBackgrounded() {
-        unlocked = false;
+        long nowMono = 0L;
+        try {
+            nowMono = android.os.SystemClock.elapsedRealtime();
+        } catch (Throwable ignored) {
+        }
+        backgroundedAtElapsedMs = nowMono > 0L ? nowMono : 1L;
+        if (SpotifySettings.getAppLockGraceSec() <= 0) {
+            unlocked = false;
+        }
         pendingUnlockAction = null;
         dismissActivePrompt();
+    }
+
+    /** Split-screen guard: attaches lock cover as soon as Activity starts while locked. */
+    public static void onActivityStarted(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (!isLockEnabled()) return;
+        evaluateGraceTimeout();
+        if (!unlocked) {
+            applyRecentsShield(activity);
+            attachLockCover(activity);
+        }
+    }
+
+    /** Protects Recents snapshots before onActivityStopped whenever App Lock or Recents Shield is active. */
+    public static void onActivityPaused(Activity activity) {
+        if (activity == null) return;
+        applyRecentsShield(activity, true);
+    }
+
+    private static void evaluateGraceTimeout() {
+        long bg = backgroundedAtElapsedMs;
+        if (bg > 0L) {
+            backgroundedAtElapsedMs = -1L;
+            long nowMono = 0L;
+            try {
+                nowMono = android.os.SystemClock.elapsedRealtime();
+            } catch (Throwable ignored) {
+            }
+            if (shouldRequireUnlock(unlocked, bg, nowMono, SpotifySettings.getAppLockGraceSec())) {
+                unlocked = false;
+            }
+        }
     }
 
     /** Clears prompt state cleanly if the prompted Activity is destroyed (e.g., rotation / split-screen). */
     public static void onActivityDestroyed(Activity activity) {
         if (activity == null) return;
+        unregisterPredictiveBackGuard(activity);
+        OWNED_RECENTS_GUARD.remove(activity);
         if (promptedActivity.get() == activity) {
+            cancelActiveBiometric();
             promptShowing = false;
             promptedActivity = new WeakReference<>(null);
             Dialog d = activePinDialog.get();
@@ -138,14 +202,40 @@ public final class SpotifyAppLock {
     }
 
     public static void applyRecentsShield(Activity activity) {
+        applyRecentsShield(activity, false);
+    }
+
+    private static void applyRecentsShield(Activity activity, boolean pausing) {
         if (activity == null) return;
         Window w = activity.getWindow();
         if (w == null) return;
         try {
-            if (isRecentsShieldRequired()) {
+            boolean lockOn = isLockEnabled();
+            boolean reqFlagSecure = isRecentsShieldRequired() || (pausing && lockOn);
+            if (reqFlagSecure) {
+                synchronized (OUR_SECURE_WINDOWS) {
+                    if ((w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                        OUR_SECURE_WINDOWS.put(w, Boolean.TRUE);
+                    }
+                }
                 w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             } else {
-                w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                boolean wasOurs;
+                synchronized (OUR_SECURE_WINDOWS) {
+                    wasOurs = Boolean.TRUE.equals(OUR_SECURE_WINDOWS.remove(w));
+                }
+                if (wasOurs) {
+                    w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                boolean disableRecents = lockOn || SpotifySettings.isRecentsShieldEnabled();
+                if (disableRecents) {
+                    activity.setRecentsScreenshotEnabled(false);
+                    OWNED_RECENTS_GUARD.put(activity, Boolean.TRUE);
+                } else if (Boolean.TRUE.equals(OWNED_RECENTS_GUARD.remove(activity))) {
+                    activity.setRecentsScreenshotEnabled(true);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -180,7 +270,7 @@ public final class SpotifyAppLock {
      */
     public static void runWhenUnlocked(Activity activity, Runnable action) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!isLockEnabled() || unlocked) {
+        if (!isCurrentlyLocked()) {
             if (action != null) action.run();
             return;
         }
@@ -207,6 +297,7 @@ public final class SpotifyAppLock {
             removeLockCover(activity);
             return;
         }
+        evaluateGraceTimeout();
         applyRecentsShield(activity);
         if (unlocked) {
             removeLockCover(activity);
@@ -218,6 +309,7 @@ public final class SpotifyAppLock {
         }
         authenticateExplicit(activity, () -> {
             unlocked = true;
+            backgroundedAtElapsedMs = -1L;
             removeLockCover(activity);
             applyRecentsShield(activity);
             Runnable next = pendingUnlockAction;
@@ -234,6 +326,7 @@ public final class SpotifyAppLock {
         if (hasDeviceLockAuth(activity)) {
             promptShowing = true;
             promptedActivity = new WeakReference<>(activity);
+            final CancellationSignal sig = new CancellationSignal();
             try {
                 BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                         .setTitle(SpotifyI18n.t("Unlock Spotify X0R", "Mở khóa Spotify X0R"))
@@ -249,6 +342,10 @@ public final class SpotifyAppLock {
                             ? SpotifyI18n.t("Use PIN", "Dùng mã PIN")
                             : SpotifyI18n.t("Exit", "Thoát");
                     builder.setNegativeButton(negLabel, activity.getMainExecutor(), (d, w) -> {
+                        synchronized (SpotifyAppLock.class) {
+                            if (activeBiometricCancel != sig) return;
+                            activeBiometricCancel = null;
+                        }
                         clearPromptMarker();
                         if (!savedPinHash.isEmpty()) {
                             showPinPrompt(activity, savedPinHash, onSuccess, onDenied);
@@ -257,14 +354,30 @@ public final class SpotifyAppLock {
                         }
                     });
                 }
-                builder.build().authenticate(new CancellationSignal(), activity.getMainExecutor(),
+                CancellationSignal prior;
+                synchronized (SpotifyAppLock.class) {
+                    prior = activeBiometricCancel;
+                    activeBiometricCancel = sig;
+                }
+                if (prior != null) {
+                    try { prior.cancel(); } catch (Throwable ignored) {}
+                }
+                builder.build().authenticate(sig, activity.getMainExecutor(),
                         new BiometricPrompt.AuthenticationCallback() {
                             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult res) {
+                                synchronized (SpotifyAppLock.class) {
+                                    if (activeBiometricCancel != sig) return;
+                                    activeBiometricCancel = null;
+                                }
                                 clearPromptMarker();
                                 resetFailedAttempts();
                                 if (onSuccess != null) onSuccess.run();
                             }
                             @Override public void onAuthenticationError(int code, CharSequence err) {
+                                synchronized (SpotifyAppLock.class) {
+                                    if (activeBiometricCancel != sig) return;
+                                    activeBiometricCancel = null;
+                                }
                                 clearPromptMarker();
                                 if (!savedPinHash.isEmpty()) {
                                     showPinPrompt(activity, savedPinHash, onSuccess, onDenied);
@@ -275,6 +388,11 @@ public final class SpotifyAppLock {
                         });
                 return;
             } catch (Throwable e) {
+                synchronized (SpotifyAppLock.class) {
+                    if (activeBiometricCancel == sig) {
+                        activeBiometricCancel = null;
+                    }
+                }
                 clearPromptMarker();
                 SpotifyLogger.warn("BiometricPrompt authentication failed", e);
                 if (!savedPinHash.isEmpty()) {
@@ -297,12 +415,27 @@ public final class SpotifyAppLock {
         }
     }
 
+    private static void cancelActiveBiometric() {
+        CancellationSignal sig;
+        synchronized (SpotifyAppLock.class) {
+            sig = activeBiometricCancel;
+            activeBiometricCancel = null;
+        }
+        if (sig != null) {
+            try {
+                sig.cancel();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private static void clearPromptMarker() {
         promptShowing = false;
         promptedActivity = new WeakReference<>(null);
     }
 
     private static void dismissActivePrompt() {
+        cancelActiveBiometric();
         clearPromptMarker();
         Dialog d = activePinDialog.get();
         if (d != null) {
@@ -316,19 +449,52 @@ public final class SpotifyAppLock {
         }
     }
 
-    private static void attachLockCover(Activity activity) {
+    private static void attachLockCover(final Activity activity) {
         try {
+            app.zaxor.aurora.AuroraComponents.dismissAllForActivity(activity);
             Window w = activity.getWindow();
             if (w == null) return;
-            View content = w.findViewById(android.R.id.content);
-            if (!(content instanceof FrameLayout)) return;
-            FrameLayout fl = (FrameLayout) content;
-            if (fl.findViewWithTag(LOCK_COVER_TAG) != null) return;
-            FrameLayout cover = new FrameLayout(activity);
+            View rawRoot = w.getDecorView();
+            ViewGroup hostRoot = rawRoot instanceof ViewGroup
+                    ? (ViewGroup) rawRoot
+                    : (w.findViewById(android.R.id.content) instanceof ViewGroup
+                        ? (ViewGroup) w.findViewById(android.R.id.content) : null);
+            if (hostRoot == null) return;
+            for (int i = 0; i < hostRoot.getChildCount(); i++) {
+                View child = hostRoot.getChildAt(i);
+                if (child == null || LOCK_COVER_TAG.equals(child.getTag())) continue;
+                synchronized (SAVED_A11Y) {
+                    if (!SAVED_A11Y.containsKey(child)) {
+                        SAVED_A11Y.put(child, child.getImportantForAccessibility());
+                    }
+                }
+                child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            }
+            if (hostRoot.findViewWithTag(LOCK_COVER_TAG) != null) {
+                registerPredictiveBackGuard(activity);
+                return;
+            }
+            FrameLayout cover = new FrameLayout(activity) {
+                @Override
+                public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+                    if (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK) {
+                        if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                                && !activity.isFinishing() && !activity.isDestroyed()) {
+                            try {
+                                activity.moveTaskToBack(true);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        return true;
+                    }
+                    return super.dispatchKeyEvent(event);
+                }
+            };
             cover.setTag(LOCK_COVER_TAG);
             cover.setBackgroundColor(0xFF0A0F0D);
             cover.setClickable(true);
             cover.setFocusable(true);
+            cover.setFocusableInTouchMode(true);
             cover.setElevation(999f);
             TextView tv = new TextView(activity);
             tv.setText(SpotifyI18n.t("🔒 Spotify X0R Locked", "🔒 Spotify X0R đang khóa"));
@@ -339,21 +505,91 @@ public final class SpotifyAppLock {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
             cover.addView(tv, lp);
-            fl.addView(cover, new FrameLayout.LayoutParams(
+            hostRoot.addView(cover, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            cover.requestFocus();
+            registerPredictiveBackGuard(activity);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void registerPredictiveBackGuard(final Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || activity == null) return;
+        if (BACK_INVOKED_CALLBACKS.containsKey(activity)) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher == null) return;
+            final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+            Object cb = java.lang.reflect.Proxy.newProxyInstance(
+                    cbClass.getClassLoader(),
+                    new Class<?>[]{cbClass},
+                    (proxy, method, args) -> {
+                        String name = method.getName();
+                        if ("onBackInvoked".equals(name)) {
+                            Activity a = hostRef.get();
+                            if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                                try {
+                                    a.moveTaskToBack(true);
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                            return null;
+                        }
+                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                        if ("toString".equals(name)) return "SpotifyAppLockBackGuard";
+                        return null;
+                    });
+            dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass)
+                    .invoke(dispatcher, 1000000, cb);
+            BACK_INVOKED_CALLBACKS.put(activity, cb);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void unregisterPredictiveBackGuard(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) return;
+        Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
+        if (cb == null) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher != null) {
+                dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass).invoke(dispatcher, cb);
+            }
         } catch (Throwable ignored) {
         }
     }
 
     private static void removeLockCover(Activity activity) {
+        unregisterPredictiveBackGuard(activity);
         try {
             Window w = activity.getWindow();
             if (w == null) return;
+            View rawRoot = w.getDecorView();
+            if (rawRoot instanceof ViewGroup) {
+                ViewGroup decor = (ViewGroup) rawRoot;
+                View cover = decor.findViewWithTag(LOCK_COVER_TAG);
+                if (cover != null) decor.removeView(cover);
+                for (int i = 0; i < decor.getChildCount(); i++) {
+                    View child = decor.getChildAt(i);
+                    if (child == null) continue;
+                    Integer orig;
+                    synchronized (SAVED_A11Y) {
+                        orig = SAVED_A11Y.remove(child);
+                    }
+                    if (orig != null) {
+                        child.setImportantForAccessibility(orig);
+                    }
+                }
+            }
             View content = w.findViewById(android.R.id.content);
-            if (!(content instanceof FrameLayout)) return;
-            FrameLayout fl = (FrameLayout) content;
-            View cover = fl.findViewWithTag(LOCK_COVER_TAG);
-            if (cover != null) fl.removeView(cover);
+            if (content instanceof FrameLayout) {
+                FrameLayout fl = (FrameLayout) content;
+                View cover = fl.findViewWithTag(LOCK_COVER_TAG);
+                if (cover != null) fl.removeView(cover);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -446,8 +682,25 @@ public final class SpotifyAppLock {
     }
 
     public static long remainingLockoutMs(long nowMs) {
+        long monoRem = 0L;
+        if (lockoutUntilElapsedMs > 0L) {
+            try {
+                long monoNow = android.os.SystemClock.elapsedRealtime();
+                if (monoNow > 0L) {
+                    long r = lockoutUntilElapsedMs - monoNow;
+                    if (r > 0L && r <= MAX_LOCKOUT_MS) monoRem = r;
+                    else if (r <= 0L) lockoutUntilElapsedMs = 0L;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         long until = parseLongSafe(SpotifySettings.getString(SpotifySettings.KEY_APP_LOCK_LOCKOUT_UNTIL, "0"));
-        return Math.max(0L, until - nowMs);
+        long wallRem = Math.max(0L, until - nowMs);
+        if (wallRem > MAX_LOCKOUT_MS) {
+            SpotifySettings.putString(SpotifySettings.KEY_APP_LOCK_LOCKOUT_UNTIL, String.valueOf(nowMs + MAX_LOCKOUT_MS));
+            wallRem = MAX_LOCKOUT_MS;
+        }
+        return Math.max(monoRem, wallRem);
     }
 
     public static long recordFailedAttempt(long nowMs) {
@@ -456,11 +709,19 @@ public final class SpotifyAppLock {
         long lockoutMs = computeLockoutDurationMs(fails);
         if (lockoutMs > 0L) {
             SpotifySettings.putString(SpotifySettings.KEY_APP_LOCK_LOCKOUT_UNTIL, String.valueOf(nowMs + lockoutMs));
+            try {
+                long monoNow = android.os.SystemClock.elapsedRealtime();
+                if (monoNow > 0L) {
+                    lockoutUntilElapsedMs = monoNow + lockoutMs;
+                }
+            } catch (Throwable ignored) {
+            }
         }
         return lockoutMs;
     }
 
     public static void resetFailedAttempts() {
+        lockoutUntilElapsedMs = 0L;
         SpotifySettings.putInt(SpotifySettings.KEY_APP_LOCK_FAILS, 0);
         SpotifySettings.putString(SpotifySettings.KEY_APP_LOCK_LOCKOUT_UNTIL, "0");
     }

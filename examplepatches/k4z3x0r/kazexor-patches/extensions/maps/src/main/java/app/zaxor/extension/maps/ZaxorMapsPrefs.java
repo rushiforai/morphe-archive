@@ -230,6 +230,30 @@ public final class ZaxorMapsPrefs {
 
     private ZaxorMapsPrefs() {}
 
+    /** Returns real {active, total} counts across runtime Maps X0R features (zero fabrication). */
+    public static int[] countActiveAndPatched() {
+        boolean[] flags = {
+            PIP_ENABLED, NO_LIVE_UPDATE, KEEP_AWAKE, DISABLE_HAPTICS, LIVE_HUD,
+            CLEAN_SHARE, ELEVATE_NAV_BUTTONS, SHOW_NAV_ICONS, NAVATAR_ALL_MODES,
+            AA_ANY_MODE, AA_ALWAYS_TWO_WHEELER, AA_SKIP_PRIVATE_CAR,
+            HOME_WORK_CHIPS, LABEL_SUGGESTIONS, REVIEW_COUNTS, SYSTEM_VOICE,
+            BLITZER_MOBILE, BYD_BATTERY_CARD, SHORT_LINK_EXPAND, TTS_ENHANCEMENT,
+            BYD_MOTION_SENSORS, EV_BATTERY_ICON, BLOCK_UPDATES, SPOOF_INSTALLER,
+            ALWAYS_SCALEBAR, HIDE_LIVE_VIEW, UNLOCK_SPEED_LIMITS, UNLOCK_3D_NAV,
+            APP_LOCK_ENABLED, IMMERSIVE_MODE, DOUBLE_BACK_EXIT, HIDE_WATERMARK,
+            DISABLE_VIDEO_AUTOPLAY, DISABLE_SURVEYS, ALLOW_OFFLINE_MOBILE,
+            UNLOCK_SPEED_CAM_ALERTS, HIDE_ASK_MAPS, EXTERNAL_LINKS,
+            AUTO_NIGHT_DIMMER, THERMAL_SHIELD_ENABLED, TUNNEL_AUTO_DIM
+        };
+        int active = 0;
+        if (!MASTER_PAUSED) {
+            for (boolean b : flags) {
+                if (b) active++;
+            }
+        }
+        return new int[] { active, flags.length };
+    }
+
     public static void recordHit(String hookName) {
         if (hookName == null || hookName.isEmpty()) return;
         AtomicInteger counter = HOOK_HITS.get(hookName);
@@ -596,7 +620,7 @@ public final class ZaxorMapsPrefs {
             Object langObj = root.opt("language");
             if (langObj instanceof String) {
                 String lang = ((String) langObj).trim().toLowerCase(Locale.ROOT);
-                if ("auto".equals(lang) || "vi".equals(lang) || "en".equals(lang)) {
+                if ("auto".equals(lang) || "vi".equals(lang) || "tr".equals(lang) || "en".equals(lang)) {
                     MapsI18n.setLanguageMode(ctx, lang);
                     count++;
                 }
@@ -865,6 +889,10 @@ public final class ZaxorMapsPrefs {
         appendFlag(sb, "Battery Thermal Shield (" + THERMAL_THRESHOLD_C + "°C)", thermalShieldPatched(), THERMAL_SHIELD_ENABLED);
         appendFlag(sb, "Emergency SOS Location Card", emergencySosPatched(), !MASTER_PAUSED);
         appendFlag(sb, "Offline Quick Waypoint Notes (" + MapsQuickNotes.count(ctx) + ")", quickNotesPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "Digital Compass & Parked-Car Radar", compassRadarPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "Cockpit Night-Vision & Tunnel Dimmer (tint=" + NIGHT_TINT_MODE + ")", cockpitNightVisionPatched(), !MASTER_PAUSED && (NIGHT_TINT_MODE != 0 || TUNNEL_AUTO_DIM));
+        appendFlag(sb, "Offline GPX Waypoint Importer", gpxWaypointImporterPatched(), !MASTER_PAUSED);
+        appendFlag(sb, "1-Tap Driving Profiles", drivingProfilesPatched(), !MASTER_PAUSED);
         appendFlag(sb, "Location Provider Toggle", Shapes.locationSourcePatched(), true);
         appendFlag(sb, "HTTP Proxy", Shapes.proxyPatched(), ctx != null && !Shapes.proxy(ctx).isEmpty());
         appendFlag(sb, "MicroG-RE Mode", Shapes.microgPatched(), Shapes.microgPatched());

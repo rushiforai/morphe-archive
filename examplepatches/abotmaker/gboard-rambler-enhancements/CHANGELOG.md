@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.10...v2.0.0) (2026-12-08)
+
+### ✨ New Features
+
+* **Gboard - Smart Cursor After Edit:** Automatically place the cursor right after the modified words following mid-text edits instead of jumping to the end (`jetson_position_cursor_after_last_diff`, ON by default on Gboard 18.8+)
+* **Gboard - Keep Transcript on Undo:** Preserve the saved raw transcript and exact rewritten span when reverting from "Full transcript" back to "Cleaned up" (`rambler_preserve_rewritten_text_on_revert`, ON by default) so you can toggle back and forth freely without over-deleting earlier text
+* **Gboard - Strict Name & Word Guard:** Enable Google's phoneme-to-grapheme contact/dictionary biasing guard via `user_preferences` (`enable_experimental_instructions_for_biasing` + `experimental_instructions_as_user_preferences`, ON by default) to prevent false substitutions of ordinary words with similar-sounding contacts or dictionary entries
+* **Gboard - Dual-Stream Phonetic Arbitration (Experimental):** Add an opt-in experimental toggle (`enable_dual_stream_biasing_arbitration` + `enable_window_phonetic_arbitration`, OFF by default) that runs biased and unbiased recognition in parallel and keeps only phonetically matched contact/dictionary swaps (~2× voice upload bandwidth)
+* **Gboard - Per-Language Instructions:** Add per-locale custom instructions (`experimental_instructions_per_locale`) with a common language picker, BCP-47 tag normalization, and collision-safe formatting that stacks alongside your Default and per-app rules — all new settings and language rules are included in JSON Backup & Restore
+* **Gboard - How to enable:** Smart cursor after edit and Keep transcript on undo live under Rambler Settings → Dictation & reliability → Dictation behavior; Strict name & word guard and Dual-stream phonetic arbitration live under Voice dictionary & contacts → Accuracy & matching; Per-language rules live under Instructions & app rules → Per-language rules
+
+### ✨ Improvements
+
+* **Gboard - Target Picker Cleanup:** Remove the experimental `18.8.0.1022711984-beta-arm64-v8a` target so Morphe Manager's APK picker lists only verified release builds (`18.8.3.1022711984-release-arm64-v8a` Recommended and `18.5.4.993608717-release-arm64-v8a`)
+
+### 🐛 Bug Fixes
+
+* **Gboard - Dictation Sounds:** Keep Gboard's original mic beep working when Dictation sounds is turned off (fixes cross-package `IllegalAccessError` on `RamblerDictationSounds`) and clarify the toggle description (fixes [#3](https://github.com/abotmaker/gboard-rambler-enhancements/issues/3))
+* **Gboard - Strip Trailing Period:** Also remove Chinese and Japanese full stops (`。`, `．`, `｡`), Devanagari danda (`।`), and Urdu full stops (`۔`) across both Strip trailing period and Auto-strip period in search bars while preserving ellipses, standalone marks, and abbreviations (fixes [#2](https://github.com/abotmaker/gboard-rambler-enhancements/issues/2))
+* **Gboard - Remember Corrected Words Sync:** Refresh Gboard's live native "Remember corrected words" switch immediately when returning from Rambler Enhancements settings and eliminate redundant flag recomputes during bidirectional sync
+
 ## [1.3.10](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.9...v1.3.10) (2026-12-06)
 
 ### ✨ Improvements

@@ -8,6 +8,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -72,21 +73,19 @@ public final class MessengerGlassTabBar {
         try {
             View root = activity.findViewById(android.R.id.content);
             if (!(root instanceof ViewGroup)) return;
-            View tabBar = findBottomTabBar((ViewGroup) root, root.getHeight());
-            if (tabBar == null) return;
+            boolean imeLikelyOpen = isImeVisible(activity, root);
+            View tabBar = imeLikelyOpen ? null : findBottomTabBar((ViewGroup) root, root.getHeight());
+            if (tabBar == null) {
+                restoreDetachedOrHiddenBars(null);
+                return;
+            }
 
             boolean enabled = MessengerSettings.isActive(MessengerPatchFeature.LIQUID_GLASS_TAB_BAR);
             if (!enabled) {
-                SavedBarState prev = SAVED_STATE.remove(tabBar);
-                if (prev != null) {
-                    tabBar.setBackground(prev.background);
-                    tabBar.setClipToOutline(prev.clipToOutline);
-                    tabBar.setElevation(prev.elevation);
-                    tabBar.setTranslationY(prev.translationY);
-                    tabBar.setScaleX(prev.scaleX);
-                }
+                restoreDetachedOrHiddenBars(null);
                 return;
             }
+            restoreDetachedOrHiddenBars(tabBar);
 
             boolean dark = (activity.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -123,6 +122,51 @@ public final class MessengerGlassTabBar {
             }
         } catch (Throwable t) {
             MessengerLogger.w("LiquidGlassTabBar safe fallback: " + t.getMessage());
+        }
+    }
+
+    private static void restoreDetachedOrHiddenBars(View keepBar) {
+        synchronized (SAVED_STATE) {
+            java.util.Iterator<Map.Entry<View, SavedBarState>> it = SAVED_STATE.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<View, SavedBarState> entry = it.next();
+                View bar = entry.getKey();
+                SavedBarState prev = entry.getValue();
+                if (bar == null || bar == keepBar) continue;
+                it.remove();
+                if (prev != null) {
+                    bar.setBackground(prev.background);
+                    bar.setClipToOutline(prev.clipToOutline);
+                    bar.setElevation(prev.elevation);
+                    bar.setTranslationY(prev.translationY);
+                    bar.setScaleX(prev.scaleX);
+                }
+            }
+        }
+    }
+
+    private static boolean isImeVisible(Activity activity, View root) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return Api30Ime.isVisible(root);
+        }
+        if (activity.isInMultiWindowMode()) {
+            return false;
+        }
+        View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
+        int windowHeight = decor != null && decor.getHeight() > 0
+                ? decor.getHeight()
+                : activity.getResources().getDisplayMetrics().heightPixels;
+        return windowHeight > 0 && root.getHeight() > 0 && root.getHeight() < (int) (windowHeight * 0.72f);
+    }
+
+    private static final class Api30Ime {
+        static boolean isVisible(View root) {
+            try {
+                WindowInsets insets = root.getRootWindowInsets();
+                return insets != null && insets.isVisible(WindowInsets.Type.ime());
+            } catch (Throwable ignored) {
+                return false;
+            }
         }
     }
 

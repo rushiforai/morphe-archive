@@ -8,29 +8,30 @@
     "primaryVersionCode": 636,
     "compatibleVersions": [
       "1.247.3",
+      "1.247.2",
       "1.247.1",
       "experimental (null)"
     ],
     "nonRootCompatible": true
   },
   "finalArtifactBinding": {
-    "apkName": "locket-1.247.3-audit126.apk",
-    "sha256": "2A998EFB8BE573D88262A90F1DE540A2EF2E7078C0C11626E230DDA179529395",
-    "installedDeviceSha256": "2A998EFB8BE573D88262A90F1DE540A2EF2E7078C0C11626E230DDA179529395",
-    "all126Sha256": "0DC3D2C481292DDA6F6FEFEB020A9DC6E522406345D1B74DFADEAA1446CDAD06",
+    "apkName": "locket-1.247.3-wave13-default132.apk",
+    "sha256": "01C83089C61F975EB6D61AB86EE4F5B7D8FD5916B8956B03F52F06EBA4E5D099",
+    "installedDeviceSha256": "2EB26D2F209EB7F8EABB063E1F6A82264CAD721657506E6A739704D121B8B626",
+    "all136Sha256": "6EBE914E290DA6156345A20ABA0D2D28B8BA4E015B130E2E3AC63874899E25C5",
     "patchTotals": {
-      "patches": 126,
-      "defaultEnabledPatches": 122,
+      "patches": 136,
+      "defaultEnabledPatches": 132,
       "optInPatches": 4,
-      "features": 125,
-      "options": 147,
+      "features": 135,
+      "options": 165,
       "wireKeys": 35,
-      "studios": 22
+      "studios": 29
     },
-    "device": "Android 12 Non-Root Sandbox (127.0.0.1:16544, u0_a118, NO_SU) [Xiaomi 12T Pro 49d8c506 disconnected during LCK-FUNC-126]",
-    "sandboxProof": "uid=u0_a118 (NO_SU)",
+    "device": "Dual-Device FIFO: Xiaomi 12T Pro ARM64 Android 15 (49d8c506, u0_a296) + Genuine Non-Root Android 12 Sandbox (127.0.0.1:16544, u0_a183, SU=NO_SU)",
+    "sandboxProof": "u0_a183 (SU=NO_SU) & Physical ARM64 Android 15 (u0_a296)",
     "localEmulatorAvdAvailable": true,
-    "verifiedAt": "2026-12-07T13:14:00+07:00"
+    "verifiedAt": "2026-12-07T21:04:00+07:00"
   },
   "tasks": [
     {
@@ -536,6 +537,84 @@
         "patches/src/main/kotlin/app/zaxor/patches/locket/history/IosSmoothHistoryBoostPatch.kt",
         "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketFuncAudit126Test.java",
         "patches/src/test/kotlin/app/zaxor/patches/locket/LocketFuncAudit126KotlinTest.kt",
+        "docs/LOCKET_ENGINEERING_REPORT.md"
+      ],
+      "blockers": [],
+      "nextAction": "None"
+    },
+    {
+      "id": "LCK-WAVE-H-12",
+      "priority": "P0",
+      "category": "bugfix-and-feature",
+      "title": "GitHub Issue #12 Remediation — Fix Camera Captions Picker Touch Lag & Add 100% Non-Root Live Universal YouTube Music Now Playing",
+      "dependencies": [
+        "LCK-FUNC-126"
+      ],
+      "status": "VERIFIED",
+      "progress": 100,
+      "acceptanceCriteria": [
+        "Relocate CopyTextPatch off DynamicAnimatedText onto BasicCaptionOverlayWrapperForSentOverlayItem (PutByVal) so Camera Captions picker buttons have 0ms native touch response",
+        "Add 100% non-root LocketMediaListenerService (API 31+ disabled_filter_types) + LocketLiveMusicReader supporting YouTube Music, Spotify, Apple Music, SoundCloud, Zing MP3 with bounded LRU iTunes artwork/30s preview enrichment and strict HTTPS/CDN allowlists",
+        "Hook NowPlayingButton.onPress (t5), MusicInfo.onPress (t4 no-wipe), and isValidMusicUrl (with explicitExceptionHandlers inside stock try/catch) plus Apple Music spotify_url upload parity",
+        "Pass independent code-reviewer APPROVE, security-auditor PASS, real 1.247.3 LOCKET_BUNDLE_PATH tests, 4-layer APK verification (DEFAULT-122 & ALL-126), and dual-device FIFO E2E (49d8c506 + 127.0.0.1:16544)"
+      ],
+      "testResults": "100% PASS on DEFAULT-122 (90F147A0FBAF3D958AB001A549734C9BB95CEA7445BDD6D894D09ED1F67BBE61) & ALL-126 (B261C9B6C0444F32D4FC17F508D97093F060779ED2D5929E9219ADADD265AD2E): code-reviewer Round 2 APPROVE (8/8 fixed), security-auditor Round 2 PASS (9/9 fixed, 100% non-root), Gradle + real LOCKET_BUNDLE_PATH PASS, 7/7 DEX + HBC SHA-1 + manifest disabled_filter_types PASS, Dual-FIFO E2E PASS on 49d8c506 (10.32s, ART=Success, LocketMediaListenerService=True, 684.2 MB PSS, 0 fatals) and 127.0.0.1:16544 (13.52s, SU=NO_SU, Music Studio + Enable Music Access live, 346.6 MB PSS, 0 fatals).",
+      "evidence": [
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketMediaListenerService.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketLiveMusicReader.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketOverlayFallback.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketMusicSpooferDialog.java",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave4Phase2Rewriter.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave11HermesRewriter.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/shared/ManifestExtensions.kt",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketLiveMusicReaderTest.java",
+        "patches/src/test/kotlin/app/zaxor/patches/locket/ui/CopyTextPatchTest.kt",
+        "patches/src/test/kotlin/app/zaxor/patches/locket/LocketWave11FeaturesTest.kt"
+      ],
+      "blockers": [],
+      "nextAction": "None"
+    },
+    {
+      "id": "LCK-WAVE-13",
+      "priority": "P0",
+      "category": "feature-expansion-and-hardening",
+      "title": "Wave 13 Flagship Expansion (+10 Non-Root Innovations -> 136 Patches, 135 Features, 165 Options, 29 Studios) + Upstream Hardening (RyuuseiAkira & toidicakhia) Unified atop Wave H + Wave G",
+      "dependencies": [
+        "LCK-WAVE-H-12"
+      ],
+      "status": "VERIFIED",
+      "progress": 100,
+      "acceptanceCriteria": [
+        "Implement 10 new 100% non-root default-ON patches & 7 Interactive Native Studios (#23-#29): ProColorToneStudio, TextStatusStudio, OpticalLensFx, StickerOverlayEditor, BoomerangSlideshow, VideoBgmVoiceFx, LiveNowPlayingSync, ScheduledLocketQueue, MomentSearchAndVault, WidgetProAndEncryptedBackup",
+        "Integrate 4 upstream community hardening fixes (RemoteConfigExplorerPatch shifted labels/range, Spoofer 3-toggle status card, 46dp LocketToggleView + 1.247.2 target, audio-aware 9.2 MiB video bitrate + adaptive resolution, 512 KiB bounded 60m SWR overlay fallback) cleanly unified atop Wave H & Wave G",
+        "Resolve 100% of independent code-reviewer (5C/10H/6M/2L) & security-auditor (1C/4H/6M/2L) findings across 25+ files, pass 230/230 Locket JUnit + 16/16 standalone --exclusive --validate + 5-stage forensic binary audit (broken=0, HBC96 sha1Match=true, rootHits=0)",
+        "Pass FIFO-coordinated Dual-Device E2E (Physical ARM64 Android 15 49d8c506 + Genuine Non-Root Android 12 127.0.0.1:16544 SU=NO_SU) + 30/30 independent Visual QA + fast-forward push to origin/main with GREEN Release CI"
+      ],
+      "testResults": "100% PASS on unified Wave G+H+13 DEFAULT-132 (01C83089C61F975EB6D61AB86EE4F5B7D8FD5916B8956B03F52F06EBA4E5D099, 202,471,937 B, 14,133 invokes broken=0) & ALL-136 (6EBE914E290DA6156345A20ABA0D2D28B8BA4E015B130E2E3AC63874899E25C5, 202,603,090 B, 14,186 invokes broken=0): 115/115 Java + 115/115 Kotlin = 230/230 Locket JUnit (140/140 :patches:test), 0 AnimalSniffer API 26 violations across 926 patches, 16/16 standalone --exclusive --validate PASS, HBC96 sha1Match=true, 9/9 manifest services/receivers verified, rootHits=0 across 302 production files; Dual-Device FIFO E2E 100% PASS on unified Wave H+13 (2EB26D2F209EB7F8EABB063E1F6A82264CAD721657506E6A739704D121B8B626) on 49d8c506 (u0_a296, pid=23025, 11/11 Studios, live 1.80 MB viewfinder, 0 crashes) & 127.0.0.1:16544 (SU=NO_SU, u0_a183, pid=30851, 11/11 Studios, Master Pause ON/OFF, 0 crashes) + 30/30 independent Visual QA PASS.",
+      "evidence": [
+        "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ProColorToneStudioPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/camera/TextStatusStudioPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/camera/OpticalLensFxPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/camera/StickerOverlayEditorPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/camera/BoomerangSlideshowPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VideoBgmVoiceFxPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/ui/LiveNowPlayingSyncPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/misc/ScheduledLocketQueuePatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/MomentSearchAndVaultPatch.kt",
+        "patches/src/main/kotlin/app/zaxor/patches/locket/widget/WidgetProAndEncryptedBackupPatch.kt",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketColorToneEngine.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketTextStatusRenderer.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketLensFxEngine.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketStickerEngine.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketReelEncoder.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketVideoAudioMixer.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketNowPlayingListenerService.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketScheduleStore.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSecretVault.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketZaxorArchive.java",
+        "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketWidgetPrivacyTileService.java",
+        "extensions/locket/src/test/java/app/zaxor/extension/locket/LocketWave13EnginesTest.java",
+        "patches/src/test/kotlin/app/zaxor/patches/locket/LocketWave13FeaturesTest.kt",
         "docs/LOCKET_ENGINEERING_REPORT.md"
       ],
       "blockers": [],

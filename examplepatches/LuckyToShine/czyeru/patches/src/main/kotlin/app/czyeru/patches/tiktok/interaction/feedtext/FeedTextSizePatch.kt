@@ -59,7 +59,7 @@ internal fun MutableMethod.bindAuthorSize() {
 
 /** Resolve everything before writing any native method or extension bridge. */
 internal fun BytecodePatchContext.installFeedText() {
-    val native = resolveFeedText { classDefByOrNull(it) }
+    val native = resolveFeedText(packageMetadata.versionName) { classDefByOrNull(it) }
     val extension = mutableClassDefBy(FEED_TEXT)
     fun bridge(name: String) = extension.methods.singleOrNull { it.name == name }
         ?: throw PatchException("Feed text sizes: missing $name bridge")

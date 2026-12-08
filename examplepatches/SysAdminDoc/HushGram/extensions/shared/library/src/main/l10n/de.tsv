@@ -1160,8 +1160,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	Akku
 Stop the background heartbeat	Hintergrund-Herzschlag stoppen
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram weckt dein Handy jede oder jede zweite Minute, auch bei ausgeschaltetem Bildschirm, nur um zu vermerken, dass es noch läuft. Das hört damit auf. Nachrichten, Benachrichtigungen und alles, was du siehst, bleiben unverändert.
-Stop the analytics upload alarm	Analyse-Upload-Wecker stoppen
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram stellt einen Wecker, der dein Handy fünf Minuten später weckt, um Nutzungsdaten zu senden. Das stoppt diesen Wecker. Die Daten gehen beim nächsten Öffnen der App raus.
+Skip the upload wake-up	Upload-Weckruf überspringen
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram stellt einen Wecker, der dein Handy fünf Minuten später weckt, um Nutzungsdaten zu senden. Das überspringt nur diesen Weckruf. Instagram sendet dieselben Daten trotzdem beim nächsten Öffnen der App.
 Stop background feed refresh	Feed-Aktualisierung im Hintergrund stoppen
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Etwa jede halbe Stunde weckt Instagram dein Handy, um deinen Feed vorab herunterzuladen. Das hört damit auf. Der Feed lädt stattdessen, wenn du die App öffnest, und Nachrichten und Benachrichtigungen kommen weiter an.
 Stop background photo scans	Foto-Scans im Hintergrund stoppen
@@ -1567,7 +1567,7 @@ Hide AI-labeled reels	Reels mit KI-Label ausblenden
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Lässt Reels weg, die das eigene KI-Label von Instagram tragen. Ein Reel ohne dieses Label bleibt, auch wenn es mit KI gemacht wurde.
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	KI-Hinweise unter Namen ausblenden
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Entfernt KI-Info, den Hinweis auf ein KI-generiertes Profil, „Mit KI übersetzt“ und Meta-AI-Vermerke aus der Zeile unter dem Namen auf Reels und Beiträgen. Song und Ort bleiben.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	Entfernt KI-Info, den Hinweis auf ein KI-generiertes Profil, „Mit KI übersetzt“ und Meta-AI-Vermerke aus der Zeile unter dem Namen auf Reels und Beiträgen und das Angebot „Mit KI übersetzen“ aus Bildunterschriften. Song und Ort bleiben.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	Alle Seiten ohne Nachfrage speichern
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Bei einem Karussell speichert das Download-Symbol alle Seiten auf einmal, statt nachzufragen. Ein Foto mit Musik wird als Foto gespeichert.
@@ -2797,7 +2797,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	Reel über anderen Menüs behalten
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Likes und Wiedergaben, Teilen und das Mehr-Menü öffnen sich bei einem Reel nur zum Teil, wie seine Kommentare, und das Reel läuft darüber weiter.
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Likes und Wiedergaben, Teilen und das Mehr-Menü öffnen sich bei einem Reel nur zum Teil, wie seine Kommentare, mit dem Reel darüber. Bei offenen Likes und Wiedergaben oder Teilen läuft das Reel weiter.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Hinweis zur Geschwindigkeitssperre ausblenden
 # context: Summary of Hide the speed lock message (#702)
@@ -2856,13 +2856,13 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	Zuerst die Pausetaste zeigen
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Ein Tippen auf das laufende Video zeigt eine Pausetaste, und das Video läuft weiter. Tippe auf die Taste, um es zu pausieren. Ein Tippen anderswo, solange sie zu sehen ist, öffnet das Video in Reels, außer Tippen auf Feed-Videos bleibt im Feed ist an.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	Ein Tippen auf das laufende Video zeigt eine Pausetaste, und das Video läuft weiter. Tippe auf die Taste, um es zu pausieren. Ein Tippen anderswo, solange sie zu sehen ist, öffnet das Video in Reels, auch wenn Tippen auf Feed-Videos bleibt im Feed an ist.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Ein Tippen auf ein laufendes Reel zeigt eine Pausetaste, und das Reel läuft weiter. Tippe auf die Taste, um es zu pausieren. Ein Tippen anderswo, solange sie zu sehen ist, blendet sie aus. Steht Tippen auf ein Reel auf Stummschalten, schaltet ein Tippen stattdessen stumm.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	Schwebende Tasten bei langem Drücken
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Langes Drücken auf ein Reel pausiert es und zeigt runde Tasten rund um deinen Finger statt Instagrams Menü. Tippe auf eine, um sie zu verwenden. Tippe woanders hin oder drücke Zurück, um sie zu schließen. Wenn sie sich schließen, läuft das Reel weiter, außer du hattest es vorher pausiert. Ein Menü mit mehr, als die Tasten zeigen können, öffnet sich wie bisher.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Langes Drücken auf ein Reel pausiert es und zeigt runde Tasten rund um deinen Finger statt Instagrams Menü. Tippe auf eine, um sie zu verwenden, oder halte gedrückt, zieh den Finger auf eine und lass los. Tippe woanders hin oder drücke Zurück, um sie zu schließen, oder zieh den Finger von ihnen weg, bevor du loslässt. Wenn sie sich schließen, läuft das Reel weiter, außer du hattest es vorher pausiert. Ein Menü mit mehr, als die Tasten zeigen können, öffnet sich wie bisher.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Melden
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3757,3 +3757,103 @@ A reel you open from Search or Explore plays with the tab bar under it, and its 
 No menu on a long press	Kein Menü bei langem Drücken
 # context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
 Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	Langes Drücken auf ein Reel öffnet Instagrams Menü nicht mehr. Hältst du den Rand gedrückt, läuft es weiter mit 2x, und Schwebende Tasten bei langem Drücken zeigt seine Tasten weiterhin, wenn es an ist.
+# context: Layout page, title of the switch that plays reels and feed videos on a SurfaceView so frames are timed by the screen (#868)
+Smoother video playback	Flüssigere Videowiedergabe
+# context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
+Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	Spielt Reels und Videos im Feed auf einer Ebene ab, die der Bildschirm selbst taktet, sodass weniger Bilder ausfallen oder doppelt erscheinen. HDR-Videos können heller wirken. Schalter, die das Aussehen des Videos ändern, etwa Glas, Unschärfe, Umgebungslicht, „Abgerundete Ecken bei Beiträgen“ und „HDR-Helligkeitsschub ausschalten“, brauchen die übliche Ansicht, deshalb bleiben Videos dort, solange einer davon an ist.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	Deine Schriftart auf Stickern
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	Standort-, Erwähnungs- und Hashtag-Sticker, die du hinzufügst, nutzen die erste Schriftart unter Deine Story-Schriftarten. Dein Handy zeichnet sie in die Story, deshalb sehen Zuschauer diese Schriftart auch.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	Ringe um Highlights ausblenden
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Zeigt die Highlights auf Profilen ohne Ring, sodass eine neue Story darin ihn nicht einfärbt. Die Titelbilder bleiben.
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	KI-Info
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Meta AI-Zeilen
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	Schattenstärke
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	Deine Schriftart auf geteilten Beiträgen
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Der Name auf einem Beitrag, den du in deiner Story teilst, nutzt die erste Schriftart unter Deine Story-Schriftarten. Dein Handy zeichnet ihn in die Story, deshalb sehen Zuschauer diese Schriftart auch.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	Konten zuerst in Suchergebnissen öffnen
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Suchergebnisse öffnen sich im Tab „Konten“ statt in „Für dich“. Die anderen Tabs bleiben einen Tipp entfernt.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	Reels beim Verlassen des Fensters weiterspielen
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	Ein Reel, das im kleinen Fenster von Instagram läuft, spielt weiter, wenn du es wieder im Vollbild öffnest. Eines, das du im Fenster pausiert hast, bleibt pausiert.
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Android-Einstellungen für Bubbles
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Öffnet die Bubble-Seite von Android für Instagram. Die Bubble eines Chats erscheint erst, wenn Bubbles dort erlaubt sind.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	Einführung zur Karte überspringen
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram zählt die Einführung zur Karte als schon gesehen, sodass sie beim Öffnen von Nachrichten oder der Karte nicht mehr aufpoppt. Die Karte öffnet sich weiterhin.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Zeigt deinen Feed verschwommen unter der oberen Leiste der Startseite, wie Milchglas. Nachrichten, Entdecken und Profile verschwimmen auch sanft direkt unter ihren oberen Leisten.
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	Hinweise über der Tab-Leiste
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGrams eigene kurze Meldungen wie „Gespeichert“ erscheinen direkt über der Tab-Leiste und sehen aus wie sie. Mit „Glas-Tab-Leiste“ an sind sie aus Glas, sonst in den Farben der Leiste. Bildschirme ohne Tab-Leiste und Instagrams eigene Meldungen bleiben an der gewohnten Stelle.
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Durchsichtige Statusleiste bei Reels
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Ein Reel läuft bis hinter die Uhr statt unter einem schwarzen Streifen, mit einem leichten Schatten oben, damit die Uhr gut lesbar bleibt. Die obere Leiste von Reels bleibt unter der Uhr. Wenn „Vollbild-Reels“ die Statusleiste ausblendet, hat das Vorrang.
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	Rand um die Nachrichtenleiste
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Zeichnet eine klare Linie um die Nachrichtenleiste eines Chats, damit sie sich von einem unruhigen Chat-Design oder einem hellen Foto abhebt.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	Hellerer Rand für Glasmenüs
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Gibt den Glasmenüs einen helleren, breiteren Rand, damit ein dunkles Menü nicht in einem schwarzen Bildschirm verschwindet.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Glasdialoge
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGrams eigene Dialoge, etwa die Rückfragen vor dem Aktualisieren einer Liste oder vor einem Anruf, öffnen sich auf demselben abgerundeten Glas wie die Menüs.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	Reels versteckter Konten behalten
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	Reels und Videos deiner versteckten Konten erscheinen weiter auf der Startseite, ihre Fotos und Karussells bleiben ausgeblendet. Ziehe die Startseite nach dem Ändern nach unten, um sie zu aktualisieren.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	Fotos und Karussells versteckter Konten behalten
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Fotos und Karussells deiner versteckten Konten erscheinen weiter auf der Startseite, ihre Reels und Videos bleiben ausgeblendet. Ziehe die Startseite nach dem Ändern nach unten, um sie zu aktualisieren.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	„Interessiert“-Button bei Reels
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Setzt ein „Interessiert“-Symbol über „Kein Interesse“ neben ein Reel, damit ein Tippen dasselbe macht wie „Interessiert“ in seinem Menü.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Reels mit „Gefolgt“ öffnen
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Der Reels-Tab öffnet sich auf „Gefolgt“, so wie Instagram es macht, wenn es sich deine Wahl merkt. Wähle dort zuerst einmal „Gefolgt“. Oben kannst du weiter zurückwechseln.
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Reel-Namen und -Bildunterschriften in der Akzentfarbe
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Der Name des Erstellers und die Bildunterschrift eines Reels nehmen statt Weiß die Farbe an, die du ausgewählt hast. Wähle oben „Eigene“ für jede beliebige Farbe. Starte Instagram neu, um die Änderung zu sehen.
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	Datumsknopf in den Suchergebnissen
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	Fügt oben in den Suchergebnissen einen Kalenderknopf hinzu. Wähle dort die Tage für „Von“ und „Bis“, um „Suchergebnisse nach Datum filtern“ einzuschalten, oder „Beliebiges Datum“, um es auszuschalten.
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	Beliebiges Datum
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	Suche erneut, um die Änderung zu sehen.
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	Wiederholen-Knopf am Ende
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Ein Feed-Video oder Reel, das am letzten Bild stehen geblieben ist, zeigt in der Mitte einen runden Wiederholen-Knopf. Tippe darauf, um es noch einmal von vorn anzusehen.
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	Wiederholen
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Nicht vorschlagen im Reel-Menü
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Fügt „Keine Beiträge von diesem Konto vorschlagen“ über „Kein Interesse“ in das Menü ein, das die drei Punkte eines Reels öffnen. Ein Tippen führt „Kein Interesse“ aus und wählt dann in den folgenden Fragen Instagrams eigene Option, dieses Konto nicht mehr vorzuschlagen.
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	Keine Beiträge von diesem Konto vorschlagen

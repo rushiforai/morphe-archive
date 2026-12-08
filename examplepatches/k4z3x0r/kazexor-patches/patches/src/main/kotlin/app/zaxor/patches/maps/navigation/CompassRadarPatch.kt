@@ -17,7 +17,7 @@ val compassRadarPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
-    dependsOn(sharedExtensionPatch, applicationStartHookPatch, activityContextHookPatch, parkingSpotSaverPatch)
+    dependsOn(sharedExtensionPatch, applicationStartHookPatch, activityContextHookPatch, parkingSpotSaverPatch, app.zaxor.patches.maps.ui.customization.customizationScreenPatch)
 
     execute {
         markZaxorPatched("compassRadarPatched")

@@ -16,8 +16,8 @@ internal object Constants {
     // The 4.10.28 shapes, with the classes 4.10.29 renamed again.
     const val CHESSCOM_VERSION_41029 = "4.10.29-googleplay"
 
-    // The current build: 4.10.29's shapes, with the Game Review repository taking one more flag
-    // and the Rated puzzles screens renumbered again.
+    // The current build: 4.10.31's shapes with the classes 4.10.33 renamed.
+    const val CHESSCOM_VERSION_41033 = "4.10.33-googleplay"
     const val CHESSCOM_VERSION_41031 = "4.10.31-googleplay"
 
     val COMPATIBILITY = Compatibility(
@@ -25,6 +25,7 @@ internal object Constants {
         name = "Chess.com",
         appIconColor = 0x69923E,
         targets = listOf(
+            AppTarget(version = CHESSCOM_VERSION_41033),
             AppTarget(version = CHESSCOM_VERSION_41031),
             AppTarget(version = CHESSCOM_VERSION_41029),
             AppTarget(version = CHESSCOM_VERSION_41028),

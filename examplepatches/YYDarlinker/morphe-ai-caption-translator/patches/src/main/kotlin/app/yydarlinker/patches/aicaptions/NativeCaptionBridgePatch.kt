@@ -3,13 +3,13 @@ package app.yydarlinker.patches.aicaptions
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.addPatchInterface
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -32,6 +32,7 @@ private const val SUPPORT = "${EXTENSION}host/CaptionAddonSupport;"
 private const val LIST = "Ljava/util/List;"
 private const val CANVAS = "Landroid/graphics/Canvas;"
 private const val RENDERER = "Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;"
+private const val COMMUNITY_CAPTIONS = "Lapp/morphe/extension/youtube/patches/captions/NekoCapPlayback;"
 
 /**
  * Binds the stubs of the extension's `NativeCaptionBridge` to the obfuscated caption classes of YouTube and hooks the
@@ -65,17 +66,16 @@ private class NativeCaptionBridgeInstaller {
         val quickToggle = prepareCaptionQuickToggle()
         val model = findTrackModel()
         val selector = findTrackSelector(model.track)
-
-        bindTrackAccessors(model)
-        hookTrackApplied(model, selector)
-
         val owner = classDefBy(selector.definingClass)
-        val modelField = findModelField(owner, model)
+        val (initializer, modelField) = findModelInitializer(owner, model)
+        bindTrackAccessors(model)
+        hookTrackApplied(model, selector, initializer)
         bindModelAccessors(model, owner, modelField)
         mutable(findNativeList(model)).hookOriginalTrackList()
         quickToggle()
         hookNativeDraw(renderer)
         hookNativeRendererAttach(renderer)
+        hookCommunityCaptionOwnership()
         verifyHooks()
         publishFeatures()
     }
@@ -124,13 +124,13 @@ private class NativeCaptionBridgeInstaller {
      * The manager's method that returns the track to start with, and the field of its caption model. From 21.23 a
      * private helper is split off a public wrapper; the model-ready initializer calls the one that is hooked.
      */
-    private fun findModelField(owner: ClassDef, model: TrackModel): FieldReference {
+    private fun findModelInitializer(owner: ClassDef, model: TrackModel): Pair<Method, FieldReference> {
         val modelType = model.translatedList.definingClass
         val candidates = owner.methods.filter { it.parameterTypes.isEmpty() && it.returnType == model.track.type }
         // The official preferred-language patch adds further no-argument track helpers, so the model
         // field is read from the initializer that stores the model and calls the default selector.
         val initializer = owner.methods.filter { method ->
-            method.returnType == "V" && method.parameterTypes.size == 2 &&
+            method.returnType == "V" &&
                 method.code().any { instruction ->
                     instruction.opcode == Opcode.IPUT_OBJECT && instruction.field()?.let { field ->
                         field.definingClass == owner.type && field.type == modelType
@@ -149,7 +149,7 @@ private class NativeCaptionBridgeInstaller {
             called.any { candidate -> candidate.code().any { it.field()?.id() == field.id() } }
         }.unique("caption model field")
         called.unique("native default selector")
-        return modelField
+        return initializer to modelField
     }
 
     /** The method of the caption manager that selects a track for the "all captions" menu. */
@@ -301,9 +301,7 @@ private class NativeCaptionBridgeInstaller {
         }
         // Last first, so that the inserted instructions do not move the indexes that are still to be done.
         for ((index, register) in returns.reversed()) {
-            // Replace the labeled instruction itself: branch targets must execute the hook.
-            replaceInstruction(index, "invoke-static/range {v$register .. v$register}, $BRIDGE->onOriginalTrackList($LIST)V")
-            addInstructions(index + 1, "return-object v$register")
+            addInstructionsAtControlFlowLabel(index, "invoke-static/range {v$register .. v$register}, $BRIDGE->onOriginalTrackList($LIST)V")
         }
     }
 
@@ -312,7 +310,7 @@ private class NativeCaptionBridgeInstaller {
      * new-video path; its final event dispatcher is shared with the model-ready restoration. The committed track is
      * captured there (after Off, auto-caption and forced-track filtering), before the renderer starts.
      */
-    private fun hookTrackApplied(model: TrackModel, selector: Method) {
+    private fun hookTrackApplied(model: TrackModel, selector: Method, initializer: Method) {
         val track = model.track
         val dispatcherRef = selector.code().mapNotNull { it.call() }.filter {
             it.definingClass == selector.definingClass && it.returnType == "V" && it.parameterTypes.size == 1 &&
@@ -347,9 +345,7 @@ private class NativeCaptionBridgeInstaller {
         if (code.drop(rendererIndex).any { it.opcode == Opcode.IPUT_OBJECT && it.field()?.id() == committed.id() }) {
             throw PatchException("AI captions: track mutates after renderer update")
         }
-        val sharedCallers = classDefBy(selector.definingClass).methods
-            .filter { method -> method.code().any { it.call()?.id() == dispatcherRef.id() } }
-        if (sharedCallers.none { it.id() != selector.id() && it.parameterTypes.size == 2 }) {
+        if (initializer.code().none { it.call()?.id() == dispatcherRef.id() }) {
             throw PatchException("AI captions: automatic model initializer does not share the dispatcher")
         }
 
@@ -380,11 +376,8 @@ private class NativeCaptionBridgeInstaller {
             throw PatchException("AI captions: unexpected renderer update signature")
         }
         mutable(dispatcher).apply {
-            // Replace the labeled instruction so every incoming native branch executes the capture.
-            replaceInstruction(rendererIndex, "invoke-static/range {p0 .. p1}, $BRIDGE->onNativeTrackApplied($OBJECT$OBJECT)V")
-            addInstructions(
-                rendererIndex + 1,
-                "invoke-virtual {v${registers.registerC}, v${registers.registerD}, v${registers.registerE}}, ${renderer.call()!!.id()}",
+            addInstructionsAtControlFlowLabel(
+                rendererIndex, "invoke-static/range {p0 .. p1}, $BRIDGE->onNativeTrackApplied($OBJECT$OBJECT)V",
             )
         }
     }
@@ -393,14 +386,14 @@ private class NativeCaptionBridgeInstaller {
     private fun hookNativeDraw(renderer: MutableClass) {
         val draw = ImmutableMethod(
             renderer.type, "draw", listOf(ImmutableMethodParameter(CANVAS, null, null)),
-            "V", AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(3),
+            "V", AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(2),
         ).toMutable()
-        draw.addInstructionsWithLabels(
+        draw.addInstructions(
             0,
             """
                 invoke-static {}, $BRIDGE->suppressNativeDraw()Z
-                move-result v0
-                if-eqz v0, :original
+                move-result t0
+                if-eqz t0, :original
                 return-void
                 :original
                 invoke-super {p0, p1}, ${renderer.superclass}->draw($CANVAS)V
@@ -426,9 +419,34 @@ private class NativeCaptionBridgeInstaller {
             val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
             if (returns.isEmpty()) throw PatchException("AI captions: native renderer attach has no return")
             for (index in returns.asReversed()) {
-                existing.replaceInstruction(index, hook)
-                existing.addInstructions(index + 1, "return-void")
+                existing.addInstructionsAtControlFlowLabel(index, hook)
             }
+        }
+    }
+
+    private fun hookCommunityCaptionOwnership() {
+        val community = classDefByOrNull(COMMUNITY_CAPTIONS) ?: return
+        val activeType = COMMUNITY_CAPTIONS.removeSuffix(";") + "\$Active;"
+        val active = community.fields.filter { it.type == activeType && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .unique("community caption session field")
+        val writes = community.methods.flatMap { method ->
+            method.code().mapIndexedNotNull { index, instruction ->
+                if (instruction.opcode == Opcode.SPUT_OBJECT && instruction.field()?.id() == active.id()) {
+                    method to index
+                } else null
+            }
+        }
+        val acquire = writes.filter { (method, _) -> method.name == "enable" && method.returnType == "Z" }
+            .unique("community caption takeover")
+        val release = writes.filter { (method, _) -> method.name == "clear" && method.returnType == "V" }
+            .unique("community caption release")
+        if (writes.size != 2) throw PatchException("AI captions: unexpected community caption session write")
+        for ((value, site) in listOf(1 to acquire, 0 to release)) {
+            val (method, index) = site
+            mutable(method).addInstructions(index + 1, """
+                const/4 t0, $value
+                invoke-static {t0}, $BRIDGE->onCommunityCaptionOwnership(Z)V
+            """)
         }
     }
 

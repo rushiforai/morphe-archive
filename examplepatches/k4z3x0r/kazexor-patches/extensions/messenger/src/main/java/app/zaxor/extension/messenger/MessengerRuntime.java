@@ -65,6 +65,7 @@ public final class MessengerRuntime {
     private static final ConcurrentHashMap<Class<?>, Field> SUMMARY_FIELD_CACHE = new ConcurrentHashMap<>();
     private static final Field NO_SUMMARY_FIELD;
     private static final Map<Activity, Boolean> APPLIED_SECURE_FLAG = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Activity, Boolean> APPLIED_KEEP_SCREEN_ON = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Activity, SavedAmoledState> SAVED_AMOLED_STATE = Collections.synchronizedMap(new WeakHashMap<>());
 
     static {
@@ -165,6 +166,7 @@ public final class MessengerRuntime {
                 currentActivity = new WeakReference<>(activity);
                 applyActivityPolicies(activity);
                 MessengerAppLock.onActivityResumed(activity);
+                MessengerFocusTimer.onActivityResumed(activity);
                 MessengerSystemAndCallsHelpers.onActivityResumedForCalls(activity);
                 MessengerMediaAndMenusHelpers.attachInstantGalleryPillOnActivity(activity);
                 MessengerAppearanceWave3Helpers.applySmallerStoriesRowOnActivity(activity);
@@ -181,6 +183,7 @@ public final class MessengerRuntime {
             @Override
             public void onActivityPaused(Activity activity) {
                 MessengerAppLock.onActivityPaused(activity);
+                MessengerFocusTimer.onActivityPaused(activity);
             }
 
             @Override
@@ -244,10 +247,13 @@ public final class MessengerRuntime {
         Window window = activity.getWindow();
         if (window == null) return;
         try {
-            // Keep screen awake
+            // Keep screen awake (track ownership so toggling OFF never clobbers Messenger's VoIP/video keep-awake)
             if (MessengerSettings.isActive(MessengerPatchFeature.KEEP_SCREEN_AWAKE)) {
+                if ((window.getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) == 0) {
+                    APPLIED_KEEP_SCREEN_ON.put(activity, Boolean.TRUE);
+                }
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            } else if (MessengerSettings.isApplied(MessengerPatchFeature.KEEP_SCREEN_AWAKE)) {
+            } else if (Boolean.TRUE.equals(APPLIED_KEEP_SCREEN_ON.remove(activity))) {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }
 

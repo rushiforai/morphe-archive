@@ -15,13 +15,23 @@ import app.onlynazril.extension.tiktok.settings.SpeedOnlySettings;
  * it still likes or opens the comments.
  */
 public final class SpeedOnlyTouch {
-    /** TikTok schedules its 2x at 300 ms; a release at or past this is a hold, not a tap. */
+    /**
+     * TikTok schedules its own 2x on a long press at 300 ms. The threshold stays below it, so a
+     * release that already started the speed-up is turned into a cancel, while a shorter touch
+     * (a tap) still reaches the button and likes or opens the comments.
+     */
     private static final long HOLD_MS = 250L;
 
     /** Set by [allowZone]: the down is over the like or comment button. */
     private static volatile boolean buttonZone;
     private static volatile long downAt;
-    /** The switch, cached from the gesture being handled: the zone check has no context. */
+    /**
+     * The switch, cached from the gesture being handled: the zone check has no context.
+     * <p>
+     * The cache is only written from a real gesture, never cleared to `null` by a failure, so the
+     * zone check can never run before it has an answer. Until the first gesture it reads the
+     * switch once from the process context, which is the same value the gesture would have found.
+     */
     private static volatile Boolean enabled;
 
     private SpeedOnlyTouch() {}
@@ -32,7 +42,13 @@ public final class SpeedOnlyTouch {
      */
     public static boolean consume(View root, MotionEvent event) {
         if (root == null || event == null) return false;
-        boolean on = SpeedOnlySettings.isEnabled(root.getContext());
+        boolean on;
+        try {
+            on = SpeedOnlySettings.isEnabled(root.getContext());
+        } catch (Throwable ignored) {
+            // A damaged preferences file must not take a touch dispatch down with it.
+            on = true;
+        }
         enabled = on;
         if (!on) return false;
         int action = event.getActionMasked();
@@ -62,7 +78,16 @@ public final class SpeedOnlyTouch {
      */
     public static boolean allowZone() {
         Boolean on = enabled;
-        if (on == null || !on) return false;
+        if (on == null) {
+            try {
+                on = SpeedOnlySettings.isEnabled(
+                        app.onlynazril.extension.tiktok.internal.AppContext.get());
+            } catch (Throwable ignored) {
+                on = Boolean.FALSE;
+            }
+            enabled = on;
+        }
+        if (!on) return false;
         buttonZone = true;
         return true;
     }

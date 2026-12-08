@@ -86,6 +86,21 @@ internal object PhotoCommentLikeClickV2Fingerprint : Fingerprint(
     strings = listOf(COMMENT_LIKE_LOG),
 )
 
+internal const val PHOTO_COMMENT_DIGG_ASSEM = "Lcom/ss/android/ugc/aweme/comment/photocomment/CommentInnerDiggAssem;"
+
+/**
+ * 48.1.3 folded the photo comment like handler into one of TikTok's generated click listeners, a
+ * static method that casts the listener's captured object to the component, and dropped the V2
+ * component (ported from Hushfeed e90b0efd5).
+ */
+internal object PhotoCommentLikeClickStaticFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "Landroid/view/View;"),
+    strings = listOf(COMMENT_LIKE_LOG),
+    filters = listOf(checkCast(PHOTO_COMMENT_DIGG_ASSEM)),
+    custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
+)
+
 internal const val STORY_DIGG_ASSEM = "Lcom/ss/android/ugc/aweme/story/feed/immersive/digg/ImmersiveStoryDiggAssem;"
 private const val VIDEO_DIGG_VM = "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggVM;"
 private const val VIDEO_ITEM_PARAMS = "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"
@@ -140,12 +155,17 @@ internal fun Method.firstCommentRead(): Int = implementation?.instructions?.inde
     it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>()?.type == COMMENT_MODEL
 } ?: -1
 
+/** The register p0 names: `this` in an instance method, the first parameter in a static one. */
+internal fun Method.firstParameterRegister(): Int = implementation!!.registerCount -
+    parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } -
+    (if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1)
+
 /** Asks with the comment the method has just read, before it has done anything else. */
 internal fun MutableMethod.hookAfterCommentRead() {
     val read = firstCommentRead()
     if (read < 0) throw PatchException("Confirm interactions: $definingClass no longer reads the comment it likes")
     val comment = getInstruction<TwoRegisterInstruction>(read).registerA
-    val owner = implementation!!.registerCount - parameterTypes.size - 1
+    val owner = firstParameterRegister()
     val at = read + 1
     val answer = findFreeRegister(at, comment, owner)
     addInstructionsWithLabels(at, """
@@ -211,8 +231,14 @@ val confirmInteractionsPatch = bytecodePatch(
                 return-void
             """, ExternalLabel("original", getInstruction(0)))
         }
-        PhotoCommentLikeClickFingerprint.method.hookAfterCommentRead()
-        PhotoCommentLikeClickV2Fingerprint.method.hookAfterCommentRead()
+        // 48.0.2 keeps the handler in both components; 48.1.3 has only the static listener form.
+        val photoLike = PhotoCommentLikeClickFingerprint.methodOrNull
+        if (photoLike != null) {
+            photoLike.hookAfterCommentRead()
+            PhotoCommentLikeClickV2Fingerprint.method.hookAfterCommentRead()
+        } else {
+            PhotoCommentLikeClickStaticFingerprint.method.hookAfterCommentRead()
+        }
         StoryLikeClickFingerprint.method.hookStoryLike()
         // Every repost the bar sends asks, from its repost button and from its guide alike.
         QuickRepostFingerprint.method.apply {

@@ -5,10 +5,22 @@
 // it runs, as it always did, so files that run earlier still see the web preview. The App view's
 // MorpheApp stand-in (app/build_app_view.py) marks itself with preview: true; DEV_WEB in list.js counts
 // it as the web preview, as when the stand-in was only defined just before app-pre.js.
-// ext: slots the in-app layer fills (app-pre.js); null on the web.
+// ext: what the in-app layer (app-pre.js, app-post.js) hands the editor's own files, and they hand each other;
+// empty on the web. (Until Dec 8 these were window.__ globals.)
 let INAPP = false;
 function setInApp(v) { INAPP = v; }
-const ext = { adaptCatalogue: null };
+const ext = {
+  adaptCatalogue: null, // the catalogue cut to the rows the installed Morphe has (app-pre.js)
+  ytDark: undefined, // YouTube's own light or dark, when the app says (layout.js)
+  youHue: undefined, // the hue of YouTube's accent colour (stories/misc.js)
+  device: null, // the phone's facts for the glass design's device check (layout.js, stories/version.js)
+  confirmTitle: null, // Morphe's "Do you wish to proceed?" in the app's language (list-changes.js)
+  morpheKey: null, editorKey: null, // a setting's key in Morphe's naming and back (renames bridged)
+  liveAvail: null, liveActions: null, availLive: null, // which rows Morphe makes available, and its action rows
+  catRules: null, simRules: null, simSeed: null, simAnswer: null, snapCat: null, // availability rules (app view: simulated)
+  morpheAction: null, // runs one of Morphe's action rows in the app (list-dialogs.js)
+  drawBehind: null, // draws the screen behind the menu once the page is shown (boot.js)
+};
 // Window access to each file's top-level names. As classic scripts, the files' names were globals that
 // the checks (tools/regress, tools/animcheck, tools/equiv), the console and the device tools read and set
 // by name; tools/esm/convert.js ends every file with an expose() call that keeps that. A name declared

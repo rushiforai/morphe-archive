@@ -16,6 +16,7 @@ class MapsExtensionSyncTest {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/maps/src/main/java")
+        val carExtRoot = File(repoRoot, "extensions/maps-car/src/main/java")
         val patchesRoot = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
 
         val forbiddenTokens = listOf(
@@ -27,9 +28,10 @@ class MapsExtensionSyncTest {
             "XposedBridge",
         )
 
-        val javaFiles = extRoot.walkTopDown().filter { it.isFile && it.extension == "java" }.toList()
+        val javaFiles = extRoot.walkTopDown().filter { it.isFile && it.extension == "java" }.toList() +
+            carExtRoot.walkTopDown().filter { it.isFile && it.extension == "java" }.toList()
         val ktFiles = patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertTrue(javaFiles.size >= 45, "Expected >= 45 Maps Java extension files, found ${javaFiles.size}")
+        assertTrue(javaFiles.size >= 50, "Expected >= 50 Maps + Maps-Car Java extension files, found ${javaFiles.size}")
         assertTrue(ktFiles.size >= 90, "Expected >= 90 Maps Kotlin patch files, found ${ktFiles.size}")
 
         for (file in javaFiles + ktFiles) {
@@ -77,6 +79,31 @@ class MapsExtensionSyncTest {
         val resText = File(uiRoot, "Res.java").readText()
         assertTrue(resText.contains("resolve(Context"), "Res.java missing dynamic resolve helper")
         assertTrue(resText.contains("applySystemBarAppearance(Activity"), "Res.java missing light/dark system bar helper")
+
+        // Dynamically verify every markZaxorPatched("...") call across all Maps Kotlin patches maps to
+        // a declared *Patched() marker method in ZaxorMapsPrefs.java.
+        val prefsText = File(extRoot, "ZaxorMapsPrefs.java").readText()
+        val declaredMarkers = Regex("""public\s+static\s+boolean\s+([A-Za-z0-9_]+Patched)\s*\(\s*\)""")
+            .findAll(prefsText)
+            .map { it.groupValues[1] }
+            .toSet()
+        assertTrue(declaredMarkers.size >= 60, "Expected >= 60 *Patched() markers in ZaxorMapsPrefs.java, found ${declaredMarkers.size}")
+
+        val patchesRoot = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
+        val callRe = Regex("""markZaxorPatched\s*\(\s*"([^"]+)"\s*\)""")
+        val missingMarkers = mutableListOf<String>()
+        var checkedCalls = 0
+        for (kt in patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }) {
+            for (m in callRe.findAll(kt.readText())) {
+                val marker = m.groupValues[1]
+                checkedCalls++
+                if (marker !in declaredMarkers) {
+                    missingMarkers.add("${kt.name} -> $marker")
+                }
+            }
+        }
+        assertTrue(checkedCalls >= 40, "Expected >= 40 markZaxorPatched(...) calls in Maps patches, found $checkedCalls")
+        assertTrue(missingMarkers.isEmpty(), "Undeclared ZaxorMapsPrefs markers: $missingMarkers")
     }
 
     private fun locateRepoRoot(): File? {

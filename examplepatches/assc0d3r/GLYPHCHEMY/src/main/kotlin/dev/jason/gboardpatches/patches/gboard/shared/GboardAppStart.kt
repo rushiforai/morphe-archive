@@ -5,12 +5,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 
-// On Gboard 18.8.1 the old LatinApp.applyPreferenceValues (LatinApp.d) target is gone:
-// the Application is now HiltLatinApp, whose chain is HiltLatinApp -> Lihe -> Lihq -> Laavk ->
-// Lafdy -> Application. Laavk.onCreate() is the earliest override in that chain with a usable
-// register frame (11 registers, no parameters), so the crash reporter installs its handler there.
+// On Gboard 18.8.3 the old LatinApp.applyPreferenceValues (LatinApp.d) target is gone:
+// the Application chain is HiltLatinApp -> Lihe -> Lihq -> Lpki -> Lafdy -> Application.
+// Lpki.onCreate() is the earliest override in that chain with a usable register frame
+// (no parameters), so the crash reporter installs its handler there.
 fun applyPreferenceValuesFingerprint() = Fingerprint(
-    definingClass = "Laavk;",
+    definingClass = "Lpki;",
     name = "onCreate",
     parameters = emptyList(),
     returnType = "V",
@@ -42,7 +42,7 @@ private fun MutableMethod.assertRegisterCount(expected: Int, label: String): Int
     return actual
 }
 
-private const val APPLY_PREFERENCES = "Laavk;->onCreate()V"
+private const val APPLY_PREFERENCES = "Lpki;->onCreate()V"
 private const val APPLY_PREFERENCES_REGISTER_COUNT = 11
 private const val APPLY_PREFERENCES_PARAMETER_WORDS = 1
 private const val PACKED_INVOKE_REGISTER_LIMIT = 16

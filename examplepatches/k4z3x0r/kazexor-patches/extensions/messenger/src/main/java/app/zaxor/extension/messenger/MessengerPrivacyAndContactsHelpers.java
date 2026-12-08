@@ -83,10 +83,9 @@ public final class MessengerPrivacyAndContactsHelpers {
         }
     }
 
-    // ── Persistent Local Read Marks + Settling DiffUtil Cache ───────────────
-    private static final ConcurrentHashMap<String, Long> LOCAL_READ_MARKS = new ConcurrentHashMap<>();
-    private static final Map<Object, Long> SETTLING_SUMMARIES = Collections.synchronizedMap(new WeakHashMap<>());
-    private static volatile boolean localReadsLoaded = false;
+    // ── SDK ThreadId -> ThreadKey mapping (ModularSync MarkReadProcessor) ───
+    private static final int MAX_SDK_THREAD_MAP = 512;
+    private static final ConcurrentHashMap<String, String> SDK_ID_TO_THREAD_KEY = new ConcurrentHashMap<>();
 
     // ── Special Contacts Passive Tracker ────────────────────────────────────
     private static final int EVENT_STARTED = 0;
@@ -144,10 +143,7 @@ public final class MessengerPrivacyAndContactsHelpers {
     private MessengerPrivacyAndContactsHelpers() {}
 
     public static void resetCaches() {
-        synchronized (LOCAL_READ_MARKS) {
-            LOCAL_READ_MARKS.clear();
-            localReadsLoaded = false;
-        }
+        MessengerPrivacySafetyHelpers.resetLocalReadCaches();
         synchronized (TRACKED_CONTACT_IDS) {
             TRACKED_CONTACT_IDS.clear();
             TRACKED_NAMES.clear();
@@ -174,9 +170,97 @@ public final class MessengerPrivacyAndContactsHelpers {
         CHAT_SEEN_METHODS.remove(cls);
     }
 
+    /**
+     * Unified read-receipt gate for standard chat seen broadcasts (e.g. {@code broadcastSeenOnIdle}).
+     * Receives the real {@code ThreadKey} (not {@code messageId}) so held Seen replay and automatic
+     * local read marks share the exact same canonical key as {@code ThreadSummary.threadKey}.
+     *
+     * @return {@code true} if the remote Seen broadcast was suppressed; {@code false} to proceed normally.
+     */
+    public static boolean onChatSeenBroadcast(
+            final Object fbUserSession, final Object threadKey, final Object owner, final String messageId) {
+        if (isReplayingManualSeen()) return false;
+        if (!MessengerRuntime.shouldHideReadReceipts()) return false;
+        String resolvedKey = resolveThreadKeyFromSeenArgs(threadKey, owner, messageId);
+        if (!resolvedKey.isEmpty()) {
+            recordHeldRead(resolvedKey, () -> replayStandardChatSeen(fbUserSession, owner, messageId));
+        }
+        return true;
+    }
+
+    private static String resolveThreadKeyFromSeenArgs(Object threadKey, Object owner, String fallbackId) {
+        if (threadKey != null) {
+            String s = String.valueOf(threadKey).trim();
+            if (!s.isEmpty() && !"null".equals(s)) return s;
+        }
+        if (owner != null) {
+            try {
+                for (Class<?> c = owner.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())
+                                && f.getType().getName().endsWith("ThreadKey")) {
+                            f.setAccessible(true);
+                            Object v = f.get(owner);
+                            if (v != null) {
+                                String s = String.valueOf(v).trim();
+                                if (!s.isEmpty() && !"null".equals(s)) return s;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        return fallbackId != null ? fallbackId.trim() : "";
+    }
+
     public static void recordHeldChatSeen(final Object fbUserSession, final Object owner, final String threadId) {
-        if (threadId == null || threadId.isEmpty()) return;
-        recordHeldRead(threadId, () -> replayStandardChatSeen(fbUserSession, owner, threadId));
+        String key = resolveThreadKeyFromSeenArgs(null, owner, threadId);
+        if (key.isEmpty()) return;
+        recordHeldRead(key, () -> replayStandardChatSeen(fbUserSession, owner, threadId));
+    }
+
+    public static void registerSdkThreadMapping(Object threadKey, String sdkThreadId) {
+        if (threadKey == null || sdkThreadId == null || sdkThreadId.isEmpty()) return;
+        String tk = String.valueOf(threadKey).trim();
+        if (tk.isEmpty() || "null".equals(tk)) return;
+        if (SDK_ID_TO_THREAD_KEY.size() >= MAX_SDK_THREAD_MAP && !SDK_ID_TO_THREAD_KEY.containsKey(sdkThreadId)) {
+            SDK_ID_TO_THREAD_KEY.clear();
+        }
+        SDK_ID_TO_THREAD_KEY.put(sdkThreadId, tk);
+    }
+
+    /**
+     * Guards ModularSync's {@code MarkReadProcessor} call into {@code markAsReadThreadWithThreadIdentifier}.
+     * When Hide Read Receipts is active, invokes the Kotlin {@code Function0} success callback so
+     * ModularSync completes cleanly without stalling or transmitting a remote Seen receipt.
+     */
+    public static boolean shouldSuppressModularMarkRead(Long readTime, String sdkThreadId, Object onSuccessFn0) {
+        if (isReplayingManualSeen()) return false;
+        if (!MessengerRuntime.shouldHideReadReceipts()) return false;
+        recordHeldE2eeMarker();
+        String mappedKey = (sdkThreadId != null) ? SDK_ID_TO_THREAD_KEY.get(sdkThreadId) : null;
+        if (mappedKey != null && !mappedKey.isEmpty()) {
+            MessengerPrivacySafetyHelpers.onReadReceiptSuppressed(mappedKey);
+        }
+        if (onSuccessFn0 != null) {
+            try {
+                Method inv = onSuccessFn0.getClass().getMethod("invoke");
+                inv.setAccessible(true);
+                inv.invoke(onSuccessFn0);
+            } catch (Throwable ignored) {}
+        }
+        return true;
+    }
+
+    public static boolean hasHeldReadForThread(String threadKeyStr) {
+        if (threadKeyStr == null || threadKeyStr.isEmpty()) return false;
+        if (HELD_READS.containsKey(threadKeyStr)) return true;
+        synchronized (HELD_READS) {
+            for (String k : HELD_READS.keySet()) {
+                if (threadIdTokenMatches(threadKeyStr, k)) return true;
+            }
+        }
+        return false;
     }
 
     public static void recordHeldE2eeMarker() {
@@ -235,9 +319,7 @@ public final class MessengerPrivacyAndContactsHelpers {
         if (threadKeyStr == null || threadKeyStr.isEmpty() || replay == null) return;
         HELD_READS.put(threadKeyStr, new HeldRead(replay));
         heldReadEpoch++;
-        if (MessengerSettings.isActive(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY)) {
-            markThreadReadLocally(threadKeyStr, System.currentTimeMillis());
-        }
+        MessengerPrivacySafetyHelpers.onReadReceiptSuppressed(threadKeyStr);
     }
 
     private static String canonicalThreadId(String key) {
@@ -290,6 +372,7 @@ public final class MessengerPrivacyAndContactsHelpers {
         try {
             held.replayAction.run();
             CONFIRMED_WATERMARKS.put(resolvedKey, System.currentTimeMillis());
+            MessengerPrivacySafetyHelpers.clearThreadLocallyRead(resolvedKey);
             return true;
         } catch (Throwable t) {
             MessengerLogger.w("triggerManualMarkAsRead failed: " + t.getMessage());
@@ -355,98 +438,30 @@ public final class MessengerPrivacyAndContactsHelpers {
         return false;
     }
 
-    // ── Persistent Local Read State (Split) & Unread Badge ──────────────────
-
-    private static void ensureLocalReadsLoaded() {
-        if (localReadsLoaded) return;
-        synchronized (LOCAL_READ_MARKS) {
-            if (localReadsLoaded) return;
-            try {
-                String raw = MessengerSettings.getString(MessengerSettings.KEY_LOCAL_READ_MAP, "");
-                if (raw != null && !raw.isEmpty()) {
-                    JSONObject obj = new JSONObject(raw);
-                    long now = System.currentTimeMillis();
-                    Iterator<String> it = obj.keys();
-                    while (it.hasNext()) {
-                        String k = it.next();
-                        long ts = obj.optLong(k, 0L);
-                        if (ts > 0 && now - ts < LOCAL_READ_TTL_MS) {
-                            LOCAL_READ_MARKS.put(k, ts);
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {}
-            localReadsLoaded = true;
-        }
-    }
-
-    private static void persistLocalReadsAsync() {
-        final Map<String, Long> snap = new LinkedHashMap<>(LOCAL_READ_MARKS);
-        WORKER.execute(() -> {
-            try {
-                JSONObject obj = new JSONObject();
-                for (Map.Entry<String, Long> e : snap.entrySet()) {
-                    obj.put(e.getKey(), e.getValue());
-                }
-                MessengerSettings.putString(MessengerSettings.KEY_LOCAL_READ_MAP, obj.toString());
-            } catch (Throwable ignored) {}
-        });
-    }
+    // ── Persistent Local Read State Delegation (Unified in MessengerPrivacySafetyHelpers) ──
 
     public static void markThreadReadLocally(String threadKeyStr, long timestampMs) {
-        if (threadKeyStr == null || threadKeyStr.isEmpty()) return;
-        ensureLocalReadsLoaded();
-        long ts = timestampMs > 0 ? timestampMs : System.currentTimeMillis();
-        if (LOCAL_READ_MARKS.size() >= 256 && !LOCAL_READ_MARKS.containsKey(threadKeyStr)) {
-            Iterator<String> it = LOCAL_READ_MARKS.keySet().iterator();
-            if (it.hasNext()) {
-                it.next();
-                it.remove();
-            }
-        }
-        LOCAL_READ_MARKS.put(threadKeyStr, ts);
-        persistLocalReadsAsync();
+        MessengerPrivacySafetyHelpers.markThreadLocallyRead(threadKeyStr, timestampMs);
     }
 
     public static void clearLocalReadMark(String threadKeyStr) {
-        if (threadKeyStr == null) return;
-        ensureLocalReadsLoaded();
-        if (LOCAL_READ_MARKS.remove(threadKeyStr) != null) {
-            persistLocalReadsAsync();
-        }
+        MessengerPrivacySafetyHelpers.clearThreadLocallyRead(threadKeyStr);
     }
 
     public static boolean isMarkedReadLocally(String threadKeyStr, long latestMessageTs) {
-        boolean stayLocal = MessengerSettings.isActive(MessengerPatchFeature.LOCAL_READ_STATE);
-        boolean openLocal = MessengerSettings.isActive(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY);
-        if (!stayLocal && !openLocal) return false;
-        if (threadKeyStr == null) return false;
-        ensureLocalReadsLoaded();
-        Long marked = LOCAL_READ_MARKS.get(threadKeyStr);
-        if (marked == null) return false;
-        if (latestMessageTs > 0 && latestMessageTs > marked) {
-            LOCAL_READ_MARKS.remove(threadKeyStr);
-            persistLocalReadsAsync();
-            return false;
-        }
-        return true;
+        return MessengerPrivacySafetyHelpers.isMarkedReadLocally(threadKeyStr, latestMessageTs);
     }
 
     public static boolean isAnyLocalReadFeatureActive() {
-        return MessengerSettings.isActive(MessengerPatchFeature.LOCAL_READ_STATE)
-                || MessengerSettings.isActive(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY);
+        return MessengerPrivacySafetyHelpers.isLocalReadActive();
     }
 
     public static int getLocalReadHeldCount() {
-        if (!isAnyLocalReadFeatureActive()) return 0;
-        ensureLocalReadsLoaded();
-        return LOCAL_READ_MARKS.size();
+        return MessengerPrivacySafetyHelpers.getLocalReadHeldCount();
     }
 
     public static void markSummarySettling(Object threadSummary) {
-        if (threadSummary != null) {
-            SETTLING_SUMMARIES.put(threadSummary, System.currentTimeMillis() + 5000L);
-        }
+        MessengerPrivacySafetyHelpers.markSummarySettling(threadSummary);
     }
 
     // ── Special Contacts Tracker ────────────────────────────────────────────
@@ -779,8 +794,7 @@ public final class MessengerPrivacyAndContactsHelpers {
 
     static void clearTestState() {
         HELD_READS.clear();
-        LOCAL_READ_MARKS.clear();
-        SETTLING_SUMMARIES.clear();
+        SDK_ID_TO_THREAD_KEY.clear();
         TRACKED_CONTACT_IDS.clear();
         TRACKED_NAMES.clear();
         LAST_ACTIVE_STATE.clear();
@@ -794,7 +808,6 @@ public final class MessengerPrivacyAndContactsHelpers {
         heldReadEpoch = 0;
         e2eeHeldSeenMarker = false;
         hasAnyMarkers = false;
-        localReadsLoaded = false;
         specialContactsLoaded = false;
         lastIncomingCallerName = null;
     }

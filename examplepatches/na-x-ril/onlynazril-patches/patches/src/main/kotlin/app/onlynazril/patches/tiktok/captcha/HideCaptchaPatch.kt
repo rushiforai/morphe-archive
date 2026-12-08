@@ -10,8 +10,11 @@ import app.morphe.patches.tiktok.shared.objectIn
 import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.findMutableMethodOf
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
+import app.onlynazril.patches.tiktok.shared.parameterLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+
+private const val CALLBACK_PARAMETER = 2
 
 private const val BRIDGE = "Lapp/onlynazril/extension/tiktok/captcha/CaptchaBridge;"
 private const val PATCH = "Hide CAPTCHA popups"
@@ -52,51 +55,58 @@ val tiktokCaptchaPatch = bytecodePatch(
     extendWith("extensions/tiktok.mpe")
 
     execute {
-        // The callback the app handed the entry point sits in p3 on all three shapes; the puzzle
-        // is dismissed by telling it so, and a callback that declares no such method fails the
-        // build rather than assembling a call to nothing. /range because a parameter register can
-        // sit above v15 on a large method.
-        fun dismissCall(callbackType: String, methodName: String): String {
+        // The callback the app handed the entry point is the third parameter on all three shapes;
+        // the puzzle is dismissed by telling it so, and a callback that declares no such method
+        // fails the build rather than assembling a call to nothing.
+        fun dismissCall(callbackParameter: String, callbackType: String, methodName: String): String {
             val classDef = classDefByOrNull(callbackType)
                 ?: throw PatchException("$PATCH: the puzzle callback $callbackType is not in the app.")
             if (classDef.methods.none { it.name == methodName && it.parameterTypes.isEmpty() }) {
                 throw PatchException("$PATCH: $callbackType declares no $methodName() to dismiss with.")
             }
+            // Ranged: a parameter register can sit above v15 on a large method, which a plain
+            // four-bit invoke cannot name.
             val kind = if (AccessFlags.INTERFACE.isSet(classDef.accessFlags)) {
                 "invoke-interface/range"
             } else {
                 "invoke-virtual/range"
             }
-            return "$kind { p3 .. p3 }, $callbackType->$methodName()V"
+            return "$kind { $callbackParameter .. $callbackParameter }, $callbackType->$methodName()V"
         }
 
         SecCaptchaPopupFingerprint.method.apply {
             requireLocals(PATCH, 1)
+            val (activity, riskInfo) = parameterLabel(0) to parameterLabel(1)
+            val callback = parameterLabel(CALLBACK_PARAMETER)
             guardAtEntry(
                 PATCH,
-                "invoke-static/range { p1 .. p2 }, $BRIDGE" +
+                "invoke-static/range { $activity .. $riskInfo }, $BRIDGE" +
                     "->shouldHideCaptchaPopup(Landroid/app/Activity;Ljava/lang/String;)Z",
-                dismissThenReturn(dismissCall(parameterTypes[2].toString(), SEC_DISMISS)),
+                dismissThenReturn(callback, dismissCall(callback, parameterTypes[2].toString(), SEC_DISMISS)),
             )
         }
 
         SecLegacyCaptchaPopupFingerprint.method.apply {
             requireLocals(PATCH, 1)
+            val (activity, errorCode) = parameterLabel(0) to parameterLabel(1)
+            val callback = parameterLabel(CALLBACK_PARAMETER)
             guardAtEntry(
                 PATCH,
-                "invoke-static/range { p1 .. p2 }, $BRIDGE" +
+                "invoke-static/range { $activity .. $errorCode }, $BRIDGE" +
                     "->shouldHideLegacyCaptchaPopup(Landroid/app/Activity;I)Z",
-                dismissThenReturn(dismissCall(parameterTypes[2].toString(), SEC_DISMISS)),
+                dismissThenReturn(callback, dismissCall(callback, parameterTypes[2].toString(), SEC_DISMISS)),
             )
         }
 
         LiveCaptchaPopupFingerprint.method.apply {
             requireLocals(PATCH, 1)
+            val (activity, riskInfo) = parameterLabel(0) to parameterLabel(1)
+            val callback = parameterLabel(CALLBACK_PARAMETER)
             guardAtEntry(
                 PATCH,
-                "invoke-static/range { p1 .. p2 }, $BRIDGE" +
+                "invoke-static/range { $activity .. $riskInfo }, $BRIDGE" +
                     "->shouldHideCaptchaPopup(Landroid/app/Activity;Ljava/lang/String;)Z",
-                dismissThenReturn(dismissCall(parameterTypes[2].toString(), LIVE_DISMISS)),
+                dismissThenReturn(callback, dismissCall(callback, parameterTypes[2].toString(), LIVE_DISMISS)),
             )
         }
 
@@ -138,12 +148,14 @@ private fun Method.isTuringShowVerifyDialog(): Boolean =
  */
 private fun MutableMethod.guardTuringDialog() {
     requireLocals(PATCH, 1)
+    val activity = parameterLabel(0)
+    val callback = parameterLabel(CALLBACK_PARAMETER)
     val call = callThroughLocals(
         PATCH,
         "invoke-static",
         "$BRIDGE->shouldHideTuringPopup(Landroid/app/Activity;Ljava/lang/Object;)Z",
-        objectIn("p1"),
-        objectIn("p3"),
+        objectIn(activity),
+        objectIn(callback),
     )
     addInstructionsWithLabels(
         0,
@@ -159,9 +171,9 @@ private fun MutableMethod.guardTuringDialog() {
 }
 
 /** Tell the callback the puzzle is over, when there is one, and leave the method. */
-private fun dismissThenReturn(dismiss: String): String =
+private fun dismissThenReturn(callback: String, dismiss: String): String =
     """
-        if-eqz p3, :morphe_captcha_no_callback
+        if-eqz $callback, :morphe_captcha_no_callback
         $dismiss
         :morphe_captcha_no_callback
         return-void

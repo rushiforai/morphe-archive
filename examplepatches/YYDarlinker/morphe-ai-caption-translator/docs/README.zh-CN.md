@@ -15,18 +15,18 @@
 
 ## 支持版本
 
-需要 **Morphe Manager 2.8.0+** 或 **Morphe Desktop 2.4.0+**，搭配[官方 Morphe Patches 2.4.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0)。请选择未经打补丁的原版 YouTube **21.30.216（稳定）**或 **21.47.483（实验）** APK。APK 要求和已验证组合见[兼容说明](COMPATIBILITY.md)。
+**v2.0.2** 要求 **Morphe Manager 2.10.2+** 或 **Morphe Desktop 2.6.3+**（Morphe Patcher **2.8.2** 或更新版本）。官方 Morphe Patches **2.5.0** 已验证 YouTube **21.35.448**（稳定版）和 **21.47.483**（实验版）。官方 **2.6.0-dev.2** 已验证 **21.35.448** 和 **21.49.124**（实验版）。完整组合见[兼容说明](COMPATIBILITY.md)。
 
 ## 安装
 
-1. 安装 [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.8.0) 或 [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.4.0)。使用 Manager 时，在设置中启用「专家模式」。
+1. 安装 [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.10.2) 或 [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.6.3)。使用 Manager 时，在设置中启用「专家模式」。
 2. 在 Manager 中使用上方的「添加到 Morphe」，或在「补丁源 → 添加 → 远程」粘贴 `https://github.com/YYDarlinker/morphe-ai-caption-translator`。使用 Desktop 时，从上方的「下载补丁」获取本项目的 `.mpp`，与官方补丁包一起加载。
 3. 选择匹配的原版 YouTube APK，保留官方 **Captions** 补丁，并在本补丁源中选中 **AI caption translator**。避免叠加功能重叠的字幕补丁。
 4. 按 Morphe 指引打补丁、签名和安装。如果选用的官方补丁需要 GmsCore，按指引完成配置。
 
 ## 配置与使用
 
-1. 打开「YouTube → 设置 → Morphe → 视频 → AI 字幕翻译」。
+1. 打开「YouTube → 设置 → Morphe → 播放 → 字幕 → AI 字幕翻译」（**Playback → Captions → AI caption translation**）。v2.0.1 使用「Morphe → 视频」入口。
 2. 填写 API 地址、密钥和模型，点击「测试 API」。使用多个服务商时，可以分别保存为命名方案。
 3. 开启 AI 字幕，在视频字幕菜单中选择「自动翻译 → 目标语言」。
 4. 在预览中调整字幕字号和背景透明度。播放视频时长按字幕框即可移动。

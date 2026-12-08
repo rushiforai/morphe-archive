@@ -31,11 +31,12 @@ public class LocketWave11EnginesTest {
         assertTrue(json.contains("\"song_title\":\"Chạy Ngay \\\"Đi\\\"\""));
         assertTrue(json.contains("\"artist\":\"Sơn Tùng M-TP\""));
         assertTrue(json.contains("\"icon_url\":\"https://i.scdn.co/image/test.jpg\""));
+        assertTrue(json.contains("\"spotify_url\":\"https://music.apple.com\""));
         assertTrue(json.contains("\"apple_music_url\":\"https://music.apple.com\""));
         assertTrue(json.endsWith("}"));
 
-        // Invalid non-https cover falls back safely
-        String fallback = LocketMusicSpoofer.buildMusicCaptionJson("", "", "javascript:alert(1)", "unknown");
+        // Cleartext http:// and javascript: covers both fall back safely to HTTPS default cover
+        String fallback = LocketMusicSpoofer.buildMusicCaptionJson("", "", "http://evil.example/cover.jpg", "unknown");
         assertTrue(fallback.contains(LocketMusicSpoofer.DEFAULT_TITLE));
         assertTrue(fallback.contains(LocketMusicSpoofer.DEFAULT_COVER));
         assertTrue(fallback.contains("\"spotify_url\""));

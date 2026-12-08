@@ -30,7 +30,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 // class unchanged: onCreate()V is public final with 12 registers, receiver in v11, the last use of
 // the proven-dead local in v9 is the aput-object that ends the tracing array, and the body still
 // carries three catchall THROWs across six try blocks with three shared handlers.
-private const val LATIN_IME_SERVICE_CLASS = "Lafae;"
+private const val LATIN_IME_SERVICE_CLASS = "Lpki;"
 private const val INPUT_METHOD_SERVICE_CLASS =
     "Landroid/inputmethodservice/InputMethodService;"
 private const val TARGET_METHOD_NAME = "onCreate"

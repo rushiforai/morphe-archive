@@ -292,6 +292,7 @@ internal object Wave5Stage1Rewriter {
         val totalId = stringIds.getValue("total")
         val uidId = stringIds.getValue("uid")
         val itemsId = stringIds.getValue("items")
+        val songTitleId = stringIds["song_title"]
 
         // Uses r0..r15 (16 locals) + Call3 (9 outgoing slots) = 25 <= 127.
         val newFrameSize = maxOf(orig.frameSize, 16 + CALL3_OUTGOING_SLOTS)
@@ -307,6 +308,7 @@ internal object Wave5Stage1Rewriter {
         val lblParseFriends = asm.createLabel("cmdParseFriends")
         val lblCheckMoments = asm.createLabel("cmdCheckMoments")
         val lblCheckConversations = asm.createLabel("cmdCheckConversations")
+        val lblCheckSongTitle = asm.createLabel("cmdCheckSongTitle")
         val lblEmitChunked = asm.createLabel("cmdEmitChunked")
         val lblFallbackCmds = asm.createLabel("cmdFallback")
         val lblRet = asm.createLabel("cmdHandlerRet")
@@ -384,7 +386,7 @@ internal object Wave5Stage1Rewriter {
         // 5. { type: "conversations" } -> chunk Object.values(globalThis.conversations || {}) by 25 over "locket:chat:"
         asm.bind(lblCheckConversations)
         asm.loadConstString(6, conversationsId)
-        asm.jStrictNotEqual(1, 6, lblFallbackCmds)
+        asm.jStrictNotEqual(1, 6, lblCheckSongTitle)
         asm.loadConstInt(7, CONVERSATIONS_CHUNK_SIZE)
         asm.loadConstString(8, chatId) // tag = "chat"
 
@@ -474,6 +476,21 @@ internal object Wave5Stage1Rewriter {
         )
         asm.add(14, 14, 7)
         asm.jmp(lblChunkLoop)
+
+        // 5b. { type: "song_title", key: "<json>" } -> globalThis["song_title"] = event.key || ""
+        asm.bind(lblCheckSongTitle)
+        if (songTitleId != null) {
+            asm.loadConstString(2, songTitleId)
+            asm.jStrictNotEqual(1, 2, lblFallbackCmds)
+            asm.getProp(3, 0, 4, keyId)
+            val lblHaveSongStr = asm.createLabel("cmdHaveSongStr")
+            asm.jmpTrue(3, lblHaveSongStr)
+            asm.loadConstString(3, emptyStrId)
+            asm.bind(lblHaveSongStr)
+            asm.getGlobalObject(4)
+            asm.putByVal(4, 2, 3)
+            asm.jmp(lblRet)
+        }
 
         // 6. Extensible Stage 3+ fallback: globalThis.commands?.[event.type]?.(event)
         asm.bind(lblFallbackCmds)

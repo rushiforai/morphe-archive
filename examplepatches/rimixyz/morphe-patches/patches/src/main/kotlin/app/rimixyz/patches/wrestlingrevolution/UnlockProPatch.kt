@@ -80,7 +80,7 @@ private fun Fingerprint.redirectFailureToSuccess(handler: String) {
 @Suppress("unused")
 val unlockProPatch = patch(
     name = "Unlock Pro",
-    description = "Grants the Pro license locally by injecting a synthetic purchase into the Distriqt billing events. Unlocks the editor and the full career content.",
+    description = "Unlocks the Pro license locally, including the editor and full career content.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WRESTLINGREVOLUTION)

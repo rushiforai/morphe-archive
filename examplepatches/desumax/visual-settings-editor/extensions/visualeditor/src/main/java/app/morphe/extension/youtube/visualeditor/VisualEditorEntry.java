@@ -26,7 +26,7 @@ import app.morphe.extension.shared.Utils;
  * Where the editor joins the regular Morphe settings. The patch calls {@link #onSettingsInitializing}
  * at the start of the Morphe settings fragment's initialize(); the rows are added right after
  * Morphe has built, translated and sorted its own list. Nothing in Morphe's code or resources is changed: one row, the switch,
- * is added to the top of the live list, above About (Max, Nov 24: the old "Open visual editor"
+ * is added to the top of the live list, above About (the old "Open visual editor"
  * row beside it did nothing useful and was removed; the switch opens the editor).
  */
 @SuppressWarnings({"deprecation", "unused"})
@@ -41,7 +41,7 @@ public final class VisualEditorEntry {
     static volatile boolean webViewTooOld;
     /**
      * The settings screen, hidden before its first frame when the editor is about to open by itself
-     * (Max, Nov 24: the regular menu showed for a moment before the redesign took over). The editor
+     * (the regular menu showed for a moment before the redesign took over). The editor
      * takes it over and shows it again when it closes; if no editor takes it, it is shown again.
      */
     private static WeakReference<View> preHidden = new WeakReference<>(null);
@@ -84,7 +84,7 @@ public final class VisualEditorEntry {
         content.setVisibility(View.INVISIBLE);
         preHidden = new WeakReference<>(content);
         // What shows instead while the settings screen slides in and the editor loads is the window's own background,
-        // which is black on a light YouTube (Max, Dec 5: a black flash on entering). It takes YouTube's background.
+        // which is black on a light YouTube (a black flash on entering). It takes YouTube's background.
         try {
             android.view.Window w = activity.getWindow();
             if (w != null) {

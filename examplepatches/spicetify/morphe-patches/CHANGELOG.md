@@ -1,3 +1,34 @@
+## [1.4.0](https://github.com/spicetify/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* have a screen reader say the queue time and saved rows' details ([09c1a51](https://github.com/spicetify/morphe-patches/commit/09c1a5163e0f03294e9c86085240d30d1662935d))
+* match ports whose manifest main is a raw GitHub URL ([5868d45](https://github.com/spicetify/morphe-patches/commit/5868d451e1404f32579c83c91cc269071085d737))
+
+### ✨ New Features
+
+* add an authenticated Web API GET for extensions ([ccb8d85](https://github.com/spicetify/morphe-patches/commit/ccb8d857fe29a62019d94cbc955b7f9de0713efc))
+* add five auto-skip extensions on one skip engine ([c9264e8](https://github.com/spicetify/morphe-patches/commit/c9264e886ad32dce74fd74b46e3d57548a198a2b))
+* add four read-only library tools ([0085d6c](https://github.com/spicetify/morphe-patches/commit/0085d6c0ae5214a46ee237de746963909e9ea85e))
+* add resume and context update player commands ([3f5ecf8](https://github.com/spicetify/morphe-patches/commit/3f5ecf86c08f255941fc5153fda8a4100f49e2fa))
+* add seek, play next and queue reads to the player bridge ([7ec88ca](https://github.com/spicetify/morphe-patches/commit/7ec88ca3656490afd0574447d41b75f063965bfc))
+* add SkipStats, Session Stats, Star Ratings and Writeify ([4ef023b](https://github.com/spicetify/morphe-patches/commit/4ef023b466cac8cb9cdbf1bf4f1e71def7c52511))
+* let a port declare its menu actions and settings rows ([62337d8](https://github.com/spicetify/morphe-patches/commit/62337d8ca3ab0161318d16ee6c2ab9e99edb1785))
+* list a ported extension once in the Marketplace ([d579be9](https://github.com/spicetify/morphe-patches/commit/d579be9068cbf14b0adbcf5f0780d24e74c46fb7))
+* port Autoplay ([a10af10](https://github.com/spicetify/morphe-patches/commit/a10af10d0c5b19383f6fc47d260a14bec43c0997))
+* port Bookmark, Play Next and Queue Time ([c5cce04](https://github.com/spicetify/morphe-patches/commit/c5cce04da7b4281a53f0f801d6981f8912600d58))
+* port Context Switcher ([cc90473](https://github.com/spicetify/morphe-patches/commit/cc904731a42369a89f1b05eeadceaa3f1b45468b))
+* port five link and copy extensions as menu actions ([5ff357c](https://github.com/spicetify/morphe-patches/commit/5ff357c8020d080f52a1f8174f7dd6942131fc4f))
+* port four information extensions as menu actions ([21e0899](https://github.com/spicetify/morphe-patches/commit/21e089915bf895c2fffb0cc55cdb074b4b4c3eb9))
+* port Loopy Loop and Skip song part ([bb10ebf](https://github.com/spicetify/morphe-patches/commit/bb10ebf7e0a5740fc446f837be673d63c26384a5))
+* port LuckyLP ([59d0307](https://github.com/spicetify/morphe-patches/commit/59d0307b835ef78301d3eae4ae64efa2c66ca12c))
+* port Play without Context ([16cb45c](https://github.com/spicetify/morphe-patches/commit/16cb45c04d8371ca0fbafd6d846b921252fd1341))
+* port Weighted Playlists ([cd29019](https://github.com/spicetify/morphe-patches/commit/cd290193099d96afbc084861f50adb3cf975492b))
+* read playlist ownership, add dates and catalog entries ([551d25d](https://github.com/spicetify/morphe-patches/commit/551d25d6f48ab8660548c5ed334ca04f845ca634))
+* read the artist, album and list names from the player state ([ca3fa07](https://github.com/spicetify/morphe-patches/commit/ca3fa0773e1dc84915099f7fc25b398ce322011b))
+* read the playing item's title, length and position ([b6fea02](https://github.com/spicetify/morphe-patches/commit/b6fea02401c63b1d12fcb57800998ddfcf7953f9))
+* read the track's album, explicit and liked state, and album credits ([86468cb](https://github.com/spicetify/morphe-patches/commit/86468cb5cccd60015406ab728bb22c153ac447a1))
+
 ## [1.3.0](https://github.com/spicetify/morphe-patches/compare/v1.2.0...v1.3.0) (2026-11-26)
 
 ### 🐛 Bug Fixes

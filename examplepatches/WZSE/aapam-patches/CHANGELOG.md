@@ -1,3 +1,15 @@
+## [1.9.1](https://github.com/WZSE/aapam-patches/compare/v1.9.0...v1.9.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **cred:** decode manifest in 2.x and stub 6.2.x security checks ([89a367a](https://github.com/WZSE/aapam-patches/commit/89a367ab4f61f5d58a3b98ffda65c233f011c487))
+
+## [1.9.1-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.9.0...v1.9.1-dev.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **cred:** decode manifest in 2.x and stub 6.2.x security checks ([89a367a](https://github.com/WZSE/aapam-patches/commit/89a367ab4f61f5d58a3b98ffda65c233f011c487))
+
 ## [1.9.0](https://github.com/WZSE/aapam-patches/compare/v1.8.0...v1.9.0) (2026-12-07)
 
 ### ✨ New Features

@@ -35,6 +35,7 @@ val commentLineColorsPatch =
                     section = POSTS,
                     title = "Coloured comment lines",
                     summary = "Gives each reply level its own line colour so long threads are easier to follow.",
+                    aiHint = "Color-code nested thread indent bars to tell reply depths apart at a glance",
                     default = false,
                 ),
             )
@@ -45,6 +46,7 @@ val commentLineColorsPatch =
                     parentKey = "comment_line_colors",
                     title = "Line colours",
                     summary = "Rainbow is bright, Pastel is soft, Muted blends in with the page.",
+                    aiHint = "Pick the color palette used for nested thread indent bars",
                     choices = listOf(
                         BinocularsModsChoice("rainbow", "Rainbow"),
                         BinocularsModsChoice("pastel", "Pastel"),

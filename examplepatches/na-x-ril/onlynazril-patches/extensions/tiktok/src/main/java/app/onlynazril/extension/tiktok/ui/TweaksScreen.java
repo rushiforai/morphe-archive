@@ -602,6 +602,21 @@ public final class TweaksScreen extends FrameLayout {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         if (search) {
+            FrameLayout info = new FrameLayout(context);
+            info.setClickable(true);
+            info.setFocusable(true);
+            info.setContentDescription("About these patches and their warnings");
+            info.setOnClickListener(view -> showDisclaimer());
+            InfoIconView infoIcon = new InfoIconView(context);
+            FrameLayout.LayoutParams infoIconParams = new FrameLayout.LayoutParams(
+                    Tokens.dp(context, Tokens.SPACE_6),
+                    Tokens.dp(context, Tokens.SPACE_6));
+            infoIconParams.gravity = Gravity.CENTER;
+            info.addView(infoIcon, infoIconParams);
+            bar.addView(info, new LinearLayout.LayoutParams(
+                    Tokens.dp(context, Tokens.SPACE_12),
+                    Tokens.dp(context, Tokens.SPACE_12)));
+
             FrameLayout button = new FrameLayout(context);
             button.setClickable(true);
             button.setFocusable(true);
@@ -623,6 +638,30 @@ public final class TweaksScreen extends FrameLayout {
     private void finishScreen() {
         Activity activity = Activities.of(context);
         if (activity != null) activity.finish();
+    }
+
+    /**
+     * What the app bar's information mark says. The whole warning in one place, so a page can carry
+     * a short line and still point at the detail: a filter that removes most of a page, what the app
+     * does about it, and what to turn off when media stops loading.
+     */
+    private void showDisclaimer() {
+        Prompt.inform(context, "Before you change anything",
+                "These patches hook TikTok's own code, so use them at your own risk. A filter can "
+                        + "remove more than intended, and the app then answers with its own error "
+                        + "or stops loading media.\n\n"
+                        + "Feed filter ranges are the one setting that does this most often. A page "
+                        + "filtered down to nothing is left empty, which TikTok shows as "
+                        + "\"Something went wrong\" or \"No more results\". With views at 1,000,000 "
+                        + "or more, 5 of 24 pages emptied on a test device, and only 39 of 98 videos "
+                        + "in a sample were above 100,000 views.\n\n"
+                        + "What to do: use a milder range, or turn both ranges off. Handles, "
+                        + "regions, dates and the other switches do not depend on them.\n\n"
+                        + "If images or stickers stop loading, turn the two ranges off and restart "
+                        + "TikTok. If the feed still misbehaves, switch the Feed filter section off "
+                        + "as well.\n\n"
+                        + "Every switch is reversible. A restart is needed for the changes to take "
+                        + "effect, and the app behaves as it shipped once they are off.");
     }
 
     /** The page's one-line summary: the first thing that scrolls, right under the bar. */
@@ -789,7 +828,7 @@ public final class TweaksScreen extends FrameLayout {
 
         long[] views = FeedFilterSettings.minMaxViews();
         long[] likes = FeedFilterSettings.minMaxLikes();
-        page.addView(section(context, "Feed filter"));
+        page.addView(sectionWithInfo(context, "Feed filter"));
         page.addView(new RowView(
                 context,
                 "Remove ads",
@@ -1208,18 +1247,61 @@ public final class TweaksScreen extends FrameLayout {
     }
 
     private static View section(Context context, String label) {
-        TextView view = new TextView(context);
-        view.setText(label.toUpperCase());
-        view.setTextSize(Tokens.SECTION_SP);
-        view.setLetterSpacing(0.14f);
-        view.setTextColor(Tokens.TEXT_SECONDARY);
-        view.setTypeface(Fonts.face(false));
+        TextView view = sectionLabel(context, label);
         view.setPadding(
                 Tokens.dp(context, Tokens.SPACE_4),
                 Tokens.dp(context, Tokens.SPACE_6),
                 Tokens.dp(context, Tokens.SPACE_4),
                 0);
         return view;
+    }
+
+    /** The heading's own text, without the page padding: the bar around it supplies that. */
+    private static TextView sectionLabel(Context context, String label) {
+        TextView view = new TextView(context);
+        view.setText(label.toUpperCase());
+        view.setTextSize(Tokens.SECTION_SP);
+        view.setLetterSpacing(0.14f);
+        view.setTextColor(Tokens.TEXT_SECONDARY);
+        view.setTypeface(Fonts.face(false));
+        return view;
+    }
+
+    /**
+     * A section heading with the information mark at its trailing edge, for a section whose own
+     * controls carry a warning too long to sit on the page: the mark opens the same dialog the top
+     * bar does, so the warning is one tap away from the controls it describes and the page stays a
+     * list of switches.
+     */
+    private View sectionWithInfo(Context context, String label) {
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        // The same 16dp at the section heading's start, so the mark lines up with the rows below it
+        // instead of sitting a few dp inside the edge.
+        bar.setPadding(
+                Tokens.dp(context, Tokens.SPACE_4),
+                Tokens.dp(context, Tokens.SPACE_6),
+                Tokens.dp(context, Tokens.SPACE_4),
+                0);
+        bar.addView(sectionLabel(context, label), new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        FrameLayout info = new FrameLayout(context);
+        info.setClickable(true);
+        info.setFocusable(true);
+        info.setContentDescription("About the feed filter ranges");
+        info.setOnClickListener(view -> showDisclaimer());
+        InfoIconView icon = new InfoIconView(context);
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                Tokens.dp(context, Tokens.SPACE_6),
+                Tokens.dp(context, Tokens.SPACE_6));
+        iconParams.gravity = Gravity.CENTER;
+        info.addView(icon, iconParams);
+        bar.addView(info, new LinearLayout.LayoutParams(
+                Tokens.dp(context, Tokens.SPACE_12),
+                Tokens.dp(context, Tokens.SPACE_12)));
+        return bar;
     }
 
     private static View description(Context context, String text) {
@@ -1229,11 +1311,13 @@ public final class TweaksScreen extends FrameLayout {
         view.setTextColor(Tokens.TEXT_SECONDARY);
         view.setTypeface(Fonts.face(false));
         view.setLineSpacing(Tokens.dp(context, Tokens.SPACE_1), 1f);
+        // Even on all four sides: the summary used to carry a larger gap under it than above, which
+        // read as a stray blank line rather than as a margin.
         view.setPadding(
                 Tokens.dp(context, Tokens.SPACE_4),
                 Tokens.dp(context, Tokens.SPACE_2),
                 Tokens.dp(context, Tokens.SPACE_4),
-                Tokens.dp(context, Tokens.SPACE_4));
+                Tokens.dp(context, Tokens.SPACE_2));
         return view;
     }
 

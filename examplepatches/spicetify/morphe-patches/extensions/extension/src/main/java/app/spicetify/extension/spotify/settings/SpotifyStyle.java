@@ -31,8 +31,11 @@ import android.widget.Switch;
 import android.widget.TextView;
 import app.spicetify.extension.spotify.theme.ThemeRuntime;
 
-/** Builds settings views that follow Spotify's native settings pages, using Spotify's fonts and icons when present. */
-final class SpotifyStyle {
+/**
+ * Builds settings views that follow Spotify's native settings pages, using Spotify's fonts and icons when
+ * present. Public for the extensions' own rows.
+ */
+public final class SpotifyStyle {
     static final int DIVIDER = Color.rgb(51, 51, 51);
     static final int SUBDUED = Color.rgb(179, 179, 179);
     static final int OUTLINE = Color.rgb(114, 114, 114);
@@ -163,7 +166,7 @@ final class SpotifyStyle {
         return bar;
     }
 
-    static LinearLayout column(Context context) {
+    public static LinearLayout column(Context context) {
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         return column;
@@ -190,7 +193,7 @@ final class SpotifyStyle {
     }
 
     /** A row whose title and description sit beside a Spotify-style switch; tapping anywhere toggles it. */
-    static void toggleRow(LinearLayout parent, String title, String description, boolean checked,
+    public static void toggleRow(LinearLayout parent, String title, String description, boolean checked,
             CompoundButton.OnCheckedChangeListener listener) {
         Context context = parent.getContext();
         LinearLayout row = row(context);
@@ -211,7 +214,7 @@ final class SpotifyStyle {
     }
 
     /** A tappable row with a title and description that performs an action instead of toggling. */
-    static void actionRow(LinearLayout parent, String title, String description, View.OnClickListener action) {
+    public static void actionRow(LinearLayout parent, String title, String description, View.OnClickListener action) {
         Context context = parent.getContext();
         LinearLayout row = row(context);
         row.addView(labels(context, title, description), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -287,7 +290,7 @@ final class SpotifyStyle {
     }
 
     /** A non-interactive row with a title and description. */
-    static void infoRow(LinearLayout parent, String title, String description) {
+    public static void infoRow(LinearLayout parent, String title, String description) {
         Context context = parent.getContext();
         LinearLayout row = row(context);
         row.setBackground(null);
@@ -378,7 +381,7 @@ final class SpotifyStyle {
         return params;
     }
 
-    static void style(EditText input) {
+    public static void style(EditText input) {
         Context context = input.getContext();
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(OUTLINE);

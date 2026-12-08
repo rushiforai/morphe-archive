@@ -57,6 +57,7 @@ val autoModCommentsPatch =
                     section = BinocularsModsSection.POSTS,
                     title = "AutoModerator and pinned comments",
                     summary = "Collapse or hide comments from AutoModerator and other bot accounts (App badge), and comments moderators pin at the top. Collapsed ones open with a tap. Replies to a hidden comment are hidden too.",
+                    aiHint = "Automatically fold or remove sticky mod notices and bot replies at the top",
                     choices = listOf(
                         BinocularsModsChoice("off", "Show"),
                         BinocularsModsChoice("collapse", "Collapse"),

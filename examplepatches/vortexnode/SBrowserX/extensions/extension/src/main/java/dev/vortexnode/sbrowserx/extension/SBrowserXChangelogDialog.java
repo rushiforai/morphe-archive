@@ -2,7 +2,10 @@ package dev.vortexnode.sbrowserx.extension;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Paint;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -26,7 +29,7 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.5.1";
+    public static final String CURRENT_VERSION = "1.5.4";
     private static final String ACK_KEY_VERSION = CURRENT_VERSION + "-release";
     private static volatile boolean sShowing = false;
 
@@ -151,8 +154,12 @@ public final class SBrowserXChangelogDialog {
                         promoHeader, textPrimary, hPromo, promoBody, cardStroke, night, card1Media));
             }
             if (hAdded != null && !hAdded.isEmpty() && addedBody != null && !addedBody.isEmpty()) {
-                cards.addView(buildSectionCard(act, d, addedBg, addedBorder,
-                        addedHeader, textPrimary, hAdded, addedBody, cardStroke, night, card2Media));
+                LinearLayout addedCard = buildSectionCard(act, d, addedBg, addedBorder,
+                        addedHeader, textPrimary, hAdded, addedBody, cardStroke, night, card2Media);
+                if (!freshInstall) {
+                    addTelegramBadgeAndLink(act, d, addedCard, night);
+                }
+                cards.addView(addedCard);
             }
             if (hImproved != null && !hImproved.isEmpty() && improvedBody != null && !improvedBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, improvedBg, improvedBorder,
@@ -283,6 +290,50 @@ public final class SBrowserXChangelogDialog {
             dlg.show();
         } catch (Throwable t) {
             sShowing = false;
+        }
+    }
+
+    private static void addTelegramBadgeAndLink(Activity act, float d, LinearLayout card, boolean night) {
+        final String tgUrl = SBrowserXSupportDialog.TELEGRAM_URL;
+
+        TextView tgBadge = new TextView(act);
+        tgBadge.setText("Telegram  •  @vortex_node  →");
+        tgBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        tgBadge.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tgBadge.setTextColor(0xFFFFFFFF);
+        tgBadge.setGravity(Gravity.CENTER);
+        tgBadge.setPadding(dp(d, 16), dp(d, 8), dp(d, 16), dp(d, 8));
+        GradientDrawable tgBg = new GradientDrawable();
+        tgBg.setColor(0xFF26A5E4);
+        tgBg.setCornerRadius(dp(d, 16));
+        tgBadge.setBackground(tgBg);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = dp(d, 12);
+        tgBadge.setOnClickListener(v -> openUrl(act, tgUrl));
+        card.addView(tgBadge, blp);
+
+        TextView tgLink = new TextView(act);
+        tgLink.setText(tgUrl);
+        tgLink.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        tgLink.setTextColor(night ? 0xFF38BDF8 : 0xFF0284C7);
+        tgLink.setPaintFlags(tgLink.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = dp(d, 6);
+        tgLink.setOnClickListener(v -> openUrl(act, tgUrl));
+        card.addView(tgLink, llp);
+    }
+
+    private static void openUrl(Activity act, String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.setPackage(act.getPackageName());
+            act.startActivity(i);
+        } catch (Throwable t) {
+            try {
+                act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Throwable ignored) {}
         }
     }
 

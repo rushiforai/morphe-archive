@@ -1,0 +1,240 @@
+"use strict";
+// Search.
+import "./list-lock.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { ext, expose } from "./env.js";
+import { textOf } from "./text-plan.js";
+import { hook } from "./hooks.js";
+import { $, paint } from "./dom.js";
+import { I, esc, SECTIONS, A, KIND_NAME, CAT, selected, PREF, section, state, setPrefs, NEEDS, store, defaults,
+  changedOnly, stockOf, title, shownTitle } from "./core.js";
+import { SCENES } from "./scenes/shared.js";
+import { pickerOpen, setReturnTo } from "./scenes/sections.js";
+import { offDevice, inYtVersion, deviceWhy } from "./stories/version.js";
+import { stopScenario } from "./stories/section-order.js";
+import { stopDemo } from "./demos/engine.js";
+import { isAnimated } from "./demos/gestures.js";
+import { MEMBERS } from "./demos/more.js";
+import { PARENT_OF, sectionOf, placeLabel } from "./stories/members.js";
+import { renderBar, chooseCard, NO_PREVIEW_OK } from "./list.js";
+import { setPicker, renderStage } from "./list-menu.js";
+import { sumHtml, summaryFor, typedLinesOut, cleanSum } from "./list-words.js";
+import { fmtSum } from "./list-controls.js";
+import { renderList } from "./list-render.js";
+import { snack, PROXY_K } from "./interactions.js";
+import { goToSetting } from "./select.js";
+import { applyAppColors, applyLayout } from "./layout.js";
+
+// ------------------------------------------------------------------ search
+let searching = false, query = "";
+function setQuery(v) { return (query = v); } // set from another file
+// A search started on the screen menu and closed without opening a result goes back to the menu
+// (it opened the screen of the last card used); search closes the menu while it is open.
+let searchFromMenu = false;
+function setSearch(on) {
+  if (on === searching) return;
+  if (on) searchFromMenu = pickerOpen;
+  searching = on;
+  // the bar grows out of the search button to both sides, and shrinks back into it
+  { const bar = $("searchBar"), b = bar.getBoundingClientRect(), r = $("btnSearch").getBoundingClientRect();
+    if (b.width && r.width) { bar.style.setProperty("--cl", Math.max(0, r.left - b.left) + "px"); bar.style.setProperty("--cr", Math.max(0, b.right - r.right) + "px"); } }
+  $("app").classList.toggle("searching", on);
+  $("btnSearch").setAttribute("aria-expanded", String(on));
+  $("q").tabIndex = on ? 0 : -1; $("qClose").tabIndex = on ? 0 : -1;
+  if (on) { stopDemo(); stopScenario(); setPicker(false); $("q").value = query; setTimeout(() => { $("q").focus(); $("q").select(); }, 60) /* a remembered search is selected, so one key replaces or clears it */; $("scroller").scrollTop = 0; renderList(); }
+  else { $("q").blur(); renderStage(); renderList(); if (searchFromMenu) { searchFromMenu = false; setPicker(true); } }
+}
+const SEARCH_LITTLE = new Set(["a", "an", "the", "to", "in", "on", "of", "for", "and", "or", "into", "at", "by", "with"]);
+// words that stand for each other in a search ("volume" and "sound" should find the same settings); a
+// group's words only count as "the same" when typed whole, so a short prefix doesn't pull in a whole group
+const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinch"], ["hide", "remove"], ["button", "btn"], ["fullscreen", "full"],
+  ["volume", "sound", "audio", "loud", "loudness", "mute"], ["brightness", "bright", "dim"], ["speed", "rate", "fast", "slow"],
+  ["quality", "resolution", "hd", "1080p", "4k"], ["comment", "chat"], ["subtitle", "caption", "cc"], ["notification", "alert"],
+  ["thumbnail", "cover"], ["colour", "color", "tint"], ["theme", "dark", "light", "night"], ["ad", "ads", "advert", "advertisement", "promotion", "sponsor"],
+  ["download", "offline"], ["seek", "scrub", "skip", "jump"], ["loop", "repeat"], ["navigation", "nav"], ["landscape", "fullscreen", "rotate", "orientation"],
+  ["translate", "translation", "language"], ["keyword", "word", "filter"], ["channel", "creator"], ["pip", "picture", "miniplayer", "mini"],
+  ["transparency", "opacity", "transparent", "see"], ["size", "scale"], ["restart", "reboot"], ["autoplay", "auto"], ["short", "shorts", "reel"],
+  ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
+const searchStem = w => { w = w.replace(/(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
+const searchStems = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
+// the typed words, each as the stems that may stand for it: [stem, how far from what was typed (0 typed, 2 a word
+// of its group)]
+function searchTerms(q) {
+  const raw = String(q).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean);
+  const kept = raw.filter(w => !SEARCH_LITTLE.has(w));
+  return (kept.length ? kept : raw).map(w => { const st = searchStem(w), grp = SEARCH_SAME.filter(g => g.some(x => searchStem(x) === st)).flat();
+    return [[st, 0], ...[...new Set(grp.map(searchStem))].filter(x => x !== st).map(x => [x, 2])]; });
+}
+// typos: two words at most n edits apart (a letter missed, added, changed or two swapped), or null past n
+function searchEdits(a, b, n) {
+  if (Math.abs(a.length - b.length) > n) return null;
+  let p2 = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      c.push(v); lo = Math.min(lo, v);
+    }
+    if (lo > n) return null; p2 = p; p = c;
+  }
+  return p[b.length] <= n ? p[b.length] : null;
+}
+// how well one typed stem w meets a word h of a setting: 0 the word, 1 its start, 3 inside it ("wap" in swap),
+// 4 a typo of the word or its start ("thumbnial", "queu"); null when it doesn't
+function searchMeet(w, h) {
+  if (h === w) return 0;
+  if (h.startsWith(w)) return 1;
+  if (w.length >= 3 && h.includes(w)) return 3;
+  if (w.length >= 4) { const n = w.length >= 7 ? 2 : 1; if (searchEdits(w, h, n) != null || h.length > w.length && searchEdits(w, h.slice(0, w.length), n) != null) return 4; }
+  return null;
+}
+// the best a typed word (its stems) does among a field's words, or null
+const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) best = m + d; } return best; };
+function renderSearch() {
+  $("list").dataset.view = "search";
+  const q = query.trim().toLowerCase();
+  // settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
+  const all = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
+  if (!q) { paint($("list"), `<div class="shint">Type to search all ${all.length} settings.</div>`); return; }
+  const words = q.split(/\s+/).filter(Boolean);
+  // a search reads words the way a person types them ("Pull up to fullscreen" found nothing):
+  // hyphens and underscores are spaces ("swipe-up", the key's "pulled_up"), word endings don't matter
+  // (pulled, pulling, pull), the gesture verbs stand for each other (swipe, pull, slide, drag, flick),
+  // and little words (to, the, in...) only count when nothing else is typed. Every setting's own title,
+  // the title the list shows (the clean design drops Hide / Disable), its descriptions, sub-screen, tab,
+  // group heading and key are searched.
+  // Dec 1 ("wap thumbnail queue actions" found nothing; "volume" and "sound" should find the same): a word also
+  // meets a setting inside one of its words, with a typo, or through a word of its group (SEARCH_SAME). Results are
+  // ranked: the typed title first, then by how closely the words were met, those in the title ahead of the rest.
+  const terms = searchTerms(q);
+  const hits = [];
+  for (const p of all) {
+    const sec = SECTIONS.find(s => s.id === resSection(p.key));
+    const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    let near = 0, ok = true;
+    for (const alts of terms) {
+      const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
+      const m = inTitle == null ? inRest == null ? null : inRest + 1.5 : inRest == null ? inTitle : Math.min(inTitle, inRest + 1.5);
+      if (m == null) { ok = false; break; } near += m;
+    }
+    if (!ok) continue;
+    const t = shownTitle(p.key).toLowerCase(); // the title the result shows (Clean's own; Morphe's in the other designs)
+    hits.push({ p, sec, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2), near });
+  }
+  // a sub-screen and its own main switch with the same name (Voice over translation) are one result: the setting
+  for (let i = hits.length - 1; i >= 0; i--) { const s = hits[i].p; if (s.type === "screen" && hits.some(h => h.p.subScreen === s.key && shownTitle(h.p.key) === shownTitle(s.key))) hits.splice(i, 1); }
+  hits.sort((a, b) => a.score - b.score || a.near - b.near || SECTIONS.indexOf(a.sec) - SECTIONS.indexOf(b.sec));
+  // the typed words are found in the plain title and only then escaped: marking the escaped text found a short
+  // word inside "&amp;" or inside an earlier <mark> ("Help &amp;amp; feedback" in a result)
+  const mark = t => {
+    t = String(t); const low = t.toLowerCase(), on = new Array(t.length).fill(false);
+    for (const w of words) { const lw = String(w).toLowerCase(); if (!lw) continue; for (let i = low.indexOf(lw); i >= 0; i = low.indexOf(lw, i + 1)) on.fill(true, i, i + lw.length); }
+    let h = "", i = 0; while (i < t.length) { let j = i; while (j < t.length && on[j] === on[i]) j++; h += on[i] ? `<mark>${esc(t.slice(i, j))}</mark>` : esc(t.slice(i, j)); i = j; }
+    return h;
+  };
+  // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
+  // Morphe and Switches designs ("compact banners" found "Hide compact banners" in Clean)
+  paint($("list"), hits.length
+    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p, sec }) => {
+        const par = PARENT_OF[p.key];
+        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
+        const off = offDevice(p.key);
+        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${sumHtml(summaryFor(p.key))}</div>` : ""}</div>`;
+      }).join("")}</div>`
+    : `<div class="shint">No settings match “${esc(query)}”.</div>`);
+}
+$("btnSearch").onclick = () => setSearch(true);
+$("qClose").onclick = () => { query = ""; setSearch(false); };
+$("q").addEventListener("input", e => { query = e.target.value; renderSearch(); });
+$("q").addEventListener("keydown", e => { if (e.key === "Escape") { query = ""; setSearch(false); } if (e.key === "Enter") { const f = $("list").querySelector("[data-res]"); if (f) openResult(f.dataset.res); } });
+// a setting this device leaves out has no row to open: its result stays, and its reason pulses
+function openResult(k) {
+  if (offDevice(k)) { const r = $("list").querySelector(`[data-res="${k}"] .need`); if (r) r.animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 700 }); return; }
+  searchFromMenu = false; chooseCard(); setSearch(false); setReturnTo(null); goToSetting(k);
+}
+hook("openResult", f => { openResult = f; }); // set from another file
+// the tab a result belongs to; a setting left out on this device keeps the tab it would be in
+const resSection = k => offDevice(k) && A[k] && SECTIONS.some(s => s.id === A[k].section) ? A[k].section : sectionOf(k);
+
+function renderInspector() {
+  // the in-app editor never shows the inspector (app.css): drawing it there was a third of every change's work
+  if (document.documentElement.classList.contains("inapp")) return;
+  const k = selected, p = k && PREF[k];
+  if (!p) $("selCard").innerHTML = `<h2>Selected</h2><p>Nothing selected. Tap a component in the preview or a row in the list.</p>`;
+  else {
+    const a = A[k];
+    const src = p.sourceFile ? `<a href="https://github.com/MorpheApp/morphe-patches/blob/main/${esc(p.sourceFile)}" target="_blank" rel="noopener">${esc(p.sourceFile.split("/").pop())}</a>` : "–";
+    $("selCard").innerHTML = `<h2>Selected</h2><h3>${esc(shownTitle(k))}</h3><p>${esc(cleanSum(k, fmtSum(k, typedLinesOut(k, p.summary || ""))) || summaryFor(k) || "")}</p>
+      <dl class="kv">
+        <dt>Key</dt><dd>${esc(k)}</dd>
+        <dt>Adapter</dt><dd><span class="pill">${a ? (a.kind === "scenario" ? "ScenarioAnimation" : KIND_NAME[a.kind]) : KIND_NAME.fallback}</span></dd>
+        <dt>Type</dt><dd>${esc(p.type || p.widget)}${p.rebootApp ? ' · <span style="color:var(--m-warning)">restarts app</span>' : ""}</dd>
+        <dt>Default</dt><dd>${esc(JSON.stringify(defaults[k]))}</dd>
+        <dt>Current</dt><dd>${esc(JSON.stringify(state[k]))}</dd>
+        <dt>Stock</dt><dd>${esc(JSON.stringify(stockOf(k)))}</dd>
+        <dt>Screen</dt><dd>${esc([p.screenTitle, p.subScreenTitle].filter(Boolean).join(" › ") || "–")}</dd>
+        <dt>Patch</dt><dd>${esc(p.patch || "(internal)")}</dd>
+        <dt>Source</dt><dd>${src}</dd>
+        ${p.parents && p.parents.length ? `<dt>Depends on</dt><dd>${p.parents.map(x => esc((x.mode === "not" ? "!" : "") + x.key)).join("<br>")}</dd>` : ""}
+      </dl>`;
+  }
+  const total = CAT.preferences.length;
+  // Every setting is in the editor; what differs is how much the preview does for it. Three kinds,
+  // the same in the totals, each tab's bar and its list: animated (plays a demo or an Off / On
+  // comparison), shown (drawn in the preview, changes it, no animation), no preview (a plain row under
+  // the tab's "More settings", or in Miscellaneous when it has no tab).
+  const okNone = k => NO_PREVIEW_OK.has(k) || NO_PREVIEW_OK.has(sectionOf(k));
+  // a setting without its own entry that still lights up a part of the preview counts as shown: it
+  // acts on another setting's element (NEEDS), flashes a named one (PROXY_K) or its parent's element in the preview (a
+  // sub-option such as "Tap Playback speed button to cycle speeds")
+  const lights = k => { if (NEEDS[k] || PROXY_K[k]) return true; const seen = new Set(); for (let p = PARENT_OF[k]; p && !seen.has(p); p = PARENT_OF[p]) { seen.add(p); if ((A[p] && A[p].kind !== "scenario") || NEEDS[p] || PROXY_K[p]) return true; } return false; };
+  const kindOf = k => A[k] && A[k].kind !== "list" ? (isAnimated(k) ? "anim" : "shown") : NO_PREVIEW_OK.has(k) ? "ok" : lights(k) ? "shown" : okNone(k) ? "ok" : "none";
+  const count = keys => { const c = { anim: 0, shown: 0, ok: 0, none: 0 }; keys.forEach(k => c[kindOf(k)]++); return c; };
+  const bar = (c, t) => `<div class="bar3">${["anim", "shown", "ok", "none"].map(x => c[x] ? `<i class="${x}" style="width:${c[x] / t * 100}%"></i>` : "").join("")}</div>`;
+  const all = count(CAT.preferences.map(p => p.key));
+  const tabs = SECTIONS.filter(s => s.id !== "misc").map(s => { const m = MEMBERS[s.id], keys = [...m.live, ...m.misc]; return { s, keys, c: count(keys) }; });
+  const miscN = MEMBERS.misc ? MEMBERS.misc.live.length + MEMBERS.misc.misc.length : 0;
+  const openTabs = new Set([...$("covCard").querySelectorAll("details[open]")].map(d => d.dataset.s)); // stays open through redraws
+  $("covCard").innerHTML = `<h2>Coverage</h2>
+    <p class="covlead">All ${total} settings in Morphe are in the editor. The bars show how much the preview does for them.</p>
+    <div class="covkey"><span><i class="anim"></i><b>${all.anim}</b> animated</span><span><i class="shown"></i><b>${all.shown}</b> shown, not animated</span><span><i class="ok"></i><b>${all.ok}</b> no preview, approved</span><span><i class="none"></i><b>${all.none}</b> no preview</span></div>
+    <div class="covhelp">Animated: plays a demo or an Off / On comparison. Shown: drawn in the preview, or lights up the part of it it changes, without an animation. Approved: no preview, and fine that way. No preview: a plain setting row, under its tab's "More settings" (or in Miscellaneous when it has no tab). Tap a tab to see its settings without a preview.</div>
+    <div class="cov">${tabs.map(({ s, keys, c }) => `<details class="r3" data-s="${s.id}"${openTabs.has(s.id) ? " open" : ""}><summary><span>${esc(s.title)}</span>${bar(c, keys.length)}<span class="num">${c.anim}<i>·</i>${c.shown}<i>·</i>${c.ok}<i>·</i>${c.none}</span></summary>
+      <div class="covmiss">${c.none || c.ok ? keys.filter(k => /none|ok/.test(kindOf(k))).map(k => `<div>${esc(shownTitle(k))}${kindOf(k) === "ok" ? " <i>(approved)</i>" : ""}</div>`).join("") : "Every setting here has a preview."}</div></details>`).join("")}</div>
+    <div class="covhelp">Numbers per tab: animated · shown · approved without preview · no preview. ${miscN ? `Miscellaneous holds ${miscN} more with no tab of their own.` : ""}</div>
+    <p style="margin-top:12px;font-size:12px">Source: <span style="font-family:var(--mono)">${esc(CAT.source)}</span></p>`;
+  const ch = changedOnly(); const n = Object.keys(ch).length;
+  $("chgCard").innerHTML = `<h2>Changed settings</h2><p>${n ? `${n} setting${n > 1 ? "s" : ""} differ from Morphe's defaults. Saved in this browser only.` : "All settings are at Morphe's defaults."}</p>
+    ${n ? `<pre class="json" id="json">${esc(JSON.stringify(ch, null, 1))}</pre>` : ""}
+    <div class="btnrow">${n ? `<button class="btn" id="copyJson">Copy as JSON</button><button class="btn danger" id="resetAll">Reset all</button>` : ""}</div>`;
+  const cp = $("copyJson");
+  if (cp) cp.onclick = () => { const txt = JSON.stringify(ch, null, 1); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => snack("Copied changed settings"), () => selectPre()); };
+  const rs = $("resetAll");
+  if (rs) rs.onclick = () => { const before = { ...state }; setPrefs(defaults); commit(); snack("Reset all settings to defaults", () => { setPrefs(before); commit(); }); };
+}
+function selectPre() { const pre = $("json"); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); snack("Press Ctrl+C to copy"); }
+
+function renderAll() { renderBar(); renderStage(); renderList(); renderInspector(); applyLayout(); store.save(); }
+function commit() { ext.drawBehind = null; applyAppColors(); renderBar(); renderStage(); renderList(); renderInspector(); store.save(); }
+// Morphe's answer after a change (the availability of every row, app-post.js morpheAvailability) redraws the list and
+// the bar, and the preview only when its own picture changes: drawn again over a running animation, the animation
+// started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short
+function stageDiffers() { const st = $("stage"), sc = SCENES[section]; if (!sc) return false; if (st.dataset.sec !== section || st._scene === undefined) return true; try { return sc() !== st._scene; } catch { return true; } }
+function commitAnswer() { ext.drawBehind = null; applyAppColors(); renderBar(); if (stageDiffers()) renderStage(); renderList(); renderInspector(); store.save(); }
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { searching, setQuery, setSearch, renderSearch, openResult, renderInspector, renderAll, commit, commitAnswer };
+expose({ searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
+  setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME,
+  searchStem: () => searchStem, searchStems: () => searchStems, searchTerms: () => searchTerms,
+  searchEdits: () => searchEdits, searchMeet: () => searchMeet, searchBest: () => searchBest,
+  renderSearch: () => renderSearch, openResult: () => openResult, resSection: () => resSection,
+  renderInspector: () => renderInspector, selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit,
+  stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer },
+  { searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
+  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
+  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
+  commitAnswer: v => (commitAnswer = v) });

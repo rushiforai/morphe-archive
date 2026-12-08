@@ -16,6 +16,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -68,9 +69,22 @@ val gmsCoreSupportPatch = bytecodePatch(
         required = true,
     ) { it != null && it.matches(Regex("[0-9a-fA-F]{40}")) }
 
+    val microgReOption = booleanOption(
+        key = "microgReCompatibility",
+        default = false,
+        title = "MicroG RE compatibility",
+        description = "Turn on when using MicroG RE 7.5.0 (including 7.5.0-dev.1 and 7.5.1-dev.1); " +
+            "7.4.x and releases with MicroG RE PR #401 do not need it. MicroG RE 7.5.0 issues tokens for Play " +
+            "services instead of Play Books when the spoofed signature is Google's shared key, " +
+            "which breaks library sync and shelves. The signature is written in upper case, which " +
+            "MicroG RE does not recognize as Play services but still sends as the same key. " +
+            "Leave off for ReVanced GmsCore. After installing, restart MicroG RE (or the phone): " +
+            "it keeps the old signature until then.",
+    )
+
     dependsOn(
         sharedExtensionPatch,
-        gmsCoreSupportResourcePatch(PLAY_BOOKS_PACKAGE, vendorGroupIdOption, spoofedSignatureOption),
+        gmsCoreSupportResourcePatch(PLAY_BOOKS_PACKAGE, vendorGroupIdOption, spoofedSignatureOption, microgReOption),
     )
 
     execute {

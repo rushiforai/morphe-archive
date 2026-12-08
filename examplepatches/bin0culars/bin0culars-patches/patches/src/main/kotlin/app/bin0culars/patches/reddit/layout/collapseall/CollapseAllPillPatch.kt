@@ -33,6 +33,7 @@ val collapseAllCommentsPatch =
                     section = BinocularsModsSection.POSTS,
                     title = "Collapse all button",
                     summary = "Adds a button next to the comment count on a post. Tap it to collapse comments, tap it again to expand them.",
+                    aiHint = "Quickly fold or unfold an entire discussion thread with one tap",
                     default = true,
                 ),
             )
@@ -43,6 +44,7 @@ val collapseAllCommentsPatch =
                     parentKey = "collapse_all_button",
                     title = "What the button collapses",
                     summary = "All comments folds every thread to its top comment. Replies only keeps top-level comments open and folds their replies. Deep replies also keeps direct replies open.",
+                    aiHint = "Choose how many nested reply levels stay expanded after folding",
                     choices = listOf(
                         BinocularsModsChoice("all", "All comments"),
                         BinocularsModsChoice("replies", "Replies only"),

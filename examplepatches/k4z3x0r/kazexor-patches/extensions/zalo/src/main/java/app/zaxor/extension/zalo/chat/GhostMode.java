@@ -37,7 +37,7 @@ public final class GhostMode {
     };
 
     public static boolean isActive(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.GHOST_MODE_ACTIVE, false);
+        return ZaxorPrefs.rawBool(context, ZaxorPrefs.GHOST_MODE_ACTIVE, false);
     }
 
     /** Encodes a 6-flag stealth state into a compact CSV bitstring ("0,1,0,0,1,0"). */
@@ -78,7 +78,7 @@ public final class GhostMode {
         if (enable) {
             boolean[] prior = new boolean[STEALTH_KEYS.length];
             for (int i = 0; i < STEALTH_KEYS.length; i++) {
-                prior[i] = ZaxorPrefs.bool(context, STEALTH_KEYS[i], STEALTH_DEFAULTS[i]);
+                prior[i] = ZaxorPrefs.rawBool(context, STEALTH_KEYS[i], STEALTH_DEFAULTS[i]);
             }
             boolean onlineAvailable = OnlineStatus.isOnlinePatchAvailable();
             boolean prevOnlineHidden = prior[5];
@@ -113,7 +113,7 @@ public final class GhostMode {
                 restored = STEALTH_DEFAULTS.clone();
             }
             boolean onlineAvailable = OnlineStatus.isOnlinePatchAvailable();
-            boolean wasOnlineHidden = ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ONLINE_STATUS, false);
+            boolean wasOnlineHidden = ZaxorPrefs.rawBool(context, ZaxorPrefs.HIDE_ONLINE_STATUS, false);
             SharedPreferences.Editor editor = prefs.edit();
             editor.putBoolean(ZaxorPrefs.GHOST_MODE_ACTIVE, false);
             editor.remove(ZaxorPrefs.GHOST_MODE_SNAPSHOT);
@@ -139,7 +139,7 @@ public final class GhostMode {
     public static void onChildStealthChanged(Context context, boolean childChecked) {
         if (context == null || childChecked) return;
         SharedPreferences prefs = ZaxorPrefs.of(context);
-        if (ZaxorPrefs.bool(context, ZaxorPrefs.GHOST_MODE_ACTIVE, false)) {
+        if (ZaxorPrefs.rawBool(context, ZaxorPrefs.GHOST_MODE_ACTIVE, false)) {
             prefs.edit()
                 .putBoolean(ZaxorPrefs.GHOST_MODE_ACTIVE, false)
                 .remove(ZaxorPrefs.GHOST_MODE_SNAPSHOT)

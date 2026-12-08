@@ -950,8 +950,7 @@ public final class GlassTabBar {
             canvas.translate(view.getLeft(), view.getTop());
             if (!view.getMatrix().isIdentity()) canvas.concat(view.getMatrix());
             if (!(view instanceof ViewGroup) || !paths.contains(view) || depth > 100) {
-                canvas.translate(-view.getScrollX(), -view.getScrollY());
-                view.draw(canvas);
+                drawWhole(canvas, view);
             } else {
                 ViewGroup group = (ViewGroup) view;
                 if (group.getClipChildren()) canvas.clipRect(0, 0, view.getWidth(), view.getHeight());
@@ -971,6 +970,48 @@ public final class GlassTabBar {
             canvas.restoreToCount(saved);
         }
         return failed;
+    }
+
+    /**
+     * Draws [view] whole into [canvas], scrolled as it is on screen. From Android 12 a list's overscroll stretch
+     * lands on whichever render node its canvas is recording, and a view takes it back off only its own node,
+     * before recording that again. Drawn straight into a glass's backdrop, a pull at the end of a chat stretched
+     * the backdrop a little more each frame and nothing ever put it back, so the header's glass went dark and
+     * stayed (#1051, D#1045). A view that may stretch goes into a fresh node of its own inside the recording, so
+     * its stretch ends with that node. What it drew before a throw still shows ({@link #drawLeavingOutSurfaces}).
+     */
+    static void drawWhole(Canvas canvas, View view) {
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas instanceof android.graphics.RecordingCanvas
+                && width > 0 && height > 0 && mayStretch(view)) {
+            RenderNode own = new RenderNode("hushgram-scroller");
+            own.setPosition(0, 0, width, height);
+            own.setClipToBounds(false);
+            Canvas inner = own.beginRecording(width, height);
+            RuntimeException threw = null;
+            try {
+                inner.translate(-view.getScrollX(), -view.getScrollY());
+                view.draw(inner);
+            } catch (RuntimeException failure) {
+                threw = failure;
+            } finally {
+                own.endRecording();
+            }
+            ((android.graphics.RecordingCanvas) canvas).drawRenderNode(own);
+            if (threw != null) throw threw;
+            return;
+        }
+        canvas.translate(-view.getScrollX(), -view.getScrollY());
+        view.draw(canvas);
+    }
+
+    /** Whether [view] may draw an overscroll stretch: a scrolling view group that hasn't turned overscroll off. */
+    static boolean mayStretch(View view) {
+        if (!(view instanceof ViewGroup) || view.getOverScrollMode() == View.OVER_SCROLL_NEVER) return false;
+        return view.isNestedScrollingEnabled() || view.isScrollContainer()
+                || view.canScrollVertically(1) || view.canScrollVertically(-1)
+                || view.canScrollHorizontally(1) || view.canScrollHorizontally(-1);
     }
 
     /**
@@ -1249,6 +1290,8 @@ public final class GlassTabBar {
     /** Counted each time Instagram's touch strip for a reel's seek bar is moved back onto the seek bar. */
     static final String COUNT_STRIP_KEPT = "Seek bar's touch strip kept on the reel";
     static final String COUNT_STRIP_WATCHED = "seek bar strip watching";
+    /** Counted each time a tab bar Instagram built after its activity resumed, as after an account switch, gets the glass (discussion #1050). */
+    static final String COUNT_LATE_BAR = "Late tab bar restyled";
     /** Counted each time the navigation bar's height is answered 0 so the screens run behind the gesture handle (#144). */
     static final String COUNT_NAV_BEHIND = "Screens run behind the gesture handle";
     /** Counted each time the pill shows or hides and the window's insets are asked for again. */
@@ -1322,6 +1365,8 @@ public final class GlassTabBar {
             if (registered || !(context instanceof Application) || !SettingsStatus.glassTabBar()) return;
             registered = true;
             ((Application) context).registerActivityLifecycleCallbacks(new Watcher());
+            // Toasts above the tab bar (#1084) look for the bar in the activity this watcher keeps.
+            BarToast.install();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "start", failure);
         }
@@ -1334,9 +1379,11 @@ public final class GlassTabBar {
                 // Instagram's own bar can still slide across its tabs (#201) and hide as you scroll (#343).
                 PlainTabSlide.apply(activity);
                 PlainScrollHide.apply(activity);
+                // Nor does a reel stay above it under the Classic layout without a hand (#1024).
+                PlainReelRoom.apply(activity);
                 return;
             }
-            View found = find(activity.getWindow().getDecorView(), TAB_BAR);
+            View found = barIn(activity.getWindow().getDecorView());
             if (!(found instanceof ViewGroup) || !(found.getParent() instanceof FrameLayout)) return;
             if (applied.containsKey(found)) {
                 WeakReference<Glass> held = applied.get(found);
@@ -1344,15 +1391,63 @@ public final class GlassTabBar {
                 if (known != null) known.cameToTheFront();
                 return;
             }
-            Glass glass = new Glass((ViewGroup) found);
-            applied.put(found, new WeakReference<>(glass));
-            glass.watchScrolling(activity.getWindow());
-            glass.watchSlides(activity.getWindow());
-            HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
-            Logger.printDebug(() -> "Glass tab bar: restyled the tab bar");
+            glaze(activity, (ViewGroup) found);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "tab bar", failure);
             diagnose("apply failed", failure);
+        }
+    }
+
+    /**
+     * The tab bar under [decor]: the first shown one, else the first at all. Switching accounts can leave
+     * the old account's bar, hidden, ahead of the new one, and the glass went on the hidden one (discussion #1050).
+     */
+    @Nullable
+    static View barIn(View decor) {
+        View shown = findShown(decor, TAB_BAR);
+        return shown != null ? shown : find(decor, TAB_BAR);
+    }
+
+    private static void glaze(Activity activity, ViewGroup found) {
+        Glass glass = new Glass(found);
+        applied.put(found, new WeakReference<>(glass));
+        glass.watchScrolling(activity.getWindow());
+        glass.watchSlides(activity.getWindow());
+        HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
+        Logger.printDebug(() -> "Glass tab bar: restyled the tab bar");
+    }
+
+    /** When a bar that went off its window looks again for the one that took its place, in ms after it went. */
+    static final long[] LATE_BAR_LOOKS_MS = {0, 200, 600, 1500};
+    /** How often a restyled bar that's hidden looks for a shown bar with no glass. */
+    static final long LATE_BAR_EVERY_MS = 500;
+
+    /**
+     * Switching accounts builds a new tab bar in the living activity after it resumed, so the restyle on
+     * resume never saw it, and the old account's bar kept the glass (discussion #1050). When a restyled bar
+     * leaves its window, the front activity is looked over a few times for the bar that took its place.
+     */
+    static void lookForALateBar() {
+        Handler main = new Handler(Looper.getMainLooper());
+        for (long delay : LATE_BAR_LOOKS_MS) main.postDelayed(GlassTabBar::glazeALateBar, delay);
+    }
+
+    /** Restyles a shown tab bar in the front activity that has no glass yet. */
+    static void glazeALateBar() {
+        try {
+            Activity activity = front.get();
+            if (activity == null || !Utils.settingsReady() || !Settings.GLASS_TAB_BAR.get()) return;
+            Window window = activity.getWindow();
+            View decor = window == null ? null : window.peekDecorView();
+            if (decor == null) return;
+            View found = findShown(decor, TAB_BAR);
+            if (!(found instanceof ViewGroup) || !(found.getParent() instanceof FrameLayout)) return;
+            if (applied.containsKey(found)) return;
+            glaze(activity, (ViewGroup) found);
+            HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_LATE_BAR);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "late tab bar", failure);
+            diagnose("late bar failed", failure);
         }
     }
 
@@ -2312,6 +2407,7 @@ public final class GlassTabBar {
         @Override public void onActivityStarted(@NonNull Activity activity) { }
         @Override public void onActivityPaused(@NonNull Activity activity) {
             nowBehind(activity);
+            BarToast.leaving(activity);
             restoreAll();
             // A chat opening in its own activity reads the navigation bar's height before its window asks (#196).
             FullScreenBars.giveBackBarHeights();
@@ -2465,8 +2561,12 @@ public final class GlassTabBar {
         private final WeakHashMap<View, Float> raised = new WeakHashMap<>();
         /** The bands whose content is scrolled up over a reel to clear the pill, each with the scroll it was given. */
         private final WeakHashMap<View, Integer> scrolled = new WeakHashMap<>();
-        /** The view to raise for each caption or seek bar, found once per view Instagram mounts. */
-        private final WeakHashMap<View, View> bands = new WeakHashMap<>();
+        /**
+         * The view to raise for each caption or seek bar, found once per view Instagram mounts. The band holds its
+         * caption, so it's held weakly too: held strongly, no entry ever went, and every reel swiped past stayed in
+         * memory with its page and video for as long as the pill lived (#1065).
+         */
+        private final WeakHashMap<View, WeakReference<View>> bands = new WeakHashMap<>();
         /** The footers laid over a reel's bottom (#260), each with the top margin it was given. */
         private final WeakHashMap<View, Integer> overlapped = new WeakHashMap<>();
         /**
@@ -2483,6 +2583,8 @@ public final class GlassTabBar {
         /** Whether a footer's margin changed in this frame's look, so the frame is laid out again before it's drawn. */
         private boolean footerMoved;
         private long footerRedrawAt = Long.MIN_VALUE / 2;
+        /** When this bar, hidden, last looked for a shown bar with no glass (discussion #1050). */
+        private long lateBarLookAt = Long.MIN_VALUE / 2;
         /** Whether a Reels viewer's margin changed in this frame's look, so the frame is laid out again before it's drawn. */
         private boolean reelsMoved;
         /** Whether the content's or a screen's bottom margin changed in this frame's look, the same way (#835). */
@@ -2557,8 +2659,10 @@ public final class GlassTabBar {
             this.bar = bar;
             this.density = bar.getResources().getDisplayMetrics().density;
             this.material = material();
-            // The Material look is solid, so there's nothing for a blur to show through (#720).
-            this.blurWanted = !material && Settings.GLASS_TAB_BAR_BLUR.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+            // The Material look is solid, so there's nothing for a blur to show through (#720). A phone whose blur
+            // draws nothing gets the frosted tint, not a see-through pill (#1083).
+            this.blurWanted = !material && Settings.GLASS_TAB_BAR_BLUR.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && BlurCheck.blurDraws();
             this.floating = Settings.GLASS_TAB_BAR_FLOAT.get();
             this.haptics = Settings.GLASS_TAB_BAR_HAPTICS.get();
             this.hapticStyle = Settings.GLASS_TAB_BAR_HAPTIC_STYLE.get();
@@ -3082,7 +3186,10 @@ public final class GlassTabBar {
 
         /** Whether this is a floating pill that shows in [activity]'s window, not moved aside with its screens. */
         boolean floatsShownIn(Activity activity) {
-            return floating && bar.isShown() && !besideTheWindow(bar) && ownedBy(bar, activity);
+            // Not over a chat or a story either, which the bar steps aside for at its next frame ({@link #stepAside}).
+            // Answered 0 before that frame, a chat's message box kept the 0 and sat a navigation bar's height low (#1086).
+            return floating && bar.isShown() && !besideTheWindow(bar) && ownedBy(bar, activity)
+                    && !overAStory() && !overAChat();
         }
 
         /** Whether Instagram's bottom sheet holder in the bar's window shows a sheet. */
@@ -3412,8 +3519,12 @@ public final class GlassTabBar {
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
+            // Instagram's newer bar counts the navigation bar's height it was given in its own (#997). A Tall
+            // pill's extra goes on the rest, so the cap doesn't eat it, and the pill keeps its height whichever
+            // answer Instagram had last: given the real height on Reels, it came back to Home thinner (#1062).
+            int counted = navGiven > 0 && originalBottom >= navGiven && originalBarHeight > navGiven ? navGiven : 0;
             if (params != null && params.height > 0) {
-                int wanted = barHeightPx(height, originalBarHeight, density) + room;
+                int wanted = barHeightPx(height, originalBarHeight - counted, density) + counted + room;
                 if (params.height != wanted) {
                     params.height = wanted;
                     bar.setLayoutParams(params);
@@ -3589,11 +3700,12 @@ public final class GlassTabBar {
                 int withGap = footer + reelsBandLift(reelsKept, reelsBehind, reelsSlot, nav, dp(REELS_GAP_DP), away);
                 int noGap = footer + reelsBandLift(reelsKept, reelsBehind, reelsSlot, nav, 0, away);
                 for (View anchor : anchors) {
-                    View band = bands.get(anchor);
+                    WeakReference<View> known = bands.get(anchor);
+                    View band = known == null ? null : known.get();
                     if (band == null || !holds(band, anchor)) {
                         band = reelBand(anchor, media, viewer);
                         if (band == null) continue;
-                        bands.put(anchor, band);
+                        bands.put(anchor, new WeakReference<>(band));
                     }
                     if (!raisedNow.add(band)) continue;
                     // A seek bar Instagram already put in its own strip under the video keeps clear of the
@@ -3821,6 +3933,12 @@ public final class GlassTabBar {
             boolean layOutAgain = false;
             long now = SystemClock.uptimeMillis();
             try {
+                // The window's pre-draw goes on while this bar is hidden, as after an account switch put a
+                // new bar in its place (discussion #1050).
+                if (!bar.isShown() && now - lateBarLookAt >= LATE_BAR_EVERY_MS) {
+                    lateBarLookAt = now;
+                    glazeALateBar();
+                }
                 stepAside();
                 footerMoved = false;
                 reelsMoved = false;
@@ -3925,6 +4043,7 @@ public final class GlassTabBar {
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
             pill.cancelCatchUp();
+            lookForALateBar();
         }
 
         /** For good: the bar's activity is destroyed. Its listeners come off and the backdrop is let go. */

@@ -221,6 +221,34 @@ public final class LocketWave12EnginesTest {
         assertEquals("ok_uid_1", safePlan.vipUids.get(0));
         assertEquals(1, LocketCaptionTemplatesStore.parseCustomTemplates(safePlan.customCaptionTemplatesSpec).size());
         assertNull(LocketVipStore.sanitizeVipUid("u1\nu2"));
+
+        // Wave G security regression: backup import must strip security-boundary features & options (including Panic biometric options & paused)
+        String secJson = "{\"schemaVersion\":1,\"prefs\":{\"paused\":true},"
+                + "\"features\":{\"app_chat_lock\":false,\"panic_privacy_shield\":false,\"bypass_ssl_pinning\":true,\"unlock_gold\":true},"
+                + "\"options\":{\"app_lock_scope\":\"chat\",\"app_lock_timeout_sec\":300,"
+                + "\"panic_require_biometric\":false,\"panic_shake_trigger\":\"off\",\"panic_shield_style\":\"minimal_lock\"}}";
+        LocketBackupManager.ImportPlan secPlan = LocketBackupManager.parseBackupJson(secJson);
+        assertNull("Legacy paused key in backup must be ignored", secPlan.paused);
+        assertFalse(secPlan.features.containsKey(LocketPatchFeature.APP_CHAT_LOCK));
+        assertFalse(secPlan.features.containsKey(LocketPatchFeature.PANIC_PRIVACY_SHIELD));
+        assertFalse(secPlan.features.containsKey(LocketPatchFeature.BYPASS_SSL_PINNING));
+        assertFalse(secPlan.options.containsKey(LocketPatchOption.APP_LOCK_SCOPE));
+        assertFalse(secPlan.options.containsKey(LocketPatchOption.APP_LOCK_TIMEOUT_SEC));
+        assertFalse(secPlan.options.containsKey(LocketPatchOption.PANIC_REQUIRE_BIOMETRIC));
+        assertFalse(secPlan.options.containsKey(LocketPatchOption.PANIC_SHAKE_TRIGGER));
+        assertFalse(secPlan.options.containsKey(LocketPatchOption.PANIC_SHIELD_STYLE));
+        assertEquals(Boolean.TRUE, secPlan.features.get(LocketPatchFeature.UNLOCK_GOLD));
+
+        // Oversized JSON must be rejected directly inside parseBackupJson
+        char[] huge = new char[LocketBackupManager.MAX_BACKUP_CHARS + 16];
+        java.util.Arrays.fill(huge, ' ');
+        boolean rejectedHuge = false;
+        try {
+            LocketBackupManager.parseBackupJson(new String(huge));
+        } catch (IllegalArgumentException expected) {
+            rejectedHuge = true;
+        }
+        assertTrue("parseBackupJson must enforce MAX_BACKUP_CHARS", rejectedHuge);
     }
 
     @Test

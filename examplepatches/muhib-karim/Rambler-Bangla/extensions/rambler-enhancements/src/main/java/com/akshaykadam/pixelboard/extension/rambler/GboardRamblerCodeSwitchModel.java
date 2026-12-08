@@ -2,24 +2,20 @@ package com.akshaykadam.pixelboard.extension.rambler;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Locale;
-import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Pure-Java Colab-trained Linear-Chain Viterbi Code-Switch Tagger ({@code RBCS v1}) for Mixed Mode
- * ({@code abc -> বাংলা}).
+ * Pure-Java Colab-trained Linear-Chain Viterbi Code-Switch Tagger ({@code RBCS v1} / {@code RBCS v2})
+ * for Mixed Mode ({@code abc -> বাংলা}).
  *
  * <p>Decodes compact int8 FNV-1a char 2-4-gram weights, 32 contextual neighbor/dictionary features,
- * 1,500 lexical priors, and a 2x2 Viterbi transition matrix (total ~9 KB gzip, ~100 KB heap,
- * &lt;0.12 ms/sentence). Used to disambiguate EN/BN collision words such as {@code hat}
- * ({@code black hat} vs {@code amar hat}), {@code hole} ({@code black hole} vs {@code bhalo hole}),
- * {@code sale} ({@code flash sale} vs {@code oi sale}), {@code bar} ({@code status bar} vs
- * {@code ekta bar}), {@code hate} ({@code I hate} vs {@code amar hate}), {@code goto}, etc.</p>
+ * 1,500 lexical priors stored as a flat sorted ASCII {@code byte[]} blob, and a 2x2 Viterbi
+ * transition matrix (total ~9 KB gzip, ~40 KB heap, &lt;0.10 ms/sentence). Accepts both
+ * {@code RBCS v1} and {@code RBCS v2} (identical wire layout, plus optional 16-byte trailing
+ * BOS/EOS float32 transitions {@code start0, start1, end0, end1} when present in {@code v2}).</p>
  */
 final class GboardRamblerCodeSwitchModel {
     private static final int MAX_CLAUSE_TOKENS = 128;
@@ -39,17 +35,22 @@ final class GboardRamblerCodeSwitchModel {
             "do", "have", "get", "make", "work", "no", "yes", "not");
 
     static final class Snapshot {
+        final int version;
         final int charBuckets;
         final float charScale;
         final float lexScale;
         final float bias;
         final float t00, t01, t10, t11;
+        final float start0, start1, end0, end1;
         final float[] ctxW;      // 32 floats
         final byte[] charQ;      // int8[charBuckets]
-        final String[] lexWords; // sorted lexicographically
-        final byte[] lexQ;       // int8[lexWords.length]
+        final byte[] lexBlob;    // sorted ASCII lexical priors packed without newlines
+        final int[] lexOffsets;  // length = lexCount + 1
+        final int lexCount;
+        final byte[] lexQ;       // int8[lexCount]
 
         Snapshot(
+                int version,
                 int charBuckets,
                 float charScale,
                 float lexScale,
@@ -58,10 +59,17 @@ final class GboardRamblerCodeSwitchModel {
                 float t01,
                 float t10,
                 float t11,
+                float start0,
+                float start1,
+                float end0,
+                float end1,
                 float[] ctxW,
                 byte[] charQ,
-                String[] lexWords,
+                byte[] lexBlob,
+                int[] lexOffsets,
+                int lexCount,
                 byte[] lexQ) {
+            this.version = version;
             this.charBuckets = charBuckets;
             this.charScale = charScale;
             this.lexScale = lexScale;
@@ -70,16 +78,24 @@ final class GboardRamblerCodeSwitchModel {
             this.t01 = t01;
             this.t10 = t10;
             this.t11 = t11;
+            this.start0 = start0;
+            this.start1 = start1;
+            this.end0 = end0;
+            this.end1 = end1;
             this.ctxW = ctxW;
             this.charQ = charQ;
-            this.lexWords = lexWords;
+            this.lexBlob = lexBlob;
+            this.lexOffsets = lexOffsets;
+            this.lexCount = lexCount;
             this.lexQ = lexQ;
         }
     }
 
     private static volatile Snapshot snapshot;
+    private static volatile boolean loading;
     private static volatile long lastLoadFailureMs;
     private static final long LOAD_RETRY_COOLDOWN_MS = 5000L;
+    private static final Object LOAD_LOCK = new Object();
 
     private GboardRamblerCodeSwitchModel() {}
 
@@ -87,6 +103,37 @@ final class GboardRamblerCodeSwitchModel {
         if (snapshot == null) {
             loadNow();
         }
+    }
+
+    /**
+     * Loads synchronously on the caller's background thread while setting {@code loading=true}
+     * and respecting retry cooldowns, without holding the class monitor across heavy decoding.
+     */
+    static void loadQuietlyIfNeeded() {
+        if (snapshot != null || loading) {
+            return;
+        }
+        long failAt = lastLoadFailureMs;
+        if (failAt != 0L) {
+            long elapsed = System.currentTimeMillis() - failAt;
+            if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                return;
+            }
+        }
+        synchronized (GboardRamblerCodeSwitchModel.class) {
+            if (snapshot != null || loading) {
+                return;
+            }
+            failAt = lastLoadFailureMs;
+            if (failAt != 0L) {
+                long elapsed = System.currentTimeMillis() - failAt;
+                if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                    return;
+                }
+            }
+            loading = true;
+        }
+        loadNow();
     }
 
     static boolean isLoaded() {
@@ -138,8 +185,8 @@ final class GboardRamblerCodeSwitchModel {
         }
 
         // 2-state Viterbi with primitive arrays (zero object allocation)
-        float prev0 = -0.5f * em[0];
-        float prev1 = 0.5f * em[0];
+        float prev0 = s.start0 - 0.5f * em[0];
+        float prev1 = s.start1 + 0.5f * em[0];
         byte[] bp0 = new byte[n];
         byte[] bp1 = new byte[n];
         for (int i = 1; i < n; i++) {
@@ -172,7 +219,7 @@ final class GboardRamblerCodeSwitchModel {
         }
 
         boolean[] isBn = new boolean[lowerWords.length];
-        int st = prev1 > prev0 ? 1 : 0;
+        int st = (prev1 + s.end1) > (prev0 + s.end0) ? 1 : 0;
         isBn[n - 1] = st == 1;
         for (int i = n - 2; i >= 0; i--) {
             st = (st == 1 ? bp1[i + 1] : bp0[i + 1]);
@@ -222,13 +269,12 @@ final class GboardRamblerCodeSwitchModel {
         String w = words[idx];
         float score = s.bias;
 
-        // 1. Char 2-4-gram hashed features (FNV-1a 32-bit, matching Python trainer 1:1)
-        String padded = "^" + w + "$";
-        int pLen = padded.length();
+        // 1. Char 2-4-gram hashed features (FNV-1a 32-bit over virtual "^" + w + "$", zero allocation)
+        int pLen = w.length() + 2;
         int buckets = s.charBuckets;
         for (int ng = 2; ng <= 4; ng++) {
             for (int i = 0; i <= pLen - ng; i++) {
-                int h = fnv1a32(padded, i, i + ng);
+                int h = fnv1a32Padded(w, i, i + ng);
                 int b = (int) (Integer.toUnsignedLong(h) % buckets);
                 score += s.charQ[b] * s.charScale;
             }
@@ -287,12 +333,63 @@ final class GboardRamblerCodeSwitchModel {
         if (idx > 0 && EN_LEFT_MODIFIERS.containsKey(words[idx - 1])) score += 1.8f * cw[30];
         if (idx + 1 < n && EN_RIGHT_HEADS.containsKey(words[idx + 1])) score += 1.8f * cw[31];
 
-        // 3. Lexical prior (O(log L) binary search)
-        int lid = Arrays.binarySearch(s.lexWords, w);
+        // 3. Lexical prior (O(log L) zero-allocation binary search on flat ASCII byte blob)
+        int lid = findLexId(s, w);
         if (lid >= 0) {
             score += s.lexQ[lid] * s.lexScale;
         }
         return score;
+    }
+
+    private static int findLexId(Snapshot s, String w) {
+        int lo = 0;
+        int hi = s.lexCount - 1;
+        int wLen = w.length();
+        byte[] blob = s.lexBlob;
+        int[] offs = s.lexOffsets;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            int start = offs[mid];
+            int len = offs[mid + 1] - start;
+            int min = len < wLen ? len : wLen;
+            int cmp = 0;
+            for (int k = 0; k < min; k++) {
+                int diff = (blob[start + k] & 0xFF) - w.charAt(k);
+                if (diff != 0) {
+                    cmp = diff;
+                    break;
+                }
+            }
+            if (cmp == 0) {
+                cmp = len - wLen;
+            }
+            if (cmp < 0) {
+                lo = mid + 1;
+            } else if (cmp > 0) {
+                hi = mid - 1;
+            } else {
+                return mid;
+            }
+        }
+        return -1;
+    }
+
+    private static int fnv1a32Padded(String w, int start, int end) {
+        int wLen = w.length();
+        int h = 0x811c9dc5;
+        for (int i = start; i < end; i++) {
+            char ch;
+            if (i == 0) {
+                ch = '^';
+            } else if (i == wLen + 1) {
+                ch = '$';
+            } else {
+                ch = w.charAt(i - 1);
+            }
+            h ^= (ch & 0xFF);
+            h *= 0x01000193;
+        }
+        return h;
     }
 
     static int fnv1a32(String s, int start, int end) {
@@ -315,14 +412,16 @@ final class GboardRamblerCodeSwitchModel {
                 return;
             }
         }
-        synchronized (GboardRamblerCodeSwitchModel.class) {
+        synchronized (LOAD_LOCK) {
             if (snapshot != null) {
+                loading = false;
                 return;
             }
             failAt = lastLoadFailureMs;
             if (failAt != 0L) {
                 long elapsed = System.currentTimeMillis() - failAt;
                 if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                    loading = false;
                     return;
                 }
             }
@@ -334,7 +433,7 @@ final class GboardRamblerCodeSwitchModel {
                     throw new IllegalStateException("Invalid RBCS header");
                 }
                 int ver = u16(raw, 4);
-                if (ver != 1) {
+                if (ver != 1 && ver != 2) {
                     throw new IllegalStateException("Unsupported RBCS version: " + ver);
                 }
                 int charBuckets = u16(raw, 6);
@@ -356,18 +455,54 @@ final class GboardRamblerCodeSwitchModel {
                 byte[] charQ = new byte[charBuckets];
                 System.arraycopy(raw, pos, charQ, 0, charBuckets);
                 pos += charBuckets;
-                String joined = new String(raw, pos, lexUtf8Len, StandardCharsets.UTF_8);
+
+                byte[] lexBlob = new byte[Math.max(0, lexUtf8Len)];
+                int[] lexOffsets = new int[lexCount + 1];
+                int writePos = 0;
+                int wIdx = 0;
+                lexOffsets[0] = 0;
+                for (int i = 0; i < lexUtf8Len; i++) {
+                    byte b = raw[pos + i];
+                    if (b == '\n' && wIdx + 1 < lexCount) {
+                        lexOffsets[++wIdx] = writePos;
+                    } else if (b != '\r') {
+                        lexBlob[writePos++] = b;
+                    }
+                }
+                while (wIdx + 1 < lexCount) {
+                    lexOffsets[++wIdx] = writePos;
+                }
+                lexOffsets[lexCount] = writePos;
+                if (writePos != lexBlob.length) {
+                    lexBlob = Arrays.copyOf(lexBlob, writePos);
+                }
                 pos += lexUtf8Len;
-                String[] lexWords = lexCount == 0 ? new String[0] : joined.split("\n", lexCount);
+
                 byte[] lexQ = new byte[lexCount];
                 System.arraycopy(raw, pos, lexQ, 0, lexCount);
+                pos += lexCount;
+
+                float start0 = 0f;
+                float start1 = 0f;
+                float end0 = 0f;
+                float end1 = 0f;
+                if (ver == 2 && pos + 16 <= raw.length) {
+                    start0 = f32(raw, pos);
+                    start1 = f32(raw, pos + 4);
+                    end0 = f32(raw, pos + 8);
+                    end1 = f32(raw, pos + 12);
+                }
+
                 snapshot = new Snapshot(
-                        charBuckets, charScale, lexScale, bias,
-                        t00, t01, t10, t11, ctxW, charQ, lexWords, lexQ);
+                        ver, charBuckets, charScale, lexScale, bias,
+                        t00, t01, t10, t11, start0, start1, end0, end1,
+                        ctxW, charQ, lexBlob, lexOffsets, lexCount, lexQ);
                 lastLoadFailureMs = 0L;
             } catch (Throwable err) {
                 // Do not permanently cache an empty failed snapshot; allow retry after cooldown.
                 lastLoadFailureMs = System.currentTimeMillis();
+            } finally {
+                loading = false;
             }
         }
     }

@@ -31,8 +31,11 @@ internal val hideExploreFeedPatch = bytecodePatch(
         // check jumps to it), so the check goes AT its label: an earlier version put
         // the override in front of the label, on the fall-through path only, and the
         // sheet stayed visible whenever the time check jumped past it.
-        val resolver = if (packageMetadata.versionName == "26.47.00.1022347503")
-            ExploreSheetStateFingerprint2647 else ExploreSheetStateFingerprint
+        val resolver = when (packageMetadata.versionName) {
+            "26.47.00.1022347503" -> ExploreSheetStateFingerprint2647
+            "26.49.00.1032234246" -> ExploreSheetStateFingerprint2649
+            else -> ExploreSheetStateFingerprint
+        }
         resolver.method.apply {
             val mergePoint = resolver.instructionMatches.last().index
             val merged = implementation!!.instructions[mergePoint]

@@ -28,7 +28,7 @@ Object.assign(DEMOS, {
       if (tl) tl.textContent = fmt(total, pct);
     };
     // the bubble's resting place is an inline left of its own: clearing it dropped the bubble to the left edge,
-    // half outside the preview, between two rounds (Max, round 139: "starts with the thumbnail clipped")
+    // half outside the preview, between two rounds ("starts with the thumbnail clipped")
     keepRest(bub, "left");
     const reset = () => { if (bub) { bub.classList.remove("dragging"); toRest(bub, "left"); bub.style.opacity = ""; } if (tl) tl.textContent = "7:51"; [played, knob, ring].forEach(e => toRest(e, "transition")); setSeek(p0); };
     onDemoStop(reset);
@@ -57,7 +57,7 @@ Object.assign(DEMOS, {
     dT(() => showPill(queue ? "Queue: Play next · Add to queue" : "Saved to Watch later", 900), hold ? 600 : 150);
     label(`${hold ? "Tap and hold" : "Tap"}: ${queue ? "queue options" : "saves to Watch later"}`, false);
   },
-  // every hint the setting hides, one gesture per round (Max, Nov 24: only the first one showed): pull up
+  // every hint the setting hides, one gesture per round (only the first one showed): pull up
   // on the seekbar, slide back down to cancel, hold the video for 2x
   // the Shorts "Swipe up" tip: it appears over a Short, the arrow nudging up, and goes again
   morphe_hide_shorts_gesture_hints(hidden) {
@@ -84,7 +84,7 @@ Object.assign(DEMOS, {
     const say = (txt, ms, lab) => dT(() => { if (pill) pill.textContent = txt; if (hint) fadeC(hint, !hidden); label(hidden ? `${lab}: no hint appears` : `${lab}: "${txt}"`, hidden); }, ms);
     if (hint) fadeC(hint, false);
     const step = demoStep % 3;
-    // every one of these is a press that stays down, so the finger shows its hold circle for all three (Max, round 139)
+    // every one of these is a press that stays down, so the finger shows its hold circle for all three
     f.classList.add("hold");
     if (step === 0) { place(f, W * .42, H - 16); dT(() => place(f, W * .42, H - 90, 500), 120); say("Pull up for precise seeking", 320, "Pull up on the seekbar"); }
     else if (step === 1) { place(f, W * .42, H - 90); dT(() => place(f, W * .42, H - 26, 420), 120); say("Release to cancel", 360, "Slide back down"); }
@@ -95,7 +95,7 @@ Object.assign(DEMOS, {
 });
 const liveDev = (rew) => `${miniVideo(5)}<span style="position:absolute;left:8px;top:7px;font-size:8px;font-weight:700;background:#cc0000;padding:1px 4px;border-radius:2px">LIVE</span><div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><div class="buf" style="position:absolute;left:${rew}%;right:0;top:0;bottom:0;background:rgba(255,255,255,.35)"></div><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:100%;background:#ff0033;transition:width .9s var(--ease)"></div></div>`;
 scen("seekbar", "live_stream_dvr", (box, on) => {
-  situation("A live stream that blocks rewinding"); // no blue line (Max, Nov 20)
+  situation("A live stream that blocks rewinding"); // no blue line
   box.innerHTML = device("land", liveDev(on ? 0 : 96));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"); const W = dev.clientWidth, H = dev.clientHeight;
   at(150, () => fingerTo(f, W * .9, H * .84)); at(450, () => { fingerTo(f, W * .35, H * .84, 900); if (on) mp.style.width = "35%"; });

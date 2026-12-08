@@ -567,9 +567,12 @@ public final class RamblerTextPipeline {
     }
 
     /**
-     * Strips a single trailing sentence-ending ASCII period (".") while preserving ellipses
-     * ("..."), abbreviations ("e.g.", "U.S.", "Dr.", "etc."), and any trailing whitespace outside
-     * the sentence.
+     * Strips a single trailing sentence-ending period ({@code .}, CJK {@code 。} / {@code ．} /
+     * {@code ｡}, Devanagari danda {@code ।}, or Urdu full stop {@code ۔}) while preserving
+     * ellipses ({@code "..."} / {@code "…"} / {@code "……"}), repeated or standalone period marks
+     * ({@code ".."}, {@code "。。"}, {@code "."}, {@code "。"}), ASCII dotted abbreviations
+     * ({@code "e.g."}, {@code "U.S."}, {@code "Dr."}, {@code "etc."}), and any trailing whitespace
+     * outside the sentence.
      */
     public static String stripTrailingPeriod(String text) {
         if (text == null || text.isEmpty()) {
@@ -579,18 +582,31 @@ public final class RamblerTextPipeline {
         while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
             end--;
         }
-        if (end <= 0 || text.charAt(end - 1) != '.') {
+        if (end <= 0) {
             return text;
         }
-        // Preserve ellipses (".." or "...") and standalone "."
-        if (end == 1 || text.charAt(end - 2) == '.') {
+        char last = text.charAt(end - 1);
+        if (!isTrailingPeriodChar(last)) {
+            return text;
+        }
+        // Preserve ellipses ("..", "...", "。。") and standalone "." / "。"
+        if (end == 1 || isTrailingPeriodChar(text.charAt(end - 2))) {
             return text;
         }
         String core = text.substring(0, end);
-        if (DOTTED_ABBREVIATION.matcher(core).find()) {
+        if (last == '.' && DOTTED_ABBREVIATION.matcher(core).find()) {
             return text;
         }
         return core.substring(0, end - 1) + text.substring(end);
+    }
+
+    private static boolean isTrailingPeriodChar(char ch) {
+        return ch == '.'
+                || ch == '\u3002' // Ideographic full stop (Chinese / Japanese: 。)
+                || ch == '\uFF0E' // Fullwidth full stop (．)
+                || ch == '\uFF61' // Halfwidth ideographic full stop (｡)
+                || ch == '\u0964' // Devanagari danda (Hindi / Marathi / Bengali: ।)
+                || ch == '\u06D4'; // Arabic/Urdu full stop (۔)
     }
 
     // ---- Snippets persistence ----

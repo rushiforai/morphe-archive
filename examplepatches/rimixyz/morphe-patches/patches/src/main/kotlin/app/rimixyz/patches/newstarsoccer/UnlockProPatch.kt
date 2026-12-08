@@ -33,7 +33,7 @@ private const val BB = "Lcom/newstargames/newstarsoccer/bb_;"
 @Suppress("unused")
 val unlockProPatch = patch(
     name = "Unlock Pro features",
-    description = "Unlocks the Pro license, ad removal, pitches/weather and special balls by setting the local license flags the game checks.",
+    description = "Unlocks the Pro license, ad removal, pitches/weather, and special balls locally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_NEWSTARSOCCER)

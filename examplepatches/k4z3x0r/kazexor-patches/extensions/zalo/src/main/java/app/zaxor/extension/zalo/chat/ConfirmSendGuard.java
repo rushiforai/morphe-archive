@@ -6,6 +6,8 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -15,8 +17,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -33,17 +38,21 @@ import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
  * Per-conversation accidental-send guard. When a conversation is marked protected (via Chat Info
- * or Conversation long-press menu), tapping Send pops a 1-tap confirmation dialog before actually
- * dispatching the message, with an optional 60-second temporary unlock for rapid replies.
+ * or Conversation long-press menu), sending text messages — and optionally photos, videos, files,
+ * and voice messages — pops a 1-tap confirmation dialog before dispatching, with an optional
+ * 60-second temporary unlock for rapid replies.
  */
 public final class ConfirmSendGuard {
     private static final String TAG = "ConfirmSendGuard";
     public static final int MENU_ITEM_ID = 0x5A585347; // "ZXSG"
     public static final int CHAT_INFO_ROW_ID = 0x4e80;
     public static final long TEMP_UNLOCK_MS = 60_000L;
+    private static final long IN_FLIGHT_REDISPATCH_GRACE_MS = 2_500L;
+    private static final String CONVERSATION_CLASS = "com.zing.zalo.data.chat.model.tabmessage.Conversation";
 
     private static final ThreadLocal<Boolean> BYPASS_ONCE = new ThreadLocal<>();
     private static final Map<String, Long> TEMP_UNLOCKED_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<String, Long> IN_FLIGHT_UNTIL = new ConcurrentHashMap<>();
 
     private ConfirmSendGuard() { }
 
@@ -51,6 +60,17 @@ public final class ConfirmSendGuard {
     public static String bakedConvIdMethodName() { return "g2"; }
     public static String bakedViewFieldName() { return "a"; }
     public static String bakedComposerTextMethod() { return "v8"; }
+    public static String bakedFileSendMethodName() { return "g7"; }
+    public static String bakedGallerySendMethodName() { return "a7"; }
+    public static String bakedCameraSendMethodName() { return "M2"; }
+    public static String bakedVoiceSendMethodName() { return "e"; }
+    public static String bakedQuickMediaSendMethodName() { return "u"; }
+    public static String bakedNr4SessionFieldName() { return "i"; }
+    public static String bakedChatPresenterFieldName() { return "H1"; }
+
+    public static boolean isMediaVoiceGuardEnabled(Context context) {
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SEND_GUARD_MEDIA_VOICE, true);
+    }
 
     private static String accountSuffix() {
         String acct = ZaloEnv.currentAccount(Patch.CONFIRM_SEND_GUARD);
@@ -82,7 +102,9 @@ public final class ConfirmSendGuard {
         boolean added;
         if (set.contains(convId)) {
             set.remove(convId);
-            TEMP_UNLOCKED_UNTIL.remove(unlockKey(convId));
+            String key = unlockKey(convId);
+            TEMP_UNLOCKED_UNTIL.remove(key);
+            IN_FLIGHT_UNTIL.remove(key);
             added = false;
         } else {
             set.add(convId);
@@ -94,6 +116,7 @@ public final class ConfirmSendGuard {
 
     public static void clearAll(Context context) {
         TEMP_UNLOCKED_UNTIL.clear();
+        IN_FLIGHT_UNTIL.clear();
         if (context == null) return;
         ZaxorPrefs.of(context).edit().remove(prefsKey()).apply();
     }
@@ -102,6 +125,75 @@ public final class ConfirmSendGuard {
     public static boolean shouldPromptConfirmation(boolean guarded, boolean bypassOnce, long unlockedUntilMs, long nowMs) {
         if (!guarded || bypassOnce) return false;
         return unlockedUntilMs <= 0L || nowMs >= unlockedUntilMs;
+    }
+
+    /** Pure helper for media/file/voice interception decisions. */
+    public static boolean shouldPromptMediaConfirmation(boolean mediaGuardEnabled, boolean guarded,
+            boolean bypassOnce, long unlockedUntilMs, long inFlightUntilMs, long nowMs) {
+        if (!mediaGuardEnabled) return false;
+        if (inFlightUntilMs > 0L && nowMs < inFlightUntilMs) return false;
+        return shouldPromptConfirmation(guarded, bypassOnce, unlockedUntilMs, nowMs);
+    }
+
+    /** Pure human-readable summary helper for media/file/voice confirmation dialogs. */
+    public static String describeMediaPayload(String kind, int itemCount, String nameOrPath, boolean vi) {
+        String baseName = extractSafeDisplayName(nameOrPath);
+        if ("voice".equals(kind)) {
+            return vi ? "Tin nhắn thoại" : "Voice message";
+        }
+        if ("file".equals(kind)) {
+            if (itemCount > 1) return vi ? "Tệp đính kèm (" + itemCount + " tệp)" : "File attachments (" + itemCount + " files)";
+            if (!baseName.isEmpty()) return (vi ? "Tệp: " : "File: ") + baseName;
+            return vi ? "Tệp đính kèm" : "File attachment";
+        }
+        if ("camera".equals(kind)) {
+            if (!baseName.isEmpty()) return (vi ? "Ảnh / Video từ Camera: " : "Camera media: ") + baseName;
+            return vi ? "Ảnh / Video từ Camera" : "Camera photo / video";
+        }
+        if (itemCount > 1) {
+            return vi ? "Ảnh / Video (" + itemCount + " mục)" : "Photos / Videos (" + itemCount + " items)";
+        }
+        if (!baseName.isEmpty()) {
+            return (vi ? "Ảnh / Video: " : "Photo / Video: ") + baseName;
+        }
+        return vi ? "Ảnh / Video" : "Photo / Video";
+    }
+
+    public static String extractSafeDisplayName(String path) {
+        if (path == null) return "";
+        String trimmed = path.trim();
+        if (trimmed.isEmpty()) return "";
+        int slash = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+        String name = slash >= 0 ? trimmed.substring(slash + 1) : trimmed;
+        StringBuilder sb = new StringBuilder(Math.min(name.length(), 64));
+        for (int i = 0; i < name.length() && sb.length() < 64; i++) {
+            char c = name.charAt(i);
+            if (!Character.isISOControl(c) && Character.getType(c) != Character.FORMAT) {
+                sb.append(c);
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    /** Strips ISO control and Unicode Bidi format characters from arbitrary preview snippets. */
+    public static String sanitizePreviewSnippet(String raw, int maxLen) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder(Math.min(raw.length(), maxLen + 2));
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (Character.getType(c) == Character.FORMAT) continue;
+            if (Character.isISOControl(c)) {
+                if (sb.length() > 0 && sb.charAt(sb.length() - 1) != ' ') sb.append(' ');
+                continue;
+            }
+            sb.append(c);
+            if (sb.length() >= maxLen) break;
+        }
+        String s = sb.toString().trim();
+        if (raw.trim().length() > maxLen && s.length() >= maxLen) {
+            return s.substring(0, Math.max(1, maxLen - 1)) + "…";
+        }
+        return s;
     }
 
     /** Hooked at entry of {@code ChatPresenter.u7()V}. Returns true when intercepted for confirmation. */
@@ -113,9 +205,10 @@ public final class ConfirmSendGuard {
             String convId = extractConvId(presenter);
             if (convId == null || convId.isEmpty()) return false;
             boolean guarded = isChatGuarded(appContext, convId);
+            long now = SystemClock.elapsedRealtime();
             Long untilObj = TEMP_UNLOCKED_UNTIL.get(unlockKey(convId));
             long until = untilObj != null ? untilObj : 0L;
-            if (!shouldPromptConfirmation(guarded, false, until, SystemClock.elapsedRealtime())) {
+            if (!shouldPromptConfirmation(guarded, false, until, now)) {
                 return false;
             }
             Activity activity = ZaloEnv.topActivity(appContext);
@@ -126,7 +219,12 @@ public final class ConfirmSendGuard {
                 return false;
             }
             Hits.confirmSendGuard();
-            showConfirmDialog(activity, presenter, convId, preview);
+            boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
+            String snippet = sanitizePreviewSnippet(preview, 100);
+            postConfirmDialog(activity, convId,
+                vi ? "Xác nhận gửi tin nhắn?" : "Confirm sending message?",
+                vi ? "Nội dung: \"" + snippet + "\"" : "Message: \"" + snippet + "\"",
+                () -> invokeOriginalSend(presenter));
             return true;
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptSend failed", failure);
@@ -134,16 +232,187 @@ public final class ConfirmSendGuard {
         }
     }
 
-    private static void showConfirmDialog(Activity activity, Object presenter, String convId, String preview) {
+    /** Hooked at entry of {@code ChatPresenter.g7(Lchn;)V} (FileSelectView attachment send). */
+    public static boolean interceptFileSend(Object presenter, Object filePayload) {
+        if (presenter == null || filePayload == null) return false;
+        if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        try {
+            Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
+            String convId = extractConvId(presenter);
+            if (!shouldGuardMediaNow(appContext, convId)) return false;
+            Activity activity = ZaloEnv.topActivity(appContext);
+            if (activity == null) return false;
+            int count = extractCollectionSizeFromObject(filePayload);
+            String firstPath = extractFirstStringFromObject(filePayload);
+            Hits.confirmSendGuard();
+            boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
+            String desc = describeMediaPayload("file", count, firstPath, vi);
+            postConfirmDialog(activity, convId,
+                vi ? "Xác nhận gửi tệp đính kèm?" : "Confirm sending file?",
+                desc,
+                () -> {
+                    markInFlight(convId);
+                    invokeWithBypass(presenter, bakedFileSendMethodName(), new Object[] { filePayload });
+                });
+            return true;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptFileSend failed", failure);
+            return false;
+        }
+    }
+
+    /** Hooked at entry of {@code ChatPresenter.a7(ArrayList, Z)V} (GalleryPickerView send). */
+    public static boolean interceptGallerySend(Object presenter, ArrayList<?> items, boolean flag) {
+        if (presenter == null || !flag || items == null || items.isEmpty()) return false;
+        if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        try {
+            Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
+            String convId = extractConvId(presenter);
+            if (!shouldGuardMediaNow(appContext, convId)) return false;
+            Activity activity = ZaloEnv.topActivity(appContext);
+            if (activity == null) return false;
+            ArrayList<Object> snapshot = new ArrayList<>(items);
+            String firstName = snapshot.isEmpty() ? "" : extractFirstStringFromObject(snapshot.get(0));
+            Hits.confirmSendGuard();
+            boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
+            String desc = describeMediaPayload("media", snapshot.size(), firstName, vi);
+            postConfirmDialog(activity, convId,
+                vi ? "Xác nhận gửi ảnh / video?" : "Confirm sending media?",
+                desc,
+                () -> {
+                    markInFlight(convId);
+                    invokeWithBypass(presenter, bakedGallerySendMethodName(), new Object[] { snapshot, flag });
+                });
+            return true;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptGallerySend failed", failure);
+            return false;
+        }
+    }
+
+    /** Hooked at entry of {@code ChatPresenter.M2(Z, Lcv;, I)V} (in-app Camera send). */
+    public static boolean interceptCameraSend(Object presenter, boolean flag, Object cameraPayload, int src) {
+        if (presenter == null || !flag || cameraPayload == null) return false;
+        if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        try {
+            Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
+            String convId = extractConvId(presenter);
+            if (!shouldGuardMediaNow(appContext, convId)) return false;
+            Activity activity = ZaloEnv.topActivity(appContext);
+            if (activity == null) return false;
+            String firstName = extractFirstStringFromObject(cameraPayload);
+            Hits.confirmSendGuard();
+            boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
+            String desc = describeMediaPayload("camera", 1, firstName, vi);
+            postConfirmDialog(activity, convId,
+                vi ? "Xác nhận gửi ảnh / video từ Camera?" : "Confirm sending camera media?",
+                desc,
+                () -> {
+                    markInFlight(convId);
+                    invokeWithBypass(presenter, bakedCameraSendMethodName(), new Object[] { flag, cameraPayload, src });
+                });
+            return true;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptCameraSend failed", failure);
+            return false;
+        }
+    }
+
+    /** Hooked at entry of {@code Lnr4;->e(String)V} (Voice message send). */
+    public static boolean interceptVoiceSend(Object nr4, String voicePath) {
+        if (nr4 == null || voicePath == null || voicePath.trim().isEmpty()) return false;
+        if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        try {
+            Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
+            String convId = extractConvIdFromNr4(nr4);
+            if (!shouldGuardMediaNow(appContext, convId)) return false;
+            Activity activity = ZaloEnv.topActivity(appContext);
+            if (activity == null) return false;
+            Hits.confirmSendGuard();
+            boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
+            String desc = describeMediaPayload("voice", 1, voicePath, vi);
+            postConfirmDialog(activity, convId,
+                vi ? "Xác nhận gửi tin nhắn thoại?" : "Confirm sending voice note?",
+                desc,
+                () -> {
+                    markInFlight(convId);
+                    invokeWithBypass(nr4, bakedVoiceSendMethodName(), new Object[] { voicePath });
+                });
+            return true;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptVoiceSend failed", failure);
+            return false;
+        }
+    }
+
+    /** Hooked at entry of {@code Lnr4;->u(List, I, I)V} (inline Quick-Picker photo/video send). */
+    public static boolean interceptQuickMediaSend(Object nr4, List<?> items, int arg1, int arg2) {
+        if (nr4 == null || items == null || items.isEmpty()) return false;
+        if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        try {
+            Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
+            String convId = extractConvIdFromNr4(nr4);
+            if (!shouldGuardMediaNow(appContext, convId)) return false;
+            Activity activity = ZaloEnv.topActivity(appContext);
+            if (activity == null) return false;
+            ArrayList<Object> snapshot = new ArrayList<>(items);
+            String firstName = snapshot.isEmpty() ? "" : extractFirstStringFromObject(snapshot.get(0));
+            Hits.confirmSendGuard();
+            boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
+            String desc = describeMediaPayload("media", snapshot.size(), firstName, vi);
+            postConfirmDialog(activity, convId,
+                vi ? "Xác nhận gửi ảnh / video?" : "Confirm sending media?",
+                desc,
+                () -> {
+                    markInFlight(convId);
+                    invokeWithBypass(nr4, bakedQuickMediaSendMethodName(), new Object[] { snapshot, arg1, arg2 });
+                });
+            return true;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CONFIRM_SEND_GUARD, TAG, "interceptQuickMediaSend failed", failure);
+            return false;
+        }
+    }
+
+    private static boolean shouldGuardMediaNow(Context appContext, String convId) {
+        if (appContext == null || convId == null || convId.isEmpty()) return false;
+        String key = unlockKey(convId);
+        long now = SystemClock.elapsedRealtime();
+        Long unlocked = TEMP_UNLOCKED_UNTIL.get(key);
+        Long inFlight = IN_FLIGHT_UNTIL.get(key);
+        return shouldPromptMediaConfirmation(
+            isMediaVoiceGuardEnabled(appContext),
+            isChatGuarded(appContext, convId),
+            false,
+            unlocked != null ? unlocked : 0L,
+            inFlight != null ? inFlight : 0L,
+            now);
+    }
+
+    private static void markInFlight(String convId) {
+        if (convId == null || convId.isEmpty()) return;
+        IN_FLIGHT_UNTIL.put(unlockKey(convId), SystemClock.elapsedRealtime() + IN_FLIGHT_REDISPATCH_GRACE_MS);
+    }
+
+    private static void postConfirmDialog(Activity activity, String convId, String dialogTitle,
+            String detailLine, Runnable onConfirmed) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            showConfirmDialog(activity, convId, dialogTitle, detailLine, onConfirmed);
+        } else {
+            new Handler(Looper.getMainLooper()).post(
+                () -> showConfirmDialog(activity, convId, dialogTitle, detailLine, onConfirmed));
+        }
+    }
+
+    private static void showConfirmDialog(Activity activity, String convId, String dialogTitle,
+            String detailLine, Runnable onConfirmed) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean darkMode = ZaloUi.isDarkMode(activity,
             activity.getWindow() == null ? null : activity.getWindow().getDecorView());
         boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
-        String snippet = (preview == null || preview.trim().isEmpty())
-            ? ""
-            : (preview.trim().length() > 100 ? preview.trim().substring(0, 100) + "…" : preview.trim());
         String msg = (vi
-            ? "Đoạn chat này đang bật Chốt chống gửi nhầm.\n\nNội dung: \"" + snippet + "\"\n\nBạn có chắc chắn muốn gửi?"
-            : "This conversation has Accidental Send Guard active.\n\nMessage: \"" + snippet + "\"\n\nSend anyway?");
+            ? "Đoạn chat này đang bật Chốt chống gửi nhầm.\n\n" + detailLine + "\n\nBạn có chắc chắn muốn gửi?"
+            : "This conversation has Accidental Send Guard active.\n\n" + detailLine + "\n\nSend anyway?");
 
         // Custom dialog where Back press, outside tap, and Cancel are strict NO-OPs (never sends!).
         Dialog dialog = new Dialog(activity);
@@ -160,7 +429,7 @@ public final class ConfirmSendGuard {
         bg.setCornerRadius(ZaloUi.px(activity, 16));
         box.setBackground(bg);
 
-        TextView title = ZaloUi.text(activity, vi ? "Xác nhận gửi tin nhắn?" : "Confirm sending message?", darkMode);
+        TextView title = ZaloUi.text(activity, dialogTitle, darkMode);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         box.addView(title);
@@ -171,19 +440,27 @@ public final class ConfirmSendGuard {
         body.setPadding(0, ZaloUi.px(activity, 8), 0, ZaloUi.px(activity, 14));
         box.addView(body);
 
-        addDialogButton(activity, box, darkMode, vi ? "Gửi tin nhắn này" : "Send this message",
+        final boolean[] acted = { false };
+        addDialogButton(activity, box, darkMode, vi ? "Gửi ngay mục này" : "Send this now",
             ZaloUi.accentColor(darkMode), () -> {
+                if (acted[0]) return;
+                acted[0] = true;
                 dialog.dismiss();
-                invokeOriginalSend(presenter);
+                onConfirmed.run();
             });
         addDialogButton(activity, box, darkMode, vi ? "Mở khóa 60 giây & Gửi" : "Unlock 60s & Send",
             ZaloUi.primaryText(activity, darkMode), () -> {
+                if (acted[0]) return;
+                acted[0] = true;
                 dialog.dismiss();
                 TEMP_UNLOCKED_UNTIL.put(unlockKey(convId), SystemClock.elapsedRealtime() + TEMP_UNLOCK_MS);
-                invokeOriginalSend(presenter);
+                onConfirmed.run();
             });
         addDialogButton(activity, box, darkMode, vi ? "Hủy (không gửi)" : "Cancel (do not send)",
-            0xFFE53935, dialog::dismiss);
+            0xFFE53935, () -> {
+                acted[0] = true;
+                dialog.dismiss();
+            });
 
         dialog.setContentView(box);
         if (dialog.getWindow() != null) {
@@ -281,15 +558,60 @@ public final class ConfirmSendGuard {
     }
 
     private static void invokeOriginalSend(Object presenter) {
+        invokeWithBypass(presenter, bakedSendMethodName(), new Object[0]);
+    }
+
+    private static void invokeWithBypass(Object target, String methodName, Object[] args) {
+        if (target == null || methodName == null) return;
         BYPASS_ONCE.set(Boolean.TRUE);
         try {
-            Method m = findNoArgMethod(presenter.getClass(), bakedSendMethodName());
-            if (m != null) m.invoke(presenter);
+            Method m = findMethodByArity(target.getClass(), methodName, args);
+            if (m == null) {
+                ZaxorLog.w(Patch.CONFIRM_SEND_GUARD, TAG, "re-dispatch target missing: "
+                    + target.getClass().getName() + "." + methodName);
+                return;
+            }
+            m.invoke(target, args);
         } catch (Throwable failure) {
-            ZaxorLog.e(Patch.CONFIRM_SEND_GUARD, TAG, "re-dispatch send failed", failure);
+            ZaxorLog.e(Patch.CONFIRM_SEND_GUARD, TAG, "re-dispatch " + methodName + " failed", failure);
         } finally {
             BYPASS_ONCE.remove();
         }
+    }
+
+    private static Method findMethodByArity(Class<?> cls, String name, Object[] args) {
+        int arity = args == null ? 0 : args.length;
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (!m.getName().equals(name)) continue;
+                Class<?>[] params = m.getParameterTypes();
+                if (params.length != arity) continue;
+                if (paramsMatch(params, args)) {
+                    m.setAccessible(true);
+                    return m;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean paramsMatch(Class<?>[] params, Object[] args) {
+        for (int i = 0; i < params.length; i++) {
+            Object arg = args[i];
+            Class<?> p = params[i];
+            if (arg == null) {
+                if (p.isPrimitive()) return false;
+                continue;
+            }
+            if (p.isPrimitive()) {
+                if (p == boolean.class && arg instanceof Boolean) continue;
+                if (p == int.class && arg instanceof Integer) continue;
+                if (p == long.class && arg instanceof Long) continue;
+                return false;
+            }
+            if (!p.isAssignableFrom(arg.getClass())) return false;
+        }
+        return true;
     }
 
     private static String extractConvId(Object presenter) {
@@ -301,6 +623,132 @@ public final class ConfirmSendGuard {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static String extractConvIdFromNr4(Object nr4) {
+        if (nr4 == null) return null;
+        try {
+            Field sessionField = findField(nr4.getClass(), bakedNr4SessionFieldName());
+            if (sessionField != null) {
+                Object session = sessionField.get(nr4);
+                String cid = extractConvIdFromSession(session);
+                if (cid != null && !cid.isEmpty()) return cid;
+            }
+        } catch (Throwable ignored) { }
+        // Fallback: scan nr4 fields for any ChatSession/Conversation or ChatView -> H1 presenter.
+        try {
+            for (Field f : nr4.getClass().getDeclaredFields()) {
+                if (f.getType().isPrimitive()) continue;
+                f.setAccessible(true);
+                Object v = f.get(nr4);
+                if (v == null) continue;
+                String cid = extractConvIdFromSession(v);
+                if (cid != null && !cid.isEmpty()) return cid;
+                if ("com.zing.zalo.ui.chat.ChatView".equals(v.getClass().getName())) {
+                    Field presField = findField(v.getClass(), bakedChatPresenterFieldName());
+                    if (presField != null) {
+                        Object pres = presField.get(v);
+                        if (pres != null) {
+                            cid = extractConvId(pres);
+                            if (cid != null && !cid.isEmpty()) return cid;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static String extractConvIdFromSession(Object obj) {
+        if (obj == null) return null;
+        if (CONVERSATION_CLASS.equals(obj.getClass().getName())) {
+            try {
+                Field b = findField(obj.getClass(), "b");
+                Object val = b == null ? null : b.get(obj);
+                if (val instanceof String && !((String) val).isEmpty()) return (String) val;
+            } catch (Throwable ignored) { }
+            return null;
+        }
+        try {
+            for (Field f : obj.getClass().getDeclaredFields()) {
+                if (CONVERSATION_CLASS.equals(f.getType().getName())) {
+                    f.setAccessible(true);
+                    Object conv = f.get(obj);
+                    if (conv != null) {
+                        Field b = findField(conv.getClass(), "b");
+                        Object val = b == null ? null : b.get(conv);
+                        if (val instanceof String && !((String) val).isEmpty()) return (String) val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static int extractCollectionSizeFromObject(Object obj) {
+        if (obj == null) return 1;
+        if (obj instanceof Collection) return Math.max(1, ((Collection<?>) obj).size());
+        for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Collection.class.isAssignableFrom(f.getType())) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof Collection && !((Collection<?>) v).isEmpty()) {
+                            return ((Collection<?>) v).size();
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            }
+        }
+        return 1;
+    }
+
+    /** Depth-capped reflective extractor for filenames/URIs inside Zalo send payload wrappers (unit-tested). */
+    public static String extractFirstStringFromObject(Object obj) {
+        return extractFirstStringFromObject(obj, 0);
+    }
+
+    private static String extractFirstStringFromObject(Object obj, int depth) {
+        if (obj == null || depth > 3) return "";
+        if (obj instanceof String) return (String) obj;
+        if (obj instanceof File) return ((File) obj).getName();
+        if (obj instanceof android.net.Uri) {
+            android.net.Uri u = (android.net.Uri) obj;
+            String last = u.getLastPathSegment();
+            return (last != null && !last.isEmpty()) ? last : u.toString();
+        }
+        if (obj instanceof Collection) {
+            for (Object item : (Collection<?>) obj) {
+                String s = extractFirstStringFromObject(item, depth + 1);
+                if (!s.isEmpty()) return s;
+            }
+            return "";
+        }
+        for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                Class<?> ft = f.getType();
+                if (ft == String.class) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof String) {
+                            String s = ((String) v).trim();
+                            if (!s.isEmpty() && (s.contains("/") || s.contains("."))) return s;
+                        }
+                    } catch (Throwable ignored) { }
+                } else if (android.net.Uri.class.isAssignableFrom(ft) || File.class.isAssignableFrom(ft)
+                        || Collection.class.isAssignableFrom(ft)) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        String s = extractFirstStringFromObject(v, depth + 1);
+                        if (!s.isEmpty()) return s;
+                    } catch (Throwable ignored) { }
+                }
+            }
+        }
+        return "";
     }
 
     private static String extractComposerText(Object presenter) {
@@ -364,7 +812,7 @@ public final class ConfirmSendGuard {
                     boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, context);
                     Toast.makeText(context,
                         added
-                            ? (vi ? "Đã bật chốt chống gửi nhầm cho hội thoại này" : "Accidental send guard enabled")
+                            ? (vi ? "Đã bật chốt chống gửi nhầm (tin nhắn + ảnh/tệp/thoại)" : "Accidental send guard enabled (text + media/file/voice)")
                             : (vi ? "Đã tắt chốt chống gửi nhầm" : "Accidental send guard disabled"),
                         Toast.LENGTH_SHORT).show();
                 }
@@ -389,8 +837,8 @@ public final class ConfirmSendGuard {
                 int tint = icon == 0 ? 0 : context.getResources().getIdentifier("TextColor2", "attr", pkg);
                 rows.add(new ChatInfoRows.Row(CHAT_INFO_ROW_ID, icon, tint,
                     vi ? "Chốt chống gửi nhầm (X0R)" : "Confirm before send (X0R)",
-                    vi ? "Hỏi xác nhận trước khi gửi tin nhắn vào đoạn chat này"
-                        : "Ask confirmation before sending messages to this chat",
+                    vi ? "Hỏi xác nhận trước khi gửi tin nhắn, ảnh, tệp hoặc ghi âm"
+                        : "Ask confirmation before sending text, photos, files, or voice notes",
                     guarded));
             }
 

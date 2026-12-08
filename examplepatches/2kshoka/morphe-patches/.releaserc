@@ -2,8 +2,8 @@
  "branches": [
   "main",
   {
-    "name": "Experimental",
-    "prerelease": "experimental"
+    "name": "dev",
+    "prerelease": "dev"
   }
 ],
   "plugins": [

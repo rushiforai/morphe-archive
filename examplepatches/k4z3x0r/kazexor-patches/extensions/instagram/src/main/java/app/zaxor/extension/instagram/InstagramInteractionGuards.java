@@ -102,7 +102,7 @@ public final class InstagramInteractionGuards {
             }
         }
         try {
-            final AlertDialog dlg = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            final AlertDialog dlg = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                     .setTitle(title)
                     .setMessage(message)
                     .setPositiveButton(InstagramI18n.t("Tiếp tục", "Continue"), new DialogInterface.OnClickListener() {
@@ -131,10 +131,10 @@ public final class InstagramInteractionGuards {
             synchronized (ACTIVE_CONFIRM_DIALOGS) {
                 ACTIVE_CONFIRM_DIALOGS.put(activity, dlg);
             }
-            dlg.show();
             if (dlg.getWindow() != null) {
                 InstagramRuntime.applySecureFlagPolicy(dlg.getWindow());
             }
+            dlg.show();
             return true;
         } catch (Throwable t) {
             synchronized (ACTIVE_CONFIRM_DIALOGS) {

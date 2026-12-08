@@ -2,8 +2,8 @@ group = "app.rimixyz"
 
 patches {
     about {
-        name = "rimixyz Morphe Patches"
-        description = "All-in-one personal Morphe patches — Made in Brazil. 100% AI-crafted, tested before release."
+        name = "RimiPatches"
+        description = "Personal Android app & game patches for use with Morphe, tested on a real device before release."
         source = "https://github.com/rimixyz/morphe-patches.git"
         author = "rimixyz"
         contact = "https://github.com/rimixyz/morphe-patches/issues"

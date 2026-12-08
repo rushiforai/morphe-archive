@@ -3,7 +3,6 @@ package app.hushmessenger.patches.controls
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
-import app.morphe.patcher.dex.BytecodeMode
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.ResourcePatchContext
@@ -62,8 +61,7 @@ class ControlLifecycleTest {
             val apk = lifecycleApk(temporary.resolve("input-${selection.name}"), native)
             withLifecycleExtension(extension) { extensionReads ->
                 // Patcher initialization deletes its temporary root, which must not contain the input APK.
-                Patcher(PatcherConfig(apk, temporary.resolve("patcher-${selection.name}").toFile(),
-                    useBytecodeMode = BytecodeMode.STRIP_FAST)).use { patcher ->
+                Patcher(PatcherConfig(apk, temporary.resolve("patcher-${selection.name}").toFile())).use { patcher ->
                     patcher += selection.patches
                     val results = collectLifecycle(patcher)
                     assertEquals(selection.patches, results.map { it.patch }.toSet(), selection.name)

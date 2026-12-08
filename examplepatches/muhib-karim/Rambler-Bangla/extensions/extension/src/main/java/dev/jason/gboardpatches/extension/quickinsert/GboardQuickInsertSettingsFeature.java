@@ -17,7 +17,7 @@ public final class GboardQuickInsertSettingsFeature
         super(
                 GboardPatchesFeatureAvailability.FEATURE_QUICK_INSERT,
                 text(context, R.string.gboard_patches_quick_insert_title),
-                "",
+                text(context, R.string.gboard_patches_quick_insert_summary),
                 text(context, R.string.gboard_patches_quick_insert_title),
                 text(context, R.string.gboard_patches_header_badge),
                 text(context, R.string.gboard_patches_quick_insert_error_title),

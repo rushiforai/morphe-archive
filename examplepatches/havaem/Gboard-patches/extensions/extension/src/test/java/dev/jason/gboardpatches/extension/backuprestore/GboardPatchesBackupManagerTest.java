@@ -60,7 +60,7 @@ public final class GboardPatchesBackupManagerTest {
     }
 
     @Test
-    public void credentialsAndCompleteTopRowScriptsCanBeRestoredSelectively() {
+    public void completeTopRowScriptsRestoreSelectivelyWhileSecretsStayOnThePhone() {
         Map<String, SharedPreferences> stores = stores();
         SharedPreferences ftp = stores.get("lan_ftp_settings");
         SharedPreferences topRow = stores.get("gboard_top_row_swipe_settings");
@@ -71,8 +71,12 @@ public final class GboardPatchesBackupManagerTest {
                 .putInt("slot_1_timeout_ms", 4321)
                 .commit();
         String exported = GboardPatchesBackupManager.exportBackup(stores);
+        assertFalse(exported.contains("secret-password"));
 
-        ftp.edit().clear().putString("current", "replace").commit();
+        ftp.edit().clear()
+                .putString("current", "replace")
+                .putString("pref_lan_ftp_password", "device-password")
+                .commit();
         topRow.edit().clear().putString("current", "replace").commit();
         SharedPreferences core = stores.get("gboard_patches_settings");
         core.edit().putString("current", "leave alone").commit();
@@ -82,8 +86,9 @@ public final class GboardPatchesBackupManagerTest {
                         "gboard-patches.snippets-scripts"));
 
         assertTrue(result.isSuccess());
-        assertEquals("secret-password",
+        assertEquals("device-password",
                 ftp.getString("pref_lan_ftp_password", null));
+        assertFalse(ftp.contains("current"));
         assertEquals("return input + '\\n完整腳本';",
                 topRow.getString("slot_1_script", null));
         assertEquals("JS", topRow.getString("slot_1_label", null));
@@ -390,6 +395,43 @@ public final class GboardPatchesBackupManagerTest {
         assertEquals(6, restored.getInt("pref_snippets_scripts_panel_columns", 0));
         String actionsJson = restored.getString("pref_snippets_scripts_actions_json", "");
         assertTrue("Expected reconstructed legacy slot in actions_json", actionsJson.contains("Legacy0"));
+    }
+
+    @Test
+    public void oldBackupWithAPasswordKeepsThePasswordOnThePhone() throws Exception {
+        Map<String, SharedPreferences> stores = stores();
+        SharedPreferences ftp = stores.get("lan_ftp_settings");
+        JSONObject backup = new JSONObject(GboardPatchesBackupManager.exportBackup(stores));
+        replaceWithString(entriesByModuleId(backup).get("gboard-patches.lan-ftp"),
+                "pref_lan_ftp_password", "from-shared-backup");
+        ftp.edit().putString("pref_lan_ftp_password", "device-password").commit();
+
+        GboardPatchesBackupManager.RestoreResult result = GboardPatchesBackupManager.restoreBackup(
+                stores, backup.toString(), Set.of("gboard-patches.lan-ftp"));
+
+        assertTrue(result.isSuccess());
+        assertEquals("device-password", ftp.getString("pref_lan_ftp_password", null));
+    }
+
+    @Test
+    public void scriptStorageIsBackedUpWithoutSecretLookingEntries() {
+        Map<String, SharedPreferences> stores = stores();
+        SharedPreferences topRow = stores.get("gboard_top_row_swipe_settings");
+        String storageKey = GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_JS_STORAGE_JSON;
+        topRow.edit().putString(storageKey,
+                "{\"counter\":\"3\",\"geminiApiKey\":\"sk-backup\"}").commit();
+        String exported = GboardPatchesBackupManager.exportBackup(stores);
+        assertTrue(exported.contains("counter"));
+        assertFalse(exported.contains("sk-backup"));
+
+        topRow.edit().clear().putString(storageKey, "{\"geminiApiKey\":\"sk-device\"}").commit();
+        GboardPatchesBackupManager.RestoreResult result = GboardPatchesBackupManager.restoreBackup(
+                stores, exported, Set.of("gboard-patches.snippets-scripts"));
+
+        assertTrue(result.isSuccess());
+        String restored = topRow.getString(storageKey, "");
+        assertTrue(restored, restored.contains("\"counter\":\"3\""));
+        assertTrue(restored, restored.contains("\"geminiApiKey\":\"sk-device\""));
     }
 
     private static Map<String, JSONObject> entriesByModuleId(JSONObject backup)

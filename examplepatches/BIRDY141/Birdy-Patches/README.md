@@ -83,10 +83,21 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
   - **Fix YouTube links** — Guided 2-step flow to redirect `youtube.com` and `youtu.be` links to BirdyTV (opens Android 12+ Open-by-default settings directly, or triggers Android TV's native *"Open with → BirdyTV → Always"* picker).
   - **Version & Credits** — Displays the current BirdyTV version, YouTube TV version, and acknowledgments.
 
+## 🎨 Custom Branding (Icon & TV Banner)
+
+You can customize the app name, launcher icon, and Android TV banner directly in **Morphe Manager**:
+
+1. Create a folder on your device (e.g., `Download/BirdyBranding`) and place your `.png` image(s) inside:
+   - **`icon.png`** — Square app icon (recommended: `512×512` `.png`).
+   - **`banner.png`** — 16:9 Android TV home-screen banner (recommended: `320×180` or `640×360` `.png`).
+2. In **Morphe Manager**, select **YouTube for Android TV** → **Select patches** → tap the **⚙️ gear icon** next to **Custom branding**.
+3. Pick your folder for **Custom app icon (PNG)** and/or **Custom TV banner (PNG)** — you can pick the same folder for both, or paste a direct `.png` file path or `https://...png` URL instead. Leave either field blank to keep BirdyTV's default artwork.
+4. Save your options and tap **Patch**.
+
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.7.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v2.7.3](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.7.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 YouTube for Android TV&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -102,10 +113,10 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
 |----------|----------------|-----------|
 | [BirdyTV settings and scripts](#birdytv-settings-and-scripts) | Adds a "BirdyTV" settings menu to YouTube TV. |  |
 | [Change package name](#change-package-name) | Changes the package name so the patched app can be installed next to the original YouTube TV app (most Android TVs will not allow installing it with the default package name) and keeps it running when Google Play Services rejects the new package name. Sign in with an activation code (yt.be/activate). |  |
-| [Custom branding](#custom-branding) | Changes the app name, icon, TV banner and the logo inside the app to BirdyTV's (or another name). | • App name<br>• Custom app icon (PNG path)<br>• Custom TV banner (PNG path) |
+| [Custom branding](#custom-branding) | Changes the app name, icon, TV banner and the logo inside the app to BirdyTV's (or another name). | • App name<br>• Custom app icon (PNG)<br>• Custom TV banner (PNG) |
 | [Disable start on boot](#disable-start-on-boot) | Keeps the app (and MicroG-RE) from starting in the background when the TV is switched on. |  |
 | [Fix volume keys](#fix-volume-keys) | Lets Android handle short presses and held volume keys instead of sending them to the web input method. |  |
-| [GmsCore support](#gmscore-support) | Redirects the app's Google Play Services calls to GmsCore (MicroG-RE). Requires MicroG-RE to be installed. Without it, YouTube for Android TV crashes because Google Play Services rejects DroidGuard for the new package name. |  |
+| [GmsCore support](#gmscore-support) | Redirects the app's Google Play Services calls to GmsCore (MicroG-RE) and prompts to install MicroG-RE if missing. Optional: without this patch, Change package name still prevents Google Play Services crashes so you can sign in via QR code with no MicroG popup. |  |
 | [Spoof device](#spoof-device) | Reports another TV model to YouTube, so it runs on TVs it calls "not compatible". Default: Google Chromecast. | • Brand<br>• Model<br>• Manufacturer<br>• Chipset |
 
 </details>

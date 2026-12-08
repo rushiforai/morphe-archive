@@ -6,13 +6,11 @@ package app.czyeru.extension.tiktok.settings.preference;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.text.TextUtils;
@@ -64,12 +62,13 @@ public final class SettingsMenuPreference extends Preference {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setMinimumHeight(SettingsUi.dp(context, 68));
+        // TikTok's TuxTextCell: 16dp inset, 16dp above and below the text, 20dp leading icon.
+        row.setMinimumHeight(SettingsUi.dp(context, 56));
         row.setPadding(
-                SettingsUi.dp(context, 20),
-                SettingsUi.dp(context, 8),
-                SettingsUi.dp(context, 20),
-                SettingsUi.dp(context, 8)
+                SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 16)
         );
 
         FrameLayout iconFrame = new FrameLayout(context);
@@ -77,33 +76,35 @@ public final class SettingsMenuPreference extends Preference {
         ImageView icon = new ImageView(context);
         icon.setId(android.R.id.icon);
         iconFrame.addView(icon, new FrameLayout.LayoutParams(
-                SettingsUi.dp(context, 40),
-                SettingsUi.dp(context, 40),
+                SettingsUi.dp(context, 20),
+                SettingsUi.dp(context, 20),
                 Gravity.CENTER
         ));
         row.addView(iconFrame, new LinearLayout.LayoutParams(
-                SettingsUi.dp(context, 40),
-                SettingsUi.dp(context, 40)
+                SettingsUi.dp(context, 20),
+                SettingsUi.dp(context, 20)
         ));
 
         LinearLayout labels = new LinearLayout(context);
         labels.setGravity(Gravity.CENTER_VERTICAL);
         labels.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = SettingsUi.text(context, "", 15.5f, SettingsUi.textPrimary(), 1);
+        TextView title = SettingsUi.text(context, "", 16, SettingsUi.textPrimary(), 1);
         title.setId(android.R.id.title);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView summary = SettingsUi.text(context, "", 12.8f, SettingsUi.textSecondary(), 0);
+        TextView summary = SettingsUi.text(context, "", 13, SettingsUi.textSecondary(), 0);
         summary.setId(android.R.id.summary);
         summary.setSingleLine(true);
         summary.setEllipsize(TextUtils.TruncateAt.END);
-        labels.addView(summary, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
+        summaryParams.topMargin = SettingsUi.dp(context, 6);
+        labels.addView(summary, summaryParams);
 
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1);
-        labelParams.leftMargin = SettingsUi.dp(context, 14);
+        labelParams.leftMargin = SettingsUi.dp(context, 8);
         labelParams.rightMargin = SettingsUi.dp(context, 10);
         row.addView(labels, labelParams);
 
@@ -118,7 +119,7 @@ public final class SettingsMenuPreference extends Preference {
     protected void onBindView(View view) {
         super.onBindView(view);
         SettingsUi.styleTitleAndSummary(view);
-        view.setMinimumHeight(SettingsUi.dp(getContext(), 68));
+        view.setMinimumHeight(SettingsUi.dp(getContext(), 56));
         styleText(view);
         styleIcon(view);
         addAccessory(view);
@@ -127,15 +128,15 @@ public final class SettingsMenuPreference extends Preference {
     private void styleText(View view) {
         TextView title = view.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextSize(15.5f);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            title.setTextSize(16);
+            title.setTypeface(SettingsUi.hostFont(getContext(), "Medium"));
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
         }
 
         TextView summary = view.findViewById(android.R.id.summary);
         if (summary != null) {
-            summary.setTextSize(12.8f);
+            summary.setTextSize(13);
             summary.setSingleLine(true);
             summary.setEllipsize(TextUtils.TruncateAt.END);
         }
@@ -146,7 +147,7 @@ public final class SettingsMenuPreference extends Preference {
         if (icon == null) {
             return;
         }
-        int size = SettingsUi.dp(getContext(), 40);
+        int size = SettingsUi.dp(getContext(), 20);
         ViewGroup.LayoutParams params = icon.getLayoutParams();
         params.width = size;
         params.height = size;
@@ -180,7 +181,7 @@ public final class SettingsMenuPreference extends Preference {
                     getContext(),
                     activeCount + " on",
                     11.5f,
-                    SettingsUi.ACCENT,
+                    SettingsUi.accent(),
                     1
             );
             badge.setGravity(Gravity.CENTER);
@@ -209,7 +210,7 @@ public final class SettingsMenuPreference extends Preference {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         BadgeDrawable() {
-            paint.setColor(Color.argb(SettingsUi.isDarkMode() ? 38 : 24, 240, 45, 99));
+            paint.setColor((SettingsUi.ACCENT & 0x00FFFFFF) | ((SettingsUi.isDarkMode() ? 38 : 24) << 24));
         }
 
         @Override
@@ -238,9 +239,9 @@ public final class SettingsMenuPreference extends Preference {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         ChevronDrawable() {
-            paint.setColor(SettingsUi.textDisabled());
+            // TikTok tints its disclosure chevron with the secondary text colour.
+            paint.setColor(SettingsUi.textSecondary());
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.8f);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
         }
@@ -250,6 +251,7 @@ public final class SettingsMenuPreference extends Preference {
             float centerX = getBounds().exactCenterX();
             float centerY = getBounds().exactCenterY();
             float offset = Math.min(getBounds().width(), getBounds().height()) * 0.22f;
+            paint.setStrokeWidth(Math.min(getBounds().width(), getBounds().height()) / 12f);
             canvas.drawLine(centerX - offset, centerY - offset, centerX + offset, centerY, paint);
             canvas.drawLine(centerX + offset, centerY, centerX - offset, centerY + offset, paint);
         }
@@ -270,28 +272,21 @@ public final class SettingsMenuPreference extends Preference {
         }
     }
 
+    /**
+     * The menu glyphs in the way TikTok draws its own settings icons: an outline on a 24 unit grid
+     * with a 2 unit stroke, round caps and joins, in the primary text colour, with no tile behind.
+     */
     private static final class MenuIconDrawable extends Drawable {
         private final Icon icon;
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final RectF oval = new RectF();
 
         MenuIconDrawable(Icon icon) {
             this.icon = icon;
-            fill.setColor(SettingsUi.isDarkMode()
-                    ? Color.argb(255, 23, 23, 29)
-                    : Color.argb(255, 246, 246, 248));
-            border.setColor(SettingsUi.isDarkMode()
-                    ? Color.argb(255, 48, 48, 56)
-                    : Color.argb(255, 224, 224, 228));
-            border.setStyle(Paint.Style.STROKE);
-            border.setStrokeWidth(1f);
-            line.setColor(SettingsUi.isDarkMode()
-                    ? Color.argb(255, 207, 207, 215)
-                    : Color.argb(255, 72, 72, 78));
+            line.setColor(SettingsUi.textPrimary());
             line.setStyle(Paint.Style.STROKE);
-            line.setStrokeWidth(1.8f);
+            line.setStrokeWidth(2f);
             line.setStrokeCap(Paint.Cap.ROUND);
             line.setStrokeJoin(Paint.Join.ROUND);
         }
@@ -299,119 +294,130 @@ public final class SettingsMenuPreference extends Preference {
         @Override
         public void draw(Canvas canvas) {
             RectF bounds = new RectF(getBounds());
-            float radius = bounds.width() * 0.28f;
-            canvas.drawRoundRect(bounds, radius, radius, fill);
-            canvas.drawRoundRect(bounds, radius, radius, border);
-
-            float left = bounds.left + bounds.width() * 0.27f;
-            float right = bounds.right - bounds.width() * 0.27f;
-            float top = bounds.top + bounds.height() * 0.27f;
-            float bottom = bounds.bottom - bounds.height() * 0.27f;
-            float cx = bounds.centerX();
-            float cy = bounds.centerY();
+            float scale = Math.min(bounds.width(), bounds.height()) / 24f;
+            int save = canvas.save();
+            canvas.translate(bounds.centerX() - 12f * scale, bounds.centerY() - 12f * scale);
+            canvas.scale(scale, scale);
+            path.reset();
 
             switch (icon) {
                 case FILTER:
-                    path.reset();
-                    path.moveTo(left, top);
-                    path.lineTo(right, top);
-                    path.lineTo(cx + bounds.width() * 0.06f, cy);
-                    path.lineTo(cx + bounds.width() * 0.06f, bottom);
-                    path.lineTo(cx - bounds.width() * 0.06f, bottom + bounds.height() * 0.05f);
-                    path.lineTo(cx - bounds.width() * 0.06f, cy);
+                    path.moveTo(4f, 5f);
+                    path.lineTo(20f, 5f);
+                    path.lineTo(14f, 12.5f);
+                    path.lineTo(14f, 18f);
+                    path.lineTo(10f, 20f);
+                    path.lineTo(10f, 12.5f);
                     path.close();
-                    canvas.drawPath(path, line);
                     break;
                 case TABS:
+                    path.addRoundRect(new RectF(3f, 5f, 21f, 19f), 2.5f, 2.5f, Path.Direction.CW);
+                    path.moveTo(3f, 9.5f);
+                    path.lineTo(21f, 9.5f);
+                    path.moveTo(10f, 5f);
+                    path.lineTo(10f, 9.5f);
+                    break;
                 case LAYOUT:
-                    canvas.drawRoundRect(new RectF(left, top, right, bottom), 2, 2, line);
-                    canvas.drawLine(left, cy - bounds.height() * 0.07f, right, cy - bounds.height() * 0.07f, line);
-                    if (icon == Icon.TABS) {
-                        canvas.drawLine(cx - bounds.width() * 0.1f, top, cx - bounds.width() * 0.1f,
-                                cy - bounds.height() * 0.07f, line);
-                    } else {
-                        canvas.drawLine(cx - bounds.width() * 0.07f, cy - bounds.height() * 0.07f,
-                                cx - bounds.width() * 0.07f, bottom, line);
-                    }
+                    path.addRoundRect(new RectF(4f, 4f, 20f, 20f), 2.5f, 2.5f, Path.Direction.CW);
+                    path.moveTo(4f, 10f);
+                    path.lineTo(20f, 10f);
+                    path.moveTo(10f, 10f);
+                    path.lineTo(10f, 20f);
                     break;
                 case COMMENTS:
-                    path.reset();
-                    path.moveTo(left, top);
-                    path.lineTo(right, top);
-                    path.lineTo(right, bottom - bounds.height() * 0.08f);
-                    path.lineTo(cx, bottom - bounds.height() * 0.08f);
-                    path.lineTo(left + bounds.width() * 0.06f, bottom);
-                    path.lineTo(left + bounds.width() * 0.08f, bottom - bounds.height() * 0.08f);
-                    path.lineTo(left, bottom - bounds.height() * 0.08f);
+                    path.moveTo(7.5f, 17f);
+                    path.lineTo(6f, 17f);
+                    path.quadTo(3f, 17f, 3f, 14f);
+                    path.lineTo(3f, 7f);
+                    path.quadTo(3f, 4f, 6f, 4f);
+                    path.lineTo(18f, 4f);
+                    path.quadTo(21f, 4f, 21f, 7f);
+                    path.lineTo(21f, 14f);
+                    path.quadTo(21f, 17f, 18f, 17f);
+                    path.lineTo(12.5f, 17f);
+                    path.lineTo(7.5f, 20.5f);
                     path.close();
-                    canvas.drawPath(path, line);
                     break;
                 case DOWNLOADS:
-                    canvas.drawLine(cx, top, cx, cy + bounds.height() * 0.05f, line);
-                    canvas.drawLine(cx, cy + bounds.height() * 0.05f, cx - bounds.width() * 0.1f, cy - bounds.height() * 0.05f, line);
-                    canvas.drawLine(cx, cy + bounds.height() * 0.05f, cx + bounds.width() * 0.1f, cy - bounds.height() * 0.05f, line);
-                    canvas.drawLine(left, bottom, right, bottom, line);
+                    path.moveTo(12f, 4f);
+                    path.lineTo(12f, 15f);
+                    path.moveTo(7f, 10f);
+                    path.lineTo(12f, 15f);
+                    path.lineTo(17f, 10f);
+                    path.moveTo(5f, 20f);
+                    path.lineTo(19f, 20f);
                     break;
                 case REGION:
-                    canvas.drawCircle(cx, cy, bounds.width() * 0.23f, line);
-                    canvas.drawLine(left, cy, right, cy, line);
-                    canvas.drawOval(new RectF(cx - bounds.width() * 0.1f, top, cx + bounds.width() * 0.1f, bottom), line);
+                    path.addCircle(12f, 12f, 9f, Path.Direction.CW);
+                    path.moveTo(3f, 12f);
+                    path.lineTo(21f, 12f);
+                    oval.set(8f, 3f, 16f, 21f);
+                    path.addOval(oval, Path.Direction.CW);
                     break;
                 case BEHAVIOR:
-                    canvas.drawLine(left, top + bounds.height() * 0.05f, right, top + bounds.height() * 0.05f, line);
-                    canvas.drawLine(left, cy, right, cy, line);
-                    canvas.drawLine(left, bottom - bounds.height() * 0.05f, right, bottom - bounds.height() * 0.05f, line);
-                    canvas.drawCircle(cx + bounds.width() * 0.09f, top + bounds.height() * 0.05f, bounds.width() * 0.045f, line);
-                    canvas.drawCircle(cx - bounds.width() * 0.08f, cy, bounds.width() * 0.045f, line);
-                    canvas.drawCircle(cx + bounds.width() * 0.02f, bottom - bounds.height() * 0.05f, bounds.width() * 0.045f, line);
+                    path.moveTo(4f, 7f);
+                    path.lineTo(13f, 7f);
+                    path.moveTo(17f, 7f);
+                    path.lineTo(20f, 7f);
+                    path.addCircle(15f, 7f, 2f, Path.Direction.CW);
+                    path.moveTo(4f, 12f);
+                    path.lineTo(7f, 12f);
+                    path.moveTo(11f, 12f);
+                    path.lineTo(20f, 12f);
+                    path.addCircle(9f, 12f, 2f, Path.Direction.CW);
+                    path.moveTo(4f, 17f);
+                    path.lineTo(12f, 17f);
+                    path.moveTo(16f, 17f);
+                    path.lineTo(20f, 17f);
+                    path.addCircle(14f, 17f, 2f, Path.Direction.CW);
                     break;
                 case LAB:
-                    path.reset();
-                    path.moveTo(cx - bounds.width() * 0.08f, top);
-                    path.lineTo(cx - bounds.width() * 0.08f, cy - bounds.height() * 0.04f);
-                    path.lineTo(left, bottom);
-                    path.lineTo(right, bottom);
-                    path.lineTo(cx + bounds.width() * 0.08f, cy - bounds.height() * 0.04f);
-                    path.lineTo(cx + bounds.width() * 0.08f, top);
-                    canvas.drawPath(path, line);
-                    canvas.drawLine(left + bounds.width() * 0.08f, cy + bounds.height() * 0.09f,
-                            right - bounds.width() * 0.08f, cy + bounds.height() * 0.09f, line);
+                    path.moveTo(8.5f, 3f);
+                    path.lineTo(15.5f, 3f);
+                    path.moveTo(10f, 3f);
+                    path.lineTo(10f, 9.5f);
+                    path.lineTo(4.8f, 18.2f);
+                    path.quadTo(3.9f, 20.5f, 6.5f, 20.5f);
+                    path.lineTo(17.5f, 20.5f);
+                    path.quadTo(20.1f, 20.5f, 19.2f, 18.2f);
+                    path.lineTo(14f, 9.5f);
+                    path.lineTo(14f, 3f);
+                    path.moveTo(7f, 15f);
+                    path.lineTo(17f, 15f);
                     break;
                 case DIAGNOSTICS:
-                    canvas.drawCircle(cx, cy, bounds.width() * 0.16f, line);
-                    canvas.drawLine(cx, top, cx, cy - bounds.height() * 0.16f, line);
-                    canvas.drawLine(cx, cy + bounds.height() * 0.16f, cx, bottom, line);
-                    canvas.drawLine(left, cy, cx - bounds.width() * 0.16f, cy, line);
-                    canvas.drawLine(cx + bounds.width() * 0.16f, cy, right, cy, line);
+                    path.addCircle(12f, 12f, 7f, Path.Direction.CW);
+                    path.addCircle(12f, 12f, 2f, Path.Direction.CW);
+                    path.moveTo(12f, 2.5f);
+                    path.lineTo(12f, 5f);
+                    path.moveTo(12f, 19f);
+                    path.lineTo(12f, 21.5f);
+                    path.moveTo(2.5f, 12f);
+                    path.lineTo(5f, 12f);
+                    path.moveTo(19f, 12f);
+                    path.lineTo(21.5f, 12f);
                     break;
-                case SHARE: {
-                    float nodeRadius = bounds.width() * 0.055f;
-                    float startX = left;
-                    float startY = cy;
-                    float endX = right;
-                    float upperY = top + bounds.height() * 0.04f;
-                    float lowerY = bottom - bounds.height() * 0.04f;
-                    canvas.drawLine(startX, startY, endX, upperY, line);
-                    canvas.drawLine(startX, startY, endX, lowerY, line);
-                    canvas.drawCircle(startX, startY, nodeRadius, line);
-                    canvas.drawCircle(endX, upperY, nodeRadius, line);
-                    canvas.drawCircle(endX, lowerY, nodeRadius, line);
+                case SHARE:
+                    path.addCircle(6f, 12f, 2.5f, Path.Direction.CW);
+                    path.addCircle(18f, 5.5f, 2.5f, Path.Direction.CW);
+                    path.addCircle(18f, 18.5f, 2.5f, Path.Direction.CW);
+                    path.moveTo(8.2f, 10.8f);
+                    path.lineTo(15.8f, 6.7f);
+                    path.moveTo(8.2f, 13.2f);
+                    path.lineTo(15.8f, 17.3f);
                     break;
-                }
             }
+            canvas.drawPath(path, line);
+            canvas.restoreToCount(save);
         }
 
         @Override
         public void setAlpha(int alpha) {
-            fill.setAlpha(alpha);
-            border.setAlpha(alpha);
             line.setAlpha(alpha);
         }
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
-            fill.setColorFilter(colorFilter);
-            border.setColorFilter(colorFilter);
             line.setColorFilter(colorFilter);
         }
 
@@ -422,12 +428,12 @@ public final class SettingsMenuPreference extends Preference {
 
         @Override
         public int getIntrinsicWidth() {
-            return 40;
+            return 24;
         }
 
         @Override
         public int getIntrinsicHeight() {
-            return 40;
+            return 24;
         }
     }
 }

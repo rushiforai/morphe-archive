@@ -6,9 +6,16 @@
 package app.zaxor.extension.chess.gamereview;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,8 +23,12 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+import app.zaxor.extension.chess.ChessI18n;
 import app.zaxor.extension.chess.Features;
 import app.zaxor.extension.chess.Utils;
+import app.zaxor.extension.chess.settings.StudioComponents;
+import app.zaxor.extension.chess.settings.StudioIcons;
+import app.zaxor.extension.chess.settings.StudioThemeEngine;
 import app.zaxor.extension.chess.stockfish.Analysis;
 import app.zaxor.extension.chess.stockfish.FishnetSearch;
 
@@ -219,13 +230,70 @@ public final class GameReview {
 
     /** Asks how Lichess reviews should work (when the welcome screens did not), then runs next (if any). */
     static void askLichessMethod(Activity activity, Runnable next) {
-        new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("Analyze with Lichess")
-            .setItems(METHOD_TITLES, (shown, which) -> {
-                setLichessMethod(which == 0 ? LICHESS_SERVERS : LICHESS_BOARD);
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        StudioThemeEngine.Tokens t = StudioThemeEngine.resolve(activity);
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout card = StudioComponents.card(activity, t);
+        Dialog[] holder = new Dialog[1];
+
+        String[] titles = {
+            ChessI18n.t("Máy chủ Lichess (đăng nhập 1 lần)", METHOD_TITLES[0]),
+            ChessI18n.t("Bàn phân tích Lichess (không cần đăng nhập)", METHOD_TITLES[1])
+        };
+        String[] subs = {
+            ChessI18n.t("Phân tích tự động ngay trong ứng dụng với tài khoản Lichess", "Server-side computer analysis inside the app"),
+            ChessI18n.t("Mở thẳng biên bản ván đấu lên bàn phân tích Lichess", "Opens the game directly on Lichess analysis board")
+        };
+        int[] icons = {StudioIcons.IC_GLOBE, StudioIcons.IC_BOARD};
+        int[][] cols = {{0xFF10B981, 0xFF06B6D4}, {0xFF3B82F6, 0xFF8B5CF6}};
+        String[] methods = {LICHESS_SERVERS, LICHESS_BOARD};
+
+        for (int i = 0; i < 2; i++) {
+            if (i > 0) card.addView(StudioComponents.divider(activity, t, 60));
+            final String chosen = methods[i];
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(StudioComponents.dp(activity, 14), StudioComponents.dp(activity, 12),
+                StudioComponents.dp(activity, 14), StudioComponents.dp(activity, 12));
+            row.setBackground(StudioComponents.rowRipple(t));
+
+            FrameLayout badge = StudioComponents.iconBadge(activity, t,
+                StudioIcons.create(icons[i], Color.WHITE), cols[i][0], cols[i][1], 36);
+            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                StudioComponents.dp(activity, 36), StudioComponents.dp(activity, 36));
+            bLp.setMarginEnd(StudioComponents.dp(activity, 12));
+            row.addView(badge, bLp);
+
+            LinearLayout texts = new LinearLayout(activity);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.addView(StudioComponents.text(activity, titles[i], 14.5f, t.textPrimary, true));
+            TextView sub = StudioComponents.text(activity, subs[i], 12f, t.textSecondary, false);
+            sub.setPadding(0, StudioComponents.dp(activity, 2), 0, 0);
+            texts.addView(sub);
+            row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            ImageView chev = new ImageView(activity);
+            chev.setImageDrawable(StudioIcons.create(StudioIcons.IC_CHEVRON_RIGHT, t.textMuted));
+            row.addView(chev, new LinearLayout.LayoutParams(
+                StudioComponents.dp(activity, 18), StudioComponents.dp(activity, 18)));
+
+            row.setOnClickListener(v -> {
+                StudioComponents.hapticTap(v, t);
+                if (holder[0] != null) holder[0].dismiss();
+                setLichessMethod(chosen);
                 if (next != null) next.run();
-            })
-            .show();
+            });
+            card.addView(row);
+        }
+        body.addView(card);
+
+        holder[0] = StudioComponents.createBottomSheet(activity, t,
+            ChessI18n.t("Phân tích bằng Lichess", "Analyze with Lichess"),
+            ChessI18n.t("Chọn phương thức phân tích Lichess ưa thích của bạn", "Choose how you prefer to run Lichess analysis"),
+            body);
+        if (holder[0] != null) holder[0].show();
     }
 
     // How hard Local Stockfish looks: chess.com's AnalysisDepth names, each a node budget Lichess's

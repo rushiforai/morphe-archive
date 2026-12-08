@@ -185,14 +185,28 @@ public final class GboardRamblerAutoStopRuntime {
         }
     }
 
+    private static volatile Class<?> cachedDurationOfSecondsClass;
+    private static volatile Method cachedDurationOfSecondsMethod;
+    private static volatile Class<?> cachedDurationToMillisClass;
+    private static volatile Method cachedDurationToMillisMethod;
+
     static Object lengthOfSeconds(Object template, int seconds) {
         if (template == null) {
             return null;
         }
         try {
-            Method factory = template.getClass().getMethod("ofSeconds", long.class);
-            if (!Modifier.isStatic(factory.getModifiers())
-                    || !factory.getReturnType().isInstance(template)) {
+            Class<?> cls = template.getClass();
+            Method factory = cachedDurationOfSecondsMethod;
+            if (cachedDurationOfSecondsClass != cls) {
+                Method resolved = cls.getMethod("ofSeconds", long.class);
+                factory = (Modifier.isStatic(resolved.getModifiers())
+                        && resolved.getReturnType().isInstance(template))
+                        ? resolved
+                        : null;
+                cachedDurationOfSecondsMethod = factory;
+                cachedDurationOfSecondsClass = cls;
+            }
+            if (factory == null) {
                 return null;
             }
             return factory.invoke(null, (long) seconds);
@@ -207,7 +221,17 @@ public final class GboardRamblerAutoStopRuntime {
             return 0L;
         }
         try {
-            Object millis = length.getClass().getMethod("toMillis").invoke(length);
+            Class<?> cls = length.getClass();
+            Method toMillis = cachedDurationToMillisMethod;
+            if (cachedDurationToMillisClass != cls) {
+                toMillis = cls.getMethod("toMillis");
+                cachedDurationToMillisMethod = toMillis;
+                cachedDurationToMillisClass = cls;
+            }
+            if (toMillis == null) {
+                return 0L;
+            }
+            Object millis = toMillis.invoke(length);
             return millis instanceof Long value && value.longValue() > 0L ? value.longValue() : 0L;
         } catch (Throwable unavailable) {
             return 0L;

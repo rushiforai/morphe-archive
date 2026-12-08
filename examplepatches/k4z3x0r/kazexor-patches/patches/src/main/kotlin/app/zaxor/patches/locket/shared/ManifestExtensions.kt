@@ -74,6 +74,46 @@ internal fun XmlElement.ensureQuickSettingsTileService(
     }
 }
 
+/**
+ * Ensures a non-root Android `NotificationListenerService` entry exists under `<application>`
+ * (idempotent), with Android 12+ (API 31+) `disabled_filter_types` meta-data blocking personal
+ * notification delivery over Binder while preserving `MediaSessionManager.getActiveSessions`.
+ */
+internal fun XmlElement.ensureNotificationListenerService(
+    serviceName: String,
+    label: String,
+) {
+    val listenerAction = "android.service.notification.NotificationListenerService"
+    val filterMetaName = "android.service.notification.disabled_filter_types"
+    val filterMetaValue = "conversations|alerting|silent|ongoing"
+
+    val existing = children("service").firstOrNull { it.attribute("android:name") == serviceName }
+    val serviceEl = if (existing != null) {
+        existing.setAttribute("android:label", label)
+        existing.setAttribute("android:permission", "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
+        existing.setAttribute("android:exported", "true")
+        existing
+    } else {
+        appendChild("service") {
+            setAttribute("android:name", serviceName)
+            setAttribute("android:label", label)
+            setAttribute("android:permission", "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
+            setAttribute("android:exported", "true")
+        }
+    }
+    val hasIntentFilter = serviceEl.children("intent-filter").any { filter ->
+        filter.children("action").any { it.attribute("android:name") == listenerAction }
+    }
+    if (!hasIntentFilter) {
+        serviceEl.appendChild("intent-filter") {
+            appendChild("action") {
+                setAttribute("android:name", listenerAction)
+            }
+        }
+    }
+    serviceEl.setOrAppendMetaData(filterMetaName, filterMetaValue)
+}
+
 /** Ensures `<receiver android:name="[receiverName]" android:exported="[exported]" />` exists under `<application>` (idempotent). */
 internal fun XmlElement.ensureReceiver(receiverName: String, exported: Boolean = false) {
     val existing = children("receiver").firstOrNull { it.attribute("android:name") == receiverName }
@@ -84,5 +124,37 @@ internal fun XmlElement.ensureReceiver(receiverName: String, exported: Boolean =
     appendChild("receiver") {
         setAttribute("android:name", receiverName)
         setAttribute("android:exported", exported.toString())
+    }
+}
+
+/** Ensures a `<receiver>` with an intent-filter `<action>` exists under `<application>` (idempotent). */
+internal fun XmlElement.ensureReceiverWithAction(
+    receiverName: String,
+    actionName: String,
+    exported: Boolean = false,
+) {
+    val existing = children("receiver").firstOrNull { it.attribute("android:name") == receiverName }
+    if (existing != null) {
+        existing.setAttribute("android:exported", exported.toString())
+        val hasAction = existing.children("intent-filter").any { filter ->
+            filter.children("action").any { it.attribute("android:name") == actionName }
+        }
+        if (!hasAction) {
+            existing.appendChild("intent-filter") {
+                appendChild("action") {
+                    setAttribute("android:name", actionName)
+                }
+            }
+        }
+        return
+    }
+    appendChild("receiver") {
+        setAttribute("android:name", receiverName)
+        setAttribute("android:exported", exported.toString())
+        appendChild("intent-filter") {
+            appendChild("action") {
+                setAttribute("android:name", actionName)
+            }
+        }
     }
 }

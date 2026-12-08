@@ -6,9 +6,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.tiktok.shared.callThroughLocals
+import app.morphe.patches.tiktok.shared.valueIn
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.implementationOrPatchException
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
+import app.onlynazril.patches.tiktok.shared.firstParameterRegister
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -93,21 +96,24 @@ val tiktokResumePlaybackPatch = bytecodePatch(
             throw PatchException("Resume playback: the event type check keeps no answer.")
         }
         val eventTypeRegister = containsResult.registerA
-        if (eventTypeRegister > 15) {
-            throw PatchException("Resume playback: the event type answer is above v15.")
-        }
+        // Not staged: this insert sits where the host's own locals are still live, so a register
+        // that cannot be named in four bits fails the build instead of being borrowed.
+        val eventTypeCall = mutableResume.callThroughLocals(
+            "Resume playback",
+            "invoke-static",
+            "$RESUME_PLAYBACK->allowResumeInThisFeed(Z)Z",
+            false,
+            valueIn("v$eventTypeRegister"),
+        )
         mutableResume.addInstructions(
             containsIndex + 2,
-            "invoke-static {v$eventTypeRegister}, " +
-                "$RESUME_PLAYBACK->allowResumeInThisFeed(Z)Z\n" +
-                "move-result v$eventTypeRegister",
+            "$eventTypeCall\nmove-result v$eventTypeRegister",
         )
 
-        // The aweme is the method's first parameter; remember it so the gate can refuse a
-        // finished item. The first parameter sits at registerCount - parameterTypes.size on both
-        // a static and an instance method.
-        val awemeRegister = mutableResume.implementationOrPatchException("Resume playback")
-            .registerCount - resumePosition.parameterTypes.size
+        // The aweme is the method's first parameter; remember it so the gate can refuse a finished
+        // item. The register comes from the method's own frame rather than from its parameter
+        // count, which ignores the receiver and the extra register a wide parameter takes.
+        val awemeRegister = resumePosition.firstParameterRegister
         mutableResume.addInstructions(
             0,
             "invoke-static/range {v$awemeRegister .. v$awemeRegister}, " +

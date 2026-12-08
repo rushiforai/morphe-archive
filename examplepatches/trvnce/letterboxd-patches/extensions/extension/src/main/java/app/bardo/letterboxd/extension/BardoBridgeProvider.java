@@ -96,6 +96,8 @@ public final class BardoBridgeProvider extends ContentProvider {
     static {
         ALLOWED_PACKAGES.add("io.github.trvnce.bardo");
         ALLOWED_PACKAGES.add("io.github.trvnce.bardo.dev");
+        // Cartelera (cines de Madrid): lee la watchlist y las vistas para cruzarlas con la cartelera.
+        ALLOWED_PACKAGES.add("io.github.trvnce.cartelera");
     }
 
     /**
@@ -108,6 +110,7 @@ public final class BardoBridgeProvider extends ContentProvider {
     static {
         ALLOWED_CERTS.add("db13b5cd6a0146d7f223682174a1bdf183e72a0cea280483d480e46b83bed467"); // Play
         ALLOWED_CERTS.add("e77135065b2bbc1a3c8492051bf220b4d8a5dc98f93de2da9ef062c70dd069e4"); // dev
+        ALLOWED_CERTS.add("b6cc3be177d3766ea4cd8035c12d7e3b1fe16140a15076fab971d7d8fc83b6df"); // Cartelera
     }
 
     /** tmdb:603 → LID. Los ids no cambian: vale para toda la vida del proceso. */

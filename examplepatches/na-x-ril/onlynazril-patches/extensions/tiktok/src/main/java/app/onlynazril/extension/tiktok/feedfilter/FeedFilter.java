@@ -1,6 +1,5 @@
 package app.onlynazril.extension.tiktok.feedfilter;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -47,16 +46,10 @@ public final class FeedFilter {
 
     private static int actions;
     private static int idle;
+    private static int refusedItems;
 
     private FeedFilter() {}
 
-    /**
-     * The page-level entry points, differing in what they are handed and in how much of the filter
-     * they are allowed to run. The feed's own hooks get the full set; the generic page model shared
-     * with profile/search/repost gets the ad filter only. Nothing is kept back when everything
-     * would go: a filtered item is never stored, and the launch page is filtered where the cache is
-     * written instead.
-     */
     /**
      * The page, at the presenter's entry. This is the one point every page passes: a launch page, a
      * scroll, a refresh. The full filter runs here, one-item pages included, because the page
@@ -66,31 +59,33 @@ public final class FeedFilter {
      * copied into the pager yet, so nothing shifts underneath a position the pager holds. An empty
      * result is left as an empty page, which the app already handles, and its next page follows.
      */
-    private static boolean firstPage;
-
-    @SuppressWarnings("unchecked")
     public static void filterPage(Object page) {
         if (!firstPage) {
             firstPage = true;
             Debug.mark("first feed page");
         }
-        List<?> items = asList(Reflect.property(page, "getItems", "items"));
-        Object first = null;
-        if (items != null) {
-            for (Object candidate : items) {
-                if (candidate != null) {
-                    first = candidate;
-                    break;
-                }
-            }
-        }
+        List<Object> items = itemsOf(page);
+        int before = items == null ? 0 : items.size();
+        FeedFilterStats.page();
         filter(page, "page", false, false);
-        if (items == null || first == null || !items.isEmpty()) return;
-        // A page with no items is what the app draws as its own error view, and it waits for the
-        // next request before anything plays. One kept video is the cheaper failure.
-        ((List<Object>) items).add(first);
-        Debug.print("feedfilter: page kept=1, everything else was filtered");
+        // A page filtered down to nothing is left empty, because keeping an item was the leak: the
+        // exception covered the range filters, so a video the feed meant to hide came back on screen
+        // on every page that filtered to nothing, not only at launch.
+        //
+        // Measured on a device with `views >= 1M`: 5 of 24 pages emptied, and the app answers an
+        // empty page with its own error view before it asks for the next one. That is the cost of the
+        // rule, not a defect in it. What the run also showed is that the range was the reason nearly
+        // every page went empty, so the page hook says so here rather than leaving it to the screen.
+        if (items == null || before == 0 || !items.isEmpty()) return;
+        // Zero, because `filter` has already recorded the items it removed: passing `before` here
+        // would count the same drops twice in the total the Tweaks screen shows.
+        FeedFilterStats.record("page emptied by the filter (was " + before + ")", 0);
+        FeedFilterStats.emptied(before);
+        Debug.print("feedfilter: page emptied, all " + before + " items were filtered"
+                + Debug.by(6));
     }
+
+    private static boolean firstPage;
 
     public static void filterGenericSet(Object list) {
         filter(list, "generic-set", true, true);
@@ -100,13 +95,17 @@ public final class FeedFilter {
         filter(page, "generic-clone", true, true);
     }
 
-    /** Whether the item is an ad under the current switch; used by the ad-only list paths. */
-
-    /** Whether the item is an ad under the current switch; the ad-only list uses this. */
+    /**
+     * Whether the item is an ad under the current switch; the ad-only list uses this.
+     * <p>
+     * The switch is read once for the whole batch by the caller that holds a list. This entry point
+     * has no batch, so it asks the settings per item, and a refusal is the rare answer: the ad
+     * filters are only built when the switch is on, and no filter is built at all when it is off.
+     */
     public static boolean shouldRefuse(Object item) {
-        return item != null
-                && FeedFilterSettings.isAdsEnabled()
-                && new AdsFilter().shouldRemove(item);
+        if (item == null) return false;
+        if (!FeedFilterSettings.isAdsEnabled()) return false;
+        return AdsFilter.INSTANCE.shouldRemove(item);
     }
 
     /** A list refused an ad at insertion, which is a path no page hook sees. */
@@ -115,26 +114,9 @@ public final class FeedFilter {
         Debug.print("feedfilter: list refused ad@" + handle(item) + Debug.by(6));
     }
 
-    private static int refusedItems;
-
     public static boolean isSurveyEnabled() {
         return FeedFilterSettings.isSurveyEnabled();
     }
-
-    /**
-     * Whether the launch preload is skipped. The cached first page is one item from a server-side
-     * cache, and it reaches the feed before the switches can remove it without either showing it or
-     * emptying the pager. Skipping the preload leaves the app with its own first load instead.
-     */
-
-
-    /**
-     * Ads only. The live-list wrapper is shared with the detail feed, the profile's own feed and
-     * every other list that uses the same storage, so a LIVE or drama item must not be refused
-     * there: refusing the video the profile just opened leaves the detail pager with nothing to
-     * show (or with the previous feed's items), and a drama video can still be opened from a
-     * profile. The feed's own hooks carry those filters.
-     */
 
     private static String handle(Object item) {
         Object author = Reflect.property(item, "getAuthor", "author");
@@ -197,9 +179,9 @@ public final class FeedFilter {
             return new ArrayList<>(0);
         }
 
-        IFilter ads = FeedFilterSettings.isAdsEnabled() ? new AdsFilter() : null;
-        IFilter live = FeedFilterSettings.isLiveEnabled() ? new LiveFilter() : null;
-        IFilter drama = FeedFilterSettings.isDramaEnabled() ? new DramaFilter() : null;
+        IFilter ads = FeedFilterSettings.isAdsEnabled() ? AdsFilter.INSTANCE : null;
+        IFilter live = FeedFilterSettings.isLiveEnabled() ? LiveFilter.INSTANCE : null;
+        IFilter drama = FeedFilterSettings.isDramaEnabled() ? DramaFilter.INSTANCE : null;
         if (ads == null && live == null && drama == null) return items;
 
         // A single item is the deep-link or current video being inserted. Keep it unless it is an
@@ -213,10 +195,7 @@ public final class FeedFilter {
         List<String> reasons = null;
         for (int i = 0; i < items.size(); i++) {
             Object item = items.get(i);
-            IFilter hit = item != null && ads != null && ads.shouldRemove(item) ? ads
-                    : item != null && live != null && live.shouldRemove(item) ? live
-                    : item != null && drama != null && drama.shouldRemove(item) ? drama
-                    : null;
+            IFilter hit = item == null ? null : matched(ads, live, drama, item);
             if (hit != null) {
                 if (kept == null) {
                     kept = new ArrayList<>(items.size());
@@ -232,7 +211,6 @@ public final class FeedFilter {
 
         int removed = items.size() - kept.size();
         String line = "insert source=" + source
-               
                 + " items=" + items.size()
                 + " kept=" + kept.size()
                 + " removed=" + removed
@@ -242,7 +220,14 @@ public final class FeedFilter {
         return kept;
     }
 
-    @SuppressWarnings("unchecked")
+    /** The first filter that matches this item, or null: ad first, then LIVE, then drama. */
+    private static IFilter matched(IFilter ads, IFilter live, IFilter drama, Object item) {
+        if (ads != null && ads.shouldRemove(item)) return ads;
+        if (live != null && live.shouldRemove(item)) return live;
+        if (drama != null && drama.shouldRemove(item)) return drama;
+        return null;
+    }
+
     private static void filter(Object source, String site, boolean adsOnly, boolean keepSingle) {
         // Every return here is recorded, including the ones that filter nothing. Without that, "the
         // hook never ran" and "it ran and the page was not what we expected" look the same on screen,
@@ -255,9 +240,7 @@ public final class FeedFilter {
         // Two kinds of caller land here: the fetch hands over a page, the storage hands over the
         // list itself. Reading `items` off a list is what once made a hook count pages without ever
         // filtering one.
-        List<?> items = source instanceof List
-                ? (List<?>) source
-                : asList(Reflect.property(source, "getItems", "items"));
+        List<?> items = itemsOf(source);
         if (items == null) {
             FeedFilterStats.record(site + " an argument with no item list", 0);
             return;
@@ -332,6 +315,9 @@ public final class FeedFilter {
      * The filters for this page, resolved once: the switches are read here and not per item, and a
      * count filter is only built when its range would hide something. `adsOnly` is the generic page
      * model's mode, shared with lists that are not the feed.
+     * <p>
+     * The card and ad filters are stateless, so one instance is shared for the process. They used to
+     * be built per page, and the single-item ad check built one per item.
      */
     private static Active active(boolean adsOnly) {
         List<IFilter> filters = new ArrayList<>(3);
@@ -340,17 +326,17 @@ public final class FeedFilter {
         IFilter adsFilter = null;
 
         if (FeedFilterSettings.isAdsEnabled()) {
-            adsFilter = new AdsFilter();
+            adsFilter = AdsFilter.INSTANCE;
             filters.add(adsFilter);
             names.add("ads");
         }
         if (!adsOnly) {
             if (FeedFilterSettings.isLiveEnabled()) {
-                filters.add(new LiveFilter());
+                filters.add(LiveFilter.INSTANCE);
                 names.add("live");
             }
             if (FeedFilterSettings.isDramaEnabled()) {
-                filters.add(new DramaFilter());
+                filters.add(DramaFilter.INSTANCE);
                 names.add("drama");
             }
             long[] views = setRange(FeedFilterSettings.minMaxViews());
@@ -394,7 +380,7 @@ public final class FeedFilter {
     /**
      * A count filter's name with the range it is enforcing, so a drop's reason and the bound that
      * caused it are in the same line. Without the bound, `dropped=[likes=17913]` says an item went
-     * but not why , which is the one thing a report has to settle.
+     * but not why, which is the one thing a report has to settle.
      */
     private static String described(String filter, long[] range) {
         return filter + "[" + bound(range[0]) + ".." + bound(range[1]) + "]";
@@ -435,8 +421,15 @@ public final class FeedFilter {
         return line.toString();
     }
 
-    private static List<?> asList(Object value) {
-        return value instanceof List ? (List<?>) value : null;
+    /**
+     * The item list a hook was handed: the list itself, or the page's own `items`. Typed as
+     * {@link Object} because both callers mutate it in place, and a `List<?>` cannot.
+     */
+    @SuppressWarnings("unchecked")
+    private static List<Object> itemsOf(Object value) {
+        if (value instanceof List) return (List<Object>) value;
+        Object items = Reflect.property(value, "getItems", "items");
+        return items instanceof List ? (List<Object>) items : null;
     }
 
     private static final class Active {

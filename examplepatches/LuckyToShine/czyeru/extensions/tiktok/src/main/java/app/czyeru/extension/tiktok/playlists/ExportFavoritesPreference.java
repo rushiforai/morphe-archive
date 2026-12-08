@@ -67,7 +67,7 @@ public final class ExportFavoritesPreference extends Preference {
     }
 
     /** Before Android 10 the shared Downloads folder needs a permission, so the app's own folder is used. */
-    private static String write(Context context, String name, String mime, byte[] bytes) throws IOException {
+    static String write(Context context, String name, String mime, byte[] bytes) throws IOException {
         if (Build.VERSION.SDK_INT < 29) {
             File file = new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name);
             try (OutputStream output = new FileOutputStream(file)) {

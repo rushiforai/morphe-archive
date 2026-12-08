@@ -5,7 +5,9 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -19,9 +21,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverPlaybackBus;
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ExpressivePalette;
+import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.PaletteTransitionController;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ToolbarScrimDrawable;
+import dev.materialtidal.extension.tidal.playlist.ExpressivePlaylistBridge;
+import dev.materialtidal.extension.tidal.playlist.ExpressivePlaylistFadeOverlay;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
@@ -60,8 +67,13 @@ final class ExpressiveDynamicPageController {
     private final int idDlIconState;
     private final int idDlProgressBar;
     private final int idDlText;
+    private final int idPlayButton;
+    private final int idAppBarLayout;
+    private final int idHeaderContainer;
+    private final int idRoleFilterRv;
 
     private RecyclerView recyclerView;
+    private RecyclerView roleFilterRecyclerView;
     private ViewGroup toolbar;
     private ProgressBar progressBar;
     private boolean isFadingToolbar;
@@ -71,16 +83,16 @@ final class ExpressiveDynamicPageController {
     private final List<ToolbarScrimDrawable> toolbarScrims = new ArrayList<>();
     private float lastCollapseFraction;
     private boolean destroyed;
-    private final WeakHashMap<View, Integer> mixSecondaryStates = new WeakHashMap<>();
 
     private WeakReference<ExpressiveAlbumHeaderController> albumHeaderRef;
     private WeakReference<ExpressiveArtistHeaderController> artistHeaderRef;
+    private WeakReference<MixHeaderController> mixHeaderRef;
 
     static void onViewCreated(Object fragment, View rootView) {
         if (fragment == null || rootView == null) {
             return;
         }
-        if (!MaterialYouConfig.isExpressiveAlbumsEnabled() && !MaterialYouConfig.isExpressiveArtistsEnabled()) {
+        if (!MaterialYouConfig.isMaterialYouEnabled()) {
             return;
         }
         ExpressiveDynamicPageController prev = BY_FRAGMENT.remove(fragment);
@@ -163,6 +175,10 @@ final class ExpressiveDynamicPageController {
         idDlIconState = ExpressiveMediaStyleKit.getId(context, "downloadSecondaryActionButton_iconDownloadState");
         idDlProgressBar = ExpressiveMediaStyleKit.getId(context, "downloadSecondaryActionButton_progressBar");
         idDlText = ExpressiveMediaStyleKit.getId(context, "downloadSecondaryActionButton_text");
+        idPlayButton = ExpressiveMediaStyleKit.getId(context, "playButton");
+        idAppBarLayout = ExpressiveMediaStyleKit.getId(context, "appBarLayout");
+        idHeaderContainer = ExpressiveMediaStyleKit.getId(context, "headerContainer");
+        idRoleFilterRv = ExpressiveMediaStyleKit.getId(context, "roleCategoryFilterRecyclerView");
 
         bindViews();
         applyExpressivePageStyle();
@@ -173,6 +189,10 @@ final class ExpressiveDynamicPageController {
         if (rv instanceof RecyclerView) {
             recyclerView = (RecyclerView) rv;
             BY_RV.put(recyclerView, this);
+        }
+        View roleRv = idRoleFilterRv != 0 ? ExpressiveMediaStyleKit.findView(rootView, idRoleFilterRv) : null;
+        if (roleRv instanceof RecyclerView) {
+            roleFilterRecyclerView = (RecyclerView) roleRv;
         }
         View tb = ExpressiveMediaStyleKit.findView(rootView, ExpressiveMediaStyleKit.getId(context, "toolbar"));
         if (tb instanceof ViewGroup) {
@@ -192,6 +212,8 @@ final class ExpressiveDynamicPageController {
             progressBar.setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
         }
 
+        styleContributorHeaderIfPresent();
+
         if (recyclerView != null) {
             recyclerView.setBackgroundColor(palette.surfaceBase);
             recyclerView.setClipToPadding(false);
@@ -209,6 +231,10 @@ final class ExpressiveDynamicPageController {
                     ExpressiveArtistHeaderController artist = artistHeaderRef != null ? artistHeaderRef.get() : null;
                     if (artist != null) {
                         artist.onScrollUpdated(scrollY);
+                    }
+                    MixHeaderController mix = mixHeaderRef != null ? mixHeaderRef.get() : null;
+                    if (mix != null) {
+                        mix.onScrollUpdated(scrollY);
                     }
                 }
             });
@@ -375,15 +401,28 @@ final class ExpressiveDynamicPageController {
             return;
         }
 
+        if (isGenreHeaderChild(child)) {
+            styleGenreHeader(child);
+            return;
+        }
+
+        View opts = ExpressiveMediaStyleKit.findView(child, idOptions);
         View art = ExpressiveMediaStyleKit.findView(child, idArtwork);
         if (art != null) {
-            ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(
-                    art, ExpressiveMediaStyleKit.dpf(density, 12f), density);
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                if (opts != null) {
+                    ExpressiveCoverShapeViews.attachTrackCover(art, child, idTitle, idArtistName, density);
+                } else {
+                    ExpressiveCoverShapeViews.attachCollectionCover(art, child, idTitle, density);
+                }
+            } else {
+                ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(
+                        art, ExpressiveMediaStyleKit.dpf(density, 12f), density);
+            }
         }
 
         // Apply clean row polish (rounded ripple, subtle metadata tint) only to media track rows;
         // leave title text colors untouched so TIDAL's default active-track highlight remains native.
-        View opts = ExpressiveMediaStyleKit.findView(child, idOptions);
         if (opts != null && MaterialYouConfig.isPlaylistTrackRowPolishEnabled()) {
             ExpressiveMediaStyleKit.styleCleanTrackRow(
                     child,
@@ -427,107 +466,428 @@ final class ExpressiveDynamicPageController {
     }
 
     private void styleMixHeader(View header) {
+        MixHeaderController mix = mixHeaderRef != null ? mixHeaderRef.get() : null;
+        if (mix == null || mix.header != header || mix.mixDestroyed) {
+            if (mix != null) {
+                mix.onDestroy();
+            }
+            mix = new MixHeaderController(header);
+            mixHeaderRef = new WeakReference<>(mix);
+        }
+        mix.onBind();
+        mix.onScrollUpdated(computeHeaderScrollY(recyclerView));
+    }
+
+    private boolean isGenreHeaderChild(View child) {
+        if (child == null || idPlayButton == 0) {
+            return false;
+        }
+        View playBtn = ExpressiveMediaStyleKit.findView(child, idPlayButton);
+        return playBtn != null && playBtn.getClass().getName().endsWith(".IconAndTextButton");
+    }
+
+    private void styleGenreHeader(View header) {
         header.setBackgroundColor(palette.surfaceBase);
-
-        View art = ExpressiveMediaStyleKit.findView(header, idArtwork);
-        if (art instanceof ImageView) {
-            boolean light = MaterialYouColorEngine.isLightMode();
-            int midTopAlpha = light ? 0x38 : 0x20;
-            int midBotAlpha = light ? 0xE2 : 0xD2;
-            GradientDrawable overlay = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{
-                            0x00000000,
-                            MaterialYouColorEngine.withAlpha(palette.surfaceBase, midTopAlpha),
-                            MaterialYouColorEngine.withAlpha(palette.surfaceBase, midBotAlpha),
-                            palette.surfaceBase
-                    });
-            art.setForeground(overlay);
-            art.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        }
-
-        View title = ExpressiveMediaStyleKit.findView(header, idTitle);
-        if (title instanceof TextView) {
-            TextView tv = (TextView) title;
-            tv.setTextColor(palette.onSurface);
-            tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        }
-
-        View sub = ExpressiveMediaStyleKit.findView(header, idSubTitle);
-        if (sub instanceof TextView) {
-            TextView tv = (TextView) sub;
-            tv.setTextColor(palette.onSurfaceVariant);
-            tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        }
-
-        View playBtn = ExpressiveMediaStyleKit.findView(header, idPlaybackFirst);
-        View shuffleBtn = ExpressiveMediaStyleKit.findView(header, idPlaybackSecond);
+        View playBtn = ExpressiveMediaStyleKit.findView(header, idPlayButton);
         if (playBtn != null) {
             ExpressiveMediaStyleKit.stylePrimaryPillButton(playBtn, true, palette, density, idIcon, idText);
             ExpressiveMediaStyleKit.attachSpringPressEffect(playBtn);
+            playBtn.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
         }
-        if (shuffleBtn != null) {
-            boolean shufflePrimary = playBtn == null || playBtn.getVisibility() != View.VISIBLE;
-            ExpressiveMediaStyleKit.stylePrimaryPillButton(shuffleBtn, shufflePrimary, palette, density, idIcon, idText);
-            ExpressiveMediaStyleKit.attachSpringPressEffect(shuffleBtn);
-        }
-
-        View dlBtn = ExpressiveMediaStyleKit.findView(header, idDownloadButton);
-        View favBtn = ExpressiveMediaStyleKit.findView(header, idFavoriteButton);
-        View shareBtn = ExpressiveMediaStyleKit.findView(header, idShareButton);
-        styleMixSecondaryView(favBtn, false);
-        styleMixSecondaryView(dlBtn, true);
-        styleMixSecondaryView(shareBtn, false);
         if (header instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) header;
             for (int i = 0; i < vg.getChildCount(); i++) {
                 View c = vg.getChildAt(i);
-                if (c != null && c != favBtn && c != dlBtn && c != shareBtn) {
-                    String n = c.getClass().getName();
-                    if (n.endsWith(".DownloadSecondaryActionButton")) {
-                        styleMixSecondaryView(c, true);
-                    } else if (n.endsWith(".SecondaryActionButton")) {
-                        styleMixSecondaryView(c, false);
-                    }
+                if (c instanceof TextView && c != playBtn) {
+                    TextView tv = (TextView) c;
+                    boolean isSub = tv.getId() == idSubTitle;
+                    tv.setTextColor(isSub ? palette.onSurfaceVariant : palette.onSurface);
+                    tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
                 }
             }
         }
     }
 
-    private void styleMixSecondaryView(final View btn, final boolean isDownload) {
-        if (btn == null) {
+    private void styleContributorHeaderIfPresent() {
+        View appBar = idAppBarLayout != 0 ? ExpressiveMediaStyleKit.findView(rootView, idAppBarLayout) : null;
+        if (appBar != null) {
+            appBar.setBackgroundColor(palette.surfaceBase);
+            appBar.setElevation(0f);
+        }
+        View headerContainer = idHeaderContainer != 0
+                ? ExpressiveMediaStyleKit.findView(rootView, idHeaderContainer)
+                : null;
+        if (headerContainer != null) {
+            headerContainer.setBackgroundColor(palette.surfaceBase);
+            View art = idArtwork != 0 ? ExpressiveMediaStyleKit.findView(headerContainer, idArtwork) : null;
+            if (art instanceof ImageView) {
+                boolean light = MaterialYouColorEngine.isLightMode(context);
+                GradientDrawable overlay = new GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{
+                                MaterialYouColorEngine.withAlpha(palette.surfaceBase, light ? 0x60 : 0x45),
+                                MaterialYouColorEngine.withAlpha(palette.surfaceBase, light ? 0x30 : 0x20),
+                                MaterialYouColorEngine.withAlpha(palette.surfaceBase, light ? 0xD8 : 0xC8),
+                                palette.surfaceBase
+                        });
+                art.setBackgroundColor(palette.surfaceBase);
+                art.setForeground(overlay);
+                art.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            }
+            if (headerContainer instanceof ViewGroup) {
+                tintNonToolbarTextViews((ViewGroup) headerContainer);
+            }
+        }
+        if (roleFilterRecyclerView != null) {
+            roleFilterRecyclerView.setBackgroundColor(palette.surfaceBase);
+            roleFilterRecyclerView.setClipToPadding(false);
+            roleFilterRecyclerView.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+                @Override
+                public void onChildViewAttachedToWindow(View child) {
+                    if (!destroyed && child != null) {
+                        styleRoleFilterChip(child);
+                    }
+                }
+
+                @Override
+                public void onChildViewDetachedFromWindow(View child) {
+                }
+            });
+            for (int i = 0; i < roleFilterRecyclerView.getChildCount(); i++) {
+                styleRoleFilterChip(roleFilterRecyclerView.getChildAt(i));
+            }
+        }
+    }
+
+    private void tintNonToolbarTextViews(ViewGroup vg) {
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            View c = vg.getChildAt(i);
+            if (c == null || c == toolbar) {
+                continue;
+            }
+            if (c instanceof TextView) {
+                TextView tv = (TextView) c;
+                tv.setTextColor(tv.getId() == idSubTitle ? palette.onSurfaceVariant : palette.onSurface);
+                tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            } else if (c instanceof ViewGroup) {
+                tintNonToolbarTextViews((ViewGroup) c);
+            }
+        }
+    }
+
+    private void styleRoleFilterChip(final View chip) {
+        if (chip == null) {
             return;
         }
-        btn.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-        boolean alreadyTracked = mixSecondaryStates.containsKey(btn);
-        applyMixSecondaryStyleIfChanged(btn, isDownload);
-        if (!alreadyTracked) {
-            btn.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+        applyRoleFilterChipState(chip);
+        ExpressiveMediaStyleKit.attachSpringPressEffect(chip);
+        if (!Boolean.TRUE.equals(STYLED_CHILD_ROWS.get(chip))) {
+            STYLED_CHILD_ROWS.put(chip, Boolean.TRUE);
+            chip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (!destroyed) {
-                    applyMixSecondaryStyleIfChanged(btn, isDownload);
+                    applyRoleFilterChipState(chip);
                 }
             });
         }
     }
 
-    private void applyMixSecondaryStyleIfChanged(View btn, boolean isDownload) {
-        Integer pct = isDownload ? ExpressiveMediaStyleKit.getDownloadVisiblePercentage(btn) : null;
-        int stateKey = isDownload
-                ? ((pct != null ? pct : -1) | (btn.isEnabled() ? 0 : 0x400))
-                : ((btn.isSelected() ? 1 : 0) | (btn.isEnabled() ? 0 : 0x400));
-        Integer prevKey = mixSecondaryStates.get(btn);
-        if (prevKey != null && prevKey == stateKey) {
-            return;
-        }
-        mixSecondaryStates.put(btn, stateKey);
-        if (isDownload) {
-            ExpressiveMediaStyleKit.styleDownloadActionButton(
-                    btn, pct, palette,
-                    idDlRadialGradient, idDlIconState, idDlProgressBar, idDlText);
+    private void applyRoleFilterChipState(View chip) {
+        boolean selected = chip.isSelected() || chip.isActivated();
+        float radius = ExpressiveMediaStyleKit.dpf(density, 1000f);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setShape(GradientDrawable.RECTANGLE);
+        fill.setCornerRadius(radius);
+        if (selected) {
+            fill.setColor(palette.primaryAccent);
         } else {
-            ExpressiveMediaStyleKit.styleStandardSecondaryButton(
-                    btn, btn.isSelected(), btn.isEnabled(), palette,
-                    idIcon, idText, idRadialGradient);
+            fill.setColor(palette.surfaceContainer);
+            fill.setStroke(
+                    Math.max(1, ExpressiveMediaStyleKit.dp(density, 1f)),
+                    MaterialYouColorEngine.withAlpha(palette.outlineVariant, 0x80));
+        }
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(radius);
+        mask.setColor(0xFFFFFFFF);
+        int rippleColor = selected
+                ? MaterialYouColorEngine.withAlpha(palette.onPrimary, 0x26)
+                : MaterialYouColorEngine.withAlpha(palette.primaryAccent, 0x2E);
+        chip.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), fill, mask));
+        chip.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+
+        int fg = selected ? palette.onPrimary : palette.onSurfaceVariant;
+        if (chip instanceof TextView) {
+            TextView tv = (TextView) chip;
+            tv.setTextColor(fg);
+            tv.setTypeface(tv.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
+            tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+        } else if (chip instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) chip;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View c = vg.getChildAt(i);
+                if (c instanceof TextView) {
+                    TextView tv = (TextView) c;
+                    tv.setTextColor(fg);
+                    tv.setTypeface(tv.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
+                    tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+                }
+            }
+        }
+    }
+
+    private final class MixHeaderController implements ExpressivePlaylistBridge.AccentProvider {
+        final View header;
+        final PaletteTransitionController paletteCtrl = new PaletteTransitionController(this::syncColors);
+        final ExpressivePalette activePalette = paletteCtrl.active;
+        final WeakHashMap<View, Integer> secondaryStates = new WeakHashMap<>();
+
+        ImageView artView;
+        TextView titleView;
+        TextView subTitleView;
+        View playBtn;
+        View shuffleBtn;
+        View dlBtn;
+        View favBtn;
+        View shareBtn;
+        final List<View> extraSecondaryBtns = new ArrayList<>();
+        ExpressivePlaylistFadeOverlay fadeOverlay;
+        int heroCoverHeightPx;
+        boolean overlayAdded;
+        boolean mixDestroyed;
+
+        MixHeaderController(View header) {
+            this.header = header;
+            bind();
+            setupOverlay();
+            registerSecondaryCallbacks();
+        }
+
+        private void bind() {
+            View art = ExpressiveMediaStyleKit.findView(header, idArtwork);
+            if (art instanceof ImageView) {
+                artView = (ImageView) art;
+            }
+            View title = ExpressiveMediaStyleKit.findView(header, idTitle);
+            if (title instanceof TextView) {
+                titleView = (TextView) title;
+            }
+            View sub = ExpressiveMediaStyleKit.findView(header, idSubTitle);
+            if (sub instanceof TextView) {
+                subTitleView = (TextView) sub;
+            }
+            playBtn = ExpressiveMediaStyleKit.findView(header, idPlaybackFirst);
+            shuffleBtn = ExpressiveMediaStyleKit.findView(header, idPlaybackSecond);
+            dlBtn = ExpressiveMediaStyleKit.findView(header, idDownloadButton);
+            favBtn = ExpressiveMediaStyleKit.findView(header, idFavoriteButton);
+            shareBtn = ExpressiveMediaStyleKit.findView(header, idShareButton);
+
+            if (header instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) header;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    View c = vg.getChildAt(i);
+                    if (c != null && c != favBtn && c != dlBtn && c != shareBtn) {
+                        String n = c.getClass().getName();
+                        if (n.endsWith(".DownloadSecondaryActionButton") || n.endsWith(".SecondaryActionButton")) {
+                            extraSecondaryBtns.add(c);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void setupOverlay() {
+            if (overlayAdded || artView == null || !(artView.getParent() instanceof ViewGroup)) {
+                return;
+            }
+            overlayAdded = true;
+            ViewGroup parent = (ViewGroup) artView.getParent();
+            boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
+            float statusInset = ExpressiveMediaStyleKit.resolveStatusBarInsetPx(header, density);
+            heroCoverHeightPx = Math.max(ExpressiveMediaStyleKit.dp(density, 280f), artView.getHeight());
+
+            fadeOverlay = new ExpressivePlaylistFadeOverlay(context);
+            fadeOverlay.setHeroFadeEnabled(heroFade);
+            fadeOverlay.setHeroCoverHeightPx(heroCoverHeightPx);
+            fadeOverlay.setStatusBarInsetPx(statusInset);
+            fadeOverlay.setColors(activePalette.surfaceBase, activePalette.atmosphericTint);
+
+            int artIdx = parent.indexOfChild(artView);
+            int initW = artView.getWidth() > 0 ? artView.getWidth() : ViewGroup.LayoutParams.MATCH_PARENT;
+            int initH = artView.getHeight() > 0 ? artView.getHeight() : heroCoverHeightPx;
+            parent.addView(fadeOverlay, Math.max(0, artIdx + 1), new ViewGroup.LayoutParams(initW, initH));
+
+            artView.setForeground(null);
+            artView.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            artView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (mixDestroyed || destroyed || fadeOverlay == null) {
+                    return;
+                }
+                int w = r - l;
+                int h = b - t;
+                if (w > 0 && h > 0) {
+                    heroCoverHeightPx = h;
+                    ViewGroup.LayoutParams lp = fadeOverlay.getLayoutParams();
+                    if (lp != null && (lp.width != w || lp.height != h)) {
+                        lp.width = w;
+                        lp.height = h;
+                        fadeOverlay.setLayoutParams(lp);
+                    }
+                    fadeOverlay.setTranslationX(l);
+                    fadeOverlay.setTranslationY(t);
+                    fadeOverlay.setHeroCoverHeightPx(h);
+                }
+            });
+
+            fadeOverlay.attachArtworkObserver(artView, paletteCtrl::extractFromDrawable);
+        }
+
+        private void registerSecondaryCallbacks() {
+            Runnable refreshSec = this::syncSecondaryButtons;
+            ExpressivePlaylistBridge.registerExternalButton(favBtn, refreshSec);
+            ExpressivePlaylistBridge.registerExternalButton(dlBtn, refreshSec);
+            ExpressivePlaylistBridge.registerExternalButton(shareBtn, refreshSec);
+            for (View extra : extraSecondaryBtns) {
+                ExpressivePlaylistBridge.registerExternalButton(extra, refreshSec);
+            }
+        }
+
+        void onBind() {
+            boolean heroFade = MaterialYouConfig.isPlaylistHeroCoverFadeEnabled();
+            if (fadeOverlay != null) {
+                fadeOverlay.setHeroFadeEnabled(heroFade);
+                fadeOverlay.setStatusBarInsetPx(ExpressiveMediaStyleKit.resolveStatusBarInsetPx(header, density));
+                fadeOverlay.checkArtworkDrawableChanged();
+            }
+            Runnable hintAction = () -> {
+                if (titleView != null) {
+                    CharSequence t = titleView.getText();
+                    if (t != null && t.length() > 0) {
+                        ExpressiveCoverPlaybackBus.setActiveSourceHint(t.toString());
+                    }
+                }
+            };
+            if (playBtn != null) {
+                ExpressiveMediaStyleKit.attachSpringPressEffect(playBtn, hintAction);
+            }
+            if (shuffleBtn != null) {
+                ExpressiveMediaStyleKit.attachSpringPressEffect(shuffleBtn, hintAction);
+            }
+            ExpressivePlaylistBridge.setActiveAccentProvider(this);
+            syncColors();
+        }
+
+        void onScrollUpdated(int totalScrollY) {
+            if (mixDestroyed || destroyed) {
+                return;
+            }
+            int scrollY = Math.max(0, totalScrollY);
+            int range = Math.max(1, heroCoverHeightPx - ExpressiveMediaStyleKit.dp(density, 84f));
+            float collapse = ExpressiveMediaStyleKit.clamp01(scrollY / (float) range);
+            if (artView != null && MaterialYouConfig.isPlaylistHeroCoverFadeEnabled()) {
+                artView.setTranslationY(scrollY * 0.35f);
+            }
+            if (fadeOverlay != null) {
+                fadeOverlay.setCollapseFraction(collapse);
+            }
+        }
+
+        @Override
+        public int getPrimaryAccent() {
+            return activePalette.primaryAccent;
+        }
+
+        private void syncColors() {
+            if (mixDestroyed || destroyed) {
+                return;
+            }
+            header.setBackgroundColor(activePalette.surfaceBase);
+            rootView.setBackgroundColor(activePalette.surfaceBase);
+            if (recyclerView != null) {
+                recyclerView.setBackgroundColor(activePalette.surfaceBase);
+            }
+            if (fadeOverlay != null) {
+                fadeOverlay.setColors(activePalette.surfaceBase, activePalette.atmosphericTint);
+            }
+            if (titleView != null) {
+                titleView.setTextColor(activePalette.onSurface);
+                titleView.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            }
+            if (subTitleView != null) {
+                subTitleView.setTextColor(activePalette.onSurfaceVariant);
+                subTitleView.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            }
+            if (playBtn != null) {
+                ExpressiveMediaStyleKit.stylePrimaryPillButton(playBtn, true, activePalette, density, idIcon, idText);
+            }
+            if (shuffleBtn != null) {
+                boolean shufflePrimary = playBtn == null || playBtn.getVisibility() != View.VISIBLE;
+                ExpressiveMediaStyleKit.stylePrimaryPillButton(
+                        shuffleBtn, shufflePrimary, activePalette, density, idIcon, idText);
+            }
+            syncSecondaryButtons();
+            if (toolbarBlurView != null && toolbarBlurView.getVisibility() == View.VISIBLE) {
+                float bgFrac = ExpressiveMediaStyleKit.smoothstep(0.52f, 0.94f, lastCollapseFraction);
+                toolbarBlurView.updateAppearance(bgFrac, activePalette.surfaceBase);
+            }
+        }
+
+        private void syncSecondaryButtons() {
+            if (mixDestroyed || destroyed) {
+                return;
+            }
+            styleSecondaryView(favBtn, false);
+            styleSecondaryView(dlBtn, true);
+            styleSecondaryView(shareBtn, false);
+            for (View c : extraSecondaryBtns) {
+                styleSecondaryView(c, c.getClass().getName().endsWith(".DownloadSecondaryActionButton"));
+            }
+        }
+
+        private void styleSecondaryView(final View btn, final boolean isDownload) {
+            if (btn == null) {
+                return;
+            }
+            btn.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            boolean alreadyTracked = secondaryStates.containsKey(btn);
+            applySecondaryIfChanged(btn, isDownload);
+            if (!alreadyTracked) {
+                btn.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    if (!mixDestroyed && !destroyed) {
+                        applySecondaryIfChanged(btn, isDownload);
+                    }
+                });
+            }
+        }
+
+        private void applySecondaryIfChanged(View btn, boolean isDownload) {
+            Integer pct = isDownload ? ExpressiveMediaStyleKit.getDownloadVisiblePercentage(btn) : null;
+            int stateKey = (isDownload
+                    ? ((pct != null ? pct : -1) | (btn.isEnabled() ? 0 : 0x400))
+                    : ((btn.isSelected() ? 1 : 0) | (btn.isEnabled() ? 0 : 0x400)))
+                    ^ (activePalette.primaryAccent & 0xFFFF00);
+            Integer prevKey = secondaryStates.get(btn);
+            if (prevKey != null && prevKey == stateKey) {
+                return;
+            }
+            secondaryStates.put(btn, stateKey);
+            if (isDownload) {
+                ExpressiveMediaStyleKit.styleDownloadActionButton(
+                        btn, pct, activePalette,
+                        idDlRadialGradient, idDlIconState, idDlProgressBar, idDlText);
+            } else {
+                ExpressiveMediaStyleKit.styleStandardSecondaryButton(
+                        btn, btn.isSelected(), btn.isEnabled(), activePalette,
+                        idIcon, idText, idRadialGradient);
+            }
+        }
+
+        void onDestroy() {
+            mixDestroyed = true;
+            paletteCtrl.destroy();
+            if (fadeOverlay != null) {
+                fadeOverlay.attachArtworkObserver(null, null);
+            }
+            ExpressivePlaylistBridge.clearActiveAccentProvider(this);
         }
     }
 
@@ -554,6 +914,10 @@ final class ExpressiveDynamicPageController {
         ExpressiveArtistHeaderController artist = artistHeaderRef != null ? artistHeaderRef.get() : null;
         if (artist != null) {
             artist.onDestroy();
+        }
+        MixHeaderController mix = mixHeaderRef != null ? mixHeaderRef.get() : null;
+        if (mix != null) {
+            mix.onDestroy();
         }
     }
 }

@@ -60,6 +60,7 @@ public final class SpotifySettings {
     public static final String KEY_APP_LOCK_PIN = "sp_app_lock_pin"; // redacted from backup!
     public static final String KEY_APP_LOCK_FAILS = "sp_app_lock_fails"; // redacted from backup!
     public static final String KEY_APP_LOCK_LOCKOUT_UNTIL = "sp_app_lock_lockout_until"; // redacted from backup!
+    public static final String KEY_APP_LOCK_GRACE_SEC = "sp_app_lock_grace_sec"; // redacted from backup!
     private static final int MAX_IMPORT_JSON_CHARS = 512 * 1024;
 
     // Shake & Floating pill configuration
@@ -68,20 +69,29 @@ public final class SpotifySettings {
     public static final String KEY_PILL_X_PCT = "sp_pill_x_pct";
     public static final String KEY_PILL_Y_PCT = "sp_pill_y_pct";
 
+    // Wave 4 Studio configuration: Long-Track Bookmarks, Ear Health Guard & Per-Device Audio Profiles
+    public static final String KEY_LONG_TRACK_THRESHOLD_MIN = "sp_long_track_min"; // 5..60, default 10
+    public static final String KEY_LONG_TRACK_AUTO_RESUME = "sp_long_track_auto_resume"; // default true
+    public static final String KEY_EAR_HEALTH_LIMIT_MIN = "sp_ear_health_limit_min"; // 15..120, default 45
+    public static final String KEY_EAR_HEALTH_AUTO_LOWER = "sp_ear_health_auto_lower"; // default false
+    public static final String[] DEVICE_EQ_SLOTS = {"speaker", "wired", "bluetooth", "usb_dac", "car_hdmi"};
+
     // Real versionCode preserved when Disable Play Auto-Updates bumps manifest versionCode
     public static final String KEY_SPOOFED_REAL_VC = "sp_real_version_code";
 
     private static final Set<String> NON_EXPORTABLE_KEYS = new HashSet<>(Arrays.asList(
+            SpotifyPatchFeature.BIOMETRIC_APP_LOCK.prefKey,
+            KEY_PAUSED,
             KEY_APP_LOCK_PIN,
             KEY_APP_LOCK_FAILS,
             KEY_APP_LOCK_LOCKOUT_UNTIL,
+            KEY_APP_LOCK_GRACE_SEC,
             KEY_SAFE_MODE,
             KEY_BOOT_STRIKES,
             KEY_SPOOFED_REAL_VC
     ));
 
     private static final Set<String> EXPORTABLE_EXTRA_KEYS = new HashSet<>(Arrays.asList(
-            KEY_PAUSED,
             KEY_LANGUAGE,
             KEY_SHUFFLE_TAP,
             KEY_SHUFFLE_COOLDOWN_HOURS,
@@ -102,7 +112,18 @@ public final class SpotifySettings {
             KEY_ORIENTATION_MODE,
             KEY_RECENTS_SHIELD,
             KEY_SHAKE_ACTION,
-            KEY_SHAKE_SENSITIVITY
+            KEY_SHAKE_SENSITIVITY,
+            KEY_PILL_X_PCT,
+            KEY_PILL_Y_PCT,
+            KEY_LONG_TRACK_THRESHOLD_MIN,
+            KEY_LONG_TRACK_AUTO_RESUME,
+            KEY_EAR_HEALTH_LIMIT_MIN,
+            KEY_EAR_HEALTH_AUTO_LOWER,
+            "sp_dev_eq_speaker", "sp_dev_bass_speaker", "sp_dev_loud_speaker",
+            "sp_dev_eq_wired", "sp_dev_bass_wired", "sp_dev_loud_wired",
+            "sp_dev_eq_bluetooth", "sp_dev_bass_bluetooth", "sp_dev_loud_bluetooth",
+            "sp_dev_eq_usb_dac", "sp_dev_bass_usb_dac", "sp_dev_loud_usb_dac",
+            "sp_dev_eq_car_hdmi", "sp_dev_bass_car_hdmi", "sp_dev_loud_car_hdmi"
     ));
 
     private static final Set<String> APPLIED_FEATURES = Collections.synchronizedSet(new HashSet<>());
@@ -228,9 +249,9 @@ public final class SpotifySettings {
         return isSecurityFeatureActive(featureId);
     }
 
-    /** Security-critical features (e.g. Biometric/PIN App Lock) remain immune to Master Pause across all KazeXor apps. */
+    /** Security-critical features (e.g. Biometric/PIN App Lock) remain immune to Master Pause & Safe Mode across all KazeXor apps. */
     public static boolean isSecurityFeatureActive(String featureId) {
-        if (isSafeModeActive()) return false;
+        if (isSafeModeActive() && !"biometric_app_lock".equals(featureId)) return false;
         SpotifyPatchFeature feature = SpotifyPatchFeature.byId(featureId);
         if (feature == null) return false;
         if (!APPLIED_FEATURES.isEmpty() && !APPLIED_FEATURES.contains(featureId)) {
@@ -247,8 +268,14 @@ public final class SpotifySettings {
     }
 
     public static void setLanguage(String lang) {
-        if ("vi".equalsIgnoreCase(lang) || "en".equalsIgnoreCase(lang) || "auto".equalsIgnoreCase(lang)) {
-            putString(KEY_LANGUAGE, lang.toLowerCase(Locale.ROOT));
+        if (lang == null || lang.trim().isEmpty()) return;
+        String trimmed = lang.trim();
+        String clean = "auto".equalsIgnoreCase(trimmed)
+                ? app.zaxor.aurora.AuroraI18n.LANG_AUTO
+                : app.zaxor.aurora.AuroraGlobalStrings.canonicalize(trimmed);
+        if (clean != null) {
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(clean);
+            putString(KEY_LANGUAGE, clean);
         }
     }
 
@@ -415,8 +442,107 @@ public final class SpotifySettings {
         putInt(KEY_SHAKE_SENSITIVITY, clamp(level, 0, 2));
     }
 
+    /** Saved floating pill horizontal position in percent (0..100), or -1 for default top-right margin. */
+    public static int getPillXPct() {
+        int raw = getInt(KEY_PILL_X_PCT, -1);
+        return raw < 0 ? -1 : clamp(raw, 0, 100);
+    }
+
+    public static void setPillXPct(int pct) {
+        putIntAsync(KEY_PILL_X_PCT, pct < 0 ? -1 : clamp(pct, 0, 100));
+    }
+
+    /** Saved floating pill vertical position in percent (0..100), or -1 for default top-right margin. */
+    public static int getPillYPct() {
+        int raw = getInt(KEY_PILL_Y_PCT, -1);
+        return raw < 0 ? -1 : clamp(raw, 0, 100);
+    }
+
+    public static void setPillYPct(int pct) {
+        putIntAsync(KEY_PILL_Y_PCT, pct < 0 ? -1 : clamp(pct, 0, 100));
+    }
+
     public static int getRealVersionCode() {
         return parseIntSafe(PATCH_DEFAULTS.get(KEY_SPOOFED_REAL_VC), 0);
+    }
+
+    public static int getLongTrackThresholdMinutes() {
+        return clamp(getInt(KEY_LONG_TRACK_THRESHOLD_MIN, 10), 5, 60);
+    }
+
+    public static void setLongTrackThresholdMinutes(int minutes) {
+        putInt(KEY_LONG_TRACK_THRESHOLD_MIN, clamp(minutes, 5, 60));
+    }
+
+    public static boolean isLongTrackAutoResumeEnabled() {
+        return getBoolean(KEY_LONG_TRACK_AUTO_RESUME, true);
+    }
+
+    public static void setLongTrackAutoResumeEnabled(boolean enabled) {
+        putBoolean(KEY_LONG_TRACK_AUTO_RESUME, enabled);
+    }
+
+    public static int getEarHealthLimitMinutes() {
+        return clamp(getInt(KEY_EAR_HEALTH_LIMIT_MIN, 45), 15, 120);
+    }
+
+    public static void setEarHealthLimitMinutes(int minutes) {
+        putInt(KEY_EAR_HEALTH_LIMIT_MIN, clamp(minutes, 15, 120));
+    }
+
+    public static boolean isEarHealthAutoLowerEnabled() {
+        return getBoolean(KEY_EAR_HEALTH_AUTO_LOWER, false);
+    }
+
+    public static void setEarHealthAutoLowerEnabled(boolean enabled) {
+        putBoolean(KEY_EAR_HEALTH_AUTO_LOWER, enabled);
+    }
+
+    public static boolean isValidDeviceSlot(String slot) {
+        if (slot == null) return false;
+        for (String s : DEVICE_EQ_SLOTS) {
+            if (s.equals(slot)) return true;
+        }
+        return false;
+    }
+
+    public static int getDeviceEqPreset(String slot) {
+        if (!isValidDeviceSlot(slot)) return getEqPreset();
+        return clamp(getInt("sp_dev_eq_" + slot, getEqPreset()), 0, 11);
+    }
+
+    public static int getDeviceBassStrength(String slot) {
+        if (!isValidDeviceSlot(slot)) return getBassStrength();
+        return clamp(getInt("sp_dev_bass_" + slot, getBassStrength()), 0, 1000);
+    }
+
+    public static int getDeviceLoudnessMb(String slot) {
+        if (!isValidDeviceSlot(slot)) return getLoudnessMb();
+        return clamp(getInt("sp_dev_loud_" + slot, getLoudnessMb()), 0, 1500);
+    }
+
+    public static void saveDeviceAudioProfile(String slot, int preset, int bass, int loudMb) {
+        if (!isValidDeviceSlot(slot)) return;
+        int pVal = clamp(preset, 0, 11);
+        int bVal = clamp(bass, 0, 1000);
+        int lVal = clamp(loudMb, 0, 1500);
+        String eqKey = "sp_dev_eq_" + slot;
+        String bassKey = "sp_dev_bass_" + slot;
+        String loudKey = "sp_dev_loud_" + slot;
+        MEMORY_PREFS.put(eqKey, pVal);
+        MEMORY_PREFS.put(bassKey, bVal);
+        MEMORY_PREFS.put(loudKey, lVal);
+        SharedPreferences p = ensurePrefs();
+        if (p != null) {
+            try {
+                p.edit()
+                        .putInt(eqKey, pVal)
+                        .putInt(bassKey, bVal)
+                        .putInt(loudKey, lVal)
+                        .apply();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     // ---- Low-level preference accessors ----
@@ -479,6 +605,15 @@ public final class SpotifySettings {
         }
     }
 
+    public static int getAppLockGraceSec() {
+        int raw = getInt(KEY_APP_LOCK_GRACE_SEC, 0);
+        return Math.max(0, Math.min(3600, raw));
+    }
+
+    public static void setAppLockGraceSec(int sec) {
+        putInt(KEY_APP_LOCK_GRACE_SEC, Math.max(0, Math.min(3600, sec)));
+    }
+
     public static String getString(String key, String fallback) {
         SharedPreferences p = ensurePrefs();
         if (p != null) {
@@ -532,7 +667,6 @@ public final class SpotifySettings {
                     data.put(f.prefKey, isFeatureEnabled(f));
                 }
             }
-            data.put(KEY_PAUSED, isMasterPaused());
             data.put(KEY_LANGUAGE, getLanguage());
             data.put(KEY_SHUFFLE_TAP, isShuffleTapEnabled());
             data.put(KEY_SHUFFLE_COOLDOWN_HOURS, getShuffleCooldownHours());
@@ -554,6 +688,17 @@ public final class SpotifySettings {
             data.put(KEY_RECENTS_SHIELD, isRecentsShieldEnabled());
             data.put(KEY_SHAKE_ACTION, getShakeAction());
             data.put(KEY_SHAKE_SENSITIVITY, getShakeSensitivity());
+            data.put(KEY_PILL_X_PCT, getPillXPct());
+            data.put(KEY_PILL_Y_PCT, getPillYPct());
+            data.put(KEY_LONG_TRACK_THRESHOLD_MIN, getLongTrackThresholdMinutes());
+            data.put(KEY_LONG_TRACK_AUTO_RESUME, isLongTrackAutoResumeEnabled());
+            data.put(KEY_EAR_HEALTH_LIMIT_MIN, getEarHealthLimitMinutes());
+            data.put(KEY_EAR_HEALTH_AUTO_LOWER, isEarHealthAutoLowerEnabled());
+            for (String slot : DEVICE_EQ_SLOTS) {
+                data.put("sp_dev_eq_" + slot, getDeviceEqPreset(slot));
+                data.put("sp_dev_bass_" + slot, getDeviceBassStrength(slot));
+                data.put("sp_dev_loud_" + slot, getDeviceLoudnessMb(slot));
+            }
             root.put("settings", data);
             return root.toString(2);
         } catch (Throwable e) {
@@ -591,17 +736,17 @@ public final class SpotifySettings {
             while (keys.hasNext()) {
                 String k = keys.next();
                 if (!allowed.contains(k) || NON_EXPORTABLE_KEYS.contains(k)) continue;
-                // Never allow portable JSON import to silently disable App Lock or engage Master Pause over an active lock.
-                if (lockProtected && (SpotifyPatchFeature.BIOMETRIC_APP_LOCK.prefKey.equals(k)
-                        || KEY_PAUSED.equals(k) || KEY_RECENTS_SHIELD.equals(k))) {
+                // Never allow portable JSON import to disable Recents Shield over an active lock.
+                if (lockProtected && KEY_RECENTS_SHIELD.equals(k)) {
                     continue;
                 }
                 Object val = data.opt(k);
                 if (val == null || val == JSONObject.NULL) continue;
 
-                if (featureBoolKeys.contains(k) || KEY_PAUSED.equals(k) || KEY_SHUFFLE_TAP.equals(k)
+                if (featureBoolKeys.contains(k) || KEY_SHUFFLE_TAP.equals(k)
                         || KEY_SLEEP_FADE_OUT.equals(k) || KEY_KEEP_SCREEN_ON.equals(k)
-                        || KEY_WARM_TINT.equals(k) || KEY_RECENTS_SHIELD.equals(k)) {
+                        || KEY_WARM_TINT.equals(k) || KEY_RECENTS_SHIELD.equals(k)
+                        || KEY_LONG_TRACK_AUTO_RESUME.equals(k) || KEY_EAR_HEALTH_AUTO_LOWER.equals(k)) {
                     if (val instanceof Boolean) {
                         boolean b = (Boolean) val;
                         MEMORY_PREFS.put(k, b);
@@ -611,9 +756,10 @@ public final class SpotifySettings {
                 } else if (KEY_LANGUAGE.equals(k)) {
                     if (val instanceof String) {
                         String s = ((String) val).trim().toLowerCase(java.util.Locale.ROOT);
-                        if ("auto".equals(s) || "vi".equals(s) || "en".equals(s)) {
+                        if ("auto".equals(s) || "vi".equals(s) || "tr".equals(s) || "en".equals(s)) {
                             MEMORY_PREFS.put(k, s);
                             if (ed != null) ed.putString(k, s);
+                            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(s);
                             count++;
                         }
                     }
@@ -635,8 +781,18 @@ public final class SpotifySettings {
                             count++;
                         }
                     }
-                } else if (val instanceof Number) {
-                    int n = ((Number) val).intValue();
+                } else if (val instanceof Integer || val instanceof Long) {
+                    long rawLong = ((Number) val).longValue();
+                    int n;
+                    if (KEY_ACCENT_COLOR.equals(k)) {
+                        n = (int) rawLong;
+                    } else if (rawLong > Integer.MAX_VALUE) {
+                        n = Integer.MAX_VALUE;
+                    } else if (rawLong < Integer.MIN_VALUE) {
+                        n = Integer.MIN_VALUE;
+                    } else {
+                        n = (int) rawLong;
+                    }
                     Integer clamped = clampImportedInt(k, n);
                     if (clamped != null) {
                         MEMORY_PREFS.put(k, clamped);
@@ -669,6 +825,12 @@ public final class SpotifySettings {
         if (KEY_FONT_SCALE_PCT.equals(key)) return clamp(n, 85, 135);
         if (KEY_ORIENTATION_MODE.equals(key)) return clamp(n, 0, 3);
         if (KEY_SHAKE_SENSITIVITY.equals(key)) return clamp(n, 0, 2);
+        if (KEY_PILL_X_PCT.equals(key) || KEY_PILL_Y_PCT.equals(key)) return n < 0 ? -1 : clamp(n, 0, 100);
+        if (KEY_LONG_TRACK_THRESHOLD_MIN.equals(key)) return clamp(n, 5, 60);
+        if (KEY_EAR_HEALTH_LIMIT_MIN.equals(key)) return clamp(n, 15, 120);
+        if (key.startsWith("sp_dev_eq_") && isValidDeviceSlot(key.substring("sp_dev_eq_".length()))) return clamp(n, 0, 11);
+        if (key.startsWith("sp_dev_bass_") && isValidDeviceSlot(key.substring("sp_dev_bass_".length()))) return clamp(n, 0, 1000);
+        if (key.startsWith("sp_dev_loud_") && isValidDeviceSlot(key.substring("sp_dev_loud_".length()))) return clamp(n, 0, 1500);
         return null;
     }
 

@@ -2,8 +2,9 @@ package id.ikuradachi.patches.crunchyroll.player.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -36,7 +37,7 @@ object PlayerToolbarInitFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;"),
     filters = listOf(
-        literal(0x7f0e0460),
+        resourceLiteral(ResourceType.LAYOUT, "player_toolbar"),
     ),
 )
 

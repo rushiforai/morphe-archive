@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -420,6 +421,12 @@ val linnDsmPlaybackPatch = patch(
         val bridgeClass = mutableClassDefBy(LINN_BRIDGE_CLASS)
         val audioSingletonMethod = audioSingletonMatch.method
         val itemUpdatedMethod = itemUpdatedMatch.method
+        val appGetDiMethod = mutableClassDefBy("Lcom/aspiro/wamp/App;").methods.singleOrNull { m ->
+            m.parameterTypes.isEmpty() &&
+                m.implementation?.instructions?.any { insn ->
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "applicationComponent"
+                } == true
+        } ?: throw PatchException("Could not resolve App.applicationComponent getter for Linn auth")
 
         replaceBridgeMethod(
             bridgeClass,
@@ -439,7 +446,7 @@ val linnDsmPlaybackPatch = patch(
                 new-array v0, v0, [Ljava/lang/String;
                 invoke-static {}, Lcom/aspiro/wamp/App${'$'}a;->a()Lcom/aspiro/wamp/App;
                 move-result-object v1
-                invoke-virtual { v1 }, Lcom/aspiro/wamp/App;->e()Ljl0;
+                invoke-virtual { v1 }, $appGetDiMethod
                 move-result-object v1
                 check-cast v1, $hbaType
                 invoke-virtual { v1 }, $hbaGetCredsMethod
@@ -468,7 +475,7 @@ val linnDsmPlaybackPatch = patch(
             """
                 invoke-static {}, Lcom/aspiro/wamp/App${'$'}a;->a()Lcom/aspiro/wamp/App;
                 move-result-object v0
-                invoke-virtual { v0 }, Lcom/aspiro/wamp/App;->e()Ljl0;
+                invoke-virtual { v0 }, $appGetDiMethod
                 move-result-object v0
                 check-cast v0, $hbaType
                 invoke-virtual { v0 }, $hbaGetUserMgrMethod

@@ -393,8 +393,9 @@ final class LocalAnalysisFlow {
             Class<?> evalClass = types.agd("$AnalyzedPosition$Eval");
 
             Constructor<?> apConstructor = apClass.getConstructor(colorClass, pmClass, smClass, bmClass, String.class, scClass);
-            // PlayedMove: (depth, score, mateIn, moveLan, eval, speech, coachEmotion, skills, skillsHash, boardMarkings)
-            // Everything after the first 7 parameters is optional and defaults to null/empty.
+            // PlayedMove: (depth, score, mateIn, moveLan, eval, speech, coachEmotion, skills,
+            // skillsHash, boardMarkings, explainSteps, variationThemes). Speech and explainSteps are
+            // the engine's output; the rest stays default.
             Constructor<?> pmConstructor = null;
             for (Constructor<?> candidate : pmClass.getConstructors()) {
                 Class<?>[] candidateTypes = candidate.getParameterTypes();
@@ -428,6 +429,26 @@ final class LocalAnalysisFlow {
             Object colorBlack = Enum.valueOf((Class<Enum>) colorClass, "BLACK");
 
             List<Object> positions = new ArrayList<>();
+            // The coach lines are produced by chess.com's engine on our evaluations. Lichess
+            // reviews keep their own text, so only the chess.com path is explained.
+            java.util.Map<Integer, java.util.List<Object>> coachSpeech = java.util.Collections.emptyMap();
+            java.util.Map<Integer, java.util.List<Object>> explainSteps = java.util.Collections.emptyMap();
+            if (!lichess) {
+                long coachStarted = System.currentTimeMillis();
+                // The search is done; the engine is writing the coach lines now.
+                emitter.emit(ipConstructor.newInstance(0.999f, depthEnum, sourceEnum));
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    android.content.Context toastContext = Utils.context();
+                    if (toastContext != null) {
+                        android.widget.Toast.makeText(toastContext, "Loading explanation engine...",
+                            android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+                coachSpeech = CeeExplanations.explain(CeeProbe.repository(), pgn, fens, playedLans, data);
+                explainSteps = CeeExplanations.lastExplainSteps();
+                Log.i(TAG, "coach lines: " + coachSpeech.size() + ", explain lines: " + explainSteps.size()
+                    + " in " + (System.currentTimeMillis() - coachStarted) + " ms");
+            }
             // Tally order matches MovesTally: book, brilliant, greatFind, best, excellent, good,
             // inaccuracy, mistake, blunder, forced, miss
             int[] wT = new int[11];
@@ -482,9 +503,15 @@ final class LocalAnalysisFlow {
                 pmArgs[2] = playedMateIn;                                             // mateIn
                 pmArgs[3] = safePlayed;                                               // moveLan
                 pmArgs[4] = evalValue(evalConstructor, evalIntFirst, playedPv, pvCutoff(playedPv)); // eval
-                pmArgs[5] = new ArrayList<>();                                        // speech
+                pmArgs[5] = new ArrayList<>(coachSpeech.getOrDefault(
+                    i + 1, java.util.Collections.emptyList()));                       // speech
                 pmArgs[6] = null;                                                     // coachEmotion
                 Class<?>[] pmTypes = pmConstructor.getParameterTypes();
+                // explainSteps is the 11th field, after skills, skillsHash and boardMarkings.
+                if (pmTypes.length > 10 && pmTypes[10] == List.class) {
+                    pmArgs[10] = new ArrayList<>(explainSteps.getOrDefault(
+                        i + 1, java.util.Collections.emptyList()));                   // explainSteps
+                }
                 for (int k = 0; k < pmArgs.length && k < pmTypes.length; k++) {
                     pmArgs[k] = coerce(pmTypes[k], pmArgs[k]);
                 }
@@ -759,6 +786,7 @@ final class LocalAnalysisFlow {
             ply.depth = after.depth;
             // The alternative to the best move, when the engine was asked for two lines.
             if (before.lineScores.length > 1 && before.moves.size() > 1) ply.secondScore = before.lineScores[1];
+            if (!before.secondPv.isEmpty()) ply.secondLine = before.secondPv;
             ply.best = (after.over && after.mate != 0)
                 || (bestLan != null && (bestLan.equals(playedNorm) || bestLan.equals(played)));
             // Lichess only judges inaccuracies, mistakes and blunders, and never the engine's own

@@ -111,11 +111,13 @@ val powerSavingModePatch = bytecodePatch(
             }
         }
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val staticAvailability = is2647 || is2649
         val availability = callers.singleOrNull()
             ?: throw PatchException("expected one caller of the min-mode device check, found ${callers.size}")
-        // 26.47 answers availability in a plain static predicate (agqs.aa) instead
-        // of a boxed Dagger provider; every other version keeps the boxed shape.
-        if (is2647) {
+        // 26.47+ answers availability in a plain static predicate instead
+        // of a boxed Dagger provider; earlier versions keep the boxed shape.
+        if (staticAvailability) {
             if (availability.returnType != "Z" || !AccessFlags.STATIC.isSet(availability.accessFlags)) {
                 throw PatchException("min-mode availability predicate changed shape")
             }
@@ -161,7 +163,7 @@ val powerSavingModePatch = bytecodePatch(
                 }
                 addInstructionsWithLabels(
                     gate,
-                    if (is2647) """
+                    if (staticAvailability) """
                         invoke-static {}, $POWER_SAVING->forceAvailable()Z
                         move-result v$scratch
                         if-eqz v$scratch, :google_check
@@ -319,18 +321,33 @@ val powerSavingModePatch = bytecodePatch(
     // in place whichever order the patches ran in.
     finalize {
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val holderType = if (is2647) "Lool;" else "Lomf;"
-        val rowType = if (is2647) "Lbrlr;" else "Lbrdm;"
-        val builderType = if (is2647) "Lbrlp;" else "Lbrdk;"
-        val listType = if (is2647) "Lbwzs;" else "Lbwpw;"
-        val category = if (is2647) "Lbrlo;" else "Lbrdj;"
-        val iconLoader = if (is2647) "Lfzc;->aP(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;" else "Lgez;->aC(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
-        val icon = if (is2647) "0x7f0804d4" else "$BATTERY_ICON"
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val holderType = when { is2649 -> "Lopj;"; is2647 -> "Lool;"; else -> "Lomf;" }
+        val rowType = when { is2649 -> "Lbrnx;"; is2647 -> "Lbrlr;"; else -> "Lbrdm;" }
+        val builderType = when { is2649 -> "Lbrnv;"; is2647 -> "Lbrlp;"; else -> "Lbrdk;" }
+        val listType = when { is2649 -> "Lbxcc;"; is2647 -> "Lbwzs;"; else -> "Lbwpw;" }
+        val category = when { is2649 -> "Lbrnu;"; is2647 -> "Lbrlo;"; else -> "Lbrdj;" }
+        val iconLoader = when {
+            is2649 -> "Lfzs;->aO(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+            is2647 -> "Lfzc;->aP(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+            else -> "Lgez;->aC(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+        }
+        val icon = when { is2649 -> "0x7f0804d4"; is2647 -> "0x7f0804d4"; else -> "$BATTERY_ICON" }
+        val contextFieldRef = when {
+            is2649 -> "$holderType->a:Loaf;"
+            is2647 -> "$holderType->a:Ljava/lang/Object;"
+            else -> "$holderType->a:Lnxh;"
+        }
+        val contextFieldLoad = when {
+            is2649 -> "iget-object v0, p0, $holderType->a:Loaf;"
+            is2647 -> "iget-object v0, p0, $holderType->a:Ljava/lang/Object;\ncheck-cast v0, Landroid/content/Context;"
+            else -> "iget-object v0, p0, $holderType->a:Lnxh;"
+        }
         val rowHolder = mutableClassDefBy(holderType)
         val template = rowHolder.methods.single { it.name == "a" && it.returnType == rowType && it.parameterTypes.isEmpty() }
         val templateRefs = template.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
         listOf(
-            if (is2647) "$holderType->a:Ljava/lang/Object;" else "$holderType->a:Lnxh;", iconLoader, "$rowType->a()$builderType",
+            contextFieldRef, iconLoader, "$rowType->a()$builderType",
             "$builderType->c(I)V", "$builderType->d(Ljava/lang/String;)V", "$builderType->f(I)V",
             "$builderType->e(Landroid/view/View\$OnClickListener;)V", "$category->d:$category", "$builderType->a()$rowType",
         ).forEach { if (it !in templateRefs) throw PatchException("account sheet row builder no longer uses $it") }
@@ -343,8 +360,7 @@ val powerSavingModePatch = bytecodePatch(
                 addInstructions(
                     0,
                     """
-                        ${if (is2647) "iget-object v0, p0, $holderType->a:Ljava/lang/Object;" else "iget-object v0, p0, $holderType->a:Lnxh;"}
-                        ${if (is2647) "check-cast v0, Landroid/content/Context;" else ""}
+                        $contextFieldLoad
                         const v1, $icon
                         invoke-static { v0, v1 }, $iconLoader
                         move-result-object v1
@@ -422,12 +438,19 @@ val powerSavingModePatch = bytecodePatch(
                 """,
             )
         }
-        if (is2647) {
-            addUnderCustomization("Lbrgh;", listOf("Lagnt;"))
-            addUnderCustomization("Lbrel;", listOf("Z"))
-        } else {
-            addUnderCustomization("Lbqye;", listOf("Lagdp;"))
-            addUnderCustomization("Lbqvz;", listOf("Z"))
+        when {
+            is2649 -> {
+                addUnderCustomization("Lbrim;", listOf("Laguj;"))
+                addUnderCustomization("Lbrgr;", listOf("Z"))
+            }
+            is2647 -> {
+                addUnderCustomization("Lbrgh;", listOf("Lagnt;"))
+                addUnderCustomization("Lbrel;", listOf("Z"))
+            }
+            else -> {
+                addUnderCustomization("Lbqye;", listOf("Lagdp;"))
+                addUnderCustomization("Lbqvz;", listOf("Z"))
+            }
         }
     }
 }

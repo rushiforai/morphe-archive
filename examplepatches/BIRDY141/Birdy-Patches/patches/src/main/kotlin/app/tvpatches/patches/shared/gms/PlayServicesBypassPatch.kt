@@ -20,13 +20,17 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchDefinition
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.string
+import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patcher.util.returnEarly
 import app.tvpatches.patches.shared.clone.cloneAppPatch
 import app.tvpatches.patches.shared.clone.setOrGetFallbackPackageName
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 /**
  * Renames the app (so it installs next to the original) and stops it from refusing to run
@@ -80,20 +84,49 @@ fun playServicesBypassPatch(
             }
         }
 
-        // Rename the app's own permissions so it does not clash with the original app
-        // (INSTALL_FAILED_DUPLICATE_PERMISSION). "Clone app" skips this for YouTube because
-        // these patches handle it.
+        // Isolate Google Play Services IPC (DroidGuard, Phenotype, etc.) onto a dummy vendor id so
+        // stock Google Play Services never rejects the renamed/re-signed package with a fatal crash.
+        // If "GmsCore support" is also enabled, it rewrites NO_GMS_VENDOR_GROUP_ID -> app.revanced.
+        rewriteGmsStrings("com.google", NO_GMS_VENDOR_GROUP_ID)
+
+        arrayOf(
+            "$fromPackageName.SuggestionProvider" to "$toPackageName.SuggestionProvider",
+            "$fromPackageName.fileprovider" to "$toPackageName.fileprovider",
+        ).forEach { (fromString, toString) ->
+            string(fromString).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+                val register = getInstruction<OneRegisterInstruction>(index).registerA
+                replaceInstruction(
+                    index,
+                    BuilderInstruction21c(
+                        Opcode.CONST_STRING,
+                        register,
+                        ImmutableStringReference(toString),
+                    )
+                )
+            }
+        }
+
+        // Rename the app's own permissions, authorities, and c2dm references so it installs
+        // cleanly next to stock YouTube TV without crashing even when GmsCore support is off.
         val permissionRenames = mapOf(
             "$fromPackageName.permission.C2D_MESSAGE" to "$toPackageName.permission.C2D_MESSAGE",
             "$fromPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" to
                 "$toPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            "com.google.android.c2dm" to "$NO_GMS_VENDOR_GROUP_ID.android.c2dm",
         )
         resourceXml("AndroidManifest.xml").use { manifest ->
             manifest.elements().forEach { element ->
                 element.attributeNames.forEach attributes@{ name ->
                     val value = element.attribute(name) ?: return@attributes
-                    val replaced = permissionRenames[value] ?: return@attributes
-                    element.setAttribute(name, replaced)
+                    var replaced = if ((name == "package" || name == "android:authorities") &&
+                        value.startsWith(fromPackageName)
+                    ) {
+                        toPackageName + value.removePrefix(fromPackageName)
+                    } else {
+                        value
+                    }
+                    permissionRenames.forEach { (from, to) -> replaced = replaced.replace(from, to) }
+                    if (replaced != value) element.setAttribute(name, replaced)
                 }
             }
         }

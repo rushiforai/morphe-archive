@@ -337,7 +337,7 @@ see_through_tab_bar_standard	標準
 see_through_tab_bar_light	較透明
 see_through_tab_bar_clear	最透明
 see_through_tab_bar_picked	Messenger 重新啟動後會顯示%1$s
-see_through_tab_bar_help	霧面透出的聊天內容最少，最透明則最多。
+see_through_tab_bar_help	霧面會在 Android 12 以上把列後方的聊天模糊化，最透明則透出最多。
 story_row_size_picked	限時動態列現在以 %1$s 顯示
 story_row_size_help	%1$s 最接近 Messenger 原本的大小，%2$s 最小。
 thin_story_rings_picked	限時動態外框現在以 %1$s 顯示
@@ -489,6 +489,9 @@ follow_phone_theme	跟隨手機的深色模式
 follow_phone_theme_help	手機使用深色模式時，此設定畫面會變為深色，否則為淺色。Messenger 本身不受影響。
 light_follows_phone	「跟隨手機的深色模式」已開啟，因此由手機決定外觀。你的設定已儲存。
 theme_help	預設使用深色主題。你的設定會保留。
+settings_language	設定語言
+settings_language_follow	與 Messenger 相同
+settings_language_help	這些設定和 HushMessenger 自己的訊息所用的語言。Messenger 維持自己的語言。
 theme_status_wallpaper	Material You 會使用桌布的顏色。選擇強調色或貼上主題即可使用自己的顏色。
 theme_status_saved	已儲存「%s」主題。開啟 Material You 時會使用它。
 theme_status_unnamed	已儲存你的主題。開啟 Material You 時會使用它。
@@ -742,6 +745,7 @@ message_log_by_date	最新的在前
 message_log_all_chats	所有聊天室
 message_log_chat_count	訊息：%s
 message_log_no_match	沒有符合的已存訊息。
+message_log_no_unsent	記錄開始後還沒有人收回訊息。
 message_log_save_text	存成文字檔
 message_log_save_csv	存成 CSV
 message_log_save_help	儲存目前顯示的內容。檔案沒有加密。
@@ -779,6 +783,14 @@ message_log_keep_voice_help	語音訊息寫進記錄時就先下載，對方收�
 message_log_clip_play	播放語音訊息
 message_log_clip_stop	停止
 message_log_clip_missing	無法播放這則語音訊息。
+message_log_seek	播放位置
+message_log_media_save	儲存
+message_log_media_saved	已儲存。
+message_log_media_save_failed	無法儲存，請再試一次。
+message_log_media_delete	刪除
+message_log_media_deleted	已從記錄中刪除。
+message_log_media_delete_failed	無法刪除，請再試一次。
+message_log_media_restore_failed	無法復原。
 message_log_button	聊天室頂端的按鈕
 message_log_button_help	在新訊息按鈕旁放一個時鐘，點一下就能開啟紀錄。
 message_log_menu_row	「選單」分頁中的項目

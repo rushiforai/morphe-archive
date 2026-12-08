@@ -51,8 +51,14 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
             isExperimental = true,
             description = "Glyphchemy 18.8.1 fork target.",
         ),
+        AppTarget(
+            version = "18.8.3.1022711984-beta-arm64-v8a",
+            isExperimental = false,
+            description = "Glyphchemy 18.8.3 fork target.",
+        ),
     ),
 )
+
 /**
  * Compatibility for the Rambler patches that have been proven to apply on the 18.8.1 fork target.
  *
@@ -80,6 +86,16 @@ internal val FORK_COMPATIBILITY_GBOARD = Compatibility(
             version = "18.8.1.1022711984-beta-arm64-v8a",
             isExperimental = false,
             description = "Glyphchemy 18.8.1 fork target.",
+        ),
+        AppTarget(
+            version = "18.8.3.1022711984-beta-arm64-v8a",
+            isExperimental = false,
+            description = "Glyphchemy 18.8.3 fork target.",
+        ),
+        AppTarget(
+            version = "18.8.3.1022711984-release-arm64-v8a",
+            isExperimental = false,
+            description = "Glyphchemy 18.8.3 release target.",
         ),
     ),
 )

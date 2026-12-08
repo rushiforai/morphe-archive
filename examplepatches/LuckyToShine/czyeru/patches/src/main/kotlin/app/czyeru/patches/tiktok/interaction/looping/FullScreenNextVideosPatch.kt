@@ -53,6 +53,26 @@ internal object FullScreenPlayableFingerprint : Fingerprint(
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 
+/**
+ * The same test on 48.1.3 (065r.LJIJ), which dropped the override experiment and so its string:
+ * two of a singleton's (Aweme)Z checks, then its own class's (Aweme, Z, Z)Z.
+ */
+internal object FullScreenPlayableNoOverrideFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(FULL_SCREEN_VIDEO),
+    custom = { method, classDef ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation?.instructions?.let { code ->
+            val calls = code.mapNotNull { it.getReference<MethodReference>() }
+            calls.filter { it.parameterTypes.map(CharSequence::toString) == listOf(FULL_SCREEN_VIDEO) && it.returnType == "Z" }
+                .groupBy { it.definingClass }.values.any { group -> group.map { it.name }.distinct().size == 2 } &&
+                calls.any {
+                    it.definingClass == classDef.type && it.returnType == "Z" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(FULL_SCREEN_VIDEO, "Z", "Z")
+                }
+        } == true
+    },
+)
+
 /** What the viewer takes as its first page off For You (n71 on 47.9.3): the first video of its list, alone. */
 internal object FullScreenFirstPageFingerprint : Fingerprint(
     definingClass = FULL_SCREEN_VIEW_MODEL,
@@ -197,6 +217,8 @@ val fullScreenNextVideosPatch = bytecodePatch(
         val position = mutableClassDefBy(page.list.definingClass).fullScreenReadPosition()
             ?: throw PatchException("$PATCH: the viewer's list has no read position")
         firstPage.addInstructions(page.at, fullScreenFirstPageHook(page, position))
-        mutableClassDefBy(FULL_SCREEN_NEXT_VIDEOS).swapPlayableStub(FullScreenPlayableFingerprint.method)
+        mutableClassDefBy(FULL_SCREEN_NEXT_VIDEOS).swapPlayableStub(
+            FullScreenPlayableFingerprint.methodOrNull ?: FullScreenPlayableNoOverrideFingerprint.method,
+        )
     }
 }

@@ -16,7 +16,8 @@ private class RuntimeComponent111(profile: RuntimeProfile111, repository: Runtim
     @JvmField val e3 = Any() // Beta.9's field now belongs to another provider.
 }
 private class RuntimeProgress111(val contentType: String, val videoId: String, val season: Int?, val episode: Int?)
-private class RuntimeCard111(@JvmField val r: RuntimeProgress111, @JvmField val s: Any? = null)
+private class RuntimeCard111(@JvmField val r: RuntimeProgress111, @JvmField val s: Any? = null,
+                             @JvmField val z: Boolean = true) // z = the card's captured isFocused
 private typealias RuntimeMeta111 = com.nuvio.tv.domain.model.Meta
 private typealias RuntimeNext111 = com.nuvio.tv.domain.model.NextToWatch
 private class RuntimeState111(@JvmField val b: RuntimeMeta111?, @JvmField val h: RuntimeNext111?, @JvmField val f: List<Any> = emptyList())
@@ -118,9 +119,17 @@ fun main() = runBlocking {
         state.value = RuntimeState111(RuntimeMeta111("series", "tt2"), RuntimeNext111("tt2:3:5", 3, 5))
         delay(100)
         check("resolved:tt2:3:5" !in repository.seen)
+        // Only the card that keeps focus for one second is searched.
+        val passedOver = RuntimeProgress111("movie", "passed-over", null, null)
+        NuvioStreamPreload.onContinueWatching(RuntimeCard111(passedOver, z = true))
+        delay(200)
+        NuvioStreamPreload.onContinueWatching(RuntimeCard111(passedOver, z = false))
+        NuvioStreamPreload.onContinueWatching(RuntimeCard111(RuntimeProgress111("movie", "visible-only", null, null), z = false))
+        delay(1_300)
+        check("passed-over" !in repository.localSearches && "visible-only" !in repository.localSearches)
         repository.l.value = true
         NuvioStreamPreload.onContinueWatching(RuntimeCard111(RuntimeProgress111("movie", "paused", null, null)))
-        delay(50)
+        delay(1_300) // Past the focus delay: the delayed offer still respects playback ownership.
         check("paused" !in repository.seen)
         repository.l.value = false
         profile.f.value = 2
@@ -134,7 +143,7 @@ fun main() = runBlocking {
         check(Log.messages.count { "Preload started" in it && "video=tt1:2:3" in it } == 2)
         check(Log.messages.any { "addonGroups=1 sources=1" in it })
         check(Log.messages.none { "resolved:tt2" in it })
-        println("PASS: production runtime resolves lazy Hilt provider, preloads off UI thread, reuses playback sources, observes movie/episode targets, stops on clear, and isolates profiles")
+        println("PASS: production runtime resolves lazy Hilt provider, preloads only the focused Continue Watching card after 1 s, preloads off UI thread, reuses playback sources, observes movie/episode targets, stops on clear, and isolates profiles")
 
         repository.l.value = true
         val playerFlow = MutableStateFlow(RuntimePlayerState111("ttnext:1:1", RuntimePlayerNext111("ttnext:1:2", 1, 2)))

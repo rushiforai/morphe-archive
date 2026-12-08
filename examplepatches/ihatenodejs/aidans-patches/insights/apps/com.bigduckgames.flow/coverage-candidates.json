@@ -1,0 +1,97 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/flow-free/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 65,
+            "start": 64
+          },
+          "note": "Documentation describes the Firebase Analytics and Crashlytics tracking surface.",
+          "path": "docs/flow-free/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-bigduckgames-flow-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.bigduckgames.flow",
+      "patchId": "Remove Tracking",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents Firebase Analytics and Crashlytics; compiled metadata declares Remove Tracking for 6.0. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "6.0",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "advertising",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "partial",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/flow-free/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 39,
+            "start": 39
+          },
+          "note": "Documentation lists the advertising mediation adapters.",
+          "path": "docs/flow-free/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-bigduckgames-flow-002",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.bigduckgames.flow",
+      "patchId": "Remove Ads",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents AppLovin MAX mediation with nine named adapters; compiled metadata declares Remove Ads for seven advertising SDKs. Adapter coverage beyond that declaration is unresolved. No application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "6.0",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.bigduckgames.flow",
+  "schemaVersion": 1
+}

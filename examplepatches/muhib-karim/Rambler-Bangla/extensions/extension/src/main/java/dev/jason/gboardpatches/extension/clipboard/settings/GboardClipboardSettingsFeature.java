@@ -13,6 +13,7 @@ import dev.jason.gboardpatches.extension.clipboardcontentlimit.GboardClipboardCo
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerKeyboardPrefs;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
@@ -20,7 +21,7 @@ public final class GboardClipboardSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardClipboard";
     private static final String EMPTY_PREVIEW_MESSAGE = "";
-    private static final String FALLBACK_HEADER_BADGE = "Gboard";
+    private static final String FALLBACK_HEADER_BADGE = "Rambler Bangla";
     private static final String FALLBACK_ENTRY_TITLE = "Clipboard";
     private static final String FALLBACK_ENTRY_SUMMARY =
             "Adjusts clipboard retention, item limits, preview lines, metadata labels, order"
@@ -65,6 +66,15 @@ public final class GboardClipboardSettingsFeature
     @Override
     public String getEntrySummary() {
         return entrySummary;
+    }
+
+    @Override
+    public String getEntryBadge(Context context) {
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        if (prefs == null) {
+            return null;
+        }
+        return GboardClipboardSettings.readClipboardEnabled(prefs) ? "On" : "Off";
     }
 
     @Override

@@ -2,6 +2,7 @@ package dev.materialtidal.extension.tidal.theme;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -33,6 +34,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -46,6 +48,13 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toolbar;
+
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
+
+import dev.materialtidal.extension.tidal.mediapages.ExpressiveSubpageStyler;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -146,6 +155,7 @@ public final class MaterialYouColorEngine {
     private static final int SOURCE_ACTIVITY = 4;
 
     private static final WeakHashMap<View, Long> TRACKED_DECORS = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Boolean> FRAGMENT_CALLBACKS_REGISTERED = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> PENDING_RETINT = new WeakHashMap<>();
     private static final WeakHashMap<View, Long> FRAGMENT_COMPOSE_FIRST_SEEN_MS = new WeakHashMap<>();
     private static final WeakHashMap<View, Integer> COMPOSE_HOST_CLASSIFICATION = new WeakHashMap<>();
@@ -174,6 +184,16 @@ public final class MaterialYouColorEngine {
     private static volatile Class<?> cachedIconTextBtnClass;
     private static volatile Method cachedGetUseLightThemeMethod;
     private static volatile boolean iconTextBtnReflectionResolved;
+    private static volatile Class<?> cachedTabLayoutClass;
+    private static volatile Method cachedTabIndicatorColorMethod;
+    private static volatile Method cachedTabTextColorsMethod;
+    private static volatile Method cachedTabRippleColorMethod;
+    private static volatile Method cachedTabIconTintMethod;
+    private static volatile boolean tabReflectionResolved;
+    private static volatile Class<?> cachedBaseProgressClass;
+    private static volatile Method cachedProgressSetIndicatorColor;
+    private static volatile Method cachedProgressSetTrackColor;
+    private static volatile boolean baseProgressReflectionResolved;
     private static volatile float lastTouchRawX;
     private static volatile float lastTouchRawY;
     private static volatile long lastTouchUptimeMs;
@@ -471,6 +491,45 @@ public final class MaterialYouColorEngine {
         return appContext;
     }
 
+    /**
+     * Resolves the current status bar inset in pixels from the active Activity's root window
+     * insets, falling back to {@code status_bar_height} or {@code 32dp}.
+     */
+    public static int getCurrentStatusBarInsetPx(float density) {
+        try {
+            WeakReference<Activity> ref = currentActivityRef;
+            Activity act = (ref != null) ? ref.get() : null;
+            if (act != null && !act.isDestroyed() && act.getWindow() != null) {
+                View decor = act.getWindow().getDecorView();
+                if (decor != null) {
+                    WindowInsets wi = decor.getRootWindowInsets();
+                    if (wi != null) {
+                        int top = wi.getInsets(WindowInsets.Type.statusBars()).top;
+                        if (top > 0) {
+                            return top;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Context ctx = resolvePreferredContext();
+            Resources res = ctx != null ? ctx.getResources() : Resources.getSystem();
+            if (res != null) {
+                int id = res.getIdentifier("status_bar_height", "dimen", "android");
+                if (id != 0) {
+                    int px = res.getDimensionPixelSize(id);
+                    if (px > 0) {
+                        return px;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return Math.round(32f * (density > 0f ? density : 3f));
+    }
+
     private static boolean isContextSystemLight(Context ctx) {
         try {
             Resources res = (ctx != null) ? ctx.getResources() : Resources.getSystem();
@@ -722,7 +781,8 @@ public final class MaterialYouColorEngine {
 
                     this.homeVibeSelectedBg = this.primaryAccent;
                     this.homeVibeSelectedText = this.onPrimary;
-                    this.homeShortcutCardBg = this.surfaceContainer;
+                    this.homeShortcutCardBg = sanitizeLightOutput(
+                            blendRgb(this.surfaceContainerHigh, this.primaryContainer, 0.34f), true);
                 } else if (navStyle == MaterialYouConfig.STYLE_HIGH_CONTRAST) {
                     this.navbarCapsule = sanitizeLightOutput(blendRgb(LIGHT_SAFE_WHITE, this.surfaceContainer, 0.42f), true);
                     this.navbarActivePill = this.primaryAccent;
@@ -735,7 +795,8 @@ public final class MaterialYouColorEngine {
 
                     this.homeVibeSelectedBg = this.primaryAccent;
                     this.homeVibeSelectedText = this.onPrimary;
-                    this.homeShortcutCardBg = this.surfaceContainerHigh;
+                    this.homeShortcutCardBg = sanitizeLightOutput(
+                            blendRgb(this.surfaceContainerHighest, this.primaryContainer, 0.24f), true);
                 } else {
                     // Tonal Light Expressive (default in Light Mode)
                     this.navbarCapsule = sanitizeLightOutput(blendRgb(LIGHT_SAFE_WHITE, this.surfaceContainer, 0.46f), true);
@@ -749,7 +810,8 @@ public final class MaterialYouColorEngine {
 
                     this.homeVibeSelectedBg = this.primaryAccent;
                     this.homeVibeSelectedText = this.onPrimary;
-                    this.homeShortcutCardBg = this.surfaceContainer;
+                    this.homeShortcutCardBg = sanitizeLightOutput(
+                            blendRgb(this.surfaceContainerHigh, this.primaryContainer, 0.34f), true);
                 }
 
                 this.navbarActiveContent = (rawNavActiveContent == this.onPrimary)
@@ -766,7 +828,8 @@ public final class MaterialYouColorEngine {
                 this.miniPlayerSubtitle = sanitizeLightOutput(
                         ensureContrastTowards(rawMiniSubtitle, this.miniPlayerSurface, 5.2, 0xFF242B28),
                         false);
-                this.homeVibeUnselectedBg = this.surfaceContainerHigh;
+                this.homeVibeUnselectedBg = sanitizeLightOutput(
+                        blendRgb(this.surfaceContainerHigh, this.primaryContainer, 0.20f), true);
                 this.homeVibeUnselectedText = sanitizeLightOutput(
                         ensureContrastTowards(this.onSurface, this.homeVibeUnselectedBg, 10.0, 0xFF101413),
                         false);
@@ -925,8 +988,8 @@ public final class MaterialYouColorEngine {
                 this.homeVibeSelectedBg = this.primaryContainer;
                 this.homeVibeSelectedText = ensureContrastTowards(0xFFFEFEFE, this.homeVibeSelectedBg, 7.0, 0xFFFEFEFE);
                 this.homeShortcutCardBg = liftToMinLuma(
-                        blendRgb(this.surfaceContainerHigh, a1_800, 0.22f),
-                        luma(this.surfaceBase) + 22,
+                        blendRgb(this.surfaceContainerHigh, this.primaryContainer, 0.22f),
+                        luma(this.surfaceBase) + 24,
                         this.surfaceContainerHigh);
             } else if (navStyle == MaterialYouConfig.STYLE_HIGH_CONTRAST) {
                 this.navbarCapsule = blendRgb(n1_900, a2_800, 0.45f);
@@ -941,8 +1004,8 @@ public final class MaterialYouColorEngine {
                 this.homeVibeSelectedBg = this.primaryAccent;
                 this.homeVibeSelectedText = this.onPrimary;
                 this.homeShortcutCardBg = liftToMinLuma(
-                        blendRgb(this.surfaceContainerHigh, a1_800, 0.30f),
-                        luma(this.surfaceBase) + 22,
+                        blendRgb(this.surfaceContainerHigh, this.primaryContainer, 0.30f),
+                        luma(this.surfaceBase) + 24,
                         this.surfaceContainerHigh);
             } else {
                 // Dark Tonal (default)
@@ -958,8 +1021,8 @@ public final class MaterialYouColorEngine {
                 this.homeVibeSelectedBg = this.primaryAccent;
                 this.homeVibeSelectedText = this.onPrimary;
                 this.homeShortcutCardBg = liftToMinLuma(
-                        blendRgb(this.surfaceContainerHigh, a1_800, 0.28f),
-                        luma(this.surfaceBase) + 22,
+                        blendRgb(this.surfaceContainerHigh, this.primaryContainer, 0.28f),
+                        luma(this.surfaceBase) + 24,
                         this.surfaceContainerHigh);
             }
 
@@ -1404,7 +1467,10 @@ public final class MaterialYouColorEngine {
 
     public static int getHomeAppBarIconBg() {
         PaletteSnapshot snap = snapshot();
-        if (snap.isLightMode || MaterialYouConfig.isAmoledPureBlack()) {
+        if (snap.isLightMode) {
+            return sanitizeLightOutput(blendRgb(snap.surfaceContainerHigh, snap.primaryContainer, 0.24f), true);
+        }
+        if (MaterialYouConfig.isAmoledPureBlack()) {
             return snap.surfaceContainerHigh;
         }
         return blendRgb(snap.surfaceContainerHigh, snap.surfaceContainerHighest, 0.40f);
@@ -2455,6 +2521,41 @@ public final class MaterialYouColorEngine {
     }
 
     /**
+     * Returns {@link #getSurfaceContainer()} encoded as a 64-bit Jetpack Compose sRGB {@code Color.value}.
+     */
+    public static long getSurfaceContainerCompose() {
+        return ((long) getSurfaceContainer()) << 32;
+    }
+
+    /**
+     * Returns {@link #getPrimaryAccent()} encoded as a 64-bit Jetpack Compose sRGB {@code Color.value}.
+     */
+    public static long getPrimaryAccentCompose() {
+        return ((long) getPrimaryAccent()) << 32;
+    }
+
+    /**
+     * Returns {@link #getOnPrimary()} encoded as a 64-bit Jetpack Compose sRGB {@code Color.value}.
+     */
+    public static long getOnPrimaryCompose() {
+        return ((long) getOnPrimary()) << 32;
+    }
+
+    /**
+     * Returns {@link #getPrimaryContainer()} encoded as a 64-bit Jetpack Compose sRGB {@code Color.value}.
+     */
+    public static long getPrimaryContainerCompose() {
+        return ((long) getPrimaryContainer()) << 32;
+    }
+
+    /**
+     * Returns {@link #getOnPrimaryContainer()} encoded as a 64-bit Jetpack Compose sRGB {@code Color.value}.
+     */
+    public static long getOnPrimaryContainerCompose() {
+        return ((long) getOnPrimaryContainer()) << 32;
+    }
+
+    /**
      * Replaces any surface stop color with live {@link #getSurfaceBaseCompose()} when Material You is active.
      */
     public static long resolveSurfaceBaseCompose(long original) {
@@ -2462,6 +2563,22 @@ public final class MaterialYouColorEngine {
             return original;
         }
         return getSurfaceBaseCompose();
+    }
+
+    /**
+     * Returns the top gradient stop color for {@code MyCollectionTopBar}: applies the subtle
+     * ambient Monet top glow when Expressive Collection is enabled (automatically falling back
+     * to {@link #getSurfaceBase()} when glow is off or in AMOLED pure black).
+     */
+    public static long resolveCollectionTopBarStartCompose(long original) {
+        if (!MaterialYouConfig.isMaterialYouEnabled()) {
+            return original;
+        }
+        if (MaterialYouConfig.isExpressiveCollectionEnabled()) {
+            int glowMode = MaterialYouConfig.getEffectiveHomeAmbientGlow();
+            return ((long) getHomeAmbientGlowTopColor(glowMode)) << 32;
+        }
+        return resolveSurfaceBaseCompose(original);
     }
 
     /**
@@ -2906,15 +3023,22 @@ public final class MaterialYouColorEngine {
         }
         try {
             disableForceDark(view);
+            boolean alreadyPrepared;
             synchronized (KNOWN_FRAGMENT_COMPOSE_HOSTS) {
+                alreadyPrepared = Boolean.TRUE.equals(KNOWN_FRAGMENT_COMPOSE_HOSTS.get(view));
                 KNOWN_FRAGMENT_COMPOSE_HOSTS.put(view, Boolean.TRUE);
             }
-            if (isEffectiveAmoledBlack()) {
+            if (alreadyPrepared || isEffectiveAmoledBlack()) {
                 return;
             }
             ensureResourceIdsResolved(view.getContext());
             int bg = getSurfaceBase();
             ensureViewSolidBg(view, bg);
+
+            View existingAcv = findAndroidComposeChild(view);
+            if (existingAcv != null) {
+                registerPreparedAndroidComposeView(existingAcv, bg, "prepareExisting");
+            }
 
             if (view instanceof ViewGroup) {
                 ((ViewGroup) view).setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
@@ -2922,23 +3046,7 @@ public final class MaterialYouColorEngine {
                     public void onChildViewAdded(View parent, View child) {
                         try {
                             if (child != null && "androidx.compose.ui.platform.AndroidComposeView".equals(child.getClass().getName())) {
-                                synchronized (KNOWN_FRAGMENT_COMPOSE_HOSTS) {
-                                    KNOWN_FRAGMENT_COMPOSE_HOSTS.put(child, Boolean.TRUE);
-                                }
-                                ensureViewSolidBg(child, getSurfaceBase());
-                                activeFragmentComposeViewRef = new WeakReference<>(child);
-                                synchronized (COMPOSE_HOST_CLASSIFICATION) {
-                                    COMPOSE_HOST_CLASSIFICATION.put(child, 1);
-                                }
-                                synchronized (FRAGMENT_COMPOSE_FIRST_SEEN_MS) {
-                                    FRAGMENT_COMPOSE_FIRST_SEEN_MS.remove(child);
-                                }
-                                synchronized (FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED) {
-                                    FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED.remove(child);
-                                }
-                                if (child.isAttachedToWindow()) {
-                                    scheduleFragmentComposeLayerInvalidate(child, "childAdded");
-                                }
+                                registerPreparedAndroidComposeView(child, getSurfaceBase(), "childAdded");
                             }
                         } catch (Throwable ignored) {
                         }
@@ -2966,21 +3074,7 @@ public final class MaterialYouColorEngine {
                         }
                         View acv = findAndroidComposeChild(v);
                         if (acv != null) {
-                            synchronized (KNOWN_FRAGMENT_COMPOSE_HOSTS) {
-                                KNOWN_FRAGMENT_COMPOSE_HOSTS.put(acv, Boolean.TRUE);
-                            }
-                            ensureViewSolidBg(acv, liveBg);
-                            activeFragmentComposeViewRef = new WeakReference<>(acv);
-                            synchronized (COMPOSE_HOST_CLASSIFICATION) {
-                                COMPOSE_HOST_CLASSIFICATION.put(acv, 1);
-                            }
-                            synchronized (FRAGMENT_COMPOSE_FIRST_SEEN_MS) {
-                                FRAGMENT_COMPOSE_FIRST_SEEN_MS.remove(acv);
-                            }
-                            synchronized (FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED) {
-                                FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED.remove(acv);
-                            }
-                            scheduleFragmentComposeLayerInvalidate(acv, "viewAttached");
+                            registerPreparedAndroidComposeView(acv, liveBg, "viewAttached");
                         }
                     } catch (Throwable ignored) {
                     }
@@ -2994,12 +3088,60 @@ public final class MaterialYouColorEngine {
         }
     }
 
+    private static void registerPreparedAndroidComposeView(View acv, int bg, String reason) {
+        disableForceDark(acv);
+        synchronized (KNOWN_FRAGMENT_COMPOSE_HOSTS) {
+            KNOWN_FRAGMENT_COMPOSE_HOSTS.put(acv, Boolean.TRUE);
+        }
+        ensureViewSolidBg(acv, bg);
+        activeFragmentComposeViewRef = new WeakReference<>(acv);
+        synchronized (COMPOSE_HOST_CLASSIFICATION) {
+            COMPOSE_HOST_CLASSIFICATION.put(acv, 1);
+        }
+        synchronized (FRAGMENT_COMPOSE_FIRST_SEEN_MS) {
+            FRAGMENT_COMPOSE_FIRST_SEEN_MS.remove(acv);
+        }
+        synchronized (FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED) {
+            FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED.remove(acv);
+        }
+        scheduleFragmentComposeLayerInvalidate(acv, reason);
+    }
+
+    private static boolean isSettingsComposeFragment(Object fragment) {
+        if (fragment == null) {
+            return false;
+        }
+        for (Class<?> c = fragment.getClass(); c != null; c = c.getSuperclass()) {
+            if ("com.aspiro.wamp.settings.compose.BaseSettingsComposeFragment".equals(c.getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isComposeRootView(View rootView) {
+        if (rootView == null) {
+            return false;
+        }
+        if ("androidx.compose.ui.platform.ComposeView".equals(rootView.getClass().getName())) {
+            return true;
+        }
+        if (rootView instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) rootView;
+            if (vg.getChildCount() == 1) {
+                View only = vg.getChildAt(0);
+                return only != null && "androidx.compose.ui.platform.ComposeView".equals(only.getClass().getName());
+            }
+        }
+        return false;
+    }
+
     /**
      * Disables legacy View {@code AlphaAnimation} ({@code R.anim.fade_in} / {@code fade_out})
-     * in {@code FragmentTransaction.setCustomAnimations} strictly for {@code HomeScreenFragment}
-     * and {@code MyCollectionScreenFragment} transitions (both entering and back-stack popEnter)
-     * so HWUI never blackens nested Compose {@code RenderNode} layers. Search and Explore keep their
-     * default animations.
+     * in {@code FragmentTransaction.setCustomAnimations} strictly for {@code HomeScreenFragment},
+     * {@code MyCollectionScreenFragment}, and {@code BaseSettingsComposeFragment} transitions (both
+     * entering and back-stack popEnter) so HWUI never blackens nested Compose {@code RenderNode}
+     * layers. Search and Explore keep their default animations.
      */
     public static boolean shouldDisableFragmentFadeAnim(Activity activity, Object incomingFragment) {
         if (!MaterialYouConfig.isMaterialYouEnabled() || isEffectiveAmoledBlack()) {
@@ -3009,7 +3151,8 @@ public final class MaterialYouColorEngine {
             if (incomingFragment != null) {
                 String cls = incomingFragment.getClass().getName();
                 if ("com.aspiro.wamp.features.home.HomeScreenFragment".equals(cls)
-                        || "com.aspiro.wamp.mycollectionscreen.presentation.MyCollectionScreenFragment".equals(cls)) {
+                        || "com.aspiro.wamp.mycollectionscreen.presentation.MyCollectionScreenFragment".equals(cls)
+                        || isSettingsComposeFragment(incomingFragment)) {
                     return true;
                 }
             }
@@ -3116,6 +3259,7 @@ public final class MaterialYouColorEngine {
             if (state == 0) {
                 return false;
             }
+            disableForceDark(composeView);
             WeakReference<View> activeRef = activeFragmentComposeViewRef;
             View currentActive = (activeRef != null) ? activeRef.get() : null;
             if (currentActive == null
@@ -3280,6 +3424,21 @@ public final class MaterialYouColorEngine {
                         + " bg=#" + hex6(bg));
             } catch (Throwable ignored) {
             }
+            composeView.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!composeView.isAttachedToWindow()) {
+                            return;
+                        }
+                        synchronized (FRAGMENT_COMPOSE_PENDING_INVAL) {
+                            FRAGMENT_COMPOSE_PENDING_INVAL.put(composeView, Boolean.TRUE);
+                        }
+                        resetLayerTypeAndInvalidate(composeView);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
             composeView.postDelayed(new Runnable() {
                 @Override
                 public void run() {
@@ -3400,6 +3559,7 @@ public final class MaterialYouColorEngine {
                 invalidatePaletteCache();
             }
             ensureLifecycleRegistered(activity);
+            ensureFragmentCallbacksRegistered(activity);
             syncWave2IfActive();
             int bg = getSurfaceBase();
             Window window = activity.getWindow();
@@ -3604,6 +3764,7 @@ public final class MaterialYouColorEngine {
                 invalidatePaletteCache();
             }
             ensureLifecycleRegistered(activity);
+            ensureFragmentCallbacksRegistered(activity);
             syncWave2IfActive();
             Window window = activity.getWindow();
             if (window == null) {
@@ -3641,6 +3802,7 @@ public final class MaterialYouColorEngine {
     public static void refreshAfterConfigChange(Activity activity) {
         try {
             invalidatePaletteCache();
+            dev.materialtidal.extension.tidal.cache.DynamicCacheRegistry.bumpThemeGeneration();
             syncWave2IfActive();
             if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
                 applyActivityTheme(activity);
@@ -3701,6 +3863,92 @@ public final class MaterialYouColorEngine {
                 public void onActivityDestroyed(Activity act) {
                 }
             });
+        }
+    }
+
+    /**
+     * Applies Monet surface, system bar contrast, and recursive XML theme adaptation to a
+     * standalone Dialog or DialogFragment window.
+     */
+    public static void applyDialogWindowTheme(Window window) {
+        if (window == null || !MaterialYouConfig.isMaterialYouEnabled()) {
+            return;
+        }
+        try {
+            int bg = getSurfaceBase();
+            applyWindowSurface(window, bg);
+            View decor = window.getDecorView();
+            if (decor != null) {
+                disableForceDark(decor);
+                decor.setBackgroundColor(bg);
+                adaptLegacyXmlViewTree(decor, 0, false);
+                registerDecorLayoutTint(decor);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void ensureFragmentCallbacksRegistered(Activity activity) {
+        if (!(activity instanceof FragmentActivity)) {
+            return;
+        }
+        synchronized (FRAGMENT_CALLBACKS_REGISTERED) {
+            if (Boolean.TRUE.equals(FRAGMENT_CALLBACKS_REGISTERED.get(activity))) {
+                return;
+            }
+            FRAGMENT_CALLBACKS_REGISTERED.put(activity, Boolean.TRUE);
+        }
+        try {
+            FragmentManager fm = ((FragmentActivity) activity).getSupportFragmentManager();
+            fm.registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
+                @Override
+                public void onFragmentViewCreated(
+                        FragmentManager manager,
+                        Fragment fragment,
+                        View v,
+                        Bundle savedInstanceState
+                ) {
+                    try {
+                        if (v != null
+                                && !(fragment instanceof DialogFragment)
+                                && (isSettingsComposeFragment(fragment) || isComposeRootView(v))) {
+                            prepareFragmentComposeView(v);
+                        }
+                        ExpressiveSubpageStyler.onFragmentViewCreated(fragment, v);
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                @Override
+                public void onFragmentStarted(FragmentManager manager, Fragment fragment) {
+                    try {
+                        if (fragment instanceof DialogFragment) {
+                            Dialog d = ((DialogFragment) fragment).getDialog();
+                            if (d != null && d.getWindow() != null
+                                    && !d.getClass().getName().contains("BottomSheet")
+                                    && !(d instanceof android.app.AlertDialog)) {
+                                applyDialogWindowTheme(d.getWindow());
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                @Override
+                public void onFragmentResumed(FragmentManager manager, Fragment fragment) {
+                    try {
+                        if (fragment != null && !(fragment instanceof DialogFragment)) {
+                            View v = fragment.getView();
+                            if (v != null && (isSettingsComposeFragment(fragment) || isComposeRootView(v))) {
+                                onFragmentComposeResume(v);
+                            }
+                        }
+                        ExpressiveSubpageStyler.onFragmentResumed(fragment);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, true);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -3782,9 +4030,10 @@ public final class MaterialYouColorEngine {
 
     private static final int TAG_ADAPTED_LIGHT_KEY = 0x7A4D5411;
     private static final int TAG_ADAPTED_ICON_BTN_KEY = 0x7A4D5412;
+    private static final int TAG_ADAPTED_TAB_KEY = 0x7A4D5413;
 
     private static void adaptLegacyXmlViewTree(View view, int depth, boolean insideDarkSurface) {
-        if (view == null || depth > 16) {
+        if (view == null || depth > 24) {
             return;
         }
         try {
@@ -3807,9 +4056,12 @@ public final class MaterialYouColorEngine {
             boolean lightMode = snap.isLightMode;
             boolean explicitStyled = Boolean.TRUE.equals(view.getTag(TAG_EXPRESSIVE_STYLED));
 
-            if (lightMode && !explicitStyled && clsName.endsWith(".IconAndTextButton")) {
+            if (!explicitStyled && clsName.endsWith(".IconAndTextButton")) {
                 adaptIconAndTextButton(view, snap);
                 return;
+            }
+            if (!explicitStyled && clsName.endsWith(".TabLayout")) {
+                adaptTabLayout(view, snap);
             }
 
             boolean childInsideDark = insideDarkSurface;
@@ -3824,22 +4076,32 @@ public final class MaterialYouColorEngine {
                 }
             }
 
-            if (lightMode && !explicitStyled) {
-                if (!childInsideDark) {
-                    if (view instanceof CompoundButton) {
-                        adaptCompoundButton((CompoundButton) view, snap);
-                    }
+            if (!explicitStyled && !childInsideDark) {
+                if (view instanceof CompoundButton) {
+                    adaptCompoundButton((CompoundButton) view, snap);
+                }
+                if (view instanceof ProgressBar) {
+                    adaptProgressBar((ProgressBar) view, snap);
+                }
+                if (clsName.endsWith("CircularProgressIndicator") || clsName.endsWith("LinearProgressIndicator")) {
+                    adaptBaseProgressIndicator(view, snap);
+                }
+                if (lightMode) {
                     if (view instanceof TextView) {
                         adaptTextView((TextView) view, snap);
                     }
                     if (view instanceof ImageView) {
                         adaptImageView((ImageView) view, snap);
                     }
-                    if (view instanceof ProgressBar) {
-                        adaptProgressBar((ProgressBar) view, snap);
-                    }
                     if (isToolbarView(view)) {
                         adaptToolbar(view, snap);
+                    }
+                } else {
+                    if (view instanceof TextView) {
+                        adaptTextViewDarkCyan((TextView) view, snap);
+                    }
+                    if (view instanceof ImageView) {
+                        adaptImageViewDarkCyan((ImageView) view, snap);
                     }
                 }
             }
@@ -4386,9 +4648,134 @@ public final class MaterialYouColorEngine {
         }
     }
 
+    private static boolean isLegacyTidalCyanRgb(int rgb) {
+        return rgb == 0x33FFEE || rgb == 0x21FEEC || rgb == 0x66FFF3 || rgb == 0x99FFF7
+                || rgb == 0x16D8A7 || rgb == 0x12BF94 || rgb == 0x14998E || rgb == 0x3D8F88;
+    }
+
+    private static void adaptTextViewDarkCyan(TextView tv, PaletteSnapshot snap) {
+        int cur = tv.getCurrentTextColor();
+        int alpha = cur & 0xFF000000;
+        if (alpha != 0 && isLegacyTidalCyanRgb(cur & 0x00FFFFFF)) {
+            tv.setTextColor(alpha | (snap.primaryAccent & 0x00FFFFFF));
+        }
+        Drawable[] compounds = tv.getCompoundDrawablesRelative();
+        boolean changed = false;
+        for (Drawable d : compounds) {
+            if (d != null && classifyVectorDrawable(d) == VEC_CLASS_MONO_CYAN) {
+                d.mutate().setTint(snap.primaryAccent);
+                changed = true;
+            }
+        }
+        if (changed) {
+            tv.invalidate();
+        }
+    }
+
+    private static void adaptImageViewDarkCyan(ImageView iv, PaletteSnapshot snap) {
+        ColorStateList tint = iv.getImageTintList();
+        if (tint != null) {
+            if (!tint.isStateful()) {
+                int cur = tint.getDefaultColor();
+                int alpha = cur & 0xFF000000;
+                if (alpha != 0 && isLegacyTidalCyanRgb(cur & 0x00FFFFFF)) {
+                    iv.setImageTintList(ColorStateList.valueOf(alpha | (snap.primaryAccent & 0x00FFFFFF)));
+                }
+            }
+            return;
+        }
+        Drawable d = iv.getDrawable();
+        if (d == null || classifyVectorDrawable(d) != VEC_CLASS_MONO_CYAN) {
+            return;
+        }
+        int targetColor = snap.primaryAccent;
+        Object prevTag = iv.getTag(TAG_ADAPTED_LIGHT_KEY);
+        if (prevTag instanceof Integer && ((Integer) prevTag) == targetColor) {
+            return;
+        }
+        iv.setColorFilter(targetColor, PorterDuff.Mode.SRC_IN);
+        iv.setTag(TAG_ADAPTED_LIGHT_KEY, targetColor);
+    }
+
+    private static void adaptTabLayout(View tabLayout, PaletteSnapshot snap) {
+        int key = computePaletteSyncKey(snap);
+        Object prevKey = tabLayout.getTag(TAG_ADAPTED_TAB_KEY);
+        if (prevKey instanceof Integer && ((Integer) prevKey) == key) {
+            return;
+        }
+        try {
+            Class<?> cls = tabLayout.getClass();
+            if (!tabReflectionResolved || cachedTabLayoutClass != cls) {
+                cachedTabIndicatorColorMethod = findMethodOrNull(cls, "setSelectedTabIndicatorColor", int.class);
+                cachedTabTextColorsMethod = findMethodOrNull(cls, "setTabTextColors", int.class, int.class);
+                cachedTabRippleColorMethod = findMethodOrNull(cls, "setTabRippleColor", ColorStateList.class);
+                cachedTabIconTintMethod = findMethodOrNull(cls, "setTabIconTint", ColorStateList.class);
+                cachedTabLayoutClass = cls;
+                tabReflectionResolved = true;
+            }
+            tabLayout.setBackgroundColor(snap.surfaceBase);
+            if (cachedTabIndicatorColorMethod != null) {
+                cachedTabIndicatorColorMethod.invoke(tabLayout, snap.primaryAccent);
+            }
+            if (cachedTabTextColorsMethod != null) {
+                cachedTabTextColorsMethod.invoke(tabLayout, snap.onSurfaceVariant, snap.onSurface);
+            }
+            if (cachedTabRippleColorMethod != null) {
+                cachedTabRippleColorMethod.invoke(
+                        tabLayout,
+                        ColorStateList.valueOf(withAlpha(snap.primaryAccent, 0x26)));
+            }
+            if (cachedTabIconTintMethod != null) {
+                int[][] states = new int[][]{
+                        new int[]{android.R.attr.state_selected},
+                        new int[]{}
+                };
+                cachedTabIconTintMethod.invoke(
+                        tabLayout,
+                        new ColorStateList(states, new int[]{snap.onSurface, snap.onSurfaceVariant}));
+            }
+            tabLayout.setTag(TAG_ADAPTED_TAB_KEY, key);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void adaptBaseProgressIndicator(View indicator, PaletteSnapshot snap) {
+        int key = computePaletteSyncKey(snap);
+        Object prevKey = indicator.getTag(TAG_ADAPTED_LIGHT_KEY);
+        if (prevKey instanceof Integer && ((Integer) prevKey) == key) {
+            return;
+        }
+        try {
+            Class<?> cls = indicator.getClass();
+            if (!baseProgressReflectionResolved || cachedBaseProgressClass != cls) {
+                cachedProgressSetIndicatorColor = findMethodOrNull(cls, "setIndicatorColor", int[].class);
+                cachedProgressSetTrackColor = findMethodOrNull(cls, "setTrackColor", int.class);
+                cachedBaseProgressClass = cls;
+                baseProgressReflectionResolved = true;
+            }
+            if (cachedProgressSetIndicatorColor != null) {
+                cachedProgressSetIndicatorColor.invoke(indicator, (Object) new int[]{snap.primaryAccent});
+            }
+            if (cachedProgressSetTrackColor != null) {
+                cachedProgressSetTrackColor.invoke(indicator, snap.surfaceContainerHighest);
+            }
+            indicator.setTag(TAG_ADAPTED_LIGHT_KEY, key);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Method findMethodOrNull(Class<?> cls, String name, Class<?>... params) {
+        try {
+            return cls.getMethod(name, params);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private static void adaptCompoundButton(CompoundButton cb, PaletteSnapshot snap) {
+        int key = computePaletteSyncKey(snap);
         Object prevTag = cb.getTag(TAG_ADAPTED_LIGHT_KEY);
-        if (prevTag instanceof Integer && ((Integer) prevTag) == snap.primaryAccent) {
+        if (prevTag instanceof Integer && ((Integer) prevTag) == key) {
             return;
         }
         int[][] states = new int[][]{
@@ -4401,7 +4788,7 @@ public final class MaterialYouColorEngine {
                     states,
                     new int[]{snap.primaryAccent, withAlpha(snap.onSurface, 0x60), snap.onSurfaceVariant});
             cb.setButtonTintList(csl);
-            cb.setTag(TAG_ADAPTED_LIGHT_KEY, snap.primaryAccent);
+            cb.setTag(TAG_ADAPTED_LIGHT_KEY, key);
             return;
         }
         if (cb instanceof Switch) {
@@ -4412,7 +4799,7 @@ public final class MaterialYouColorEngine {
             sw.setTrackTintList(new ColorStateList(
                     states,
                     new int[]{snap.primaryAccent, withAlpha(snap.onSurface, 0x20), snap.surfaceContainerHighest}));
-            cb.setTag(TAG_ADAPTED_LIGHT_KEY, snap.primaryAccent);
+            cb.setTag(TAG_ADAPTED_LIGHT_KEY, key);
             return;
         }
         String name = cb.getClass().getName();
@@ -4426,15 +4813,16 @@ public final class MaterialYouColorEngine {
                 setTrack.invoke(cb, new ColorStateList(
                         states,
                         new int[]{snap.primaryAccent, withAlpha(snap.onSurface, 0x20), snap.surfaceContainerHighest}));
-                cb.setTag(TAG_ADAPTED_LIGHT_KEY, snap.primaryAccent);
+                cb.setTag(TAG_ADAPTED_LIGHT_KEY, key);
             } catch (Throwable ignored) {
             }
         }
     }
 
     private static void adaptProgressBar(ProgressBar pb, PaletteSnapshot snap) {
+        int key = computePaletteSyncKey(snap);
         Object prevTag = pb.getTag(TAG_ADAPTED_LIGHT_KEY);
-        if (prevTag instanceof Integer && ((Integer) prevTag) == snap.primaryAccent) {
+        if (prevTag instanceof Integer && ((Integer) prevTag) == key) {
             return;
         }
         ColorStateList accentCsl = ColorStateList.valueOf(snap.primaryAccent);
@@ -4445,7 +4833,7 @@ public final class MaterialYouColorEngine {
         if (pb instanceof SeekBar) {
             ((SeekBar) pb).setThumbTintList(accentCsl);
         }
-        pb.setTag(TAG_ADAPTED_LIGHT_KEY, snap.primaryAccent);
+        pb.setTag(TAG_ADAPTED_LIGHT_KEY, key);
     }
 
     // ---- Material 3 Expressive Navbar Palette ----

@@ -1,4 +1,4 @@
-rootProject.name = "GboardCustomization"
+rootProject.name = "GboardTweaks"
 
 dependencyResolutionManagement {
     repositories {

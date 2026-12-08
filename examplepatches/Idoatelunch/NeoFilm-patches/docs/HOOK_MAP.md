@@ -2,6 +2,8 @@
 
 > Technical map of all verified NeoFilm `1.6.5` (`com.zerodev.neofilm`, `versionCode` `52`) hook points, fingerprints, and extension bridges. Contains **no proprietary decompiled source code** — intended so cloud agents (e.g., ChatGPT Codex Cloud) can work accurately alongside local APK verification on the Mac mini.
 
+> **Scope note (v1.4.0, December 6, 2026):** This is primarily the original 1.6.5 technical map, not a complete map of current hook locations. The released bundle also supports 1.6.6 (53) and 1.7.1 (55). For the current version-specific exporter, rendering and Settings differences (including the 1.7.1 hardware-info footer shortcut), see [COMPATIBILITY.md](COMPATIBILITY.md). Do not assume legacy obfuscated names or UI locations apply to newer versions.
+
 ---
 
 ## 1. Runtime Extension Architecture (`extensions/extension/src/main/java/dev/filmcraft/extension/neofilm/`)

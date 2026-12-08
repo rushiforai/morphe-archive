@@ -898,13 +898,15 @@ public final class LocketBulkSaveManager {
             if (jobCancelled || Thread.currentThread().isInterrupted()) {
                 return null;
             }
+            if (!LocketVipStore.isSafeHttpsUrl(currentUrl)) {
+                throw new IOException("Refused unsafe media URL");
+            }
             URL url = new URL(currentUrl);
-            String protocol = url.getProtocol();
-            if (!"https".equalsIgnoreCase(protocol) && !"http".equalsIgnoreCase(protocol)) {
-                throw new IOException("Unsupported protocol: " + protocol);
+            if (!LocketVipStore.isResolvedHostPublic(url.getHost())) {
+                throw new IOException("Refused non-public media host");
             }
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setInstanceFollowRedirects(true);
+            conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setRequestProperty("User-Agent", USER_AGENT);

@@ -502,6 +502,18 @@ public final class SpeedCameras {
 
     // ---- the map -----------------------------------------------------------------------
 
+    /** Called when Directions Route Preview opens so Blitzer/OSM speed camera pins populate immediately. */
+    static void refreshForRoutePreview() {
+        Location l = last;
+        if (l == null) return;
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.blitzerMobilePatched()
+                && !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused()
+                && app.zaxor.extension.maps.ZaxorMapsPrefs.BLITZER_MOBILE) {
+            app.zaxor.extension.maps.BlitzerMobileCameras.maybeRefreshAsync(
+                    Shapes.appContext(), l.getLatitude(), l.getLongitude());
+        }
+    }
+
     /** For SavedOnMap: the cameras around the last location, nearest first, as Maps' personal places. */
     static List<Object> mapItems() {
         List<Object> out = new ArrayList<>();

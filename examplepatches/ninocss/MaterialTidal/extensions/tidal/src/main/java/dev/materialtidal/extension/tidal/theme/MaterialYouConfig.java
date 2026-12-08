@@ -74,6 +74,13 @@ public final class MaterialYouConfig {
     public static final int HOME_ARTIST_SHAPE_CIRCLE_RING = 3;
     public static final int HOME_ARTIST_SHAPE_CIRCLE_PLAIN = 4;
 
+    public static final int WIDGET_COLOR_COVER_MONET = 0;
+    public static final int WIDGET_COLOR_SYSTEM_MONET = 1;
+    public static final int WIDGET_COLOR_VIBRANT = 2;
+
+    public static final int WIDGET_CORNER_PILL = 0;
+    public static final int WIDGET_CORNER_ROUNDED = 1;
+
     private MaterialYouConfig() {
     }
 
@@ -116,6 +123,10 @@ public final class MaterialYouConfig {
     }
 
     public static boolean isExpressiveSearchPatchInstalled() {
+        return false;
+    }
+
+    public static boolean isExpressiveWidgetPatchInstalled() {
         return false;
     }
 
@@ -187,6 +198,23 @@ public final class MaterialYouConfig {
 
     public static boolean isExpressiveShapesEnabled() {
         return PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_SHAPES, defaultExpressiveShapesEnabled());
+    }
+
+    public static boolean defaultExpressiveCoverShapesEnabled() {
+        return true;
+    }
+
+    public static boolean isExpressiveCoverShapesEnabled() {
+        return PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SHAPES, defaultExpressiveCoverShapesEnabled());
+    }
+
+    public static boolean defaultExpressiveCoverSpinEnabled() {
+        return true;
+    }
+
+    public static boolean isExpressiveCoverSpinEnabled() {
+        return isExpressiveCoverShapesEnabled()
+                && PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SPIN, defaultExpressiveCoverSpinEnabled());
     }
 
     public static boolean defaultExpressiveBlurEnabled() {
@@ -649,5 +677,31 @@ public final class MaterialYouConfig {
 
     public static boolean isExpressiveSearchHeaderBlurEnabled() {
         return PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_SEARCH_HEADER_BLUR, defaultExpressiveSearchHeaderBlurEnabled());
+    }
+
+    // ---- Homescreen Widgets ----
+
+    public static int defaultWidgetColorStyle() {
+        return WIDGET_COLOR_COVER_MONET;
+    }
+
+    public static int getWidgetColorStyle() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_WIDGET_COLOR_STYLE, defaultWidgetColorStyle());
+    }
+
+    public static int defaultWidgetCornerStyle() {
+        return WIDGET_CORNER_PILL;
+    }
+
+    public static int getWidgetCornerStyle() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_WIDGET_CORNER_STYLE, defaultWidgetCornerStyle());
+    }
+
+    public static boolean defaultWidgetShowFavorite() {
+        return true;
+    }
+
+    public static boolean isWidgetShowFavorite() {
+        return PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_WIDGET_SHOW_FAVORITE, defaultWidgetShowFavorite());
     }
 }

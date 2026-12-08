@@ -77,6 +77,8 @@ public final class LocketPatchesSettings {
         LocketUnsentStore.init(appContext);
         LocketCustomFontManager.init(appContext);
         LocketScreenFlash.getCustomHex(appContext);
+        LocketNowPlayingSync.init(appContext);
+        LocketScheduleStore.rescheduleAllPending(appContext);
         LocketLifecycle.ensureRegistered(appContext);
     }
 
@@ -231,6 +233,7 @@ public final class LocketPatchesSettings {
 
     public static void setLanguage(Context context, LocketI18n.Language language) {
         LocketI18n.Language target = language != null ? language : LocketI18n.Language.AUTO;
+        app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(target.id);
         init(context);
         SharedPreferences prefs = preferences();
         if (prefs != null && !prefs.edit().putString(KEY_LANGUAGE, target.id).commit()) {
@@ -412,8 +415,14 @@ public final class LocketPatchesSettings {
                 || feature == LocketPatchFeature.RECENTS_PRIVACY_SHIELD) {
             LocketPatchesEntry.applyWindowPreferences(LocketPatchesEntry.getCurrentActivity());
         } else if (feature == LocketPatchFeature.CLEAN_MINIMAL_WIDGET
-                || feature == LocketPatchFeature.VIP_WIDGET_STUDIO) {
+                || feature == LocketPatchFeature.VIP_WIDGET_STUDIO
+                || feature == LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP) {
             LocketCleanWidget.requestWidgetRefresh(appContext);
+        } else if (feature == LocketPatchFeature.PRO_COLOR_TONE_STUDIO) {
+            LocketGridDrawable.refreshAll();
+        } else if (feature == LocketPatchFeature.LIVE_NOW_PLAYING_SYNC
+                || feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
+            LocketNowPlayingSync.pushEffectiveMusicToJs();
         } else if (feature == LocketPatchFeature.CUSTOM_GOLD_COLOR) {
             LocketCleanWidget.requestWidgetRefresh(appContext);
             LocketGridDrawable.refreshAll();
@@ -802,8 +811,15 @@ public final class LocketPatchesSettings {
         } else if (option == LocketPatchOption.DISPLAY_REFRESH_MODE) {
             LocketPatchesEntry.applyWindowPreferences(LocketPatchesEntry.getCurrentActivity());
         } else if (option.feature == LocketPatchFeature.CLEAN_MINIMAL_WIDGET
-                || option.feature == LocketPatchFeature.VIP_WIDGET_STUDIO) {
+                || option.feature == LocketPatchFeature.VIP_WIDGET_STUDIO
+                || option.feature == LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP) {
             LocketCleanWidget.requestWidgetRefresh(appContext);
+        } else if (option.feature == LocketPatchFeature.PRO_COLOR_TONE_STUDIO
+                || option.feature == LocketPatchFeature.CUSTOM_LUT_3D_STUDIO) {
+            LocketGridDrawable.refreshAll();
+        } else if (option.feature == LocketPatchFeature.LIVE_NOW_PLAYING_SYNC
+                || option.feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
+            LocketNowPlayingSync.pushEffectiveMusicToJs();
         } else if (option == LocketPatchOption.GOLD_ACCENT_COLOR) {
             LocketCleanWidget.requestWidgetRefresh(appContext);
             LocketGridDrawable.refreshAll();
@@ -1186,8 +1202,42 @@ public final class LocketPatchesSettings {
     public static void resetToDefaults(Context context) {
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().clear().commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist reset to defaults");
+        if (prefs != null) {
+            boolean hasLock = prefs.contains(LocketPatchFeature.APP_CHAT_LOCK.prefKey);
+            boolean keepLock = prefs.getBoolean(LocketPatchFeature.APP_CHAT_LOCK.prefKey, false);
+            boolean hasPanic = prefs.contains(LocketPatchFeature.PANIC_PRIVACY_SHIELD.prefKey);
+            boolean keepPanic = prefs.getBoolean(LocketPatchFeature.PANIC_PRIVACY_SHIELD.prefKey, false);
+            Map<String, Object> preservedSecurityOptions = new java.util.LinkedHashMap<>();
+            Map<String, ?> currentAll = prefs.getAll();
+            for (LocketPatchOption opt : LocketPatchOption.values()) {
+                if (LocketBackupManager.isSecurityExcludedOption(opt)
+                        && currentAll != null && currentAll.containsKey(opt.prefKey)) {
+                    Object existingOpt = currentAll.get(opt.prefKey);
+                    if (existingOpt != null) {
+                        preservedSecurityOptions.put(opt.prefKey, existingOpt);
+                    }
+                }
+            }
+            SharedPreferences.Editor ed = prefs.edit().clear();
+            if (hasLock) {
+                ed.putBoolean(LocketPatchFeature.APP_CHAT_LOCK.prefKey, keepLock);
+            }
+            if (hasPanic) {
+                ed.putBoolean(LocketPatchFeature.PANIC_PRIVACY_SHIELD.prefKey, keepPanic);
+            }
+            for (Map.Entry<String, Object> entry : preservedSecurityOptions.entrySet()) {
+                Object val = entry.getValue();
+                if (val instanceof Boolean) {
+                    ed.putBoolean(entry.getKey(), (Boolean) val);
+                } else if (val instanceof Integer) {
+                    ed.putInt(entry.getKey(), (Integer) val);
+                } else if (val instanceof String) {
+                    ed.putString(entry.getKey(), (String) val);
+                }
+            }
+            if (!ed.commit()) {
+                LocketPatchesLogger.warn("Settings", "Failed to persist reset to defaults");
+            }
         }
         LocketPatchesLogger.applyMode(getLogMode());
         LocketPatchesEntry.applyWindowPreferences(LocketPatchesEntry.getCurrentActivity());
@@ -1197,6 +1247,7 @@ public final class LocketPatchesSettings {
         LocketCleanWidget.requestWidgetRefresh(appContext);
         LocketBridgeDispatcher.pushTimerConfigFromSettings();
         LocketAppLock.onSettingsChanged();
+        LocketScreenFlash.resetCustomHexCache();
         LocketScreenFlash.restoreImmediate();
         LocketDualCamEngine.setArmed(false);
         LocketHalfFrameEngine.setArmed(false);

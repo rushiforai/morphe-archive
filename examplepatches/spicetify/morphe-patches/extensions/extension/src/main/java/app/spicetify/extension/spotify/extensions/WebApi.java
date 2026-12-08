@@ -18,14 +18,18 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Spotify's Web API, for the one job the bridge can't do: a search across the whole catalog. Its
+ * Spotify's Web API, for what the bridge can't do, such as a search across the whole catalog. Its
  * token comes from the core, over the bridge, the way the app's own Web API calls get theirs. A
  * request blocks, so it runs on the Web API thread, never the bridge thread, and the real one keeps
  * to the Web API's pace ({@link Paced}).
  */
 final class WebApi {
     static final String TOKEN_URI = "sp://auth/v2/token?renew=0";
+    /** The only address the token goes to. */
+    private static final String API = "https://api.spotify.com/";
     private static final int TIMEOUT_MILLIS = 15_000;
+    /** No answer the extensions ask for comes close, and a bigger one isn't held in memory. */
+    private static final int MAX_BYTES = 8 * 1024 * 1024;
     /** One daemon thread, parked while idle, for the requests. */
     private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Spicetify Web API");
@@ -60,6 +64,13 @@ final class WebApi {
             Thread.sleep(millis);
         }
     });
+
+    /** What {@link #getJson} does with its answer, on the bridge thread. Whatever {@code done} throws goes to {@code failed}. */
+    interface Json {
+        void done(JSONObject answer) throws Exception;
+
+        void failed(String reason);
+    }
 
     /** The first track of a search, or null when the page was empty, and how many tracks matched. */
     static final class SearchResult {
@@ -188,6 +199,39 @@ final class WebApi {
         return token;
     }
 
+    /**
+     * One GET of {@code url}, a {@code https://api.spotify.com/} address, with the user's token, at the
+     * Web API's pace: the same token, errors and rate limits as the search. It can be called on any
+     * thread and returns at once.
+     */
+    static void getJson(String url, Json result) {
+        getJson(HTTP, url, result);
+    }
+
+    static void getJson(Http http, String url, Json result) {
+        RandomSong.Failure failure = (reason, e) -> {
+            Log.w("Spicetify", "A Web API request failed: " + reason, e);
+            result.failed(reason);
+        };
+        PlayerBridge.post(() -> {
+            if (!url.startsWith(API)) {
+                failure.fail("not a Web API address", null);
+                return;
+            }
+            token(RandomSong.step(token -> get(http, url, new String(token, StandardCharsets.UTF_8),
+                    RandomSong.step(body -> result.done(object(body)), failure)), failure));
+        });
+    }
+
+    private static JSONObject object(byte[] body) throws IOException {
+        try {
+            return new JSONObject(new String(body, StandardCharsets.UTF_8));
+        } catch (JSONException e) {
+            // Not e's message: org.json quotes its whole input there.
+            throw new IOException("the Web API's answer isn't a JSON object");
+        }
+    }
+
     /** One track matching {@code query}, at {@code offset}, in the market of the token's user. */
     static String searchUrl(String query, int offset) {
         try {
@@ -282,7 +326,10 @@ final class WebApi {
     private static String read(InputStream input) throws IOException {
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
-        for (int read; (read = input.read(buffer)) != -1; ) body.write(buffer, 0, read);
+        for (int read; (read = input.read(buffer)) != -1; ) {
+            if (body.size() + read > MAX_BYTES) throw new IOException("the Web API's answer is too large");
+            body.write(buffer, 0, read);
+        }
         return new String(body.toByteArray(), StandardCharsets.UTF_8);
     }
 }

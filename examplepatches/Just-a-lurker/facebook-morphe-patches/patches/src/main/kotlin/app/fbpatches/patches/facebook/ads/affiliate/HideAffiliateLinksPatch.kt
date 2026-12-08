@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.fbpatches.patches.facebook.ads.reels.holdAdPills
 import app.fbpatches.patches.facebook.shared.EXTENSION_CLASSES
 import app.fbpatches.patches.facebook.shared.holdsString
 import app.fbpatches.patches.facebook.shared.parameterRegisterNumber
@@ -65,6 +66,7 @@ internal const val KEEP_REEL_CARD = "$AFFILIATE_LINKS->keepReelCard(I)Z"
 internal const val KEEP_FOOTER = "$AFFILIATE_LINKS->keepFooter($STRING)$STRING"
 internal const val KEEP_COMMENT_CARD = "$AFFILIATE_LINKS->keepCommentCard(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val KEEP_COMMENT_CARD_CHECK = "$AFFILIATE_LINKS->keepCommentCard(I)Z"
+internal const val HOLDS_COMMENT_PILL = "$AFFILIATE_LINKS->holdsCommentPill(Ljava/lang/String;)Z"
 internal const val KEEP_REEL_CTAS = "$AFFILIATE_LINKS->keepReelCtas($LIST$LIST)$LIST"
 internal const val KEEP_COMMISSION_LABEL = "$AFFILIATE_LINKS->keepCommissionLabel(I)Z"
 
@@ -147,9 +149,15 @@ val hideAffiliateLinksPatch = bytecodePatch(
         }
         mutableClassDefBy(anchors.footerId.definingClass).findMutableMethodOf(anchors.footerId)
             .filterObjectReturns(PATCH, KEEP_FOOTER)
-        val commentCard = mutableClassDefBy(FLOATING_CARD_PLUGIN).findMutableMethodOf(anchors.commentCard)
-        if (isCommentCardCheck(anchors.commentCard)) commentCard.filterBooleanReturns(PATCH, KEEP_COMMENT_CARD_CHECK)
-        else commentCard.filterObjectReturns(PATCH, KEEP_COMMENT_CARD)
+        val commentCardMethod = anchors.commentCard
+        if (commentCardMethod != null) {
+            val commentCard = mutableClassDefBy(FLOATING_CARD_PLUGIN).findMutableMethodOf(commentCardMethod)
+            if (isCommentCardCheck(commentCardMethod)) commentCard.filterBooleanReturns(PATCH, KEEP_COMMENT_CARD_CHECK)
+            else commentCard.filterObjectReturns(PATCH, KEEP_COMMENT_CARD)
+        } else {
+            // 589+ inlines OrganicAffiliateFloatingCtaPlugin into the comment pill dispatcher.
+            holdAdPills(PATCH, HOLDS_COMMENT_PILL)
+        }
         mutableClassDefBy(anchors.ctaFilter.definingClass).findMutableMethodOf(anchors.ctaFilter)
             .filterCtaReturns()
         try {
@@ -167,7 +175,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal class AffiliateAnchors(
     val reelCardChecks: List<MethodReference>,
     val footerId: MethodReference,
-    val commentCard: Method,
+    val commentCard: Method?,
     val ctaFilter: Method,
 )
 
@@ -222,7 +230,7 @@ internal fun isCtaFilter(method: Method): Boolean =
 
 /**
  * The static Set fields of [classDef] that its static initializer fills from an array of [overlay]
- * constants: the reel CTA kinds sorted into categories, which 585 keeps beside the CTA filter.
+ * constants: the reel CTA kinds sorted into categories, which 585+ keeps beside the CTA filter.
  */
 internal fun overlayKindSets(classDef: ClassDef, overlay: String): Set<String> {
     val init = classDef.methods.firstOrNull { it.name == "<clinit>" }?.implementation ?: return emptySet()
@@ -230,7 +238,7 @@ internal fun overlayKindSets(classDef: ClassDef, overlay: String): Set<String> {
     var filled = false
     for (instruction in init.instructions) {
         when (instruction.opcode) {
-            Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE ->
+            Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE, Opcode.NEW_ARRAY ->
                 filled = ((instruction as ReferenceInstruction).reference as TypeReference).type == "[$overlay"
             Opcode.SPUT_OBJECT -> {
                 val field = (instruction as ReferenceInstruction).reference as FieldReference
@@ -244,18 +252,44 @@ internal fun overlayKindSets(classDef: ClassDef, overlay: String): Set<String> {
 }
 
 /**
- * Whether [method] is 585's CTA filter, which lost [CTA_FILTER]'s kept name and works out the
- * categories to leave out itself: it takes the list of kinds first and answers a list, reads one of
- * [kindSets] and asks `Set.contains`, and answers null straight from a `const/4 0` when there's no
- * category to leave out, which the extension reads as "the list as it came".
+ * Helper methods on [classDef] that classify an overlay kind by reading one of [kindSets] and
+ * asking `Set.contains` (used in 589+ where category classification is outlined from the CTA filter).
  */
-internal fun isCategoryCtaFilter(method: Method, kindSets: Set<String>): Boolean {
+internal fun overlayKindMappers(classDef: ClassDef, kindSets: Set<String>): Set<String> =
+    classDef.methods.mapNotNull { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@mapNotNull null
+        val readsKinds = code.any { it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() in kindSets }
+        val asksSetContains = code.any { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            call != null && call.definingClass == SET && call.name == "contains"
+        }
+        if (readsKinds && asksSetContains) method.toString() else null
+    }.toSet()
+
+/**
+ * Whether [method] is 585+'s CTA filter, which lost [CTA_FILTER]'s kept name and works out the
+ * categories to leave out itself: it takes the list of kinds first and answers a list, reads one of
+ * [kindSets] (585) or calls one of [kindMappers] (589+) and asks `contains(Object)Z`, and answers
+ * null straight from a `const/4 0` when there's no category to leave out, which the extension
+ * reads as "the list as it came".
+ */
+internal fun isCategoryCtaFilter(
+    method: Method,
+    kindSets: Set<String>,
+    kindMappers: Set<String> = emptySet(),
+): Boolean {
     if (method.returnType != LIST || method.parameterTypes.firstOrNull()?.toString() != LIST) return false
     val code = method.implementation?.instructions?.toList() ?: return false
-    val readsKinds = code.any { it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() in kindSets }
+    val readsKinds = code.any { instruction ->
+        (instruction.opcode == Opcode.SGET_OBJECT && (instruction as ReferenceInstruction).reference.toString() in kindSets) ||
+            ((instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE ||
+                instruction.opcode == Opcode.INVOKE_DIRECT || instruction.opcode == Opcode.INVOKE_VIRTUAL) &&
+                (instruction as ReferenceInstruction).reference.toString() in kindMappers)
+    }
     val asksContains = code.any { instruction ->
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        call != null && call.definingClass == SET && call.name == "contains"
+        call != null && call.name == "contains" &&
+            call.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;") && call.returnType == "Z"
     }
     val answersNull = (1 until code.size).any { at ->
         val load = code[at - 1]
@@ -442,7 +476,10 @@ internal fun BytecodePatchContext.findAffiliateAnchors(): AffiliateAnchors {
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEach
         for (method in classDef.methods) reelCardChecks(method, eyebrow).associateByTo(reelChecks) { it.joinToString(" or ") }
         val kindSets = overlayKindSets(classDef, overlay.type)
-        if (kindSets.isNotEmpty()) categoryFilters += classDef.methods.filter { isCategoryCtaFilter(it, kindSets) }
+        if (kindSets.isNotEmpty()) {
+            val kindMappers = overlayKindMappers(classDef, kindSets)
+            categoryFilters += classDef.methods.filter { isCategoryCtaFilter(it, kindSets, kindMappers) }
+        }
     }
     // The kept name up to 584; 585 dropped it, so its filter is found by what it does.
     if (ctaFilters.isEmpty()) ctaFilters += categoryFilters
@@ -452,11 +489,13 @@ internal fun BytecodePatchContext.findAffiliateAnchors(): AffiliateAnchors {
     val footerId = footerIds.values.singleOrNull() ?: refuse(
         "expected one string lookup in $FOOTER_HIDDEN…, found ${footerIds.keys.ifEmpty { setOf("none") }}",
     )
-    // The model reader up to 584; 585 has none and asks its Z check instead.
+    // The model reader up to 584, Z check in 585, or empty in 589+ when inlined into the pill dispatcher.
     val readers = classDefBy(FLOATING_CARD_PLUGIN).methods.filter(::isCommentCardReader)
         .ifEmpty { classDefBy(FLOATING_CARD_PLUGIN).methods.filter(::isCommentCardCheck) }
+    if (readers.size > 1) {
+        refuse("expected at most one static card reader or Z card check on $FLOATING_CARD_PLUGIN, found ${readers.size}")
+    }
     val commentCard = readers.singleOrNull()
-        ?: refuse("expected one static card reader or Z card check on $FLOATING_CARD_PLUGIN, found ${readers.size}")
     val ctaFilter = ctaFilters.singleOrNull()
         ?: refuse(
             "expected one $CTA_FILTER($LIST$SET)$LIST, or one ($LIST…)$LIST beside the overlay's kind sets, found " +

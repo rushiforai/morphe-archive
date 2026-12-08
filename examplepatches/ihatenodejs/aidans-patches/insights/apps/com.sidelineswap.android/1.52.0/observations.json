@@ -1,0 +1,53 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-11-27",
+          "commit": "0f069c72c8dac311be8056005873c0d5d90d28a7",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-11-27",
+          "commit": "0f069c72c8dac311be8056005873c0d5d90d28a7",
+          "kind": "documented-source",
+          "lines": {
+            "end": 88,
+            "start": 88
+          },
+          "note": "Documentation lists Facebook SDK and App Events.",
+          "path": "docs/sidelineswap/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sidelineswap-android-1.52.0-001",
+      "implementationId": "facebook-app-events",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-11-27T08:39:10Z",
+      "scopeFingerprint": "8c517f7523aacf66b4389b62e0c9908a225030f6dd30d09416c7c2811398a85f",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.sidelineswap.android",
+  "schemaVersion": 1,
+  "versionCode": 222,
+  "versionName": "1.52.0"
+}

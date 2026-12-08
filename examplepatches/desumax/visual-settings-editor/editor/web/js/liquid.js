@@ -1,6 +1,6 @@
 "use strict";
 // ---------- Liquid glass press (Glass design) ----------
-// Max, Dec 2: the Glass design's choices answer a press like HushFeed's "Liquid glass when held"
+// the Glass design's choices answer a press like HushFeed's "Liquid glass when held"
 // (github.com/SysAdminDoc/HushFeed: GlassLens.java TAB_SHADER, SeeThroughBottomBar.java LIQUID_*, GlassEdgeLight.java),
 // tried in a demo first and then made the only glass motion of these controls (it replaces the goo glide and the
 // motion lens there, layout.js lensMap/lensInstance, which now serve only the wheel and the unlock doors).
@@ -8,7 +8,7 @@
 // (a spring, lqSpring); the words under it
 // grow toward its middle (TAB_SWELL) and bend toward its rim with red and blue apart (a displacement map, three
 // passes); its rim is lit from the top left (GlassEdgeLight) and splits red and blue as strongly as the press; its
-// fill clears 40% (CLEAR; the tabs' white pill 78% and its lit rim at 60%, TAB_CLEAR and TAB_RIM: Max wanted it
+// fill clears 40% (CLEAR; the tabs' white pill 78% and its lit rim at 60%, TAB_CLEAR and TAB_RIM: it reads
 // clearer and less frosted while it moves). Let go (or a plain tap once the glass has reached the tapped part, ARRIVE_HOLD later),
 // the part under the glass's middle is picked, and the glass shrinks back on a wobbling spring (RELEASE_MS,
 // from·e^-4t·cos 2.5πt) into the part's own place and look, then hands over in one frame (at rest it is drawn
@@ -25,10 +25,10 @@ import "./layout.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
-import { GLIDE_REDUCED } from "./list.js";
+import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
 import { theme, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
 
-// (the tabs' pill swells 15 % less than the other parts' glass: Max, Dec 5)
+// (the tabs' pill swells 15 % less than the other parts' glass)
 const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, BTN_BEND = 1.5, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
   WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
@@ -51,7 +51,7 @@ function lqBendMap(w, h, r, inset = 0) {
   const cx = cv.getContext("2d"), im = cx.createImageData(W, H), P = im.data, hx = w / 2, hy = h / 2;
   // (on a part narrower than its rim bands, a toggle's half or a top bar button, the band is cut to what there is, so
   // the bend fades to nothing at the middle: it used to start there at a third of its strength, pushing left on one
-  // side of the middle and right on the other, and a held glass showed a seam down its middle, Max, Dec 5)
+  // side of the middle and right on the other, and a held glass showed a seam down its middle)
   const ins = hx - inset > 2 ? inset : 0, band = Math.max(1, Math.min(RIM_BAND, hx - ins));
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
     const i = (Y * W + X) * 4, px = (X + .5) / R - hx, py = (Y + .5) / R - hy, d = lsdf(px, py, hx, hy, r);
@@ -87,8 +87,8 @@ function lqDecoded(m, hrefs) {
 // control's own ::before, hidden; "clear": a single button, nothing); keepSize: the glass keeps the thumb's size
 // (it does not take each item's); flip: any tap flips it (two-way toggle); single: a button, no choice.
 // The two-way toggle on screen that stands for box: the editor draws a toggle anew when it changes, and the glass, its
-// pick and the press's own click follow the new one. Every kind of toggle is found again by what it switches (Max, Dec 4:
-// "Group screens into tabs" took a tap only one way; its glass held the old toggle, so the tap's own click got through
+// pick and the press's own click follow the new one. Every kind of toggle is found again by what it switches
+// ("Group screens into tabs" took a tap only one way; its glass held the old toggle, so the tap's own click got through
 // and switched it back).
 function lt7Find(box) {
   const scope = box.closest("#dlgBox") ? "#dlgBox" : box.closest("#pickGrid") ? "#pickGrid" : "#list";
@@ -108,7 +108,7 @@ function liquidKind(box) {
   if (box.matches(".selbtn")) { const a = box.dataset.selbtn != null ? "selbtn" : box.dataset.ordbtn != null ? "ordbtn" : "txtbtn", k = box.dataset[a], scope = box.closest("#dlgBox") ? "#dlgBox" : "#list";
     return { name: "button", find: () => k != null ? document.querySelector(`${scope} .selbtn[data-${a}="${CSS.escape(k)}"]`) || box : box, items: b => [...b.children].filter(e => !e.classList.contains("lqbub")), fill: b => b, look: "clear", single: true, grow: GROW_PX }; }
   // the small numbered sub-settings pill beside a title (its lock when the setting is off): a press, as the top bar's
-  // buttons (Max, Dec 2: "the small one where the child settings are numbered")
+  // buttons ("the small one where the child settings are numbered")
   if (box.matches(".kidbtn")) { const a = box.dataset.kidtoggle != null ? "kidtoggle" : "kidpeek", k = box.dataset[a];
     return { name: "button", find: () => k != null ? document.querySelector(`#list .kidbtn[data-${a}="${CSS.escape(k)}"]`) || document.querySelector(`#list [data-row="${CSS.escape(k)}"] .kidbtn:not(.kidin)`) || box : box, items: b => [...b.children].filter(e => !e.classList.contains("lqbub")), fill: b => b, look: "clear", single: true }; }
   if (box.matches(".appbar .iconbtn, #secPill")) { const id = box.id; return { name: "button", find: () => id ? $(id) : box, items: b => [...b.children].filter(e => !e.classList.contains("lqbub")), fill: b => b, look: "clear", single: true }; }
@@ -141,7 +141,7 @@ function lqFillRect(s, f) {
   return lrel(s.box, f);
 }
 // the items' places in the control (they don't move in it while the glass is there; a scrolled tab row is counted in
-// lrel): read once per binding and every quarter second, not every frame (Max, Dec 2: quick taps froze the page)
+// lrel): read once per binding and every quarter second, not every frame (quick taps froze the page)
 function lqRects(s) { const now = performance.now(); if (!s.rects || now - s.rectsAt > 250) { s.rects = s.items.map(e => lrel(s.box, e)); s.rectsAt = now; } return s.rects; }
 // which side a two-way toggle is on now: its own state (data-at), not where its thumb is (mid-slide after a quick
 // earlier tap it read the wrong side, and that tap was lost)
@@ -259,9 +259,9 @@ function lqBind(s) {
   // is laid out SS times larger (zoom, which takes the filter's numbers along) and scaled back, so the filter works on
   // about 3 screen pixels per CSS px. A phone (3x and up) has them already. Only while the words bend well (lqZoom):
   // the zoomed words are drawn up to a pixel lower than the control's own, so the whole line sank as the glass came
-  // and rose as it went (Max, Dec 5: the toggle's line "shifts down, then up after the animation finishes").
+  // and rose as it went (the toggle's line "shifts down, then up after the animation finishes").
   // A control of several parts (Hide | Show, tabs, pills) has a second copy, always zoomed, that draws only the part
-  // the glass goes to, and only while zoomed: the words the glass leaves stay put (Max, Dec 5: "it should only do this
+  // the glass goes to, and only while zoomed: the words the glass leaves stay put ("it should only do this
   // for 1 toggle option at a time, the target, not both"). A single button's one copy zooms whole (lqZoom).
   const ss = Math.max(1, Math.min(2, 3 / ((window.devicePixelRatio || 1) * lzoom(b))));
   s.ss = ss > 1.05 ? ss : 1; s.zoomed = false;
@@ -304,7 +304,7 @@ function liquidMove(s, fx, fy) {
   s.tx = Math.max(s.minX, Math.min(s.maxX, lx));
   if (fy != null) s.fy = (fy - br.top) / k - b.clientTop + b.scrollTop;
   // a button's glass leans after a dragging finger, held back like a rubber band (at most BTN_DRAG of its size), and
-  // springs home on letting go (Max, Dec 2: "enable for toggles, buttons too")
+  // springs home on letting go ("enable for toggles, buttons too")
   if (s.kind.single && s.restX != null && !s.letGo && !s.cancel) {
     const rub = (d, m) => Math.sign(d) * m * (1 - Math.exp(-Math.abs(d) / m));
     s.tx = s.restX + rub(lx - s.restX, Math.max(4, s.mw * BTN_DRAG)); if (fy != null) s.ty = s.restY + rub(s.fy - s.restY, Math.max(3, s.mh * BTN_DRAG));
@@ -354,14 +354,14 @@ function lqSettle(s) {
   const f = s.kind.fill(s.box); if (!f) return;
   const r = lqFillRect(s, f); s.tx = lmid(r); s.ty = r.y + r.h / 2; s.tw = r.w; s.th = r.h; s.settling = true; lqStyle(s, f); s.radius = Math.min(s.radius, r.w / 2, r.h / 2);
 }
-// The glass gives way to what the app does next (Max, Dec 2: the search icon's glass went on over the opening search
+// The glass gives way to what the app does next (the search icon's glass went on over the opening search
 // bar): once its control is hidden, made untouchable or covered where the glass is, it is gone in that frame.
 function lqGone(s) {
   const b = s.box; if (!b.offsetParent) return true;
   const cs = getComputedStyle(b); if (cs.visibility === "hidden" || cs.pointerEvents === "none" || +cs.opacity < .5) return true;
   // covered: its middle and both ends, kept inside the control's own box (a long tab row clips its far tabs), all
   // under something else (a small floating button over one end leaves it). A dialog does not count (its scrim, or the popup
-  // growing out of the button): the glass of a button that opened one plays on under it (Max, Dec 2: the Reset
+  // growing out of the button): the glass of a button that opened one plays on under it (the Reset
   // button's glass was cut short as its popup opened, and its press looked too quick)
   const br = b.getBoundingClientRect(), k = lzoom(b), cl = (v, lo, hi) => Math.max(lo + 2, Math.min(hi - 2, v));
   const y = cl(br.top + (s.cy - b.scrollTop + b.clientTop) * k, br.top, br.bottom);
@@ -376,7 +376,7 @@ function liquidPress(el, held, from) {
   if (held) { if (el >= PRESS_MS) return 1; const rest = 1 - Math.max(0, el) / PRESS_MS; return from + (1 - from) * (1 - rest * rest); }
   if (el >= RELEASE_MS) return 0; const t = Math.max(0, el) / RELEASE_MS; return from * Math.exp(-4 * t) * Math.cos(2.5 * Math.PI * t);
 }
-// The glass moves on a critically damped spring (Max, Dec 2: it jumped toward the finger on the press, the fastest
+// The glass moves on a critically damped spring (it jumped toward the finger on the press, the fastest
 // at its very start, and read as starting there): it sets off from where it was, at rest, speeds up and settles
 // without overshooting. SLIDE_W: its stiffness (about 240 ms across a tab row, as quick as the round 1 slide).
 function lqSpring(s, k, to, dt) {
@@ -385,7 +385,7 @@ function lqSpring(s, k, to, dt) {
   s[k] = x; s["v" + k] = v;
 }
 // Held near either end of a row that scrolls (the tabs), the row scrolls that way, faster the closer the finger is to
-// the end, and the glass goes on following the finger over the tabs coming in (Max, Dec 2: on a PC and with a finger)
+// the end, and the glass goes on following the finger over the tabs coming in (on a PC and with a finger)
 function lqEdgeScroll(s, dt) {
   const b = s.box, max = b.scrollWidth - b.clientWidth; if (max < 1 || s.px == null) return;
   const br = b.getBoundingClientRect(), k = lzoom(b), zone = EDGE_ZONE * k;
@@ -401,9 +401,12 @@ function liquidFrame() {
     if (!(++s.goneN % 3) && lqGone(s)) { lqFinish(s); continue; }
     if (s.resettle) { s.resettle = false; lqSettle(s); if (!liquidSessions.has(s)) continue; }
     // a long frame (the editor drawing the pick) counts as one short step: the glass carries on from where it was
-    // instead of jumping ahead to catch up with the clock (Max, Dec 2: it looked hitchy)
-    const real = now - s.last, dt = Math.min(STEP_MAX, real); s.last = now; if (real > dt) { s.change += real - dt; s.downAt += real - dt; }
-    s.p = liquidPress(now - s.change, s.held, s.from);
+    // instead of jumping ahead to catch up with the clock (it looked hitchy)
+    const real = now - s.last, dt0 = Math.min(STEP_MAX, real); s.last = now; if (real > dt0) { s.change += real - dt0; s.downAt += real - dt0; }
+    // a setting's toggle changes at TOGGLE_PACE once the finger has let go (list.js; too fast); the press
+    // under the finger keeps its speed
+    const pace = (!s.held || s.letGo) && (s.kind.name === "switch" || s.kind.name === "pills") ? TOGGLE_PACE : 1, dt = dt0 * pace;
+    s.p = liquidPress((now - s.change) * pace, s.held, s.from);
     if (s.kind.edgeScroll && s.held && !s.letGo && !s.cancel && now - s.downAt >= EDGE_HOLD) lqEdgeScroll(s, dt);
     lqSpring(s, "cx", s.tx, dt);
     if (s.held && !s.letGo && !s.kind.keepSize && !s.kind.single && s.fy != null) {
@@ -416,10 +419,10 @@ function liquidFrame() {
       s.tw = A.w + (B.w - A.w) * t; s.th = A.h + (B.h - A.h) * t; lqSpring(s, "w", s.tw, dt); lqSpring(s, "h", s.th, dt); s.ty = A.y + A.h / 2 + (B.y + B.h / 2 - A.y - A.h / 2) * t;
     } else { lqSpring(s, "w", s.tw, dt); lqSpring(s, "h", s.th, dt); }
     lqSpring(s, "cy", s.ty, dt);
-    if (s.letGo) { if (Math.abs(s.tx - s.cx) > 1.5 || Math.abs(s.ty - s.cy) > 1.5 || now - s.downAt < PRESS_MS) s.arrived = null; else if (!s.arrived) s.arrived = now; if (s.arrived && (now - s.arrived >= ARRIVE_HOLD || s.moved)) lqRelease(s); }
+    if (s.letGo) { if (Math.abs(s.tx - s.cx) > 1.5 || Math.abs(s.ty - s.cy) > 1.5 || now - s.downAt < PRESS_MS / pace) s.arrived = null; else if (!s.arrived) s.arrived = now; if (s.arrived && (now - s.arrived >= ARRIVE_HOLD || s.moved)) lqRelease(s); }
     lqDraw(s);
     // the landing: once the spring has settled on the part's own place and size
-    if (!s.held && now - s.change >= RELEASE_MS && Math.abs(s.tx - s.cx) < .3 && Math.abs(s.ty - s.cy) < .3 && Math.abs(s.tw - s.w) < .3 && (!s.redrawnAt || now - s.redrawnAt > 200)) liquidLand(s);
+    if (!s.held && now - s.change >= RELEASE_MS / pace && Math.abs(s.tx - s.cx) < .3 && Math.abs(s.ty - s.cy) < .3 && Math.abs(s.tw - s.w) < .3 && (!s.redrawnAt || now - s.redrawnAt > 200)) liquidLand(s);
   }
   if (liquidSessions.size) liquidRaf = requestAnimationFrame(liquidFrame);
 }
@@ -427,7 +430,7 @@ function lqDraw(s) {
   if (Math.abs(s.p) < .012) s.p = 0; // (the spring's last tail: a 0.1 px swell left the glass and the words a hair off the part)
   const sw = s.kind.swell ?? (s.kind.single ? BTN_SWELL : SWELL), b = s.box, bub = s.bub, w = s.w, h = s.h, r = Math.min(s.radius, w / 2, h / 2), P = Math.max(0, s.p);
   // (a wide part, a dropdown pill across the row, swells by the same GROW_PX in width and in height, a gentle even swell:
-  // a fifth of its width spilled out of the list, and 8 px read as stretching up and down; 5 px was too little, 7.5 px, Max, Dec 2)
+  // a fifth of its width spilled out of the list, and 8 px read as stretching up and down; 5 px was too little, 7.5 px)
   const g = s.kind.grow, sx = 1 + (g ? g / w : sw) * s.p, sy = 1 + (g ? g / h : sw) * s.p, sc = (sx + sy) / 2;
   // Everything this frame needs from the page is read first, while its layout and styles are still the ones the browser
   // has just drawn; the writes follow. (Each read that came after a write made the browser lay out the page, or work out
@@ -475,7 +478,7 @@ function lqDraw(s) {
   // the lit rim (GlassEdgeLight, CSS at the glass's real size) shows as strongly as the press, so at rest the glass is
   // exactly the part; from Light glass up the rim also splits, red up and left, blue down and right
   bub.lastChild.style.opacity = Math.min(1, P * 1.4 * (s.kind.rim ?? 1)).toFixed(3);
-  // (the colour split, here and in the words' bend, SPREAD_PX: ABERR = 0.9 of round 1's, Max, Dec 2)
+  // (the colour split, here and in the words' bend, SPREAD_PX: ABERR = 0.9 of round 1's)
   if (s.tier >= 1) { const o = (1.6 * ABERR * P).toFixed(2); bub.children[1].style.boxShadow = P > .01 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * P).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * P).toFixed(2)})` : "none"; }
   if (!c) return; // Flat glass: the glass alone
   if (csl !== bsl) { c.scrollLeft = bsl; if (s.zc) s.zc.el.scrollLeft = bsl; } // (a tapped tab scrolls its row into view)
@@ -492,7 +495,7 @@ function lqDraw(s) {
     if (on[i] !== s.on[i]) { s.on[i] = on[i]; e.classList.toggle("lensin", on[i]); }
     if (s.twins[i] && s.twins[i].classList.contains("lensin") !== pl) s.twins[i].classList.toggle("lensin", pl);
     if (s.zc && s.zc.twins[i] && s.zc.on[i] !== z) { s.zc.on[i] = z; s.zc.twins[i].classList.toggle("lensin", z); } });
-  // the words under the glass grow toward its middle: only the part it goes to (Max, Dec 5: the target alone moves;
+  // the words under the glass grow toward its middle: only the part it goes to (the target alone moves;
   // the words a tap leaves kept up to 4 % of the swell while the glass slid off them, so their ink rose and sank a
   // pixel with Roboto's ink on GitHub's runners), and that part as the glass reaches it
   s.items.forEach((e, i) => { const q = R[i], near = s.kind.single ? 1 : Math.max(0, 1 - Math.abs(lmid(q) - s.cx) / (w * sx)) * Math.max(0, 1 - Math.abs(lmid(q) - s.tx) / Math.max(1, q.w)), g = 1 + TAB_SWELL * P * near; const tf = g > 1.0005 ? `scale(${g})` : ""; for (const t of [s.twins[i], s.zc?.twins[i]]) if (t && t.style.transform !== tf) t.style.transform = tf; });
@@ -509,7 +512,7 @@ function lqDraw(s) {
   // the map moves nothing and the copy shows nothing, so the picture is the same. Each copy counts its own words, and a
   // copy whose words are all clear of the glass has no filter (the zoomed copy draws the target alone, and only while
   // zoomed; the plain one, once the glass has left the old pick, nothing the bend reaches).
-  // (the buttons' glass, the top bar's icons and the pills that open or run something, bends 1.5 times as far: Max, Dec 5)
+  // (the buttons' glass, the top bar's icons and the pills that open or run something, bends 1.5 times as far)
   const bk = s.kind.single ? BTN_BEND : 1, reach = bk * base * (WARP_PX + SPREAD_PX) / 2 + 4;
   FS.forEach(([G, e], ci) => {
     // (and none while its words are all clear of the glass and its bend: there the map moves nothing)
@@ -550,7 +553,7 @@ function liquidEnd(s) {
   if (lqPressed && lqPressed.s === s) lqPressed = null;
   s.done.forEach(d => { try { d && d(false); } catch (e) { console.error(e); } });
 }
-// A change glideRun would glide (list.js): in the Glass design these controls move by the glass instead. A change made
+// A change glideRun would glide (list-glide.js): in the Glass design these controls move by the glass instead. A change made
 // by a press already has its glass (it carries on to the new part); a change from elsewhere (a key, the tutorial, the
 // app) presses and lets go at once, from the old place. true: the glass took it.
 function liquidGlide(box, f, t, o) {
@@ -580,22 +583,40 @@ addEventListener("pointerdown", e => {
   // (the sub-settings pill opens its list on a locked card too)
   if (!box || box.closest(".lenscopy, [disabled]") || !box.matches(".kidbtn") && box.closest(".dis, .off") || !$("phone").contains(box)) return;
   const kind = liquidKind(box); if (!kind) return;
+  // a press on an option grid's empty room (the cell after its last pill, the gaps) is no press on a pill: the glass
+  // stays where it is (Swipe overlay style: pressed to scroll in the empty fourth row's second cell, the
+  // glass went there)
+  if (kind.name === "pills" && !kind.items(box).some(i => i.contains(e.target))) return;
+  const p = { box, kind, id: e.pointerId, x: e.clientX, y: e.clientY };
+  // A finger on a setting's toggle or pills may be starting a scroll of the list: the glass waits TAP_SLOP_MS (Android's
+  // tap timeout) before it shows, and a scroll in that time never wakes it (pressing and scrolling over
+  // choice pills, the glass briefly went to the pill under the finger and came back). A lift in that time is a tap: the
+  // glass starts then and plays it as usual.
+  if (e.pointerType !== "mouse" && (kind.name === "pills" || kind.name === "switch")) { lqWaitStop(); lqWait = { ...p, t: setTimeout(() => { const w = lqWait; lqWait = null; if (w) lqBegin(w); }, TAP_SLOP_MS) }; return; }
+  lqBegin(p);
+}, true);
+const TAP_SLOP_MS = 100, lqScrolls = (e, p) => Math.abs(e.clientY - p.y) > 10 && Math.abs(e.clientY - p.y) > Math.abs(e.clientX - p.x) * 1.2;
+let lqWait = null;
+function lqWaitStop() { if (lqWait) { clearTimeout(lqWait.t); lqWait = null; } }
+function lqBegin({ box, kind, id, x, y }) {
+  if (!box.isConnected) return;
   let s = lqSessionOf(box, kind);
   if (s && !s.held && !s.settling) s = null;
   if (s) { s.held = true; s.from = s.p; s.change = performance.now(); s.letGo = false; s.picked = false; s.cancel = false; s.settling = false; s.downAt = performance.now(); s.moved = false; s.arrived = null; }
   else { s = liquidStart(box, kind); if (!s) return; }
-  s.downX = e.clientX; lqPressed = { s, id: e.pointerId, x: e.clientX, y: e.clientY };
-  liquidMove(s, e.clientX, e.clientY);
-}, true);
+  s.downX = x; lqPressed = { s, id, x, y };
+  liquidMove(s, x, y);
+}
 addEventListener("pointermove", e => {
+  if (lqWait && e.pointerId === lqWait.id) { if (lqScrolls(e, lqWait)) lqWaitStop(); else { lqWait.mx = e.clientX; lqWait.my = e.clientY; } return; }
   if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s;
   // a mostly vertical move is a scroll of the list: the glass lets go, nothing is picked
-  if (Math.abs(e.clientY - lqPressed.y) > 10 && Math.abs(e.clientY - lqPressed.y) > Math.abs(e.clientX - lqPressed.x) * 1.2) { liquidCancel(); return; }
+  if (lqScrolls(e, lqPressed)) { liquidCancel(); return; }
   liquidMove(s, e.clientX, e.clientY);
 }, true);
 function liquidCancel() { if (!lqPressed) return; const s = lqPressed.s; lqPressed = null; s.cancel = true; s.letGo = false; lqHome(s); lqRelease(s); }
-addEventListener("pointerup", e => { if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { s, t: performance.now() }; lqPressed = null; }, true);
-addEventListener("pointercancel", e => { if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
+addEventListener("pointerup", e => { if (lqWait && e.pointerId === lqWait.id) { const w = lqWait; lqWaitStop(); lqBegin(w); if (lqPressed && w.mx != null) liquidMove(lqPressed.s, w.mx, w.my); } if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { s, t: performance.now() }; lqPressed = null; }, true);
+addEventListener("pointercancel", e => { if (lqWait && e.pointerId === lqWait.id) lqWaitStop(); if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
 // the press's own click: held back for a choice (the glass makes it on letting go)
 let liquidHold = null;
 addEventListener("click", e => {
@@ -611,11 +632,12 @@ let liquidWarmT = 0;
 function liquidWarm() {
   if (liquidWarmT || liquidTier() < 1 || !liquidWarmOn() || !window.requestIdleCallback) return;
   // (a few controls at a time, only while the page is really idle: done in one go it took 50 ms or more right
-  // after a card opened, often as Back began; Max, Dec 3)
+  // after a card opened, often as Back began)
   const ph = $("phone"), seen = new Set(); let todo = null;
   const step = dl => {
     liquidWarmT = 0; if (liquidTier() < 1) return;
-    if (document.querySelector(".editor")?._grow || document.documentElement.matches(".peekback, .cardgrow")) { liquidWarmT = requestIdleCallback(step, { timeout: 2000 }); return; }
+    // (nor while cards unlock: it took 3.5 ms of every frame of the doors opening, Dec 7)
+    if (document.querySelector(".editor")?._grow || document.documentElement.matches(".peekback, .cardgrow") || document.querySelector("#list .lk7.go")) { liquidWarmT = requestIdleCallback(step, { timeout: 2000 }); return; }
     if (!todo) todo = [...ph.querySelectorAll(LIQUID_CTL)];
     while (todo.length && (dl.didTimeout || dl.timeRemaining() > 4)) {
       const box = todo.shift(); if (!box.isConnected || !box.offsetWidth || box.closest(".lenscopy")) continue;
@@ -661,8 +683,9 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, lqAttr: () => lqAttr,
   lqAttrs: () => lqAttrs, liquidLand: () => liquidLand, lqFinish: () => lqFinish, liquidEnd: () => liquidEnd,
   liquidGlide: () => liquidGlide, lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk,
-  liquidCancel: () => liquidCancel, liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT,
-  liquidWarm: () => liquidWarm },
+  TAP_SLOP_MS: () => TAP_SLOP_MS, lqScrolls: () => lqScrolls, lqWait: () => lqWait, lqWaitStop: () => lqWaitStop,
+  lqBegin: () => lqBegin, liquidCancel: () => liquidCancel, liquidHold: () => liquidHold,
+  liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
   { lqBendMap: v => (lqBendMap = v), lqCapMaps: v => (lqCapMaps = v), lqDecoded: v => (lqDecoded = v),
   lt7Find: v => (lt7Find = v), liquidKind: v => (liquidKind = v), lqFillRect: v => (lqFillRect = v),
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), liquidN: v => (liquidN = v),
@@ -676,5 +699,6 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v), lqAttr: v => (lqAttr = v),
   lqAttrs: v => (lqAttrs = v), liquidLand: v => (liquidLand = v), lqFinish: v => (lqFinish = v),
   liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v), lqPressed: v => (lqPressed = v),
-  liquidClickOk: v => (liquidClickOk = v), liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v),
+  liquidClickOk: v => (liquidClickOk = v), lqWait: v => (lqWait = v), lqWaitStop: v => (lqWaitStop = v),
+  lqBegin: v => (lqBegin = v), liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v),
   liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });

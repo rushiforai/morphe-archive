@@ -104,8 +104,9 @@ public final class PatternDialog {
             attributes.dimAmount = 0.6f;
             window.setAttributes(attributes);
             int width = Math.min(
-                    Tokens.dp(activity, 320),
-                    (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.86f));
+                    Tokens.dp(activity, Tokens.PANEL_WIDTH_DP),
+                    (int) (activity.getResources().getDisplayMetrics().widthPixels
+                            * Tokens.PANEL_WIDTH_FRACTION));
             window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
@@ -125,10 +126,10 @@ public final class PatternDialog {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setBackground(panelBackground(activity));
         column.setPadding(
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4));
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8));
 
         TextView heading = new TextView(activity);
         heading.setText(title);
@@ -152,9 +153,9 @@ public final class PatternDialog {
         fieldBlock.setOrientation(LinearLayout.VERTICAL);
         fieldBlock.setPadding(
                 0,
-                Tokens.dp(activity, Tokens.SPACE_4),
+                Tokens.dp(activity, Tokens.SPACE_8),
                 0,
-                Tokens.dp(activity, Tokens.SPACE_2)
+                Tokens.dp(activity, Tokens.SPACE_4)
         );
         fieldBlock.addView(field);
 
@@ -169,7 +170,7 @@ public final class PatternDialog {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, Tokens.dp(activity, Tokens.SPACE_8), 0, 0);
 
-        float fullRadius = Tokens.dp(activity, 999);
+        float fullRadius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP);
         int borderWidth = Tokens.dp(activity, 1);
 
         ActionView cancelButton = new ActionView(
@@ -257,7 +258,7 @@ public final class PatternDialog {
     private static GradientDrawable panelBackground(Context context) {
         GradientDrawable panel = new GradientDrawable();
         panel.setShape(GradientDrawable.RECTANGLE);
-        panel.setCornerRadius(Tokens.dp(context, 14));
+        panel.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP));
         panel.setColor(Tokens.PANEL);
         panel.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE);
         return panel;

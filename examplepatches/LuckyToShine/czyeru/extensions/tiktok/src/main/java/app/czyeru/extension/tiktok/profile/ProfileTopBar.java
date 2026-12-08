@@ -39,9 +39,9 @@ import app.czyeru.extension.tiktok.settings.Settings;
  */
 public final class ProfileTopBar {
     /** TuxNavBar's end row, the icons at the right of a page's top bar. */
-    private static final String[] END_ROW_IDS = {"48.0.2:pyb"};
+    private static final String[] END_ROW_IDS = {"48.1.3:py4", "48.0.2:pyb"};
     /** The capsule inside the profile views entrance, which keeps it in both of its looks. */
-    private static final String[] VIEWS_CAPSULE_IDS = {"48.0.2:tho"};
+    private static final String[] VIEWS_CAPSULE_IDS = {"48.1.3:tgx", "48.0.2:tho"};
     private static final String FAMILY = "profile top bar";
     private static final ResourceIdCache RESOURCE_IDS = new ResourceIdCache();
 

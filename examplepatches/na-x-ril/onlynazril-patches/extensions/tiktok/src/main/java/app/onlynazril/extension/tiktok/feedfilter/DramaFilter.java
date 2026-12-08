@@ -9,8 +9,12 @@ import app.onlynazril.extension.tiktok.internal.Reflect;
  * mini-drama fields is enough: a serialized `miniDramaInfo`, a drama card, the parsed
  * `paidContentMiniDramaInfo`, an episode number, or the limited-free short-drama flag. A paid post
  * without those fields is left alone.
+ *
+ * Stateless, so the process shares one instance.
  */
 public final class DramaFilter implements IFilter {
+    public static final DramaFilter INSTANCE = new DramaFilter();
+
     @Override
     public boolean shouldRemove(Object item) {
         Object paid = Reflect.property(item, "getMPaidContentInfo", "mPaidContentInfo");

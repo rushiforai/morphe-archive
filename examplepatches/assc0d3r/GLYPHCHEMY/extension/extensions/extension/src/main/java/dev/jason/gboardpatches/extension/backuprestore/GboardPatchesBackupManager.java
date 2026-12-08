@@ -1,5 +1,7 @@
 package dev.jason.gboardpatches.extension.backuprestore;
 
+import dev.jason.gboardpatches.extension.prefs.SecretBox;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -183,7 +185,8 @@ public final class GboardPatchesBackupManager {
         for (BackupModuleDescriptor descriptor : selected) {
             Map<String, PreferenceValue> current = captureModuleValues(
                     descriptor, requiredStore(stores, descriptor.physicalName));
-            Map<String, PreferenceValue> backup = parsed.modules.get(descriptor.logicalId);
+            Map<String, PreferenceValue> backup =
+                    withoutSecretKeys(parsed.modules.get(descriptor.logicalId));
             LinkedHashSet<String> keys = new LinkedHashSet<>();
             keys.addAll(current.keySet());
             keys.addAll(backup.keySet());
@@ -227,8 +230,9 @@ public final class GboardPatchesBackupManager {
         int restoredEntries = 0;
         int failedModules = 0;
         for (BackupModuleDescriptor descriptor : selected) {
-            Map<String, PreferenceValue> values = parsed.modules.get(descriptor.logicalId);
             SharedPreferences preferences = requiredStore(stores, descriptor.physicalName);
+            Map<String, PreferenceValue> values = withPreservedSecrets(
+                    parsed.modules.get(descriptor.logicalId), preferences);
             synchronized (preferences) {
                 Map<String, PreferenceValue> previousStore = capturePhysicalStore(preferences);
                 Set<String> previousKeys = new LinkedHashSet<>(preferences.getAll().keySet());
@@ -464,6 +468,10 @@ public final class GboardPatchesBackupManager {
         synchronized (preferences) {
             Map<String, PreferenceValue> captured = new LinkedHashMap<>();
             for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
+                if (SecretBox.isSecretKey(entry.getKey())) {
+                    // Keystore ciphertext is device-bound and must never leave the phone.
+                    continue;
+                }
                 captured.put(entry.getKey(), descriptor.valueAdapter.toPortable(
                         entry.getKey(), PreferenceValue.fromStoredValue(entry.getValue())));
             }
@@ -544,6 +552,33 @@ public final class GboardPatchesBackupManager {
         return canonical;
     }
 
+    /** Credentials never travel in a backup file; the ciphertext is bound to this device. */
+    private static Map<String, PreferenceValue> withoutSecretKeys(
+            Map<String, PreferenceValue> values) {
+        Map<String, PreferenceValue> filtered = new LinkedHashMap<>();
+        if (values == null) {
+            return filtered;
+        }
+        for (Map.Entry<String, PreferenceValue> entry : values.entrySet()) {
+            if (!SecretBox.isSecretKey(entry.getKey())) {
+                filtered.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return filtered;
+    }
+
+    /** Restoring a setup must not wipe the device's current credentials. */
+    private static Map<String, PreferenceValue> withPreservedSecrets(
+            Map<String, PreferenceValue> backupValues, SharedPreferences preferences) {
+        Map<String, PreferenceValue> values = withoutSecretKeys(backupValues);
+        for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
+            if (SecretBox.isSecretKey(entry.getKey())) {
+                values.put(entry.getKey(), PreferenceValue.fromStoredValue(entry.getValue()));
+            }
+        }
+        return values;
+    }
+
     private static boolean replaceModule(BackupModuleDescriptor descriptor,
             SharedPreferences preferences, Map<String, PreferenceValue> values) {
         SharedPreferences.Editor editor = preferences.edit().clear();
@@ -582,6 +617,11 @@ public final class GboardPatchesBackupManager {
         Map<String, PreferenceValue> actual = captureModuleValues(descriptor, preferences);
         List<KeyResult> keyResults = new ArrayList<>();
         for (Map.Entry<String, PreferenceValue> entry : expected.entrySet()) {
+            if (SecretBox.isSecretKey(entry.getKey())) {
+                // Preserved credentials are deliberately absent from captureModuleValues().
+                keyResults.add(new KeyResult(entry.getKey(), KeyStatus.RESTORED));
+                continue;
+            }
             boolean matched = actual.containsKey(entry.getKey())
                     && entry.getValue().sameValue(actual.get(entry.getKey()));
             keyResults.add(new KeyResult(entry.getKey(),

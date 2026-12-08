@@ -80,6 +80,13 @@ A one-item page is filtered like any other, so the launch item can be dropped be
 list. If that leaves the page empty the app moves on to its next page. The fetch is the
 right place because it is before any list: nothing has to be refused, held or dropped from a pager.
 
+A page filtered down to nothing is left empty, with no item put back. An earlier build kept one item
+so the app would not draw its first-load error view, and that exception covered the range filters
+too: a video the feed was meant to hide came back on screen, on every page that filtered to nothing
+rather than only at launch. The empty page is the app's own state to replace, and the page hook
+records `page emptied by the filter (was N)` whenever it happens, so an empty feed is visible in the
+Tweaks line and not only on screen.
+
 Two attempts were made to remove the page instead of the item, and neither is in the build:
 
 - **`Skip the cached first video`** answered null from `FeedCachePreloadTask.LIZ(int, boolean)`. The

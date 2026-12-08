@@ -23,6 +23,10 @@ provided that such references:
 Third-party attribution
 -----------------------
 
+The 1Weather patches (patches/src/main/kotlin/dev/hyzor/patches/oneweather) are derived
+from hxreborn/morphe-patches (https://github.com/hxreborn/morphe-patches), GPL-3.0-only,
+re-resolved for 1Weather 13.2.0.
+
 The Calm patch (patches/src/main/kotlin/dev/hyzor/patches/calm) is derived from
 rushiforai/morphe-patches (https://github.com/rushiforai/morphe-patches), GPLv3, with
 additional Calm 7.6.1 support.
@@ -46,7 +50,10 @@ rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches), GP
 
 The Duolingo patches (patches/src/main/kotlin/dev/hyzor/patches/duolingo) are derived
 from hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3, with
-additional Duolingo 6.104.3 support.
+additional Duolingo 6.104.3 support. The AMOLED dark theme patch
+(patches/src/main/kotlin/dev/hyzor/patches/duolingo/misc/theme) is ported from
+hxreborn/morphe-patches (https://github.com/hxreborn/morphe-patches), GPL-3.0-only,
+re-resolved for Duolingo 6.107.4.
 
 The Nova Launcher patches (patches/src/main/kotlin/dev/hyzor/patches/nova) are derived from
 rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches) and
@@ -87,3 +94,9 @@ to this bundle.
 The Sparkle TV patch (patches/src/main/kotlin/dev/hyzor/patches/sparkle) is derived from
 HSlightsteel/slight-patches (https://github.com/HSlightsteel/slight-patches), GPLv3, with
 additional Sparkle TV 2.4.0 support.
+
+The Notesnook patches (patches/src/main/kotlin/dev/hyzor/patches/notesnook and
+extensions/notesnook) are derived from hxreborn/morphe-patches
+(https://github.com/hxreborn/morphe-patches), GPL-3.0-only, with additional Notesnook 3.4.18
+support. The extension classes carry hxreborn's GPLv3 notice with the Section 7(b) credit
+term; the patches and hooks are re-resolved for 3.4.18 in this repository.

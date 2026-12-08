@@ -27,6 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import app.zaxor.extension.chess.ChessI18n;
 import app.zaxor.extension.chess.Features;
 import app.zaxor.extension.chess.Utils;
 import app.zaxor.extension.chess.gamereview.GameReview;
@@ -137,11 +138,12 @@ public class ApiEngine extends Engine {
         if (PROVIDER_AUTO.equalsIgnoreCase(setting)) {
             String winner = autoWinnerProvider;
             if (winner == null) {
-                return "Auto: will ping on first request";
+                return ChessI18n.t("Tự động: sẽ đo ping ngay ở yêu cầu đầu tiên", "Auto: will ping on first request");
             }
             Long ping = pingTimes.get(winner);
             String name = getProviderDisplayName(winner);
-            return ping != null ? "Active: " + name + " (" + ping + "ms)" : "Active: " + name;
+            String prefix = ChessI18n.t("Đang hoạt động: ", "Active: ");
+            return ping != null ? prefix + name + " (" + ping + "ms)" : prefix + name;
         } else {
             Long ping = pingTimes.get(setting);
             String name = getProviderDisplayName(setting);
@@ -155,9 +157,10 @@ public class ApiEngine extends Engine {
             String summary;
             if (winner != null) {
                 Long ping = pingTimes.get(winner);
-                summary = "Fastest: " + getProviderDisplayName(winner) + (ping != null ? " (" + ping + "ms)" : "");
+                summary = ChessI18n.t("Nhanh nhất: ", "Fastest: ")
+                    + getProviderDisplayName(winner) + (ping != null ? " (" + ping + "ms)" : "");
             } else {
-                summary = "Ping test completed";
+                summary = ChessI18n.t("Đã hoàn tất kiểm tra ping", "Ping test completed");
             }
             if (callback != null) {
                 callback.onComplete(summary);
@@ -409,7 +412,7 @@ public class ApiEngine extends Engine {
         // Middlegame positions are novel, so checking Lichess would waste 404 latency.
         if (strat == Strategy.COMBO_SMART) {
             if (pieces > 20) {
-                Result cloud = queryLichessCloud(fen, CACHE_CONNECT_TIMEOUT_MS, CACHE_READ_TIMEOUT_MS);
+                Result cloud = queryLichessCloud(fen, lines, CACHE_CONNECT_TIMEOUT_MS, CACHE_READ_TIMEOUT_MS);
                 if (cloud != null && cloud.valid()) {
                     if (progress != null) progress.onProgress(cloud);
                     return cloud;
@@ -422,7 +425,7 @@ public class ApiEngine extends Engine {
         // Speculatively check Lichess Cloud cache for every move (including middlegame master positions)
         // with an aggressive short timeout (350ms connect, 400ms read) so misses fail fast without stalling.
         if (strat == Strategy.COMBO_DEEP) {
-            Result cloud = queryLichessCloud(fen, 350, 400);
+            Result cloud = queryLichessCloud(fen, lines, 350, 400);
             if (cloud != null && cloud.valid()) {
                 if (progress != null) progress.onProgress(cloud);
                 return cloud;
@@ -433,7 +436,7 @@ public class ApiEngine extends Engine {
         // LICHESS:
         // Standard Lichess Cloud check with fallback to engine compute
         if (strat == Strategy.LICHESS) {
-            Result cloud = queryLichessCloud(fen, CACHE_CONNECT_TIMEOUT_MS, CACHE_READ_TIMEOUT_MS);
+            Result cloud = queryLichessCloud(fen, lines, CACHE_CONNECT_TIMEOUT_MS, CACHE_READ_TIMEOUT_MS);
             if (cloud != null && cloud.valid()) {
                 if (progress != null) progress.onProgress(cloud);
                 return cloud;
@@ -473,6 +476,9 @@ public class ApiEngine extends Engine {
             // AUTO or LICHESS
             String winner = autoWinnerProvider;
             if (winner == null) {
+                if (PROVIDER_AUTO.equalsIgnoreCase(setting)) {
+                    runPingRaceAsync(null);
+                }
                 winner = PROVIDER_CHESS_API;
             }
             if (PROVIDER_STOCKFISH_ONLINE.equalsIgnoreCase(winner)) {
@@ -582,15 +588,12 @@ public class ApiEngine extends Engine {
         return null;
     }
 
-    private Result queryLichessCloud(String fen) {
-        return queryLichessCloud(fen, CACHE_CONNECT_TIMEOUT_MS, CACHE_READ_TIMEOUT_MS);
-    }
-
-    private Result queryLichessCloud(String fen, int connectTimeoutMs, int readTimeoutMs) {
+    private Result queryLichessCloud(String fen, int multiPv, int connectTimeoutMs, int readTimeoutMs) {
         HttpURLConnection conn = null;
         try {
             String encodedFen = URLEncoder.encode(fen, "UTF-8");
-            URL url = new URL(LICHESS_API + "?fen=" + encodedFen + "&multiPv=1");
+            int clampedPv = Math.max(1, Math.min(5, multiPv));
+            URL url = new URL(LICHESS_API + "?fen=" + encodedFen + "&multiPv=" + clampedPv);
             conn = (HttpURLConnection) url.openConnection();
             activeConnection = conn;
             conn.setRequestMethod("GET");
@@ -604,36 +607,52 @@ public class ApiEngine extends Engine {
                 JSONObject json = new JSONObject(response);
                 if (json.has("pvs")) {
                     JSONArray pvs = json.getJSONArray("pvs");
-                    if (pvs.length() > 0) {
-                        JSONObject pv0 = pvs.getJSONObject(0);
-                        String movesStr = pv0.optString("moves", "");
-                        if (!movesStr.isEmpty()) {
-                            String[] moveList = movesStr.split(" ");
-                            String bestMove = moveList[0];
-                            if (bestMove.length() >= 4) {
-                                List<String> moves = new ArrayList<>();
-                                moves.add(bestMove);
+                    int count = Math.min(pvs.length(), clampedPv);
+                    if (count > 0) {
+                        List<String> moves = new ArrayList<>();
+                        float[] scores = new float[count];
+                        int validLines = 0;
+                        float bestScore = 0f;
+                        int bestMate = 0;
+                        List<String> pv = new ArrayList<>();
 
-                                int mate = 0;
-                                if (pv0.has("mate") && !pv0.isNull("mate")) {
-                                    mate = pv0.getInt("mate");
-                                }
+                        for (int i = 0; i < count; i++) {
+                            JSONObject pvObj = pvs.optJSONObject(i);
+                            if (pvObj == null) continue;
+                            String movesStr = pvObj.optString("moves", "").trim();
+                            if (movesStr.isEmpty()) continue;
+                            String[] moveList = movesStr.split("\\s+");
+                            String firstMove = moveList[0];
+                            if (firstMove.length() < 4) continue;
 
-                                float score = 0f;
-                                if (mate != 0) {
-                                    score = mate > 0 ? (Engine.MATE_SCORE - mate) : (-Engine.MATE_SCORE - mate);
-                                } else if (pv0.has("cp") && !pv0.isNull("cp")) {
-                                    score = (float) (pv0.getDouble("cp") / 100.0);
-                                }
+                            int lineMate = 0;
+                            if (pvObj.has("mate") && !pvObj.isNull("mate")) {
+                                lineMate = pvObj.getInt("mate");
+                            }
+                            float lineScore = 0f;
+                            if (lineMate != 0) {
+                                lineScore = lineMate > 0 ? (Engine.MATE_SCORE - lineMate) : (-Engine.MATE_SCORE - lineMate);
+                            } else if (pvObj.has("cp") && !pvObj.isNull("cp")) {
+                                lineScore = (float) (pvObj.getDouble("cp") / 100.0);
+                            }
 
-                                List<String> pv = new ArrayList<>();
+                            if (validLines == 0) {
+                                bestScore = lineScore;
+                                bestMate = lineMate;
                                 for (String m : moveList) {
                                     if (!m.isEmpty()) pv.add(m);
                                 }
-
-                                int reportedDepth = json.optInt("depth", 30);
-                                return new Result(moves, score, mate, reportedDepth, false, pv, new float[]{score});
                             }
+                            moves.add(firstMove);
+                            scores[validLines] = lineScore;
+                            validLines++;
+                        }
+
+                        if (validLines > 0) {
+                            float[] trimmedScores = new float[validLines];
+                            System.arraycopy(scores, 0, trimmedScores, 0, validLines);
+                            int reportedDepth = json.optInt("depth", 30);
+                            return new Result(moves, bestScore, bestMate, reportedDepth, false, pv, trimmedScores);
                         }
                     }
                 }

@@ -58,14 +58,14 @@ import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
 def("nav", "style", "navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
-  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace('<div style="', '<div class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons (Max, Nov 20)
+  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace('<div style="', '<div class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
   at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(100%)"; });
   return on ? "The navigation bar stays while scrolling" : "The navigation bar slides away while scrolling";
 });
 // NavigationBarPatch.useAnimatedNavigationButtons turns on YouTube's own flag 45680008 ("animated navigation
 // tabs"; summary: animates transitions when switching between tabs; needs a restart). Morphe draws nothing
 // itself and its code says only that the tab switch is animated (no views, timings or curves of its own), so
-// the story draws only that (Max's review, Dec 2: refine from Morphe's code): On, the tapped icon fills in
+// the story draws only that (the review, Dec 2: refine from Morphe's code): On, the tapped icon fills in
 // with one soft pop and the new page fades in; Off, the icon and page swap in a single frame. (The ring, the
 // tilt and the page slide of Nov 29 were made up and are gone.)
 scen("nav", "navigation_bar_animations", (box, on) => {
@@ -87,13 +87,13 @@ scen("nav", "navigation_bar_animations", (box, on) => {
   });
   return "";
 });
-// four plays per loop instead of two (Max, Nov 25): a body under SC_TOTAL / (4 x 1.45), the story itself
+// four plays per loop instead of two: a body under SC_TOTAL / (4 x 1.45), the story itself
 // ends by 1250 ms, so each play is slowed only to fit its slot (stretch 1.3)
 SCN_HOLD.morphe_navigation_bar_animations = 1800;
 
 // Settings button action (NavigationBarPatch): the Settings button Morphe adds to the navigation bar (or the
 // toolbar) takes a tap and a long press. On: tap opens Morphe settings, long press opens YouTube settings;
-// Off: the two are swapped (openMorpheSettings / openYouTubeSettings, setTabLongPressAction). Max (Dec 1): the
+// Off: the two are swapped (openMorpheSettings / openYouTubeSettings, setTabLongPressAction). the
 // setting had no animation. One story for both buttons: tap, its page slides in and out, then a hold opens the
 // other page. Pages are titles and rows only (no sentences).
 {

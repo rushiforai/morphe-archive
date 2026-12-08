@@ -23,7 +23,7 @@
 .theme-yt .pick[aria-current="true"] { background: rgba(255,255,255,.1); }
 .theme-yt .group { margin: 0; border-radius: 0; background: transparent; }
 .theme-yt .row { padding: 12px 16px; }
-/* a thin line between settings, as in the Morphe and Glass designs (Max, Nov 23 PM: YouTube has none, but cards read better apart) */
+/* a thin line between settings, as in the Morphe and Glass designs (YouTube has none, but cards read better apart) */
 .theme-yt .row + .row, .theme-yt .unit + .row, .theme-yt .unit + .unit > .row:first-child, .theme-yt .row + .unit > .row:first-child { border-top: 1px solid rgba(255,255,255,.09); }
 .theme-yt .shared + .row, .theme-yt .row + .shared, .theme-yt .unit + .shared, .theme-yt .shared + .shared, .theme-yt .shared + .unit > .row:first-child { border-top: 1px solid rgba(255,255,255,.09); }
 .theme-yt .kids .row { border-top: 0; }

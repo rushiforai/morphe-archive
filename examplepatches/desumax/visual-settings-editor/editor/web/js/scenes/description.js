@@ -33,7 +33,7 @@ const DESC = [
 // Morphe's Info cards section is YouTube's infocards_section (DescriptionComponentsFilter): the featured
 // videos, playlists, channels and links (compact_infocard lockups), the channel card's Subscribe button and
 // its link buttons all sit inside it, which is why Morphe makes them its sub-settings (parentNot). Hiding
-// it takes all of them away; each sub-setting hides only its own part (Max, Nov 25).
+// it takes all of them away; each sub-setting hides only its own part.
 const INFO_PARTS = ["hide_featured_videos_section", "hide_featured_playlists_section", "hide_featured_channels_section", "hide_featured_links_section", "hide_channel_links_section"];
 // The description sheet as YouTube draws it: player on top, sheet with title, stats, text, then each
 // section in its own shape (chapter strip, music row, chips, link rows, channel row at the end).

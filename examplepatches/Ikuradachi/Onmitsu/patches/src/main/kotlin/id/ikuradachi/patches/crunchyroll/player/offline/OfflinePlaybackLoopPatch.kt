@@ -180,12 +180,16 @@ private fun BytecodePatchContext.patchPlaybackExceptionHandler(info: PlaybackSta
         }
         .second
 
-    val getValueMatch = createStateFlowGetValueFingerprint(
+    val getValueFp = createStateFlowGetValueFingerprint(
         stateFlowType = errorPlayerStateField.type,
         videoPlayerStateClass = info.videoPlayerStateClass,
-    ).match(errorClass).instructionMatches[0]
-    val errorGetValueMethod = getValueMatch.getMethodCalled()
-    val errorInvokeGetValueOp = invokeOpcodeName(getValueMatch.instruction.opcode, "StateFlow.getValue")
+    )
+    val (errorGetValueMethod, errorGetValueOpcode) = errorMatch.originalClassDef.methods
+        .mapNotNull { getValueFp.matchOrNull(it)?.instructionMatches?.firstOrNull() }
+        .map { it.getMethodCalled() to it.instruction.opcode }
+        .distinct()
+        .single()
+    val errorInvokeGetValueOp = invokeOpcodeName(errorGetValueOpcode, "StateFlow.getValue")
 
     val ifGezMatch = errorMatch.instructionMatches[3]
     val igetLongMatch = errorMatch.instructionMatches[4]

@@ -25,6 +25,10 @@ public final class SBrowserXPrefs {
     public static final String KEY_URL_BAR_TRANSPARENCY = "url_bar_transparency_percent";
     public static final String KEY_COMPACT_BAR_BLUR = "compact_bar_blur_enabled";
     public static final String KEY_COMPACT_BAR_TRANSPARENCY = "compact_bar_transparency_percent";
+    public static final String KEY_MORE_MENU_BLUR = "more_menu_blur_enabled";
+    public static final String KEY_MORE_MENU_TRANSPARENCY = "more_menu_transparency_percent";
+    public static final String KEY_EXT_POPUP_BLUR = "extensions_popup_blur_enabled";
+    public static final String KEY_EXT_POPUP_TRANSPARENCY = "extensions_popup_transparency_percent";
     public static final String KEY_COMPACT_AI_BUTTON = "compact_ai_slot_button";
     public static final String KEY_HOME_LONG_PRESS_CLOSE_BG = "home_long_press_close_bg";
     public static final String KEY_AUTO_HIGH_CONTRAST_DARK = "auto_high_contrast_dark";
@@ -89,7 +93,7 @@ public final class SBrowserXPrefs {
     public static final String KEY_TRANS_NEVER_SITES = "google_translate_never_sites";
     public static final String KEY_TRANS_GUIDE_ACK = "trans_guide_ack_v137";
     public static final String KEY_CHANGELOG_VER = "last_seen_changelog_ver";
-    public static final String KEY_SUPPORT_VIEWED = "support_viewed_v137";
+    public static final String KEY_SUPPORT_VIEWED = "support_viewed_v154";
     public static final String KEY_HIGHLIGHT_DAYS = "new_feature_highlight_days";
 
     public static final String WEBRTC_DEFAULT = "default";
@@ -122,6 +126,8 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_CLOSE_LAST_TAB_SP = "feat_close_last_tab_sp_146";
     public static final String FEATURE_PER_SITE_ZOOM = "feat_per_site_zoom_146";
     public static final String FEATURE_WEATHER_DYNAMIC_BG = "feat_weather_dyn_bg_146";
+    public static final String FEATURE_MORE_MENU_BLUR = "feat_more_menu_blur_152";
+    public static final String FEATURE_EXT_POPUP_BLUR = "feat_ext_popup_blur_152";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -139,7 +145,9 @@ public final class SBrowserXPrefs {
             FEATURE_FORCE_READER_MODE,
             FEATURE_CLOSE_LAST_TAB_SP,
             FEATURE_PER_SITE_ZOOM,
-            FEATURE_WEATHER_DYNAMIC_BG
+            FEATURE_WEATHER_DYNAMIC_BG,
+            FEATURE_MORE_MENU_BLUR,
+            FEATURE_EXT_POPUP_BLUR
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -155,7 +163,9 @@ public final class SBrowserXPrefs {
             FEATURE_FORCE_READER_MODE,
             FEATURE_CLOSE_LAST_TAB_SP,
             FEATURE_PER_SITE_ZOOM,
-            FEATURE_WEATHER_DYNAMIC_BG
+            FEATURE_WEATHER_DYNAMIC_BG,
+            FEATURE_MORE_MENU_BLUR,
+            FEATURE_EXT_POPUP_BLUR
     };
 
     private static volatile Context sAppContext;
@@ -274,6 +284,46 @@ public final class SBrowserXPrefs {
         int clamped = Math.max(15, Math.min(85, percent));
         prefs(context).edit().putInt(KEY_COMPACT_BAR_TRANSPARENCY, clamped).apply();
         markFeatureViewed(context, FEATURE_BOTTOM_BLUR);
+    }
+
+    public static boolean isMoreMenuBlurEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_MORE_MENU_BLUR, true);
+    }
+
+    public static void setMoreMenuBlurEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_MORE_MENU_BLUR, enabled).apply();
+        markFeatureViewed(context, FEATURE_MORE_MENU_BLUR);
+    }
+
+    public static int getMoreMenuTransparency(Context context) {
+        int val = prefs(context).getInt(KEY_MORE_MENU_TRANSPARENCY, 50);
+        return Math.max(15, Math.min(95, val));
+    }
+
+    public static void setMoreMenuTransparency(Context context, int percent) {
+        int clamped = Math.max(15, Math.min(95, percent));
+        prefs(context).edit().putInt(KEY_MORE_MENU_TRANSPARENCY, clamped).apply();
+        markFeatureViewed(context, FEATURE_MORE_MENU_BLUR);
+    }
+
+    public static boolean isExtensionsPopupBlurEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_EXT_POPUP_BLUR, true);
+    }
+
+    public static void setExtensionsPopupBlurEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_EXT_POPUP_BLUR, enabled).apply();
+        markFeatureViewed(context, FEATURE_EXT_POPUP_BLUR);
+    }
+
+    public static int getExtensionsPopupTransparency(Context context) {
+        int val = prefs(context).getInt(KEY_EXT_POPUP_TRANSPARENCY, 50);
+        return Math.max(15, Math.min(95, val));
+    }
+
+    public static void setExtensionsPopupTransparency(Context context, int percent) {
+        int clamped = Math.max(15, Math.min(95, percent));
+        prefs(context).edit().putInt(KEY_EXT_POPUP_TRANSPARENCY, clamped).apply();
+        markFeatureViewed(context, FEATURE_EXT_POPUP_BLUR);
     }
 
     public static boolean isAmoledBlackEnabled(Context context) {
@@ -603,7 +653,7 @@ public final class SBrowserXPrefs {
     }
 
     public static int getStartPageTopOffset(Context context) {
-        int v = prefs(context).getInt(KEY_SP_TOP_OFFSET, 24);
+        int v = prefs(context).getInt(KEY_SP_TOP_OFFSET, 54);
         return Math.max(0, Math.min(240, v));
     }
 

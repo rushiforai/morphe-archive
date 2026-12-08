@@ -87,7 +87,7 @@ private const val FORCE_STRING_TRUE = """
 @Suppress("unused")
 val disableAdsAndTrackingPatch = patch(
     name = "Disable ads and tracking",
-    description = "Blocks all AdMob and Flutter Google Mobile Ads formats, hides the 'Deals' tab and campaign promos, disables Firebase Analytics, Crashlytics, and Facebook SDK auto-tracking, and removes Advertising ID permissions.",
+    description = "Blocks all ads, hides the Deals tab and promos, and disables analytics, crash reporting, and advertising ID access.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_17TRACK)

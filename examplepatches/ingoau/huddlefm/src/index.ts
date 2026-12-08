@@ -755,10 +755,14 @@ function removeMediaFiles(sessionId: string) {
   return rm(`data/media/${sessionId}`, { recursive: true, force: true });
 }
 
-function savedHuddleRoom(saved: SavedSession) {
+function savedHuddleRoom(saved: SavedSession, userId?: string) {
   return slackHuddle.activeHuddleRoom(
     saved.sourceChannelId ?? saved.channelId,
     saved.huddleThreadTs ?? saved.threadTs,
+    {
+      ...(saved.callId ? { callId: saved.callId } : {}),
+      ...(userId ? { userId } : {}),
+    },
   );
 }
 
@@ -2002,7 +2006,7 @@ async function restoreEndedSession(interaction: Interaction) {
     sessionId: session.id,
   });
   try {
-    const room = await savedHuddleRoom(session);
+    const room = await savedHuddleRoom(session, interaction.userId);
     if (!room) {
       await notify("That huddle is no longer active.");
       return;
@@ -2155,6 +2159,7 @@ async function joinMentionedHuddle(
   const room = await slackHuddle.activeHuddleRoom(
     event.channelId,
     event.threadTs,
+    { userId: event.userId },
   );
   if (!room) {
     await notify("This isn’t an active huddle thread.");
@@ -2226,6 +2231,7 @@ async function autoJoinHuddle(
   const room = await slackHuddle.activeHuddleRoom(
     event.channelId,
     event.threadTs,
+    { callId: event.callId },
   );
   if (room?.callId !== event.callId) return;
   for (const userId of room.participantIds) {

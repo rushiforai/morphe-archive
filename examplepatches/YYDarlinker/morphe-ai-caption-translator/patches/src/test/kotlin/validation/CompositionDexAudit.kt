@@ -202,8 +202,23 @@ fun main(args:Array<String>){
         }
         val builderIndex=requestCode.indices.first { index ->
             val call=(requestCode[index] as? ReferenceInstruction)?.reference as? MethodReference
-            index>requestIndex && call?.definingClass=="Lorg/chromium/net/CronetEngine;" &&
-                call.name=="newUrlRequestBuilder"
+            index > requestIndex && call != null &&
+                (call.definingClass == "Lorg/chromium/net/CronetEngine;" && call.name == "newUrlRequestBuilder" ||
+                    call.name == "patch_buildCaptionRequest")
+        }
+        val builder = (requestCode[builderIndex] as ReferenceInstruction).reference as MethodReference
+        if (builder.name == "patch_buildCaptionRequest") {
+            val wrapper = classes.getValue(builder.definingClass).methods.single { it.toString() == builder.toString() }
+            val impl = wrapper.implementation!!
+            val cronet = impl.instructions.single { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                call?.definingClass == "Lorg/chromium/net/CronetEngine;" && call.name == "newUrlRequestBuilder"
+            }
+            val firstParameter = impl.registerCount - builder.parameterTypes.size
+            check(AccessFlags.STATIC.isSet(wrapper.accessFlags))
+            check(cronet.argumentRegisters() == (firstParameter until impl.registerCount).toList()) {
+                "The official cookie wrapper must pass the original request registers to Cronet"
+            }
         }
         val arguments=requestCode[requestIndex].argumentRegisters()
         check(requestCode[builderIndex].argumentRegisters().take(2)==arguments) {
@@ -284,7 +299,39 @@ fun main(args:Array<String>){
             val hook=(attachCode.getOrNull(index-1) as? ReferenceInstruction)?.reference as? MethodReference
             hook?.name=="onNativeRendererAttached" &&
                 attachCode[index-1].argumentRegisters()==listOf(attach.implementation!!.registerCount-1)
-        }) { "The draw switch must invalidate each attached native window" }
+        }) { "The draw switch must register each attached native window" }
+        val bridge = "Lapp/yydarlinker/aicaptions/host/NativeCaptionBridge"
+        val mask = bridge + "\$RendererMask"
+        // AGP outlines newer View APIs for the extension's API 28 fallback.
+        val maskCalls = classes.values.filter { it.type == "$mask;" || it.type.startsWith("$mask\$\$") }
+            .flatMap { it.methods }
+            .flatMap { method ->
+                method.implementation?.instructions?.filterIsInstance<ReferenceInstruction>()
+                    ?.mapNotNull { it.reference as? MethodReference }.orEmpty()
+            }
+        check(listOf("getTransitionAlpha", "setTransitionAlpha", "invalidate").all { name ->
+            maskCalls.any { it.definingClass == "Landroid/view/View;" && it.name == name }
+        }) { "The complete native window must be masked and invalidated on restore" }
+        val captionsPackages = listOf(
+            "Lapp/morphe/extension/youtube/patches/captions/",
+            "Lapp/morphe/extension/youtube/patches/",
+        )
+        for (pkg in captionsPackages) {
+            val dual = classes[pkg + "DualCaptionOverlay;"] ?: continue
+            val tracks = classes.getValue(pkg + "CaptionTracks;")
+            val carrier = pkg + "PreferredCaptionLanguagePatch\$CaptionTrackInterface;"
+            check(tracks.methods.any { it.name == "primaryTrack" && AccessFlags.STATIC.isSet(it.accessFlags)
+                && it.parameterTypes.map(CharSequence::toString) == listOf(carrier) })
+            check(tracks.methods.any { it.name == "dualCaptionEnabled" && AccessFlags.STATIC.isSet(it.accessFlags)
+                && it.parameterTypes.isEmpty() && it.returnType == "Z" })
+            check(dual.methods.any { method ->
+                method.implementation?.instructions?.filterIsInstance<ReferenceInstruction>()?.any {
+                    val call = it.reference as? MethodReference
+                    call?.definingClass == "Landroid/view/ViewGroup;" && call.name == "getOverlay"
+                } == true
+            })
+            println("OFFICIAL_DUAL_COMPAT_PASS window_overlay=true logical_primary=true package=$pkg")
+        }
         val filter=classes.getValue("Lapp/morphe/extension/youtube/patches/components/PlayerFlyoutMenuComponentsFilter;")
         val detector=filter.methods.filter { it.name=="isFiltered" }.single()
         val params=detector.parameterTypes.map { it.toString() };val bytes=params.indexOf("[B");val path=params.getOrNull(bytes-1)
@@ -304,6 +351,21 @@ fun main(args:Array<String>){
     if(!requiredAI) return
     // Trace the owner to the host's named videoId builder property.
     val nativeBridge=classes.getValue("Lapp/yydarlinker/aicaptions/host/NativeCaptionBridge;")
+    val community = classes["Lapp/morphe/extension/youtube/patches/captions/NekoCapPlayback;"]
+    if (community != null) {
+        val entry = nativeBridge.methods.single {
+            it.name == "onCommunityCaptionOwnership" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        }
+        check(AccessFlags.PUBLIC.isSet(entry.accessFlags) && AccessFlags.STATIC.isSet(entry.accessFlags))
+        for ((name, owns) in listOf("enable" to 1L, "clear" to 0L)) {
+            val code = community.methods.single { it.name == name }.implementation!!.instructions.toList()
+            val index = code.indices.single { (code[it] as? ReferenceInstruction)?.reference == entry }
+            val state = code[index - 1] as WideLiteralInstruction
+            check(code[index - 2].opcode == Opcode.SPUT_OBJECT && state.wideLiteral == owns)
+            check(code[index].argumentRegisters() == listOf((state as OneRegisterInstruction).registerA))
+        }
+        println("COMMUNITY_CAPTION_OWNERSHIP_PASS acquire=1 release=1")
+    }
     val appliedInstructions=nativeBridge.methods.single { it.name=="onNativeTrackApplied" }.implementation!!.instructions.toList()
     val appliedRefs=appliedInstructions.filterIsInstance<ReferenceInstruction>().map { it.reference }.toList()
     check(appliedRefs.filterIsInstance<MethodReference>().any { it.definingClass==nativeBridge.type && it.name=="nativeModelVideo" }){
@@ -337,7 +399,21 @@ fun main(args:Array<String>){
     val sharedCallers=classes.getValue(shared.definingClass).methods.filter { m->
         m.implementation?.instructions?.filterIsInstance<ReferenceInstruction>()?.any { it.reference.toString()==shared.toString() }==true
     }
-    check(sharedCallers.any { it.parameterTypes.size==2 }&&sharedCallers.any { it.parameterTypes.size==3 })
+    val modelField = nativeBridge.methods.single { it.name == "nativeModelVideo" }.implementation!!.instructions
+        .single { it.opcode == Opcode.IGET_OBJECT } as ReferenceInstruction
+    val trackType = checkNotNull(nextCall).parameterTypes.first().toString()
+    val initializer = sharedCallers.single { method ->
+        val code = method.implementation!!.instructions
+        code.any {
+            it.opcode == Opcode.IPUT_OBJECT && (it as ReferenceInstruction).reference == modelField.reference
+        } && code.any {
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call?.definingClass == shared.definingClass && call.parameterTypes.isEmpty() && call.returnType == trackType
+        }
+    }
+    check(sharedCallers.any { it != initializer && it.parameterTypes.size == 3 &&
+        it.parameterTypes.first().toString() == trackType &&
+        it.parameterTypes.last().toString() == "I" })
     val offsets=IntArray(sharedCode.size);var positionShared=0
     sharedCode.forEachIndexed { i,ins->offsets[i]=positionShared;positionShared+=ins.codeUnits }
     sharedCode.forEachIndexed { i,ins->

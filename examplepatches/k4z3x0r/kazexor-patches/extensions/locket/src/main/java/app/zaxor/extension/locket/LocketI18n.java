@@ -3,16 +3,16 @@
 
 package app.zaxor.extension.locket;
 
-import java.text.Normalizer;
 import java.util.Locale;
 
+import app.zaxor.aurora.AuroraI18n;
+
 /**
- * Provides seamless bilingual Vietnamese and English UI strings across all Zaxor Locket dialogs,
- * feature toggles, option pickers, and toasts.
+ * Provides seamless trilingual Vietnamese, Turkish, and English UI strings across all Zaxor Locket
+ * dialogs, feature toggles, option pickers, and toasts (GitHub Issue #14).
  *
- * <p>Defaults to {@link Language#AUTO}, which automatically renders Vietnamese when the device
- * locale is {@code vi} and English otherwise, while letting users force either language live from
- * the top of the settings sheet.
+ * <p>Defaults to {@link Language#AUTO}, which automatically renders Vietnamese on {@code vi} devices,
+ * Turkish on {@code tr} devices, and English otherwise, while letting users switch live from settings.
  */
 @SuppressWarnings("unused")
 public final class LocketI18n {
@@ -20,6 +20,7 @@ public final class LocketI18n {
     public enum Language {
         AUTO("auto"),
         VI("vi"),
+        TR("tr"),
         EN("en");
 
         public final String id;
@@ -32,7 +33,7 @@ public final class LocketI18n {
             if (id == null) {
                 return AUTO;
             }
-            String norm = id.trim().toLowerCase(Locale.US);
+            String norm = id.trim().toLowerCase(Locale.ROOT);
             for (Language l : values()) {
                 if (l.id.equals(norm)) {
                     return l;
@@ -45,11 +46,15 @@ public final class LocketI18n {
             switch (this) {
                 case VI:
                     return "Tiếng Việt";
+                case TR:
+                    return "Türkçe";
                 case EN:
                     return "English";
                 case AUTO:
                 default:
-                    return isVietnamese() ? "Tự động (VI)" : "Auto (EN)";
+                    if (isVietnamese()) return "Tự động (VI)";
+                    if (isTurkish()) return "Otomatik (TR)";
+                    return "Auto (EN)";
             }
         }
 
@@ -57,6 +62,8 @@ public final class LocketI18n {
             switch (this) {
                 case VI:
                     return "Tiếng Việt";
+                case TR:
+                    return "Türkçe";
                 case EN:
                     return "English";
                 case AUTO:
@@ -72,6 +79,11 @@ public final class LocketI18n {
                             "Luôn hiển thị toàn bộ cài đặt bằng tiếng Việt",
                             "Always display all patch settings in Vietnamese"
                     );
+                case TR:
+                    return tr(
+                            "Luôn hiển thị toàn bộ cài đặt bằng tiếng Thổ Nhĩ Kỳ (Türkçe)",
+                            "Always display all patch settings in Turkish (Türkçe)"
+                    );
                 case EN:
                     return tr(
                             "Luôn hiển thị toàn bộ cài đặt bằng tiếng Anh",
@@ -80,8 +92,8 @@ public final class LocketI18n {
                 case AUTO:
                 default:
                     return tr(
-                            "Tự động chọn Tiếng Việt khi máy dùng tiếng Việt, ngược lại dùng English",
-                            "Automatically uses Vietnamese on Vietnamese devices and English otherwise"
+                            "Tự động chọn Tiếng Việt / Türkçe / English theo ngôn ngữ máy",
+                            "Automatically selects Vietnamese, Turkish, or English based on device language"
                     );
             }
         }
@@ -93,45 +105,35 @@ public final class LocketI18n {
     /** Returns {@code true} when Vietnamese should be displayed for the active language setting. */
     public static boolean isVietnamese() {
         Language lang = LocketPatchesSettings.getLanguage();
-        if (lang == Language.VI) {
-            return true;
-        }
-        if (lang == Language.EN) {
-            return false;
-        }
-        Locale def = Locale.getDefault();
-        String code = def == null ? "" : def.getLanguage();
-        return code != null && code.toLowerCase(Locale.US).startsWith("vi");
+        AuroraI18n.syncActiveLanguageMode(lang.id);
+        return AuroraI18n.isVietnamese(lang.id);
     }
 
-    /** Selects Vietnamese or English text based on the active language setting. */
+    /** Returns {@code true} when Turkish should be displayed for the active language setting. */
+    public static boolean isTurkish() {
+        Language lang = LocketPatchesSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang.id);
+        return AuroraI18n.isTurkish(lang.id);
+    }
+
+    /** Selects Vietnamese, Turkish, or English text based on the active language setting. */
     public static String tr(String vi, String en) {
-        return isVietnamese() ? vi : en;
+        Language lang = LocketPatchesSettings.getLanguage();
+        AuroraI18n.syncActiveLanguageMode(lang.id);
+        return AuroraI18n.selectEnViOrTr(lang.id, en, vi);
     }
 
-    /** Normalizes text to lowercase ASCII without Vietnamese diacritics for bilingual search. */
+    /** Normalizes text to lowercase ASCII without Vietnamese/Turkish diacritics for trilingual search. */
     public static String normalizeSearch(String input) {
-        if (input == null || input.isEmpty()) {
-            return "";
-        }
-        String lower = input.toLowerCase(Locale.US)
-                .replace('đ', 'd')
-                .replace('Đ', 'd');
-        String nfd = Normalizer.normalize(lower, Normalizer.Form.NFD);
-        StringBuilder out = new StringBuilder(nfd.length());
-        for (int i = 0; i < nfd.length(); i++) {
-            char c = nfd.charAt(i);
-            int type = Character.getType(c);
-            if (type != Character.NON_SPACING_MARK) {
-                out.append(c);
-            }
-        }
-        return out.toString();
+        return AuroraI18n.foldForSearch(input);
     }
 
     public static String sectionHeader(LocketPatchFeature.Section section) {
         if (section == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(section.header);
         }
         if (!isVietnamese()) {
             return section.header;
@@ -154,6 +156,14 @@ public final class LocketI18n {
         if (mode == null) {
             return "";
         }
+        if (isTurkish()) {
+            switch (mode) {
+                case LIVE: return "CANLI";
+                case RESTART: return "YENİDEN BAŞLAT";
+                case PATCH_TIME: return "YAMA ANI";
+                default: return mode.label;
+            }
+        }
         if (!isVietnamese()) {
             return mode.label;
         }
@@ -172,6 +182,9 @@ public final class LocketI18n {
     public static String logModeLabel(LocketPatchesLogger.LogMode mode) {
         if (mode == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(mode.label);
         }
         if (!isVietnamese()) {
             return mode.label;
@@ -192,6 +205,9 @@ public final class LocketI18n {
         if (mode == null) {
             return "";
         }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(mode.description);
+        }
         if (!isVietnamese()) {
             return mode.description;
         }
@@ -210,6 +226,9 @@ public final class LocketI18n {
     public static String featureTitle(LocketPatchFeature feature) {
         if (feature == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(feature.title);
         }
         if (!isVietnamese()) {
             return feature.title;
@@ -440,7 +459,7 @@ public final class LocketI18n {
             case GRANULAR_CAPTION_FILTERS:
                 return "Bộ lọc bật/tắt từng loại nhãn chú thích";
             case MUSIC_CAPTION_SPOOFER:
-                return "Fake nhạc Đang phát (Spotify / Apple Music)";
+                return "Nhạc Đang Phát (YouTube Music / Live & Fake)";
             case ZODIAC_SEASON_SPOOFER:
                 return "Fake 12 Cung Hoàng Đạo quanh năm";
             case CELEBRITY_STAR_BADGE:
@@ -465,6 +484,28 @@ public final class LocketI18n {
                 return "Chụp liên tiếp 4 ảnh Photobooth trực tiếp";
             case NATIVE_UX_POLISH_PACK:
                 return "Tinh chỉnh giao diện gốc & Tiện ích ẩn";
+            case PRO_COLOR_TONE_STUDIO:
+                return "Chỉnh màu Camera trực tiếp & Xem trước 3D LUT";
+            case TEXT_STATUS_STUDIO:
+                return "Studio Locket Chữ & Tâm Trạng (Không cần cam)";
+            case OPTICAL_LENS_FX:
+                return "Ống kính Fisheye 0.5×, Xóa phông & Cứu ngược sáng";
+            case STICKER_OVERLAY_EDITOR:
+                return "Chèn Sticker Phim/VN & Ảnh PNG xoay 2 ngón";
+            case BOOMERANG_SLIDESHOW:
+                return "Studio Boomerang & Ghép ảnh thành Video Reel";
+            case VIDEO_BGM_VOICE_FX:
+                return "Đổi giọng Video (Media3) & Ghép nhạc MP3/M4A";
+            case LIVE_NOW_PLAYING_SYNC:
+                return "Tự bắt nhạc đang nghe (YouTube Music / Spotify)";
+            case SCHEDULED_LOCKET_QUEUE:
+                return "Hẹn giờ đăng Locket & Nhắc gửi 1 chạm";
+            case MOMENT_SEARCH_VAULT:
+                return "Tìm kiếm lịch sử Locket & Két ảnh bí mật";
+            case WIDGET_PRO_ENCRYPTED_BACKUP:
+                return "Widget Lật ảnh / Làm mờ nhanh & Gói sao lưu .zaxor";
+            case KEEP_REACTION_ANIMATIONS:
+                return "Giữ hiệu ứng mưa emoji cảm xúc";
             default:
                 return feature.title;
         }
@@ -473,6 +514,9 @@ public final class LocketI18n {
     public static String featureSubtitle(LocketPatchFeature feature) {
         if (feature == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(feature.subtitle);
         }
         if (!isVietnamese()) {
             return feature.subtitle;
@@ -703,7 +747,7 @@ public final class LocketI18n {
             case GRANULAR_CAPTION_FILTERS:
                 return "Tự do ẩn/hiện riêng từng thẻ Nhạc (Now Playing), Thời tiết, Vị trí, Đánh giá, Đồng hồ & Thẻ lễ hội cho gọn bảng chọn";
             case MUSIC_CAPTION_SPOOFER:
-                return "Tự chèn bài hát, ca sĩ, ảnh bìa & logo Spotify/Apple/YouTube Music bất kỳ khi chạm nút 'Đang phát' gốc của Locket";
+                return "Tự động đọc bài hát đang phát từ YouTube Music, Spotify, SoundCloud, Zing MP3 (kèm ảnh bìa & 30s nghe thử) hoặc Fake bài tùy chọn — áp dụng ngay không cần khởi động lại";
             case ZODIAC_SEASON_SPOOFER:
                 return "Đổi thẻ Cung Hoàng Đạo gốc của Locket sang bất kỳ cung nào trong 12 cung suốt cả năm thay vì bị khóa theo tháng hiện tại";
             case CELEBRITY_STAR_BADGE:
@@ -728,6 +772,28 @@ public final class LocketI18n {
                 return "Bật chế độ chụp liên tiếp 2 hoặc 4 tấm ngay trên camera — tự ghép Photobooth 1440×1440 thẳng vào màn hình đăng";
             case NATIVE_UX_POLISH_PACK:
                 return "Tắt khung chờ Catch Up mượt hơn, bật gợi ý @username thông minh, mở icon Năm Ngọ & ẩn bớt bong bóng nhắc mã QR";
+            case PRO_COLOR_TONE_STUDIO:
+                return "Chỉnh Nhiệt độ màu, Tương phản, Bão hòa & Matte Fade tức thì ngay trên khung ngắm Camera + xem trước 3D LUT mượt";
+            case TEXT_STATUS_STUDIO:
+                return "Tạo thẻ Locket chỉ có chữ 1080×1080 với 8 giao diện đẹp mắt và nạp thẳng lên màn hình chụp chỉ với 1 chạm";
+            case OPTICAL_LENS_FX:
+                return "Hiệu ứng ống kính mắt cá 0.5× Fisheye, Xóa phông chân dung Bokeh, Tilt-Shift, Máy phim 1 lần & Cứu ngược sáng HDR";
+            case STICKER_OVERLAY_EDITOR:
+                return "Thêm bộ 12 nhãn dán Phim/VN & nhập ảnh PNG trong suốt kéo-xoay-phóng 2 ngón trực tiếp trong Studio Vẽ & Làm mờ";
+            case BOOMERANG_SLIDESHOW:
+                return "Mã hóa H.264 phần cứng biến 2–5 ảnh thành Video Slideshow Ken Burns hoặc biến video ngắn thành Boomerang xuôi-ngược";
+            case VIDEO_BGM_VOICE_FX:
+                return "Đổi giọng Sóc chuột / Giọng trầm / Heli / Nightcore qua Media3 và ghép file nhạc nền MP3/M4A vào video xuất Movies/Locket";
+            case LIVE_NOW_PLAYING_SYNC:
+                return "Tự động đọc bài hát thật đang phát trên YouTube Music, ReVanced YT Music, Spotify & SoundCloud đẩy sống (<1ms) vào Now Playing";
+            case SCHEDULED_LOCKET_QUEUE:
+                return "Lên lịch ảnh & chú thích cho mốc 00:00, 23:00 hoặc lặp hằng ngày; bắn thông báo kèm ảnh thu nhỏ & mở nạp sẵn 1 chạm";
+            case MOMENT_SEARCH_VAULT:
+                return "Tìm kiếm ngoại tuyến theo chú thích, bạn bè, lọc Ảnh/Video kèm Két Ảnh Bí Mật ẩn khỏi Thư viện và khóa bằng vân tay";
+            case WIDGET_PRO_ENCRYPTED_BACKUP:
+                return "Chạm Widget lật kỷ niệm, ô Quick Settings làm mờ Widget tức thì & sao lưu gói mã hóa AES-256-GCM .zaxor (Cài đặt+LUT+Font)";
+            case KEEP_REACTION_ANIMATIONS:
+                return "Giữ nguyên hiệu ứng mưa emoji thả cảm xúc kể cả khi tắt hoạt ảnh hệ thống Android (Giảm chuyển động)";
             default:
                 return feature.subtitle;
         }
@@ -736,6 +802,9 @@ public final class LocketI18n {
     public static String optionTitle(LocketPatchOption option) {
         if (option == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(option.title);
         }
         if (!isVietnamese()) {
             return option.title;
@@ -1035,6 +1104,42 @@ public final class LocketI18n {
                 return "Bật gợi ý @username thông minh";
             case UX_FESTIVE_HORSE_ICON:
                 return "Bật icon lễ hội Năm Ngọ (Year of the Horse)";
+            case TONE_TEMP_SHIFT:
+                return "Nhiệt độ màu (Lạnh ↔ Ấm)";
+            case TONE_CONTRAST_SHIFT:
+                return "Độ tương phản (Contrast)";
+            case TONE_SATURATION_SHIFT:
+                return "Độ bão hòa màu (Saturation)";
+            case TONE_FADE_PCT:
+                return "Độ mờ đen phim (Matte Fade)";
+            case TONE_LIVE_LUT_PREVIEW:
+                return "Xem trước 3D LUT ngay trên khung ngắm Camera";
+            case TEXT_STATUS_THEME:
+                return "Chủ đề nền Locket Chữ mặc định";
+            case TEXT_STATUS_STAMP_CLOCK:
+                return "Gắn thẻ đồng hồ trực tiếp trên Locket Chữ";
+            case LENS_FX_MODE:
+                return "Hiệu ứng ống kính quang học";
+            case LENS_FX_STRENGTH_PCT:
+                return "Cường độ hiệu ứng ống kính";
+            case REEL_MOTION_STYLE:
+                return "Kiểu chuyển cảnh Video Slideshow";
+            case REEL_CLIP_DURATION_SEC:
+                return "Thời lượng Video Reel";
+            case VIDEO_VOICE_FX_PRESET:
+                return "Hiệu ứng đổi giọng Video (Media3)";
+            case NOW_PLAYING_AUTO_SYNC:
+                return "Tự đồng bộ nhạc YouTube Music / Spotify";
+            case NOW_PLAYING_SYNC_BADGE:
+                return "Đồng bộ nhạc thật lên Nhãn Nhạc Mini";
+            case SCHEDULE_AUTO_COPY_CAPTION:
+                return "Tự sao chép chú thích khi mở lịch hẹn";
+            case WIDGET_TAP_SHUFFLE:
+                return "Chạm Widget để lật kỷ niệm ngẫu nhiên";
+            case WIDGET_PRIVACY_BLUR:
+                return "Làm mờ ảnh trên Widget màn hình chính";
+            case WIDGET_BLUR_STRENGTH:
+                return "Mức độ làm mờ riêng tư Widget";
             default:
                 return option.title;
         }
@@ -1043,6 +1148,9 @@ public final class LocketI18n {
     public static String optionSubtitle(LocketPatchOption option) {
         if (option == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(option.subtitle);
         }
         if (!isVietnamese()) {
             return option.subtitle;
@@ -1342,6 +1450,42 @@ public final class LocketI18n {
                 return "Kích hoạt bộ gợi ý tên người dùng @username gốc của Locket trong phần hồ sơ";
             case UX_FESTIVE_HORSE_ICON:
                 return "Mở khóa cờ biểu tượng lễ hội Năm Ngọ (Year of the Horse) trong bộ icon ứng dụng gốc";
+            case TONE_TEMP_SHIFT:
+                return "Tinh chỉnh cân bằng trắng lạnh (-50) sang ấm vàng (+50) trực tiếp trên khung ngắm, ảnh chụp & video";
+            case TONE_CONTRAST_SHIFT:
+                return "Chỉnh độ tương phản từ dịu mềm (-30) tới sắc nét đậm đà (+50) áp dụng trực tiếp";
+            case TONE_SATURATION_SHIFT:
+                return "Chỉnh độ tươi màu từ đen trắng (-100) đến rực rỡ (+50) áp dụng trực tiếp";
+            case TONE_FADE_PCT:
+                return "Nâng nhẹ vùng tối tạo chất ảnh phim nhựa mờ cổ điển (0–40%)";
+            case TONE_LIVE_LUT_PREVIEW:
+                return "Hiển thị trước tông màu 3D LUT .cube ngay trên khung ngắm camera (an toàn GPU Vulkan)";
+            case TEXT_STATUS_THEME:
+                return "Màu nền mặc định khi mở Studio tạo Locket chỉ có chữ";
+            case TEXT_STATUS_STAMP_CLOCK:
+                return "Hiển thị thêm khung giờ HH:mm gọn gàng ở góc trên thẻ Locket Chữ";
+            case LENS_FX_MODE:
+                return "Chọn hiệu ứng Fisheye 0.5×, Xóa phông Bokeh, Tilt-Shift, Máy phim 1 lần hoặc Cứu ngược sáng HDR";
+            case LENS_FX_STRENGTH_PCT:
+                return "Điều chỉnh mức độ cong mắt cá, bán kính xóa phông hoặc lực cứu sáng HDR (20–100%)";
+            case REEL_MOTION_STYLE:
+                return "Hiệu ứng chuyển động giữa các tấm ảnh khi xuất Video Slideshow MP4";
+            case REEL_CLIP_DURATION_SEC:
+                return "Tổng thời lượng tính bằng giây của video Slideshow xuất ra (3–8 giây)";
+            case VIDEO_VOICE_FX_PRESET:
+                return "Thay đổi cao độ giọng nói trong video quay/tải lên qua Media3 SonicAudioProcessor";
+            case NOW_PLAYING_AUTO_SYNC:
+                return "Tự động cập nhật tên bài hát & ca sĩ đang phát thật từ YouTube Music / Spotify vào thẻ Now Playing";
+            case NOW_PLAYING_SYNC_BADGE:
+                return "Tự động lấy bài hát thật đang phát hiển thị lên Nhãn Nhạc Mini in trên ảnh";
+            case SCHEDULE_AUTO_COPY_CAPTION:
+                return "Tự chép sẵn chú thích vào bộ nhớ tạm khi bấm vào thông báo lịch hẹn để dán ngay";
+            case WIDGET_TAP_SHUFFLE:
+                return "Bấm trực tiếp vào ảnh trên Widget màn hình chính để đổi sang kỷ niệm VIP/Yêu thích khác";
+            case WIDGET_PRIVACY_BLUR:
+                return "Làm mờ ảnh trên Widget để bảo mật khi đưa máy cho người khác (có thể bật nhanh từ ô Quick Settings)";
+            case WIDGET_BLUR_STRENGTH:
+                return "Độ mờ kính khi bật chế độ Làm mờ riêng tư cho Widget màn hình chính (20–100%)";
             default:
                 return option.subtitle;
         }
@@ -1350,6 +1494,9 @@ public final class LocketI18n {
     public static String presetLabel(LocketPatchOption option, LocketPatchOption.Preset preset) {
         if (preset == null) {
             return "";
+        }
+        if (isTurkish()) {
+            return AuroraI18n.translateEnToTr(preset.label);
         }
         if (!isVietnamese() || option == null) {
             return preset.label;
@@ -1877,14 +2024,98 @@ public final class LocketI18n {
                 if ("cream".equals(v)) return "Kem Phim nhựa";
                 if ("pink".equals(v)) return "Hồng Pastel";
                 return preset.label;
+            case TONE_TEMP_SHIFT:
+                if ("-25".equals(v)) return "-25 (Lạnh xanh)";
+                if ("0".equals(v)) return "0 (Trung tính — Mặc định)";
+                if ("20".equals(v)) return "+20 (Ấm nắng)";
+                if ("40".equals(v)) return "+40 (Hoàng hôn)";
+                return preset.label;
+            case TONE_CONTRAST_SHIFT:
+                if ("-15".equals(v)) return "-15 (Dịu nhẹ)";
+                if ("0".equals(v)) return "0 (Trung tính — Mặc định)";
+                if ("15".equals(v)) return "+15 (Sắc nét)";
+                if ("30".equals(v)) return "+30 (Kịch tính)";
+                return preset.label;
+            case TONE_SATURATION_SHIFT:
+                if ("-100".equals(v)) return "-100 (Đen trắng)";
+                if ("-20".equals(v)) return "-20 (Phim trầm)";
+                if ("0".equals(v)) return "0 (Trung tính — Mặc định)";
+                if ("25".equals(v)) return "+25 (Rực rỡ)";
+                return preset.label;
+            case TONE_FADE_PCT:
+                if ("0".equals(v)) return "0% (Tắt — Mặc định)";
+                if ("15".equals(v)) return "15% (Mờ phim nhẹ)";
+                if ("30".equals(v)) return "30% (Phim cổ điển)";
+                return preset.label;
+            case TEXT_STATUS_THEME:
+                if ("midnight_gold".equals(v)) return "Đêm Vàng Gold (Mặc định)";
+                if ("ios_note".equals(v)) return "Giấy Ghi Chú iOS";
+                if ("aurora".equals(v)) return "Cực Quang Aurora";
+                if ("frosted_obsidian".equals(v)) return "Kính Mờ Obsidian";
+                if ("sunset_peach".equals(v)) return "Hoàng Hôn Đào";
+                if ("matcha_cream".equals(v)) return "Kem Matcha";
+                if ("cyber_neon".equals(v)) return "Đêm Cyber Neon";
+                if ("minimal_snow".equals(v)) return "Tuyết Tối Giản";
+                return preset.label;
+            case LENS_FX_MODE:
+                if ("off".equals(v)) return "Tắt (Mặc định)";
+                if ("fisheye".equals(v)) return "Ống kính Mắt cá 0.5× Fisheye";
+                if ("portrait_bokeh".equals(v)) return "Xóa phông Chân dung Bokeh";
+                if ("tilt_shift".equals(v)) return "Thu nhỏ Mô hình Tilt-Shift";
+                if ("disposable_lens".equals(v)) return "Ống kính Máy phim 1 lần";
+                if ("backlight_hdr".equals(v)) return "Cứu ngược sáng Auto-HDR";
+                return preset.label;
+            case LENS_FX_STRENGTH_PCT:
+                if ("40".equals(v)) return "40% (Nhẹ nhàng)";
+                if ("75".equals(v)) return "75% (Cân bằng — Mặc định)";
+                if ("100".equals(v)) return "100% (Tối đa)";
+                return preset.label;
+            case REEL_MOTION_STYLE:
+                if ("ken_burns".equals(v)) return "Zoom Ken Burns (Mặc định)";
+                if ("crossfade".equals(v)) return "Chuyển mờ êm ái";
+                if ("polaroid_flip".equals(v)) return "Lật khung Polaroid";
+                if ("film_flash".equals(v)) return "Chớp sáng phim nhựa";
+                return preset.label;
+            case REEL_CLIP_DURATION_SEC:
+                if ("3".equals(v)) return "3 giây (Nhanh gọn)";
+                if ("5".equals(v)) return "5 giây (Mặc định)";
+                if ("8".equals(v)) return "8 giây (Điện ảnh)";
+                return preset.label;
+            case VIDEO_VOICE_FX_PRESET:
+                if ("off".equals(v)) return "Tắt — Giọng gốc (Mặc định)";
+                if ("chipmunk".equals(v)) return "Giọng Sóc chuột (1.45×)";
+                if ("deep_bass".equals(v)) return "Giọng Trầm ấm (0.70×)";
+                if ("helium".equals(v)) return "Giọng Khí Heli (1.72×)";
+                if ("nightcore".equals(v)) return "Giọng Nightcore (1.24×)";
+                return preset.label;
+            case WIDGET_BLUR_STRENGTH:
+                if ("40".equals(v)) return "40% (Kính mờ nhẹ)";
+                if ("70".equals(v)) return "70% (Cân bằng — Mặc định)";
+                if ("100".equals(v)) return "100% (Che kín tối đa)";
+                return preset.label;
             default:
                 return preset.label;
         }
     }
 
     public static String unitLabel(String rawUnit) {
-        if (!isVietnamese() || rawUnit == null || rawUnit.isEmpty()) {
-            return rawUnit == null ? "" : rawUnit;
+        if (rawUnit == null || rawUnit.isEmpty()) {
+            return "";
+        }
+        if (isTurkish()) {
+            switch (rawUnit) {
+                case "s": return "sn";
+                case "min": return "dk";
+                case "h": return "sa";
+                case "lines": return "satır";
+                case "chars": return "karakter";
+                case "mo": return "ay";
+                case "d": return "gün";
+                default: return rawUnit;
+            }
+        }
+        if (!isVietnamese()) {
+            return rawUnit;
         }
         switch (rawUnit) {
             case "s":

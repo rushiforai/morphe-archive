@@ -16,6 +16,7 @@
 package app.zaxor.extension.threads.settings;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -50,6 +51,11 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraTokens;
+import app.zaxor.extension.threads.shared.Utils;
 import app.zaxor.extension.threads.shared.settings.preference.ImmediateAction;
 import app.zaxor.extension.threads.system.ThreadsWindowController;
 import app.zaxor.extension.threads.theme.AccentColors;
@@ -170,11 +176,80 @@ final class ScreenColors {
         return AccentColors.isActive() ? AccentColors.primaryArgb() : switchOn;
     }
 
+    /** Resolves Threads' language preference across all 38 verified Aurora X0R v3.0 locales + RTL. */
+    static String resolveEffectiveAuroraLang() {
+        return resolveEffectiveAuroraLang(Utils.getContext());
+    }
+
+    static String resolveEffectiveAuroraLang(@Nullable Context ctx) {
+        if (ctx != null && AuroraConfig.hasLanguageModeStored(ctx)) {
+            String stored = AuroraConfig.getLanguageMode(ctx);
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(stored);
+            return app.zaxor.aurora.AuroraI18n.resolveEffective(stored);
+        }
+        String langPref = app.zaxor.extension.threads.system.ThreadsX0rSettings.LANGUAGE_OVERRIDE.savedValue();
+        String trimmed = langPref == null ? "" : langPref.trim();
+        String auroraMode;
+        if (trimmed.isEmpty() || "auto".equalsIgnoreCase(trimmed) || "system".equalsIgnoreCase(trimmed)) {
+            auroraMode = app.zaxor.aurora.AuroraI18n.LANG_AUTO;
+        } else {
+            auroraMode = app.zaxor.aurora.AuroraI18n.normalizeMode(trimmed.replace("-r", "-"));
+        }
+        app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(auroraMode);
+        return app.zaxor.aurora.AuroraI18n.resolveEffective(auroraMode);
+    }
+
+    /** Authentic Threads X0R BrandSpec for Aurora X0R Design System. */
+    static AuroraTokens.BrandSpec brandSpec(@Nullable Context ctx) {
+        String effLang = resolveEffectiveAuroraLang(ctx);
+        String hostVer = ctx != null ? AuroraHubChrome.resolveHostVersion(ctx) : "";
+        String[] changelog = app.zaxor.aurora.AuroraI18n.LANG_VI.equals(effLang)
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R v2.1: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Hỗ trợ đa ngôn ngữ EN / VI / Türkçe đồng bộ xuyên suốt Aurora Theme Studio",
+                        "Tôn trọng Reduced Motion cho tiêu đề Shimmer & tối ưu 120Hz/144Hz",
+                        "Hệ sinh thái Threads X0R: Chặn quảng cáo, Tải Video/DASH, Lọc bình luận & Chế độ ẩn danh DM"
+                }
+                : app.zaxor.aurora.AuroraI18n.LANG_TR.equals(effLang)
+                ? new String[]{
+                        "Aurora X0R v2.1 fütüristik arayüz: 14 tema, 0.25× AGSL Aurora, Bento göstergesi ve 5 performans modu",
+                        "Aurora Tema Stüdyosu ve 14 uygulama genelinde tam Türkçe / İngilizce / Vietnamca desteği",
+                        "Azaltılmış hareket desteği ve 120Hz/144Hz uyarlanabilir yenileme hızı",
+                        "Threads X0R paketi: Reklam engelleyici, DASH medya indirici, yorum filtreleri ve gizli DM"
+                }
+                : new String[]{
+                        "Aurora X0R v2.1 futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Full EN / VI / Turkish localization synchronized with Aurora Theme Studio",
+                        "Reduced-motion aware ShimmerTitle & 120Hz/144Hz adaptive refresh tuning",
+                        "Full Threads X0R suite: Ad Blocker, DASH Media Downloader, Comment Filters & DM Ghost Mode"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Threads X0R",
+                app.zaxor.aurora.AuroraI18n.t(effLang,
+                        "Aurora X0R • 100% Non-Root",
+                        "Aurora X0R • 100% không cần Root",
+                        "Aurora X0R • %100 Root Gerektirmez"),
+                Utils.getPatchesReleaseVersion(),
+                hostVer.isEmpty() ? Utils.getAppVersionName() : hostVer,
+                0xFF38BDF8,
+                0xFFA855F7,
+                0xFFEC4899,
+                "https://github.com/K4Z3X0R/kazexor-patches",
+                changelog
+        );
+    }
+
+    static AuroraTokens.AuroraPalette aurora(@Nullable Context ctx) {
+        AuroraConfig cfg = AuroraConfig.load(ctx);
+        return AuroraTokens.resolve(ctx, true, cfg, brandSpec(ctx));
+    }
+
     /** A row's title and summary, its switch if it has one, and its chevron if a tap opens something. */
     void paintRow(View row, Preference preference) {
+        AuroraTokens.AuroraPalette ap = aurora(row.getContext());
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(dimmedWhenDisabled(this.title));
+            title.setTextColor(dimmedWhenDisabled(ap.textPrimary));
             title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
@@ -184,7 +259,7 @@ final class ScreenColors {
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
-            summary.setTextColor(dimmedWhenDisabled(this.summary));
+            summary.setTextColor(dimmedWhenDisabled(ap.textSecondary));
             summary.setLineSpacing(0, 1);
         }
         View widget = row.findViewById(android.R.id.switch_widget);
@@ -192,15 +267,14 @@ final class ScreenColors {
             int[][] states = {{-android.R.attr.state_enabled, android.R.attr.state_checked},
                     {-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}};
             Switch toggle = (Switch) widget;
-            // A round knob in a 52 by 32 pill: green under a white knob while on, grey under a
-            // lighter one while off.
             toggle.setThumbDrawable(pillThumb(row));
             toggle.setTrackDrawable(pillTrack(row));
             toggle.setSwitchMinWidth(dp(row, TRACK_WIDTH_DP));
             toggle.setSplitTrack(false);
-            int currentSwitchOn = activeSwitchOn();
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(offThumb()), onAccent, offThumb()}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(currentSwitchOn), half(switchOff), currentSwitchOn, switchOff}));
+            int currentSwitchOn = AccentColors.isActive() ? AccentColors.primaryArgb() : ap.accent;
+            int offTrack = ap.dark ? 0xFF3B4154 : 0xFFCBD5E1;
+            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(Color.WHITE), half(offThumb()), Color.WHITE, offThumb()}));
+            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(currentSwitchOn), half(offTrack), currentSwitchOn, offTrack}));
             // Long titles use the whole column, with the switch beside the description.
             ViewGroup frame = row.findViewById(android.R.id.widget_frame);
             if (title != null && summary != null && title.getParent() instanceof android.widget.RelativeLayout
@@ -282,21 +356,22 @@ final class ScreenColors {
      * text wraps at any font size and the row grows to fit.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last, boolean overview) {
-        float top = dp(row, first ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
-        float bottom = dp(row, last ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
+        AuroraTokens.AuroraPalette ap = aurora(row.getContext());
+        float cardR = Math.max(10, ap.cornerRadiusDp);
+        float top = dp(row, first ? Math.round(cardR) : JOIN_RADIUS_DP);
+        float bottom = dp(row, last ? Math.round(cardR) : JOIN_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(card);
-        // The card's own color until focus outlines the row. Dimmed with a greyed-out row, the
-        // half of the stroke outside the fill let the black page through as a seam.
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(card));
+        surface.setColor(ap.cardFill);
+        surface.setStroke(dp(row, 1), preference.isSelectable()
+                ? interactionOutline(ap.cardBorder, ap.accent, ap.cardBorder)
+                : ColorStateList.valueOf(ap.cardBorder));
         surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
-        // Cards keep clear of both screen edges, so no stroke runs along one.
         int side = dp(row, CARD_SIDE_DP);
         int above = first ? 6 : 0;
         int below = last ? 6 : 0;
         Drawable inset = new InsetDrawable(surface, side, dp(row, above), side, dp(row, below));
         row.setBackground(preference.isSelectable()
-                ? new RippleDrawable(interactionRipple(activeHeading()), inset, null).mutate() : inset);
+                ? new RippleDrawable(interactionRipple(ap.accent), inset, null).mutate() : inset);
         // Explicit padding after the inset background prevents its padding from moving the text.
         int horizontal = overview ? 32 : 30;
         int vertical = overview ? 6 : 10;

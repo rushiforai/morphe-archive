@@ -1,3 +1,22 @@
+## [1.3.1](https://github.com/Just-a-lurker/facebook-morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* pin Android 11+ versionCodes and minSdk 30 for Facebook 589.0.0.103.55 ([7eeb137](https://github.com/Just-a-lurker/facebook-morphe-patches/commit/7eeb1372c91deafff3d052dd7d0567ff88b1c19f))
+
+## [1.3.0](https://github.com/Just-a-lurker/facebook-morphe-patches/compare/v1.2.1...v1.3.0) (2026-12-08)
+
+### ✨ New Features
+
+* fix internal links after re-signing for saved Marketplace posts ([603ab8d](https://github.com/Just-a-lurker/facebook-morphe-patches/commit/603ab8d57f220b7f440a841c5c686c96b3bfd5a7))
+* update patches for Facebook 589.0.0.103.55 ([9c44ba2](https://github.com/Just-a-lurker/facebook-morphe-patches/commit/9c44ba26d654077437555d54dbf9a6b946bf63cf))
+
+## [1.3.0-dev.1](https://github.com/Just-a-lurker/facebook-morphe-patches/compare/v1.2.1...v1.3.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* update patches for Facebook 589.0.0.103.55 ([9c44ba2](https://github.com/Just-a-lurker/facebook-morphe-patches/commit/9c44ba26d654077437555d54dbf9a6b946bf63cf))
+
 ## [1.2.1](https://github.com/Just-a-lurker/facebook-morphe-patches/compare/v1.2.0...v1.2.1) (2026-11-21)
 
 ### 🐛 Bug Fixes

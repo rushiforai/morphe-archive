@@ -31,6 +31,7 @@ val skipMaturePostDialogPatch =
                     section = POSTS,
                     title = "Skip mature post dialog",
                     summary = "Opens 18+ posts without the \"Mature post\" confirmation. Only works when Mature content is on in Reddit's own settings; age verification still applies.",
+                    aiHint = "Dismiss the annoying NSFW warning popup when opening adult threads",
                     default = false,
                 ),
             )

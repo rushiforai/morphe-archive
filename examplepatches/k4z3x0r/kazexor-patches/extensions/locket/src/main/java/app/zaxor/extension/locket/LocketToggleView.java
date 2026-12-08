@@ -1,22 +1,25 @@
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketToggleView.java
-// Java / Android API 26+ / Custom animated pill toggle matching Locket's ToggleButton component
+// Java / Android API 26+ / Aurora X0R spring-animated luminous pill toggle
 
 package app.zaxor.extension.locket;
 
-import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
+
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
 
 /**
- * Capsule toggle styled after Locket's React Native {@code ToggleButton} (50dp x 30dp track,
- * {@code #FFB800} active gold fill, {@code WHITE15} inactive fill, 24dp circular white thumb).
+ * Luminous Aurora X0R spring-animated pill toggle for Locket X0R Settings.
  */
 final class LocketToggleView extends View {
 
@@ -24,18 +27,19 @@ final class LocketToggleView extends View {
         void onToggled(boolean checked);
     }
 
-    private static final int TRACK_ON = 0xFFFFB800;
-    private static final int TRACK_OFF = 0x26FFFFFF;
-    private static final int THUMB_COLOR = 0xFFFFFFFF;
-
     private final int widthPx;
     private final int heightPx;
     private final float padPx;
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF trackRect = new RectF();
-    private final ArgbEvaluator argbEvaluator = new ArgbEvaluator();
+    private final AuroraTokens.AuroraPalette palette;
+    private final int offFill;
 
+    private LinearGradient onGrad;
+    private int gradW;
     private boolean checked;
     private float progress;
     private ValueAnimator animator;
@@ -47,12 +51,18 @@ final class LocketToggleView extends View {
 
     LocketToggleView(Context context, boolean initialChecked, boolean compact) {
         super(context);
-        this.widthPx = dp(compact ? 42 : 50);
-        this.heightPx = dp(compact ? 24 : 30);
+        AuroraConfig cfg = AuroraConfig.load(context);
+        this.palette = AuroraTokens.resolve(context, true, cfg, LocketTheme.brandSpec(context));
+        this.offFill = palette.dark ? 0xFF2B2E3E : 0xFFCBD5E1;
+        this.widthPx = dp(compact ? 44 : 52);
+        this.heightPx = dp(compact ? 25 : 30);
         this.padPx = compact ? dp(2) + 0.5f : dp(3);
         this.checked = initialChecked;
         this.progress = initialChecked ? 1f : 0f;
-        thumbPaint.setColor(THUMB_COLOR);
+        borderPaint.setStyle(Paint.Style.STROKE);
+        setMinimumWidth(this.widthPx);
+        setMinimumHeight(this.heightPx);
+        thumbPaint.setColor(0xFFFFFFFF);
         setClickable(true);
         setFocusable(true);
         setOnClickListener(v -> toggle());
@@ -70,7 +80,7 @@ final class LocketToggleView extends View {
         if (!isEnabled()) {
             return;
         }
-        if (!LocketPatchesSettings.isActive(LocketPatchFeature.DISABLE_HAPTICS)) {
+        if (!LocketPatchesSettings.isActive(LocketPatchFeature.DISABLE_HAPTICS) && palette.haptics) {
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
         setChecked(!checked, true);
@@ -88,19 +98,28 @@ final class LocketToggleView extends View {
         if (animator != null) {
             animator.cancel();
         }
-        if (!animate) {
+        if (!animate || AuroraMotion.isReducedMotion(getContext(), palette)) {
             progress = target;
             invalidate();
             return;
         }
         animator = ValueAnimator.ofFloat(progress, target);
-        animator.setDuration(160L);
-        animator.setInterpolator(new DecelerateInterpolator());
+        animator.setDuration(AuroraMotion.durationMs(getContext(), palette, 230L));
+        animator.setInterpolator(AuroraMotion.SPRING_EXPRESSIVE);
         animator.addUpdateListener(a -> {
             progress = (Float) a.getAnimatedValue();
             invalidate();
         });
         animator.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (animator != null) {
+            animator.cancel();
+            animator = null;
+        }
     }
 
     @Override
@@ -113,18 +132,48 @@ final class LocketToggleView extends View {
         super.onDraw(canvas);
         float w = getWidth();
         float h = getHeight();
-        float radius = h / 2f;
+        if (w <= 0f || h <= 0f) return;
+        float clamped = Math.max(0f, Math.min(1f, progress));
+        float outerPad = dp(2);
+        float th = h - outerPad * 2f;
+        float radius = th / 2f;
+        trackRect.set(outerPad, outerPad, w - outerPad, h - outerPad);
 
-        int trackColor = (Integer) argbEvaluator.evaluate(progress, TRACK_OFF, TRACK_ON);
-        trackPaint.setColor(trackColor);
-        trackRect.set(0f, 0f, w, h);
+        if (clamped > 0.05f && palette.glowPct > 0) {
+            int ga = Math.round(clamped * (palette.glowPct / 100f) * (palette.dark ? 70f : 40f));
+            glowPaint.setColor(AuroraTokens.withAlpha(palette.accent, ga));
+            canvas.drawRoundRect(0f, 0f, w, h, h / 2f, h / 2f, glowPaint);
+        }
+
+        trackPaint.setShader(null);
+        trackPaint.setColor(offFill);
         canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
 
-        float thumbRadius = (h - 2f * padPx) / 2f;
-        float startCx = padPx + thumbRadius;
-        float endCx = w - padPx - thumbRadius;
+        if (clamped > 0.01f) {
+            if (onGrad == null || gradW != getWidth()) {
+                gradW = getWidth();
+                onGrad = new LinearGradient(0f, 0f, w, 0f, palette.accent, palette.accentSecondary, Shader.TileMode.CLAMP);
+            }
+            trackPaint.setShader(onGrad);
+            trackPaint.setAlpha(Math.round(clamped * 255f));
+            canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
+            trackPaint.setShader(null);
+        }
+
+        borderPaint.setStrokeWidth(Math.max(1f, dp(1)));
+        borderPaint.setColor(clamped > 0.5f ? AuroraTokens.withAlpha(palette.cardSpecular, 120) : palette.cardBorder);
+        canvas.drawRoundRect(trackRect, radius, radius, borderPaint);
+
+        float thumbRadius = (th - 2f * padPx) / 2f;
+        float startCx = outerPad + padPx + thumbRadius;
+        float endCx = w - outerPad - padPx - thumbRadius;
         float cx = startCx + (endCx - startCx) * progress;
-        canvas.drawCircle(cx, radius, thumbRadius, thumbPaint);
+        thumbPaint.setColor(0xFFFFFFFF);
+        canvas.drawCircle(cx, h / 2f, thumbRadius, thumbPaint);
+        if (clamped > 0.4f) {
+            thumbPaint.setColor(AuroraTokens.withAlpha(palette.accent, Math.round((clamped - 0.4f) * 140f)));
+            canvas.drawCircle(cx, h / 2f, thumbRadius * 0.34f, thumbPaint);
+        }
     }
 
     private int dp(int value) {

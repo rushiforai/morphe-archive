@@ -108,4 +108,39 @@ public class LocketAudit126ExtensionRegressionTest {
     public void overlayFallbackDoesNotHijackCallableWhenFeaturesAreUnapplied() {
         assertFalse(LocketOverlayFallback.tryHandleCallable("getMomentOverlayData", new Object(), new Object()));
     }
+
+    @Test
+    public void waveF_vipStoreHttpsUrlGuardBlocksSsrfAndHostileUrls() {
+        assertTrue(LocketVipStore.isSafeHttpsUrl("https://firebasestorage.googleapis.com/v0/b/locket/o/moment.jpg?alt=media"));
+        assertTrue(LocketVipStore.isSafeHttpsUrl("https://storage.googleapis.com:443/bucket/clip.mp4"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("http://firebasestorage.googleapis.com/cleartext.jpg"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://127.0.0.1/internal"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://169.254.169.254/latest/meta-data/"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://192.168.1.1/admin"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://172.16.0.5/secret"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://100.64.0.1/cgnat"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://0177.0.0.1/octal"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://0x7f.0.0.1/hex"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://localhost./admin"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://router.local./"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://metadata.internal./"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://127.0.0.1.nip.io/internal"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://user:pass@storage.googleapis.com/a.jpg"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://storage.googleapis.com:8443/a.jpg"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl("https://storage.googleapis.com/a.jpg\r\nX-Evil: 1"));
+        assertFalse(LocketVipStore.isSafeHttpsUrl(null));
+        assertFalse(LocketVipStore.isSafeHttpsUrl(""));
+
+        try {
+            assertTrue(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("8.8.8.8")));
+            assertFalse(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("127.0.0.1")));
+            assertFalse(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("100.64.0.1")));
+            assertFalse(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("169.254.169.254")));
+            assertFalse(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("192.168.1.1")));
+            assertFalse(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("fc00::1")));
+            assertFalse(LocketVipStore.isPublicAddress(java.net.InetAddress.getByName("::1")));
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
 }

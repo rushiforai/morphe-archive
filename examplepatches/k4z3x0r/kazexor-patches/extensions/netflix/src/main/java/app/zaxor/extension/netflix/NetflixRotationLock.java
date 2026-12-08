@@ -86,29 +86,38 @@ public final class NetflixRotationLock {
                 && NetflixSettings.isActive(NetflixPatchFeature.PLAYER_ORIENTATION)) {
             int custom = resolveCustomOrientationCode(NetflixSettings.getPlayerOrientationMode());
             if (custom != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-                synchronized (REQUESTED) {
-                    REQUESTED.put(activity, orientation);
+                try {
+                    activity.setRequestedOrientation(custom);
+                    synchronized (REQUESTED) {
+                        REQUESTED.put(activity, orientation);
+                    }
+                } catch (IllegalStateException ignored) {
                 }
-                activity.setRequestedOrientation(custom);
                 return;
             }
         }
         if (!NetflixSettings.isActive(NetflixPatchFeature.RESPECT_ROTATION_LOCK)) {
-            synchronized (REQUESTED) {
-                REQUESTED.remove(activity);
+            try {
+                activity.setRequestedOrientation(orientation);
+                synchronized (REQUESTED) {
+                    REQUESTED.remove(activity);
+                }
+            } catch (IllegalStateException ignored) {
             }
-            activity.setRequestedOrientation(orientation);
             return;
         }
         int mapped = userOrientation(orientation);
-        synchronized (REQUESTED) {
-            if (mapped == orientation) {
-                REQUESTED.remove(activity);
-            } else {
-                REQUESTED.put(activity, orientation);
+        try {
+            activity.setRequestedOrientation(mapped);
+            synchronized (REQUESTED) {
+                if (mapped == orientation) {
+                    REQUESTED.remove(activity);
+                } else {
+                    REQUESTED.put(activity, orientation);
+                }
             }
+        } catch (IllegalStateException ignored) {
         }
-        activity.setRequestedOrientation(mapped);
     }
 
     public static int getRequestedOrientation(Activity activity) {

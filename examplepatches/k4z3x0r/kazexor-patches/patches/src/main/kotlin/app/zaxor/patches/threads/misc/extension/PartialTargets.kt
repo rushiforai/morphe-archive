@@ -19,7 +19,7 @@ import java.util.logging.Logger
  * Where a patch writes at patch time. Morphe's desktop CLI prints every logger named under
  * `app.morphe`, a warning as a `WARNING:` line, and Morphe Manager shows them in its patch log.
  */
-internal val patchLog: Logger = Logger.getLogger("app.zaxor.patches.threads")
+internal val patchLog: Logger = Logger.getLogger("app.morphe.patches.threads")
 
 /**
  * What a patch that works down a list of separate targets does when a build lacks some of them.

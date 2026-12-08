@@ -12,19 +12,24 @@ import app.zaxor.extension.chess.arrows.ArrowsBar;
 import app.zaxor.extension.chess.board.Speech;
 import app.zaxor.extension.chess.gamereview.GameReview;
 import app.zaxor.extension.chess.gamereview.LichessSecurity;
+import app.zaxor.extension.chess.settings.StudioThemeEngine;
 import app.zaxor.extension.chess.stockfish.Analysis;
 import app.zaxor.extension.chess.stockfish.ApiEngine;
+import app.zaxor.extension.chess.stockfish.NetEngine;
 import app.zaxor.extension.chess.x0r.AudioHapticsControl;
 import app.zaxor.extension.chess.x0r.BackupManager;
 import app.zaxor.extension.chess.x0r.BiometricAppLock;
 import app.zaxor.extension.chess.x0r.CacheManager;
 import app.zaxor.extension.chess.x0r.CuratedPalettes;
 import app.zaxor.extension.chess.x0r.DoubleBackExit;
+import app.zaxor.extension.chess.x0r.FenStudyVault;
 import app.zaxor.extension.chess.x0r.LinkSanitizer;
 import app.zaxor.extension.chess.x0r.LocalCustomTitle;
 import app.zaxor.extension.chess.x0r.NightDimmer;
+import app.zaxor.extension.chess.x0r.OpeningExplorer;
 import app.zaxor.extension.chess.x0r.PgnExport;
 import app.zaxor.extension.chess.x0r.SessionStats;
+import app.zaxor.extension.chess.x0r.SoundPacks;
 import app.zaxor.extension.chess.x0r.TypographyAccessibility;
 import app.zaxor.extension.chess.x0r.ZenMode;
 
@@ -95,6 +100,10 @@ public class ChessX0RExtensionTest {
         Map<String, Object> raw = new HashMap<>();
         raw.put("zen_mode", true);
         raw.put("x0r_sound_volume_pct", 40);
+        raw.put("x0r_sound_pack", SoundPacks.PACK_WOODEN);
+        raw.put("x0r_zen_hide_clocks", true);
+        raw.put("opening_explorer", true);
+        raw.put("sound_packs", true);
         raw.put("x0r_dark_palette", "catppuccin");
         raw.put("home_hidden_tiles_v2", new HashSet<>(Arrays.asList("coach", "lessons")));
         raw.put("lichess_puzzle_rating", 1850.0f);
@@ -146,12 +155,15 @@ public class ChessX0RExtensionTest {
         assertEquals("cloud", roundtripped.get("lichess_review_method"));
 
         Map<String, Object> parsed = BackupManager.parseBackupJson(
-            "{\"settings\":{\"zen_mode\":true,\"home_hidden_sections_v2\":[\"news\",\"watch\"],\"board_theme\":[\"poison\"],\"lichess_puzzle_rating\":\"not_a_float\",\"bridge_host\":\"evil.example\",\"biometric_lock\":false,\"x0r_master_pause\":true,\"lichess_cookie\":\"bad\",\"unknown_injected_pref\":\"pwned\"}}"
+            "{\"settings\":{\"zen_mode\":true,\"home_hidden_sections_v2\":[\"news\",\"watch\"],\"board_theme\":[\"poison\"],\"lichess_puzzle_rating\":\"not_a_float\",\"x0r_tilt_max_games\":\"5\",\"x0r_zen_hide_clocks\":\"true\",\"x0r_sound_pack\":123,\"bridge_host\":\"evil.example\",\"biometric_lock\":false,\"x0r_master_pause\":true,\"lichess_cookie\":\"bad\",\"unknown_injected_pref\":\"pwned\"}}"
         );
         assertEquals(Boolean.TRUE, parsed.get("zen_mode"));
         assertTrue(parsed.get("home_hidden_sections_v2") instanceof Set);
         assertNull("Non-Set key must reject JSONArray", parsed.get("board_theme"));
         assertNull("Float key must reject String", parsed.get("lichess_puzzle_rating"));
+        assertNull("Int key must reject String", parsed.get("x0r_tilt_max_games"));
+        assertNull("Bool key must reject String", parsed.get("x0r_zen_hide_clocks"));
+        assertNull("String key must reject Integer", parsed.get("x0r_sound_pack"));
         assertNull(parsed.get("bridge_host"));
         assertNull(parsed.get("biometric_lock"));
         assertNull(parsed.get("x0r_master_pause"));
@@ -377,5 +389,295 @@ public class ChessX0RExtensionTest {
         } finally {
             ArrowsBar.resetForTest();
         }
+    }
+
+    @Test
+    public void waveF_netEngineLanGuardAndBackupStringSetRoundTrip() throws Exception {
+        // SSRF guard: LAN/loopback/link-local allowed; public internet & 0.0.0.0 rejected
+        assertTrue(NetEngine.isLanAddress(java.net.InetAddress.getByName("127.0.0.1")));
+        assertTrue(NetEngine.isLanAddress(java.net.InetAddress.getByName("192.168.1.42")));
+        assertTrue(NetEngine.isLanAddress(java.net.InetAddress.getByName("10.0.0.8")));
+        assertTrue(NetEngine.isLanAddress(java.net.InetAddress.getByName("169.254.1.2")));
+        assertFalse(NetEngine.isLanAddress(java.net.InetAddress.getByName("8.8.8.8")));
+        assertFalse(NetEngine.isLanAddress(java.net.InetAddress.getByName("1.1.1.1")));
+        assertFalse(NetEngine.isLanAddress(java.net.InetAddress.getByName("0.0.0.0")));
+        assertFalse(NetEngine.isLanAddress(null));
+
+        // BackupManager: real Set<String> key (home_hidden_tiles_v2) + newly allowlisted keys round-trip cleanly
+        Map<String, Object> sample = new HashMap<>();
+        java.util.Set<String> hiddenTiles = new java.util.HashSet<>(java.util.Arrays.asList("news", "watch"));
+        sample.put("home_hidden_tiles_v2", hiddenTiles);
+        sample.put("lichess_puzzle_target", 1800);
+        sample.put("bridge_threads", 4);
+        sample.put("bridge_token", "MUST_NEVER_EXPORT");
+        sample.put("welcome_shown", true);
+        String exported = BackupManager.exportMapToJson(sample);
+        assertFalse(exported.contains("MUST_NEVER_EXPORT"));
+        assertFalse(exported.contains("welcome_shown"));
+        assertTrue(exported.contains("lichess_puzzle_target"));
+        assertTrue(exported.contains("bridge_threads"));
+        Map<String, Object> parsed = BackupManager.parseBackupJson(exported);
+        assertEquals(1800, ((Number) parsed.get("lichess_puzzle_target")).intValue());
+        assertEquals(4, ((Number) parsed.get("bridge_threads")).intValue());
+        assertTrue(parsed.get("home_hidden_tiles_v2") instanceof java.util.Set);
+        assertEquals(hiddenTiles, parsed.get("home_hidden_tiles_v2"));
+
+        // Wave G security regression: strict typed allowlist (zero untyped prefix fallback) + Float overflow rejection
+        Map<String, Object> strict = BackupManager.parseBackupJson(
+            "{\"settings\":{\"board_dark\":-16777216,\"board_app_theme\":true,\"review_engines\":2,\"tabs_shown\":\"Puzzles,Learn\","
+            + "\"board_injected\":\"evil\",\"review_unknown\":123,\"board_dark_wrong\":\"not_int\","
+            + "\"stockfish_elo\":\"not_int\",\"lichess_puzzle_rating\":1e308}}"
+        );
+        assertEquals(Integer.valueOf(-16777216), strict.get("board_dark"));
+        assertEquals(Boolean.TRUE, strict.get("board_app_theme"));
+        assertEquals(Integer.valueOf(2), strict.get("review_engines"));
+        assertEquals("Puzzles,Learn", strict.get("tabs_shown"));
+        assertNull("Arbitrary prefix key must be rejected", strict.get("board_injected"));
+        assertNull("Arbitrary review_ key must be rejected", strict.get("review_unknown"));
+        assertNull("Wrong-typed int key must be rejected", strict.get("stockfish_elo"));
+        assertNull("Double overflowing Float.POSITIVE_INFINITY must be rejected", strict.get("lichess_puzzle_rating"));
+    }
+
+    @Test
+    public void openingExplorerIdentifiesOfflineEcoAndTranspositions() {
+        assertTrue(OpeningExplorer.bookSize() >= 70);
+
+        OpeningExplorer.Opening najdorf = OpeningExplorer.identify("rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6");
+        assertNotNull(najdorf);
+        assertEquals("B90", najdorf.eco);
+        assertTrue(najdorf.name.contains("Najdorf"));
+
+        OpeningExplorer.Opening berlin = OpeningExplorer.identify("r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4");
+        assertNotNull(berlin);
+        assertEquals("C65", berlin.eco);
+
+        OpeningExplorer.Opening london = OpeningExplorer.identify("rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R b KQkq - 3 3");
+        assertNotNull(london);
+        assertEquals("D02", london.eco);
+
+        assertNull(OpeningExplorer.identify("8/8/8/8/8/8/8/4K2k w - - 0 1"));
+        assertNull(OpeningExplorer.identify(null));
+    }
+
+    @Test
+    public void soundPacksClassifyEventsAndSynthesizeValidWav() {
+        assertEquals(SoundPacks.EV_MOVE, SoundPacks.classifyAssetPath("sounds/game-actions/move-self.mp3"));
+        assertEquals(SoundPacks.EV_CAPTURE, SoundPacks.classifyAssetPath("sounds/game-actions/capture.mp3"));
+        assertEquals(SoundPacks.EV_CHECK, SoundPacks.classifyAssetPath("sounds/game-actions/move-check.mp3"));
+        assertEquals(SoundPacks.EV_CASTLE, SoundPacks.classifyAssetPath("sounds/game-actions/castle.mp3"));
+        assertEquals(SoundPacks.EV_PROMOTE, SoundPacks.classifyAssetPath("sounds/game-actions/promote.mp3"));
+        assertEquals(SoundPacks.EV_GAME_END, SoundPacks.classifyAssetPath("sounds/game-events/game-win.mp3"));
+        assertEquals(SoundPacks.EV_ILLEGAL, SoundPacks.classifyAssetPath("sounds/game-actions/illegal.mp3"));
+        assertEquals(SoundPacks.EV_NONE, SoundPacks.classifyAssetPath("sounds/onboarding-signup/affirm.mp3"));
+
+        String[] customPacks = {SoundPacks.PACK_WOODEN, SoundPacks.PACK_LICHESS, SoundPacks.PACK_MARBLE, SoundPacks.PACK_FELT, SoundPacks.PACK_RETRO};
+        for (String pack : customPacks) {
+            byte[] wav = SoundPacks.synthesizeWav(pack, SoundPacks.EV_MOVE);
+            assertTrue("WAV too short for " + pack, wav.length > 1000);
+            assertEquals('R', (char) wav[0]);
+            assertEquals('I', (char) wav[1]);
+            assertEquals('F', (char) wav[2]);
+            assertEquals('F', (char) wav[3]);
+            assertEquals('W', (char) wav[8]);
+            assertEquals('A', (char) wav[9]);
+            assertEquals('V', (char) wav[10]);
+            assertEquals('E', (char) wav[11]);
+            // Verify non-silent waveform energy
+            long energy = 0L;
+            for (int i = 44; i + 1 < wav.length; i += 2) {
+                short sample = (short) ((wav[i] & 0xFF) | (wav[i + 1] << 8));
+                energy += Math.abs(sample);
+            }
+            assertTrue("Synthesized WAV must not be silent for " + pack, energy > 50_000L);
+        }
+    }
+
+    @Test
+    public void pgnExportReconstructsMovesAndCooldownTracksTime() {
+        assertEquals("e4", PgnExport.inferSanMove(
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR"
+        ));
+        assertEquals("Nf3", PgnExport.inferSanMove(
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+            "rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R"
+        ));
+        assertEquals("O-O", PgnExport.inferSanMove(
+            "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+            "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1"
+        ));
+        // En passant: white pawn on e5 captures black pawn on d5 -> exd6 (NOT d5d6!)
+        assertEquals("exd6", PgnExport.inferSanMove(
+            "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR",
+            "rnbqkbnr/ppp1pppp/3P4/8/8/8/PPPP1PPP/RNBQKBNR"
+        ));
+        // Pawn promotion: e7 -> e8=Q
+        assertEquals("e8=Q", PgnExport.inferSanMove(
+            "8/4P2k/8/8/8/8/8/4K3",
+            "4Q3/7k/8/8/8/8/8/4K3"
+        ));
+
+        OpeningExplorer.Opening op = new OpeningExplorer.Opening("B90", "Sicilian: Najdorf Variation");
+        String startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        String curFen = "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6";
+        String pgnFromStart = PgnExport.buildFullPgn(
+            startFen,
+            curFen,
+            Arrays.asList("e4", "c5", "Nf3", "d6"),
+            op
+        );
+        assertTrue(pgnFromStart.contains("[ECO \"B90\"]"));
+        assertTrue(pgnFromStart.contains("[Opening \"Sicilian: Najdorf Variation\"]"));
+        assertTrue(pgnFromStart.contains("1. e4 c5 2. Nf3 d6 *"));
+        assertFalse("Movetext from initial position must NOT emit contradictory end-position [FEN]", pgnFromStart.contains("[FEN "));
+
+        String pgnPositionOnly = PgnExport.buildFullPgn(curFen, curFen, null, op);
+        assertTrue(pgnPositionOnly.contains("[SetUp \"1\"]"));
+        assertTrue(pgnPositionOnly.contains("[FEN \"" + curFen + "\"]"));
+
+        SessionStats.clearCooldown();
+        assertEquals(0L, SessionStats.cooldownRemainingMs());
+        SessionStats.startCooldownMinutes(15);
+        assertTrue(SessionStats.cooldownRemainingMs() > 14 * 60_000L);
+        SessionStats.clearCooldown();
+        assertEquals(0L, SessionStats.cooldownRemainingMs());
+    }
+
+    @Test
+    public void studioThemeEngineProvides10PresetsAccessibleContrastAndBackupKeys() throws Exception {
+        assertEquals(10, StudioThemeEngine.PRESETS.length);
+        Set<String> seenIds = new HashSet<>();
+        for (StudioThemeEngine.Preset p : StudioThemeEngine.PRESETS) {
+            assertNotNull(p.id);
+            assertTrue("Duplicate Studio preset id: " + p.id, seenIds.add(p.id));
+            assertFalse(p.nameEn.isEmpty());
+            assertFalse(p.nameVi.isEmpty());
+            assertFalse(p.tagEn.isEmpty());
+            assertFalse(p.tagVi.isEmpty());
+            assertSame(p, StudioThemeEngine.findPreset(p.id));
+
+            // WCAG AA contrast check (>= 4.5:1) for contrastInk on both primary and secondary accents
+            int inkPrimary = StudioThemeEngine.contrastInk(p.accentPrimary);
+            double crPrimary = StudioThemeEngine.contrastRatio(inkPrimary, p.accentPrimary);
+            assertTrue("Low contrast on primary accent for " + p.id + ": " + crPrimary, crPrimary >= 4.5);
+
+            int inkSecondary = StudioThemeEngine.contrastInk(p.accentSecondary);
+            double crSecondary = StudioThemeEngine.contrastRatio(inkSecondary, p.accentSecondary);
+            assertTrue("Low contrast on secondary accent for " + p.id + ": " + crSecondary, crSecondary >= 4.5);
+
+            // WCAG AA (>= 4.5:1) dual-stop gradient check across BOTH ends for every preset
+            int[] grad = StudioThemeEngine.harmonizeGradientWithInk(p.accentPrimary, p.accentSecondary);
+            double g1 = StudioThemeEngine.contrastRatio(grad[2], grad[0]);
+            double g2 = StudioThemeEngine.contrastRatio(grad[2], grad[1]);
+            assertTrue("Gradient start contrast < 4.5 for " + p.id + ": " + g1, g1 >= 4.5);
+            assertTrue("Gradient end contrast < 4.5 for " + p.id + ": " + g2, g2 >= 4.5);
+        }
+
+        // Light Mode category hues must achieve WCAG AA (>= 4.5:1) on pure white cards
+        for (String sec : Features.SECTIONS) {
+            int[] lightCols = StudioThemeEngine.semanticCategoryColors(sec, true, false, false, 0xFF047857, 0xFF0E7490);
+            double cr = StudioThemeEngine.contrastRatio(lightCols[0], 0xFFFFFFFF);
+            assertTrue("Light mode category color < 4.5:1 for " + sec + ": " + cr, cr >= 4.5);
+        }
+
+        // Pure color helpers (pure Java bit-math, zero Android Color stub dependency)
+        assertEquals(0x8010B981, StudioThemeEngine.withAlpha(0xFF10B981, 0x80));
+        assertEquals(0xFF808080, StudioThemeEngine.blend(0xFF000000, 0xFFFFFFFF, 0.5f));
+        assertTrue(StudioThemeEngine.contrastRatio(0xFFFFFFFF, 0xFF000000) > 20.9);
+        assertTrue(Features.isNewFeature(Features.OPENING_EXPLORER));
+        assertTrue(Features.isNewFeature(Features.SOUND_PACKS));
+        assertFalse(Features.isNewFeature(Features.CURATED_PALETTES));
+        assertFalse(Features.isNewFeature(Features.NO_ADS));
+
+        // BackupManager round-trip + strict type checking for ALL 13 Studio v2 keys
+        Map<String, Object> studioPrefs = new HashMap<>();
+        studioPrefs.put(StudioThemeEngine.PREF_THEME_MODE, StudioThemeEngine.MODE_LIGHT);
+        studioPrefs.put(StudioThemeEngine.PREF_PRESET, StudioThemeEngine.PRESET_AURORA);
+        studioPrefs.put(StudioThemeEngine.PREF_CUSTOM_ACCENT, 0xFFEC4899);
+        studioPrefs.put(StudioThemeEngine.PREF_USE_CUSTOM_ACCENT, true);
+        studioPrefs.put(StudioThemeEngine.PREF_CORNER_DP, 22);
+        studioPrefs.put(StudioThemeEngine.PREF_DENSITY, StudioThemeEngine.DENSITY_SPACIOUS);
+        studioPrefs.put(StudioThemeEngine.PREF_ICON_STYLE, StudioThemeEngine.ICON_GRADIENT);
+        studioPrefs.put(StudioThemeEngine.PREF_SURFACE_STYLE, StudioThemeEngine.SURFACE_GLASS);
+        studioPrefs.put(StudioThemeEngine.PREF_HEADER_GRADIENT, true);
+        studioPrefs.put(StudioThemeEngine.PREF_ANIM_MODE, StudioThemeEngine.ANIM_SMOOTH);
+        studioPrefs.put(StudioThemeEngine.PREF_HAPTICS, true);
+        studioPrefs.put(StudioThemeEngine.PREF_FAVORITES, new HashSet<>(Arrays.asList("stockfish", "zen_mode")));
+        studioPrefs.put(StudioThemeEngine.PREF_RECENT, "stockfish,opening_explorer");
+
+        String exported = BackupManager.exportMapToJson(studioPrefs);
+        assertTrue(exported.contains("aurora_neon"));
+        assertTrue(exported.contains("studio_favorites"));
+        assertTrue(exported.contains("studio_custom_accent"));
+        Map<String, Object> restored = BackupManager.parseBackupJson(exported);
+        assertEquals(StudioThemeEngine.MODE_LIGHT, restored.get(StudioThemeEngine.PREF_THEME_MODE));
+        assertEquals(StudioThemeEngine.PRESET_AURORA, restored.get(StudioThemeEngine.PREF_PRESET));
+        assertEquals(0xFFEC4899, ((Number) restored.get(StudioThemeEngine.PREF_CUSTOM_ACCENT)).intValue());
+        assertEquals(Boolean.TRUE, restored.get(StudioThemeEngine.PREF_USE_CUSTOM_ACCENT));
+        assertEquals(22, ((Number) restored.get(StudioThemeEngine.PREF_CORNER_DP)).intValue());
+        assertEquals(Boolean.TRUE, restored.get(StudioThemeEngine.PREF_HEADER_GRADIENT));
+        assertEquals("stockfish,opening_explorer", restored.get(StudioThemeEngine.PREF_RECENT));
+        assertTrue(restored.get(StudioThemeEngine.PREF_FAVORITES) instanceof Set);
+        @SuppressWarnings("unchecked")
+        Set<String> favs = (Set<String>) restored.get(StudioThemeEngine.PREF_FAVORITES);
+        assertTrue(favs.contains("stockfish"));
+        assertTrue(favs.contains("zen_mode"));
+
+        // Poisoned types on studio keys must be rejected cleanly
+        Map<String, Object> bad = BackupManager.parseBackupJson(
+            "{\"settings\":{\"studio_corner_dp\":\"22\",\"studio_theme_mode\":123,"
+                + "\"studio_haptics\":\"yes\",\"studio_custom_accent\":\"#FF00FF\","
+                + "\"studio_use_custom_accent\":1,\"studio_recent\":42,\"studio_favorites\":\"not_an_array\"}}");
+        assertNull(bad.get(StudioThemeEngine.PREF_CORNER_DP));
+        assertNull(bad.get(StudioThemeEngine.PREF_THEME_MODE));
+        assertNull(bad.get(StudioThemeEngine.PREF_HAPTICS));
+        assertNull(bad.get(StudioThemeEngine.PREF_CUSTOM_ACCENT));
+        assertNull(bad.get(StudioThemeEngine.PREF_USE_CUSTOM_ACCENT));
+        assertNull(bad.get(StudioThemeEngine.PREF_RECENT));
+        assertNull(bad.get(StudioThemeEngine.PREF_FAVORITES));
+    }
+
+    @Test
+    public void fenStudyVaultEnforcesFairPlayAndRoundTrips() {
+        assertFalse(FenStudyVault.canBookmarkScreen("com.chess.features.gameplayv6.LiveGameV6Activity"));
+        assertFalse(FenStudyVault.canBookmarkScreen("com.chess.features.daily.DailyGameActivity"));
+        assertFalse(FenStudyVault.canBookmarkScreen("com.chess.features.puzzles.rated.RatedPuzzlesGameActivity"));
+        assertFalse(FenStudyVault.canBookmarkScreen(null));
+        assertTrue(FenStudyVault.canBookmarkScreen("com.chess.gamereview.v2.GameReviewActivity"));
+        assertTrue(FenStudyVault.canBookmarkScreen("com.chess.features.live.archive.ArchivedLiveGameActivity"));
+
+        String fen1 = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3";
+        String fen2 = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+        assertTrue(FenStudyVault.isValidFen(fen1));
+        assertFalse(FenStudyVault.isValidFen("not a fen"));
+
+        java.util.List<FenStudyVault.Entry> list = FenStudyVault.upsertEntry(null, fen1, "C44", "King's Knight", "Check {Rxc3+}", 1_700_000_000_000L);
+        assertEquals(1, list.size());
+        assertEquals("Check (Rxc3+)", list.get(0).note);
+
+        // Deduplicates same placement + side to move
+        list = FenStudyVault.upsertEntry(list, fen1, "C44", "King's Knight", "Updated note", 1_700_000_010_000L);
+        assertEquals(1, list.size());
+        assertEquals("Updated note", list.get(0).note);
+
+        list = FenStudyVault.upsertEntry(list, fen2, "C50", "Italian Game", "Ng5 motif", 1_700_000_020_000L);
+        assertEquals(2, list.size());
+        assertEquals("C50", list.get(0).eco);
+
+        String json = FenStudyVault.serialize(list);
+        java.util.List<FenStudyVault.Entry> restored = FenStudyVault.deserialize(json);
+        assertEquals(2, restored.size());
+        assertEquals("Ng5 motif", restored.get(0).note);
+        assertEquals("Updated note", restored.get(1).note);
+
+        String pack = FenStudyVault.exportStudyPack(restored);
+        assertTrue(pack.contains("[SetUp \"1\"]"));
+        assertTrue(pack.contains("[FEN \"" + fen2 + "\"]"));
+        assertTrue(pack.contains("{ Ng5 motif } *"));
+        assertTrue(pack.contains("[ECO \"C44\"]"));
+
+        java.util.List<FenStudyVault.Entry> afterRemove = FenStudyVault.removeEntry(restored, FenStudyVault.positionKey(fen2));
+        assertEquals(1, afterRemove.size());
+        assertEquals(FenStudyVault.positionKey(fen1), afterRemove.get(0).key);
     }
 }

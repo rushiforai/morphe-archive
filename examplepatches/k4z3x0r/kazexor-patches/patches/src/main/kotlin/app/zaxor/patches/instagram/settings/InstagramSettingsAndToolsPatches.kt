@@ -4,6 +4,7 @@
 package app.zaxor.patches.instagram.settings
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -15,6 +16,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.instagram.setup.restoreTrustPatch
+import app.zaxor.patches.instagram.shared.InstagramConstants.APPEARANCE_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.CATEGORY_SETTINGS
 import app.zaxor.patches.instagram.shared.InstagramConstants.COMPATIBILITY_INSTAGRAM
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
@@ -24,15 +26,22 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.USER_SESSION
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
 import app.zaxor.patches.instagram.shared.applyInstagramDefault
 import app.zaxor.patches.instagram.shared.ensureInstagramLifecycleHooked
+import app.zaxor.patches.instagram.shared.igArgRegs
 import app.zaxor.patches.instagram.shared.igDirectStrings
 import app.zaxor.patches.instagram.shared.igEl
+import app.zaxor.patches.instagram.shared.igFieldRef
 import app.zaxor.patches.instagram.shared.igLocalCount
 import app.zaxor.patches.instagram.shared.igManifestApplication
+import app.zaxor.patches.instagram.shared.igMethodRef
 import app.zaxor.patches.instagram.shared.igParamVReg
+import app.zaxor.patches.instagram.shared.igRegisterList
+import app.zaxor.patches.instagram.shared.igWrittenRegs
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 
 private val defaultLanguageOption = stringOption(
@@ -41,12 +50,13 @@ private val defaultLanguageOption = stringOption(
     values = mapOf(
         "Auto (Follow System)" to "auto",
         "Tiếng Việt" to "vi",
+        "Türkçe" to "tr",
         "English" to "en",
     ),
     title = "Default settings language",
     description = "Initial language for the Instagram X0R in-app control hub (switchable live anytime).",
     required = true,
-) { it in setOf("auto", "vi", "en") }
+) { it in setOf("auto", "vi", "tr", "en") }
 
 private val instagramSettingsManifestPatch = resourcePatch {
     execute {
@@ -103,6 +113,61 @@ val instagramSettingsMenuPatch = bytecodePatch(
     execute {
         ensureInstagramLifecycleHooked()
         applyInstagramDefault("ig_language", defaultLanguageOption.value ?: "auto")
+
+        // Home Logo Long-Press + Custom Home Header TextMark hooks on BOTH classic & merged headers
+        val logoBarType = "Linstagram/features/feed/mainfeed/actionbar/MainFeedActionBar;"
+        val logoTitleType = "Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;"
+        val longListenerType = "Landroid/view/View\$OnLongClickListener;"
+        mutableClassDefByOrNull(logoBarType)?.let { barCls ->
+            val sites = barCls.methods.flatMap { m ->
+                val code = m.implementation?.instructions?.toList().orEmpty()
+                code.indices.mapNotNull { at ->
+                    val call = code[at]
+                    if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
+                    val ref = call.igMethodRef() ?: return@mapNotNull null
+                    if (ref.name != "setOnLongClickListener" || ref.returnType != "V" ||
+                        ref.parameterTypes.map(Any::toString) != listOf(longListenerType) ||
+                        (!ref.definingClass.startsWith("Landroid/") && ref.definingClass != logoTitleType)
+                    ) return@mapNotNull null
+                    val recv = call.igArgRegs().firstOrNull() ?: return@mapNotNull null
+                    val writer = code.subList(0, at).lastOrNull { recv in it.igWrittenRegs() } ?: return@mapNotNull null
+                    val holdsTitle = when (writer.opcode) {
+                        Opcode.IGET_OBJECT -> writer.igFieldRef()?.let { it.definingClass == logoBarType && it.type == logoTitleType } == true
+                        Opcode.CHECK_CAST -> ((writer as? ReferenceInstruction)?.reference as? TypeReference)?.type == logoTitleType
+                        else -> false
+                    }
+                    if (holdsTitle) m to at else null
+                }
+            }
+            sites.singleOrNull()?.let { (m, at) ->
+                val ins = m.instructions.toList()[at]
+                val isRange = ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+                m.replaceInstruction(
+                    at,
+                    "invoke-static${if (isRange) "/range" else ""} { ${ins.igRegisterList()} }, $APPEARANCE_CLASS->setLogoLongClickListener(Landroid/view/View;$longListenerType)V",
+                )
+            }
+        }
+
+        val mergedBarType = "Lcom/instagram/homecoming/feeds/mergedfeed/actionbar/MergedFeedsActionBar;"
+        val mergedLogoType = "Lcom/instagram/common/ui/base/IgSimpleImageView;"
+        mutableClassDefByOrNull(mergedBarType)?.let { mergedCls ->
+            val stores = mergedCls.methods.flatMap { m ->
+                val code = m.implementation?.instructions?.toList().orEmpty()
+                code.indices.mapNotNull { at ->
+                    if (code[at].opcode == Opcode.IPUT_OBJECT &&
+                        code[at].igFieldRef()?.let { it.definingClass == mergedBarType && it.type == mergedLogoType } == true
+                    ) m to at else null
+                }
+            }
+            stores.singleOrNull()?.let { (m, at) ->
+                val logoReg = (m.instructions.toList()[at] as OneRegisterInstruction).registerA
+                m.addInstruction(
+                    at + 1,
+                    "invoke-static/range { v$logoReg .. v$logoReg }, $APPEARANCE_CLASS->watchLogo(Landroid/view/View;)V",
+                )
+            }
+        }
     }
 }
 

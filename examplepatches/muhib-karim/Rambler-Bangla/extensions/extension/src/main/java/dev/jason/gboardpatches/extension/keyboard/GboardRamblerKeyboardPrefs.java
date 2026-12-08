@@ -23,6 +23,20 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ENABLED = "pref_rambler_row_swipe_undo_enabled";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_MODE = "pref_rambler_row_swipe_undo_mode";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS = "pref_rambler_row_swipe_undo_rows";
+    public static final String PREF_KEY_UNLIMITED_UNDO_ENABLED =
+            "pref_rambler_unlimited_undo_enabled";
+    public static final String PREF_KEY_PROACTIVE_UNDO_ENABLED =
+            "pref_rambler_proactive_undo_enabled";
+    public static final String PREF_KEY_FREQUENT_EMOJIS_ENABLED =
+            "pref_rambler_frequent_emojis_enabled";
+    public static final String PREF_KEY_EMOJI_KITCHEN_BROWSE_ENABLED =
+            "pref_rambler_emoji_kitchen_browse_enabled";
+    public static final String PREF_KEY_UNLIMITED_TRANSLATE_ENABLED =
+            "pref_rambler_unlimited_translate_enabled";
+    public static final String PREF_KEY_SPELL_CHECKER_CHIPS_ENABLED =
+            "pref_rambler_spell_checker_chips_enabled";
+    public static final String PREF_KEY_GOOGLE_SANS_FLEX_ENABLED =
+            "pref_rambler_google_sans_flex_enabled";
     public static final String PREF_KEY_HIDE_LAUNCHER_ICON = "pref_rambler_hide_launcher_icon";
     public static final String PREF_KEY_AT_MENTIONS_ENABLED = "pref_rambler_at_mentions_enabled";
     public static final String PREF_KEY_HASHTAGS_ENABLED = "pref_rambler_hashtags_enabled";
@@ -51,6 +65,13 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String ROW_SWIPE_ROWS_SECOND_ONLY = "row2";
     public static final String ROW_SWIPE_ROWS_THIRD_ONLY = "row3";
     public static final String DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
+    public static final boolean DEFAULT_UNLIMITED_UNDO_ENABLED = true;
+    public static final boolean DEFAULT_PROACTIVE_UNDO_ENABLED = false;
+    public static final boolean DEFAULT_FREQUENT_EMOJIS_ENABLED = false;
+    public static final boolean DEFAULT_EMOJI_KITCHEN_BROWSE_ENABLED = true;
+    public static final boolean DEFAULT_UNLIMITED_TRANSLATE_ENABLED = true;
+    public static final boolean DEFAULT_SPELL_CHECKER_CHIPS_ENABLED = true;
+    public static final boolean DEFAULT_GOOGLE_SANS_FLEX_ENABLED = false;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AT_MENTIONS_ENABLED = true;
     public static final boolean DEFAULT_HASHTAGS_ENABLED = true;
@@ -101,6 +122,18 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static boolean isRowSwipeUndoAvailable() {
         return readDynamicConfigFlag("FEATURE_ROW_SWIPE_UNDO", true);
+    }
+
+    public static boolean isUnlimitedUndoAvailable() {
+        return readDynamicConfigFlag("FEATURE_UNLIMITED_UNDO", true);
+    }
+
+    public static boolean isUnlimitedTranslateAvailable() {
+        return readDynamicConfigFlag("FEATURE_UNLIMITED_TRANSLATE", true);
+    }
+
+    public static boolean isSpellCheckerChipsAvailable() {
+        return readDynamicConfigFlag("FEATURE_SPELL_CHECKER_CHIPS", true);
     }
 
     public static boolean isAtMentionFeatureAvailable() {
@@ -236,6 +269,79 @@ public final class GboardRamblerKeyboardPrefs {
         }
         boolean saved = writeString(context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, normalized);
         invalidateRowSwipeCacheSafely();
+        return saved;
+    }
+
+    public static boolean readUnlimitedUndoEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_UNLIMITED_UNDO_ENABLED, DEFAULT_UNLIMITED_UNDO_ENABLED);
+    }
+
+    public static boolean writeUnlimitedUndoEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_UNLIMITED_UNDO_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readProactiveUndoEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_PROACTIVE_UNDO_ENABLED, DEFAULT_PROACTIVE_UNDO_ENABLED);
+    }
+
+    public static boolean writeProactiveUndoEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_PROACTIVE_UNDO_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readFrequentEmojisEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_FREQUENT_EMOJIS_ENABLED, DEFAULT_FREQUENT_EMOJIS_ENABLED);
+    }
+
+    public static boolean writeFrequentEmojisEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_FREQUENT_EMOJIS_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readEmojiKitchenBrowseEnabled(Context context) {
+        return readBoolean(
+                context, PREF_KEY_EMOJI_KITCHEN_BROWSE_ENABLED, DEFAULT_EMOJI_KITCHEN_BROWSE_ENABLED);
+    }
+
+    public static boolean writeEmojiKitchenBrowseEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_EMOJI_KITCHEN_BROWSE_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readUnlimitedTranslateEnabled(Context context) {
+        return readBoolean(
+                context, PREF_KEY_UNLIMITED_TRANSLATE_ENABLED, DEFAULT_UNLIMITED_TRANSLATE_ENABLED);
+    }
+
+    public static boolean writeUnlimitedTranslateEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_UNLIMITED_TRANSLATE_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readSpellCheckerChipsEnabled(Context context) {
+        return readBoolean(
+                context, PREF_KEY_SPELL_CHECKER_CHIPS_ENABLED, DEFAULT_SPELL_CHECKER_CHIPS_ENABLED);
+    }
+
+    public static boolean writeSpellCheckerChipsEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_SPELL_CHECKER_CHIPS_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readGoogleSansFlexEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_GOOGLE_SANS_FLEX_ENABLED, DEFAULT_GOOGLE_SANS_FLEX_ENABLED);
+    }
+
+    public static boolean writeGoogleSansFlexEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_GOOGLE_SANS_FLEX_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
         return saved;
     }
 

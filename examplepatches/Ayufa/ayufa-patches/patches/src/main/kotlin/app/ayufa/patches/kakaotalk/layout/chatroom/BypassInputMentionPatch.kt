@@ -1,0 +1,18 @@
+package app.ayufa.patches.kakaotalk.layout.chatroom
+
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
+import app.ayufa.patches.kakaotalk.layout.chatroom.fingerprints.MentionComponentIsMultiChatFingerprint
+import app.ayufa.patches.kakaotalk.shared.Constants.COMPATIBILITY_KAKAO
+
+@Suppress("unused")
+val bypassInputMentionPatch = patch(
+    name = "Bypass input mention limit in non-multichat",
+    description = "Bypass the limit of input mentions in non-multichat rooms",
+) {
+    compatibleWith(COMPATIBILITY_KAKAO)
+
+    execute {
+        MentionComponentIsMultiChatFingerprint.method.returnEarly(true)
+    }
+}

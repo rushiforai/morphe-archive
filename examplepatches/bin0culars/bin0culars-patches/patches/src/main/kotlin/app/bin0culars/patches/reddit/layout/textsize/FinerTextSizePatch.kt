@@ -35,6 +35,7 @@ val finerTextSizePatch =
                     section = APPEARANCE,
                     title = "Text size",
                     summary = "Finer text sizes from 85% to 200%. Opens Reddit's text size setting.",
+                    aiHint = "Make fonts larger or smaller in finer percentage steps",
                     customRow = "app.bin0culars.extension.reddit.TextSizePatch",
                 ),
             )

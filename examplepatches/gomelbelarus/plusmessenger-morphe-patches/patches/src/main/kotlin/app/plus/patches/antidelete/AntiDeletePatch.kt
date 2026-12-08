@@ -73,18 +73,27 @@ private fun Instruction.fieldRef(opcode: Opcode): FieldReference? =
  * `iget-object vB, vC, L...;->...:Ljava/lang/CharSequence;`
  * `if-nez vB,`
  */
-private fun List<Instruction>.step4MatchAt(index: Int): Boolean {
-    val sget = getOrNull(index)?.fieldRef(Opcode.SGET_OBJECT) ?: return false
-    if (sget.type != "Landroid/text/TextPaint;") return false
-    val igetInstruction = getOrNull(index + 1) ?: return false
-    val iget = igetInstruction.fieldRef(Opcode.IGET_OBJECT) ?: return false
-    if (iget.type != "Ljava/lang/CharSequence;") return false
-    val ifNez = getOrNull(index + 2) ?: return false
-    if (ifNez.opcode != Opcode.IF_NEZ) return false
-    return (ifNez as OneRegisterInstruction).registerA == (igetInstruction as TwoRegisterInstruction).registerA
+// Находит sget-object TextPaint, затем (возможно через промежуточные инструкции,
+// например iput-object TextPaint) iget-object CharSequence, за которым следует
+// if-nez по тому же регистру. Возвращает индекс iget (место вставки красной пометки).
+private fun List<Instruction>.step4IgetIndexAt(index: Int): Int? {
+    val sget = getOrNull(index)?.fieldRef(Opcode.SGET_OBJECT) ?: return null
+    if (sget.type != "Landroid/text/TextPaint;") return null
+    // Ищем iget-object CharSequence после sget (с пропуском промежуточных инструкций).
+    for (j in index + 1 until size) {
+        val instr = get(j)
+        val iget = instr.fieldRef(Opcode.IGET_OBJECT) ?: continue
+        if (iget.type != "Ljava/lang/CharSequence;") continue
+        val igetInstruction = instr as TwoRegisterInstruction
+        val ifNez = getOrNull(j + 1) ?: return null
+        if (ifNez.opcode != Opcode.IF_NEZ) return null
+        if ((ifNez as OneRegisterInstruction).registerA != igetInstruction.registerA) return null
+        return j
+    }
+    return null
 }
 
-private fun List<Instruction>.hasStep4Match() = indices.any { step4MatchAt(it) }
+private fun List<Instruction>.hasStep4Match() = indices.any { step4IgetIndexAt(it) != null }
 
 @Suppress("unused")
 val antiDeletePatch = patch(
@@ -129,21 +138,43 @@ val antiDeletePatch = patch(
             methodPredicate = { instructions -> instructions.hasStep4Match() }
         ) { method ->
             val instructions = method.implementation!!.instructions
-            instructions.indices.filter { instructions.step4MatchAt(it) }.sortedDescending().forEach { index ->
-                val sgetRegister = (instructions[index] as OneRegisterInstruction).registerA          // $2
-                val iget = instructions[index + 1] as TwoRegisterInstruction
-                val objectRegister = iget.registerB                                                    // $4
-                val field = (instructions[index + 1] as ReferenceInstruction).reference as FieldReference // $5
-                val fieldSmali = "${field.definingClass}->${field.name}:${field.type}"
+            // Пары (sgetIndex, igetIndex); сортируем по igetIndex убывающе, чтобы
+            // вставки не сдвигали индексы последующих совпадений.
+            val matches = instructions.indices
+                .mapNotNull { sgetIndex -> instructions.step4IgetIndexAt(sgetIndex)?.let { igetIndex -> sgetIndex to igetIndex } }
+                .sortedByDescending { it.second }
+            // Используем временные регистры (t0, t1): TemporaryRegisters распределит
+            // их по свободным регистрам метода и перепишет invoke-static в range-формат
+            // при необходимости — это избегаем отказа InlineSmaliCompiler (пустая
+            // коллекция) на методах с высокими регистрами object.
+            var inserted = 0
+            matches.forEach { (_, igetIndex) ->
+                try {
+                    val iget = instructions[igetIndex] as TwoRegisterInstruction
+                    val objectRegister = iget.registerB                                                    // $4
+                    val field = (instructions[igetIndex] as ReferenceInstruction).reference as FieldReference // $5
+                    val fieldSmali = "${field.definingClass}->${field.name}:${field.type}"
 
-                method.addInstructionsAtControlFlowLabel(
-                    index,
-                    """
-                        iget-object v$sgetRegister, v$objectRegister, $fieldSmali
-                        invoke-static {v$sgetRegister, v$objectRegister}, $ANTI_DELETE_HELPER->colorDeletedFromCell(Ljava/lang/CharSequence;Ljava/lang/Object;)Ljava/lang/CharSequence;
-                        move-result-object v$sgetRegister
-                        iput-object v$sgetRegister, v$objectRegister, $fieldSmali
-                    """
+                    method.addInstructionsAtControlFlowLabel(
+                        igetIndex,
+                        """
+                            iget-object t0, v$objectRegister, $fieldSmali
+                            move-object t1, v$objectRegister
+                            invoke-static {t0, t1}, $ANTI_DELETE_HELPER->colorDeletedFromCell(Ljava/lang/CharSequence;Ljava/lang/Object;)Ljava/lang/CharSequence;
+                            move-result-object t0
+                            iput-object t0, t1, $fieldSmali
+                        """
+                    )
+                    inserted++
+                } catch (e: Exception) {
+                    // Один метод не собрал smali — пропускаем его, чтобы не срывала
+                    // весь патч. Пометка применится к оставшимся совпадениям.
+                }
+            }
+            if (inserted == 0) {
+                throw PatchException(
+                    "ШАГ 4: не удалось вставить пометку «удалено · » в метод " +
+                            "${method.definingClass}->${method.name}"
                 )
             }
         }

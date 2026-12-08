@@ -227,8 +227,8 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
             return;
         }
         Window window = activity.getWindow();
-        window.setStatusBarColor(SettingsUi.surface());
-        window.setNavigationBarColor(SettingsUi.surface());
+        window.setStatusBarColor(SettingsUi.background());
+        window.setNavigationBarColor(SettingsUi.background());
 
         View decor = window.getDecorView();
         int visibility = decor.getSystemUiVisibility();

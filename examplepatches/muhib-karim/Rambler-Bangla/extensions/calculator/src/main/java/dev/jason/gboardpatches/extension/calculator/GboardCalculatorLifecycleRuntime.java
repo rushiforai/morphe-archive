@@ -16,7 +16,7 @@ public final class GboardCalculatorLifecycleRuntime {
 
     public static void onInputViewStarted(Object receiver) {
         boolean enabled = GboardCalculatorSafety.booleanValue(
-                () -> !GboardCalculatorSafety.isSensitiveEditor(receiver) && readEnabled(receiver),
+                () -> readEnabled(receiver) && !GboardCalculatorSafety.isSensitiveEditor(receiver),
                 false);
         GboardCalculatorSafety.run(() -> GboardCalculatorRuntime.onInputViewStarted(
                 receiver, enabled));
@@ -24,6 +24,9 @@ public final class GboardCalculatorLifecycleRuntime {
 
     public static void onSelectionUpdated(Object receiver, View inputView,
             int selectionStart, int selectionEnd) {
+        if (!GboardCalculatorRuntime.isActiveOrVisible()) {
+            return;
+        }
         GboardCalculatorSafety.run(() -> {
             if (GboardCalculatorSafety.isSensitiveEditor(receiver)) {
                 GboardCalculatorRuntime.onSensitiveFieldDetected(inputView);
@@ -46,19 +49,23 @@ public final class GboardCalculatorLifecycleRuntime {
         if (preferences == null) {
             return DEFAULT_ENABLED;
         }
-        Object raw = preferences.getAll().get(PREF_KEY_ENABLED);
-        if (raw instanceof Boolean value) {
-            return value.booleanValue();
+        if (!preferences.contains(PREF_KEY_ENABLED)) {
+            return DEFAULT_ENABLED;
         }
-        if (raw instanceof String value) {
-            if ("true".equalsIgnoreCase(value)) {
-                return true;
-            }
-            if ("false".equalsIgnoreCase(value)) {
-                return false;
-            }
+        try {
+            return preferences.getBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
+        } catch (ClassCastException wrongType) {
+            return GboardCalculatorSafety.booleanValue(() -> {
+                String value = preferences.getString(PREF_KEY_ENABLED, null);
+                if ("true".equalsIgnoreCase(value)) {
+                    return true;
+                }
+                if ("false".equalsIgnoreCase(value)) {
+                    return false;
+                }
+                return DEFAULT_ENABLED;
+            }, DEFAULT_ENABLED);
         }
-        return DEFAULT_ENABLED;
     }
 
     private static SharedPreferences openPreferences(Context context) {

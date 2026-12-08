@@ -40,7 +40,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val unlockPremiumInTheDayBeforePatch = patch(
     name = "Unlock premium",
-    description = "Unlocks the premium subscription state (basic entitlement) the app checks through RevenueCat.",
+    description = "Unlocks premium subscription features locally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_THEDAYBEFORE)

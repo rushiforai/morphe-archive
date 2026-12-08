@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/artur9010/artur-morphe/compare/v1.4.0...v1.5.0) (2026-12-07)
+
+### ✨ New Features
+
+* **glovo:** add experimental dark mode patch ([583645f](https://github.com/artur9010/artur-morphe/commit/583645f2a1d6aa16093f5f886e11119f76871a05232762638a7dbe1a580d0f83))
+
 ## [1.4.0](https://github.com/artur9010/artur-morphe/compare/v1.3.0...v1.4.0) (2026-12-07)
 
 ### ✨ New Features

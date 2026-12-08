@@ -1,8 +1,21 @@
 package dev.materialtidal.extension.tidal.home;
 
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Choreographer;
+
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverPlaybackBus;
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapes;
+import dev.materialtidal.extension.tidal.theme.ExpressiveBlurKit;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
@@ -14,6 +27,59 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
  */
 @SuppressWarnings("unused")
 public final class ExpressiveHomeBridge {
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final ConcurrentHashMap<Class<?>, CapturedMeta> CAPTURED_META_CACHE =
+            new ConcurrentHashMap<>();
+    private static final WeakHashMap<Object, ExpressiveHomeTopBlurDrawAdapter> TOP_BLUR_ADAPTERS =
+            new WeakHashMap<>();
+    private static final Object FALLBACK_LIST_STATE_KEY = new Object();
+
+    private static volatile WeakReference<Object> activeHomeTopBarBehaviorRef =
+            new WeakReference<>(null);
+
+    private static volatile Object composePlayGenState;
+    private static volatile Object composeAnimTickState;
+    private static volatile long lastPlayingRenderUptimeMs;
+    private static volatile boolean choreoRunning;
+    private static float playGenCounter = 1f;
+    private static float animTickCounter = 0f;
+
+    private static final Choreographer.FrameCallback CHOREO_TICK = frameTimeNanos -> {
+        if (!choreoRunning) {
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (!ExpressiveCoverPlaybackBus.isPlaying()
+                || !MaterialYouConfig.isExpressiveCoverSpinEnabled()
+                || (now - lastPlayingRenderUptimeMs) > 350L) {
+            choreoRunning = false;
+            return;
+        }
+        animTickCounter = (animTickCounter + 1f) % 100000f;
+        Object tickState = composeAnimTickState;
+        if (tickState != null) {
+            writeComposeFloatState(tickState, animTickCounter);
+        }
+        Choreographer.getInstance().postFrameCallback(ExpressiveHomeBridge.CHOREO_TICK);
+    };
+
+    private static final class CapturedMeta {
+        final Field[] fields;
+
+        CapturedMeta(Class<?> cls) {
+            Field[] declared = cls.getDeclaredFields();
+            for (Field f : declared) {
+                if (!Modifier.isStatic(f.getModifiers())) {
+                    try {
+                        f.setAccessible(true);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            this.fields = declared;
+        }
+    }
 
     private ExpressiveHomeBridge() {
     }
@@ -32,20 +98,26 @@ public final class ExpressiveHomeBridge {
         if (!MaterialYouConfig.isExpressiveHomeEnabled()) {
             return 60f;
         }
-        return MaterialYouConfig.isHomeExpressivePreset() ? 68f : 64f;
+        return MaterialYouConfig.isHomeExpressivePreset() ? 66f : 62f;
     }
 
     public static float getShortcutCardCornerRadiusDp() {
-        return MaterialYouConfig.isExpressiveHomeEnabled()
-                ? MaterialYouConfig.getHomeShortcutCornerRadiusDp()
-                : 8f;
+        if (!MaterialYouConfig.isExpressiveHomeEnabled()) {
+            return 8f;
+        }
+        float configured = MaterialYouConfig.getHomeShortcutCornerRadiusDp();
+        return MaterialYouConfig.isHomeExpressivePreset() ? Math.max(20f, configured) : configured;
+    }
+
+    public static float getShortcutCardInnerPaddingDp() {
+        return MaterialYouConfig.isExpressiveHomeEnabled() ? 6f : 8f;
     }
 
     public static float getShortcutArtworkCornerRadiusDp() {
         if (!MaterialYouConfig.isExpressiveHomeEnabled()) {
             return 4f;
         }
-        return Math.max(8f, MaterialYouConfig.getHomeShortcutCornerRadiusDp() - 6f);
+        return Math.max(10f, getShortcutCardCornerRadiusDp() - getShortcutCardInnerPaddingDp());
     }
 
     public static long getShortcutCardBgCompose() {
@@ -117,7 +189,7 @@ public final class ExpressiveHomeBridge {
     }
 
     public static boolean shouldDrawVibeChipBorder(boolean isSelected) {
-        return MaterialYouConfig.isExpressiveHomeEnabled() && !isSelected;
+        return false;
     }
 
     public static long getVibeChipBorderCompose() {
@@ -176,13 +248,43 @@ public final class ExpressiveHomeBridge {
         return argbToComposeColor(MaterialYouColorEngine.getHomeTopBarBg());
     }
 
+    public static boolean isHomeTopBlurActive() {
+        return MaterialYouConfig.isMaterialYouEnabled()
+                && MaterialYouConfig.isExpressiveHomeEnabled()
+                && ExpressiveBlurKit.isHardwareBlurSupported()
+                && MaterialYouConfig.isExpressiveBlurEnabled()
+                && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+    }
+
+    public static void onHomeTopBarComposed(Object scrollBehavior) {
+        activeHomeTopBarBehaviorRef = new WeakReference<>(scrollBehavior);
+    }
+
+    public static Object getOrCreateTopBlurDrawAdapter(Object lazyListState) {
+        Object key = lazyListState != null ? lazyListState : FALLBACK_LIST_STATE_KEY;
+        synchronized (TOP_BLUR_ADAPTERS) {
+            ExpressiveHomeTopBlurDrawAdapter adapter = TOP_BLUR_ADAPTERS.get(key);
+            if (adapter == null) {
+                adapter = new ExpressiveHomeTopBlurDrawAdapter(lazyListState);
+                TOP_BLUR_ADAPTERS.put(key, adapter);
+            }
+            return adapter;
+        }
+    }
+
     public static long getHomeTopBarUnscrolledBgCompose() {
+        if (isHomeTopBlurActive()) {
+            return 0L;
+        }
         return isHomeAmbientGlowEnabled()
                 ? getHomeAmbientGlowTopCompose()
                 : getHomeTopBarBgCompose();
     }
 
     public static long getHomeTopBarScrolledBgCompose() {
+        if (isHomeTopBlurActive()) {
+            return 0L;
+        }
         return argbToComposeColor(MaterialYouColorEngine.getHomeTopBarScrolledBg());
     }
 
@@ -262,8 +364,32 @@ public final class ExpressiveHomeBridge {
 
     // ---- Patch-Populated Compose Helpers (bodies replaced at patch time) ----
 
-    public static Object applyHomeRootBackground(Object modifier) {
+    public static Object applyHomeRootBackground(Object modifier, Object lazyListState) {
         return modifier;
+    }
+
+    public static int readLazyListFirstVisibleIndex(Object lazyListState) {
+        return 0;
+    }
+
+    public static int readLazyListFirstVisibleOffset(Object lazyListState) {
+        return 0;
+    }
+
+    public static float readTopBarHeightOffset(Object scrollBehavior) {
+        return 0f;
+    }
+
+    public static float readTopBarHeightOffsetLimit(Object scrollBehavior) {
+        return 0f;
+    }
+
+    public static float readActiveHomeTopBarHeightOffset() {
+        return readTopBarHeightOffset(activeHomeTopBarBehaviorRef.get());
+    }
+
+    public static float readActiveHomeTopBarHeightOffsetLimit() {
+        return readTopBarHeightOffsetLimit(activeHomeTopBarBehaviorRef.get());
     }
 
     public static Object applyHomeAppBarIconOuter(Object modifier, float originalPaddingDp) {
@@ -306,5 +432,198 @@ public final class ExpressiveHomeBridge {
     public static Object applyArtistGridCardOuterModifier(
             Object modifier, float widthDp, long colorCompose, Object shape) {
         return modifier;
+    }
+
+    // ---- Expressive Cover Shapes & Live Playback Spin for Compose SquareArtwork ----
+
+    public static Object applyExpressiveSquareArtworkModifier(
+            Object modifier,
+            Object imageLoader,
+            Object imageKey
+    ) {
+        return modifier;
+    }
+
+    public static Object createComposeFloatState(float initial) {
+        return null;
+    }
+
+    public static float readComposeFloatState(Object state) {
+        return 0f;
+    }
+
+    public static void writeComposeFloatState(Object state, float value) {
+    }
+
+    public static Object getComposePlayGenState() {
+        Object s = composePlayGenState;
+        if (s == null) {
+            s = createComposeFloatState(playGenCounter);
+            composePlayGenState = s;
+        }
+        return s;
+    }
+
+    public static Object getComposeAnimTickState() {
+        Object s = composeAnimTickState;
+        if (s == null) {
+            s = createComposeFloatState(animTickCounter);
+            composeAnimTickState = s;
+        }
+        return s;
+    }
+
+    public static void onPlaybackStateChanged() {
+        Runnable update = () -> {
+            playGenCounter = (playGenCounter + 1f) % 100000f;
+            Object genState = composePlayGenState;
+            if (genState != null) {
+                writeComposeFloatState(genState, playGenCounter);
+            }
+            if (ExpressiveCoverPlaybackBus.isPlaying()
+                    && MaterialYouConfig.isExpressiveCoverSpinEnabled()) {
+                lastPlayingRenderUptimeMs = SystemClock.uptimeMillis();
+                ensureChoreoRunning();
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            update.run();
+        } else {
+            MAIN_HANDLER.post(update);
+        }
+    }
+
+    private static void ensureChoreoRunning() {
+        if (choreoRunning) {
+            return;
+        }
+        choreoRunning = true;
+        Choreographer.getInstance().postFrameCallback(CHOREO_TICK);
+    }
+
+    public static int computeComposeCoverSeed(Object imageKey, Object imageLoader) {
+        if (imageKey != null) {
+            String s = imageKey.toString();
+            if (!s.isEmpty()) {
+                return ExpressiveCoverShapes.pickExpressiveShape(s);
+            }
+        }
+        String captured = extractSeedStringFromCaptured(imageLoader);
+        if (captured != null && !captured.isEmpty()) {
+            return ExpressiveCoverShapes.pickExpressiveShape(captured);
+        }
+        return ExpressiveCoverShapes.SHAPE_SQUIRCLE;
+    }
+
+    public static boolean isComposeCoverPlaying(Object imageKey, Object imageLoader) {
+        if (!ExpressiveCoverPlaybackBus.isPlaying()
+                || !MaterialYouConfig.isExpressiveCoverSpinEnabled()) {
+            return false;
+        }
+        boolean match = ExpressiveCoverPlaybackBus.matchesCurrentCoverId(imageKey);
+        if (!match && imageLoader != null) {
+            match = matchesCapturedLoaderItem(imageLoader, 0);
+        }
+        if (match) {
+            lastPlayingRenderUptimeMs = SystemClock.uptimeMillis();
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                ensureChoreoRunning();
+            } else {
+                MAIN_HANDLER.post(ExpressiveHomeBridge::ensureChoreoRunning);
+            }
+        }
+        return match;
+    }
+
+    private static String extractSeedStringFromCaptured(Object obj) {
+        if (obj == null) {
+            return null;
+        }
+        CapturedMeta meta = CAPTURED_META_CACHE.computeIfAbsent(obj.getClass(), CapturedMeta::new);
+        for (Field f : meta.fields) {
+            if (Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            try {
+                Object v = f.get(obj);
+                if (v == null) {
+                    continue;
+                }
+                if (v instanceof String) {
+                    String s = (String) v;
+                    if (!s.isEmpty()) {
+                        return s;
+                    }
+                } else if (!v.getClass().getName().startsWith("java.")
+                        && !v.getClass().getName().startsWith("androidx.")) {
+                    CapturedMeta nested = CAPTURED_META_CACHE.computeIfAbsent(v.getClass(), CapturedMeta::new);
+                    for (Field nf : nested.fields) {
+                        if (!Modifier.isStatic(nf.getModifiers()) && nf.getType() == String.class) {
+                            Object sv = nf.get(v);
+                            if (sv instanceof String && !((String) sv).isEmpty()) {
+                                return (String) sv;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static boolean matchesCapturedLoaderItem(Object obj, int depth) {
+        if (obj == null || depth > 2) {
+            return false;
+        }
+        CapturedMeta meta = CAPTURED_META_CACHE.computeIfAbsent(obj.getClass(), CapturedMeta::new);
+        String firstStr = null;
+        String secondStr = null;
+        for (Field f : meta.fields) {
+            if (Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            try {
+                Object v = f.get(obj);
+                if (v == null) {
+                    continue;
+                }
+                String typeName = v.getClass().getName();
+                if ("com.tidal.android.catalogue.ui.ItemPlayState".equals(typeName)) {
+                    String enumName = v.toString();
+                    if ("ACTIVE".equals(enumName) || "ACTIVE_MAX".equals(enumName)) {
+                        return true;
+                    }
+                } else if (v instanceof String) {
+                    String s = (String) v;
+                    if (!s.isEmpty()) {
+                        if (ExpressiveCoverPlaybackBus.matchesCurrentCoverId(s)
+                                || ExpressiveCoverPlaybackBus.matchesCurrentSource(s)) {
+                            return true;
+                        }
+                        if (firstStr == null) {
+                            firstStr = s;
+                        } else if (secondStr == null) {
+                            secondStr = s;
+                        }
+                    }
+                } else if (depth < 2
+                        && !typeName.startsWith("java.")
+                        && !typeName.startsWith("android.")
+                        && !typeName.startsWith("androidx.")
+                        && !typeName.startsWith("kotlin.")) {
+                    if (matchesCapturedLoaderItem(v, depth + 1)) {
+                        return true;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (firstStr != null
+                && (ExpressiveCoverPlaybackBus.matchesCurrentTrack(firstStr, secondStr)
+                || ExpressiveCoverPlaybackBus.matchesCurrentTrack(secondStr, firstStr))) {
+            return true;
+        }
+        return false;
     }
 }

@@ -733,39 +733,40 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveVoiceLifecycleTargets(extensionClass: MutableClass): VoiceLifecycleTargets {
-        val onVoiceStart = extensionClass.methods.singleOrNull { method ->
-            method.returnType == "V" &&
+        val onVoiceStart = extensionClass.methods.firstOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
                 method.containsString("onVoiceStart")
         } ?: throw PatchException(
-            "Could not uniquely locate onVoiceStart(...)V on ${extensionClass.type}",
+            "Could not locate onVoiceStart()V on ${extensionClass.type}",
         )
-        val onListeningStop = extensionClass.methods.singleOrNull { method ->
+        val onListeningStop = extensionClass.methods.firstOrNull { method ->
             method.parameterTypes.isEmpty() &&
                 method.returnType == "V" &&
                 method.containsString("onListeningStop")
         } ?: throw PatchException(
-            "Could not uniquely locate onListeningStop()V on ${extensionClass.type}",
+            "Could not locate onListeningStop()V on ${extensionClass.type}",
         )
-        val onVoiceStop = extensionClass.methods.singleOrNull { method ->
+        val onVoiceStop = extensionClass.methods.firstOrNull { method ->
             method.parameterTypes.isEmpty() &&
                 method.returnType == "V" &&
                 method.containsString("onVoiceStop")
         } ?: throw PatchException(
-            "Could not uniquely locate onVoiceStop()V on ${extensionClass.type}",
+            "Could not locate onVoiceStop()V on ${extensionClass.type}",
         )
-        val onVoiceError = extensionClass.methods.singleOrNull { method ->
+        val onVoiceError = extensionClass.methods.firstOrNull { method ->
             method.parameterTypes.isEmpty() &&
                 method.returnType == "V" &&
                 method.containsString("onVoiceError")
         } ?: throw PatchException(
-            "Could not uniquely locate onVoiceError()V on ${extensionClass.type}",
+            "Could not locate onVoiceError()V on ${extensionClass.type}",
         )
-        val abortVoiceSession = extensionClass.methods.singleOrNull { method ->
+        val abortVoiceSession = extensionClass.methods.firstOrNull { method ->
             method.parameterTypes.isEmpty() &&
                 method.returnType == "V" &&
                 method.containsString("abortVoiceSession")
         } ?: throw PatchException(
-            "Could not uniquely locate abortVoiceSession()V on ${extensionClass.type}",
+            "Could not locate abortVoiceSession()V on ${extensionClass.type}",
         )
         return VoiceLifecycleTargets(
             onVoiceStartMethod = onVoiceStart,

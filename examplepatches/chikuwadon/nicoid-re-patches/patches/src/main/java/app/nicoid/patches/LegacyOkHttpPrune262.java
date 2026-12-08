@@ -85,7 +85,29 @@ public final class LegacyOkHttpPrune262 {
  private static final String ALL="cf64dc9dd7c8905151b5848afa06b1310c3d3096ae4ea4170974a07b63b72928";
  private static final String OLD="bbf3d4692e624a89e46f1f168bfce3da029d0699ed17f0bba2bb71f13a68bd92";
  private static void log(String msg){Logger.getLogger("nicoid.LegacyOkHttpPrune262").info(msg);}
- private static Object call(Object o,String method)throws ReflectiveOperationException{return o.getClass().getMethod(method).invoke(o);}
+ private static Object call(Object o,String method)throws ReflectiveOperationException{return patcherMethod(o.getClass(),method).invoke(o);}
+ // Kotlin internal methods may get a different suffix if the Patcher module is renamed.
+ // The surrounding ABI and compiler-state checks still verify a supported implementation.
+ static java.lang.reflect.Method patcherMethod(Class<?> owner,String name,Class<?>... parameters)
+     throws NoSuchMethodException{
+  try{return owner.getMethod(name,parameters);}
+  catch(NoSuchMethodException missing){
+   String suffix="$morphe_patcher";
+   if(!name.endsWith(suffix))throw missing;
+   String base=name.substring(0,name.length()-suffix.length());
+   java.lang.reflect.Method match=null;
+   for(java.lang.reflect.Method candidate:owner.getMethods()){
+    String candidateName=candidate.getName();
+    if((!candidateName.equals(base)&&!candidateName.startsWith(base+"$"))
+        ||candidate.isBridge()||java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+        ||!Arrays.equals(candidate.getParameterTypes(),parameters))continue;
+    if(match!=null)throw new IllegalStateException("Ambiguous Patcher capability: "+base);
+    match=candidate;
+   }
+   if(match==null)throw missing;
+   return match;
+  }
+ }
  private static String hex(byte[] b){StringBuilder s=new StringBuilder(b.length*2);for(byte v:b){s.append(Character.forDigit((v>>>4)&15,16));s.append(Character.forDigit(v&15,16));}return s.toString();}
  private static String namesHash(Collection<String> names)throws Exception{MessageDigest m=MessageDigest.getInstance("SHA-256");for(String n:new TreeSet<String>(names)){m.update(n.getBytes(StandardCharsets.UTF_8));m.update((byte)10);}return hex(m.digest());}
  static boolean isSupportedOriginalApk(File file) throws Exception {
@@ -229,33 +251,41 @@ public final class LegacyOkHttpPrune262 {
     int modifiers=ctx.getDeclaredField(n).getModifiers();
     if(java.lang.reflect.Modifier.isFinal(modifiers)||java.lang.reflect.Modifier.isStatic(modifiers))return false;
    }
-   if(ctx.getMethod("getPatchClasses$morphe_patcher").getReturnType()!=pc||
-      ctx.getMethod("getDexFilesComplete$morphe_patcher").getReturnType()!=boolean.class||
-      ctx.getMethod("setDexFilesComplete$morphe_patcher",boolean.class).getReturnType()!=void.class||
-      cfg.getMethod("getApkFile$morphe_patcher").getReturnType()!=File.class||
-      cfg.getMethod("getBytecodeEnabled$morphe_patcher").getReturnType()!=boolean.class||
-      !Map.class.isAssignableFrom(pc.getMethod("getClassMap$morphe_patcher").getReturnType())||
-      wrapper.getMethod("getOrdinal$morphe_patcher").getReturnType()!=int.class||
+   if(patcherMethod(ctx,"getPatchClasses$morphe_patcher").getReturnType()!=pc||
+      patcherMethod(ctx,"getDexFilesComplete$morphe_patcher").getReturnType()!=boolean.class||
+      patcherMethod(ctx,"setDexFilesComplete$morphe_patcher",boolean.class).getReturnType()!=void.class||
+      patcherMethod(cfg,"getApkFile$morphe_patcher").getReturnType()!=File.class||
+      patcherMethod(cfg,"getBytecodeEnabled$morphe_patcher").getReturnType()!=boolean.class||
+      !Map.class.isAssignableFrom(patcherMethod(pc,"getClassMap$morphe_patcher").getReturnType())||
+      patcherMethod(wrapper,"getOrdinal$morphe_patcher").getReturnType()!=int.class||
       !def.isAssignableFrom(wrapper.getMethod("getClassDef").getReturnType())||
       wrapper.getMethod("setClassDef",def).getReturnType()!=void.class||
       !List.class.isAssignableFrom(read.getMethod("getMappedFiles").getReturnType())||
       !Map.class.isAssignableFrom(read.getMethod("getEntryClassCounts").getReturnType())||
       memory.getMethod("getOriginalFile").getReturnType()!=File.class||
       memory.getMethod("getBytes").getReturnType()!=byte[].class)return false;
-   ctx.getMethod("getProfileEntries$morphe_patcher");
-   pc.getMethod("cancelBuildingIndexes$morphe_patcher");
-   pc.getMethod("addClass$morphe_patcher",def);
+   patcherMethod(ctx,"getProfileEntries$morphe_patcher");
+   patcherMethod(pc,"cancelBuildingIndexes$morphe_patcher");
+   patcherMethod(pc,"addClass$morphe_patcher",def);
    read.getConstructor(dex,Map.class,List.class);
    read.getMethod("releaseClasses");
    backed.getConstructor(op,java.nio.ByteBuffer.class);
    // Existing prepare270/commit270 checks live ownership, DEX, compiler state and rollback.
-   try{cfg.getMethod("getBytecodeMode$morphe_patcher");return false;}catch(NoSuchMethodException expected){}
+   try{patcherMethod(cfg,"getBytecodeMode$morphe_patcher");return false;}catch(NoSuchMethodException expected){}
    return true;
   }catch(Exception|LinkageError incompatible){return false;}
  }
  // Keep the Kotlin call site on its original source line; do not shift unrelated debug tables.
+ private static final String OPTIMIZED="c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9";
+ private static final String CAST_ONLY="f4ddb33f03c23388121e06c5e198fc0c7afc048bc51a42ccfa53d6a9c33b7350";
+
  public static void runAudited(Object context)throws Exception{
   run(context);
+  Map<?,?> map=(Map<?,?>)call(call(context,"getPatchClasses$morphe_patcher"),"getClassMap$morphe_patcher");
+  if(map.size()==16925){
+   log("Retrying with only the required Cast migration cleanup");
+   run(context,true);
+  }
   requireAuditedCastInventory(context);
  }
  public static void requireAuditedCastInventory(Object context)throws Exception{
@@ -268,12 +298,11 @@ public final class LegacyOkHttpPrune262 {
    String name=(String)key;names.add(name);
    if(name.startsWith("Le/d/b/b/")||name.startsWith("Lcom/google/android/gms/"))sdk++;
   }
-  if(names.size()!=11425||sdk!=527||baseCount(names)!=11414||
-      !"c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9".equals(baseHash(names)))
-   throw new IllegalStateException("Cast migration requires audited pruning before SDK migration: classes="+names.size()+", expected=11425, sdk="+sdk+", expectedSdk=527; inspect LegacyOkHttpPrune262 log for skip or rollback");
+  if(sdk!=527||!isCastInventory(names))
+   throw new IllegalStateException("Cast migration cleanup did not produce a verified class inventory: classes="+names.size()+", sdk="+sdk);
   Object config=access270(context,"config").get(context);
   java.lang.reflect.Method modeGetter=null;
-  try{modeGetter=config.getClass().getMethod("getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
+  try{modeGetter=patcherMethod(config.getClass(),"getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
   if(modeGetter==null){
    if(!Boolean.TRUE.equals(call(context,"getDexFilesComplete$morphe_patcher"))||
       access270(context,"originalClassCount").getInt(context)!=0||
@@ -287,12 +316,30 @@ public final class LegacyOkHttpPrune262 {
   }
   log("Cast post-prune inventory and compiler state verified: "+names.size()+" classes, "+sdk+" SDK classes");
  }
- @SuppressWarnings("unchecked") public static void run(Object context){
+ // Successful optional stages may stop at any of these independently audited inventories.
+ private static boolean isCastInventory(Collection<String> names)throws Exception{
+  final String expected;
+  switch(baseCount(names)){
+   case 11414: expected=OPTIMIZED; break;
+   case 11496: expected="872648bf724fe1ebce0bf543ebf1841328ae7780def72ed8be2ae95ee2baaa14"; break;
+   case 11808: expected="2c07f2a2a8510ade00db3c1c5b8cf224331c110ea55973f40bc36f8ec8958b28"; break;
+   case 12490: expected="8cb28fb61fb2889f0c62d6bcae38f776c192e7dda2f1cbb2f4d7f64d57212983"; break;
+   case 12546: expected=CAST_ONLY; break;
+   default: return false;
+  }
+  return expected.equals(baseHash(names));
+ }
+
+ public static void run(Object context){
+  run(context,false);
+ }
+
+ @SuppressWarnings("unchecked") private static void run(Object context,boolean castOnly){
   try{
    java.lang.reflect.Field f=context.getClass().getDeclaredField("config");f.setAccessible(true);Object config=f.get(context);
    if(!"app.morphe.patcher.PatcherConfig".equals(config.getClass().getName())||!"app.morphe.patcher.patch.BytecodePatchContext".equals(context.getClass().getName())){log("skip: unknown context ABI");return;}
    java.lang.reflect.Method modeGetter=null;
-   try{modeGetter=config.getClass().getMethod("getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
+   try{modeGetter=patcherMethod(config.getClass(),"getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
    final boolean modern=modeGetter==null;
    Object mode=modern?null:modeGetter.invoke(config);
    String modernVersion=null;
@@ -305,7 +352,7 @@ public final class LegacyOkHttpPrune262 {
    if(!modern&&(!(mode instanceof Enum)||!"app.morphe.patcher.dex.BytecodeMode".equals(mode.getClass().getName()))){log("skip: unknown mode ABI");return;}
    String initial=modern?modernVersion:((Enum<?>)mode).name();
    if(!modern&&!"FULL".equals(initial)&&!"STRIP_FAST".equals(initial)&&!"STRIP_SAFE".equals(initial)){log("skip: unsupported mode "+initial);return;}
-   java.lang.reflect.Method setter=modern?null:config.getClass().getMethod("setBytecodeMode$morphe_patcher",mode.getClass());
+   java.lang.reflect.Method setter=modern?null:patcherMethod(config.getClass(),"setBytecodeMode$morphe_patcher",mode.getClass());
    Object full=null;
    if(!modern)for(Object v:mode.getClass().getEnumConstants())if("FULL".equals(((Enum<?>)v).name()))full=v;
    final boolean safeOnly=full==null;
@@ -315,70 +362,90 @@ public final class LegacyOkHttpPrune262 {
    if(raw.getClass()!=HashMap.class&&raw.getClass()!=LinkedHashMap.class){log("skip: unknown class map");return;}
    Map<String,Object> map=(Map<String,Object>)raw;
    if(baseCount(map.keySet())!=16914||!ALL.equals(baseHash(map.keySet()))){log("skip: unverified merged class set");return;}
-   TreeSet<String> target=new TreeSet<String>();for(String n:map.keySet())if(n.startsWith("Lokhttp3/"))target.add(n);
-   if(target.size()!=264||!OLD.equals(namesHash(target))){log("skip: unverified legacy set");return;}
    java.lang.reflect.Method getter=map.values().iterator().next().getClass().getMethod("getClassDef");
-   final Object[] plan270=modern?prepare270(context,config,pc,map,getter):null;
-   final Set<String> original112=!modern&&safeOnly?safeLayout112(context,pc,map,getter):null;
-   // Prepare the Okio replacement before auditing, but do not mutate the map.
-   Object[] ioPlan=null;
-   try{ioPlan=prepareIo(map,getter);}catch(Exception|LinkageError e){log("skip legacy Okio: preparation error ("+e.getClass().getSimpleName()+")");}
-   long auditStart=System.nanoTime();
-   IdentityHashMap<DexBackedDexFile,Integer> memo=new IdentityHashMap<>();int certified=0,scanned=0;
-   for(Map.Entry<String,Object> e:map.entrySet())if(!target.contains(e.getKey())){
-    String name=e.getKey();ClassDef c=(ClassDef)getter.invoke(e.getValue());
-    if(!name.equals(c.getType())){log("skip: class mismatch in "+name);return;}
-    if(certifiedClean(c,name,memo)){certified++;continue;}
-    scanned++;int mask=HTTP;
-    if(ioPlan!=null&&!((Set<?>)ioPlan[0]).contains(name)&&!OWNER.equals(name))mask|=IO;
-    int hit=refers(c,mask);
-    if((hit&HTTP)!=0){log("skip: external reference in "+name);return;}
-    if(ioPlan!=null&&((hit&IO)!=0||(OWNER.equals(name)&&refers((ClassDef)ioPlan[3],IO)!=0))){log("skip legacy Okio: external reference in "+name);ioPlan=null;}
-   }
-   log("legacy dependency audit: certified DEX, skipped "+certified+", scanned "+scanned+", "+((System.nanoTime()-auditStart)/1000000)+" ms");
-   // No changes until every guard has passed. Known mutable map, no callbacks.
-   // A SAFE run is transactional across every deletion stage and compiler-layout check.
-   Map<String,Object> allWrappers=safeOnly?new LinkedHashMap<>(map):null;
-   Map<String,ClassDef> allDefs=safeOnly?new LinkedHashMap<String,ClassDef>():null;
-   if(safeOnly)for(Map.Entry<String,Object> e:map.entrySet())allDefs.put(e.getKey(),(ClassDef)getter.invoke(e.getValue()));
-   Map<String,Object> backup=new LinkedHashMap<String,Object>();for(String n:target)backup.put(n,map.get(n));
-   // STRIP_FAST only strips modified originals; removing a map entry alone is insufficient.
-   // Use the patcher's complete compiler for this exact verified input, without user settings.
+   TreeSet<String> target=new TreeSet<>();
+   for(String name:map.keySet())if(name.startsWith("Lokhttp3/"))target.add(name);
+   if(target.size()!=264||!OLD.equals(namesHash(target))){log("skip: unverified legacy set");return;}
+   // The old network code invokes methods in the SDK being replaced.
+   Object[] ioPlan=auditLegacyNetwork(map,getter,target);
+   if(ioPlan==null)return;
+   Object[] plan270=modern?prepare270(context,config,pc,map,getter):null;
+   Set<String> original112=!modern&&safeOnly?safeLayout112(context,pc,map,getter):null;
+   Map<String,Object> originalWrappers=new LinkedHashMap<>(map);
+   Map<String,ClassDef> originalDefinitions=new LinkedHashMap<>();
+   for(Map.Entry<String,Object> entry:map.entrySet())
+    originalDefinitions.put(entry.getKey(),(ClassDef)getter.invoke(entry.getValue()));
    try{
-    if(!modern&&mode!=rebuild){setter.invoke(config,rebuild);if(call(config,"getBytecodeMode$morphe_patcher")!=rebuild)throw new IllegalStateException("mode not applied");}
-    for(String n:target)map.remove(n);if(baseCount(map.keySet())!=16650)throw new IllegalStateException("unexpected prune size");
-   }catch(Exception|LinkageError e){
-    map.putAll(backup);
-    if(!modern&&call(config,"getBytecodeMode$morphe_patcher")!=mode)setter.invoke(config,mode);
-    if(!modern&&call(config,"getBytecodeMode$morphe_patcher")!=mode)throw new IllegalStateException("rollback mode failed",e);
-    throw e;
-   }
-   try {
-   log("removed 264 legacy OkHttp classes ("+initial+" -> "+(modern?"complete rebuild":((Enum<?>)rebuild).name())+")");
-   if(ioPlan!=null){pruneIo(map,getter,ioPlan);pruneMutations(map,getter);pruneAds(map,getter);// The separate Google fallback is valid only after the original 608-class ad stage.
-    // Every successful combined stage (including future optional prunes) bypasses it.
-    if(baseCount(map.keySet())==16004)pruneGoogle91(map,getter);}
-   pruneResidual111(map,getter);
-   if(safeOnly){
-    if(baseCount(map.keySet())!=11414||!"c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9".equals(baseHash(map.keySet())))throw new IllegalStateException("incomplete audited removal set");
-    if(modern){commit270(context,map,getter,plan270);log("2.2.1 complete rebuild verified: "+(map.size()+5500)+" -> "+map.size()+", 5500 removed; Patcher "+modernVersion);}
-    else{
-     ensureSafe112(context,map,getter,original112);
-     if(call(config,"getBytecodeMode$morphe_patcher")!=rebuild)throw new IllegalStateException("compiler mode changed");
-     log("2.2.1 STRIP_SAFE verified: "+(map.size()+5500)+" -> "+map.size()+", 5500 removed; original DEX rebuild required; extension copy disabled by SAFE compiler");
+    // Removed definitions must be absent from the compiler's inputs as well as the live map.
+    if(!modern&&mode!=rebuild){
+     setter.invoke(config,rebuild);
+     if(call(config,"getBytecodeMode$morphe_patcher")!=rebuild)
+      throw new IllegalStateException("rebuild mode was not applied");
     }
-   }
-   }catch(Exception|LinkageError e){
-    if(!safeOnly)throw e;
+    for(String name:target)map.remove(name);
+    if(baseCount(map.keySet())!=16650)throw new IllegalStateException("unexpected legacy OkHttp inventory");
+    pruneIo(map,getter,ioPlan);
+    pruneMutations(map,getter);
+    pruneAds(map,getter,castOnly);
+    if(!castOnly){
+     if(baseCount(map.keySet())==16004)pruneGoogle91(map,getter);
+     pruneResidual111(map,getter);
+    }
+    if(!isCastInventory(map.keySet()))throw new IllegalStateException("incomplete audited removal set");
+    if(modern)commit270(context,map,getter,plan270);
+    else{
+     if(safeOnly)ensureSafe112(context,map,getter,original112);
+     if(call(config,"getBytecodeMode$morphe_patcher")!=rebuild)
+      throw new IllegalStateException("compiler mode changed during cleanup");
+    }
+    int removed=originalWrappers.size()-map.size();
+    log((removed==5500?"Optimized cleanup":removed==4368?"Required Cast cleanup":"Cast cleanup with partial optimization")+" verified: "+originalWrappers.size()+
+        " -> "+map.size()+", "+removed+" removed; Patcher "+initial);
+   }catch(Exception|LinkageError error){
     try{
-     map.clear();map.putAll(allWrappers);
-     for(Map.Entry<String,Object> en:map.entrySet()){Object w=en.getValue();ClassDef old=allDefs.get(en.getKey());if(getter.invoke(w)!=old)w.getClass().getMethod("setClassDef",ClassDef.class).invoke(w,old);if(getter.invoke(w)!=old)throw new IllegalStateException("definition rollback");}
-     if(modern)restore270(context,plan270);else setter.invoke(config,mode);
-     if((!modern&&call(config,"getBytecodeMode$morphe_patcher")!=mode)||baseCount(map.keySet())!=16914||!ALL.equals(baseHash(map.keySet())))throw new IllegalStateException("rollback check");
-    }catch(Exception|LinkageError fatal){throw new AssertionError("2.2.0 rollback failed; do not emit APK",fatal);}
-    log((modern?"2.2.1 complete rebuild rolled back: ":"2.2.0 SAFE deletion rolled back: ")+e.getClass().getSimpleName()+" "+e.getMessage());
+     map.clear();
+     map.putAll(originalWrappers);
+     for(Map.Entry<String,Object> entry:map.entrySet()){
+      Object wrapper=entry.getValue();
+      ClassDef original=originalDefinitions.get(entry.getKey());
+      if(getter.invoke(wrapper)!=original)wrapper.getClass().getMethod("setClassDef",ClassDef.class).invoke(wrapper,original);
+      if(getter.invoke(wrapper)!=original)throw new IllegalStateException("definition rollback");
+     }
+     if(modern)restore270(context,plan270);
+     else{
+      setter.invoke(config,mode);
+      if(call(config,"getBytecodeMode$morphe_patcher")!=mode)
+       throw new IllegalStateException("compiler rollback");
+     }
+     if(!ALL.equals(baseHash(map.keySet())))throw new IllegalStateException("rollback inventory");
+    }catch(Exception|LinkageError fatal){throw new AssertionError("Cleanup rollback failed; do not emit APK",fatal);}
+    log((castOnly?"Cast cleanup":"Optimized cleanup")+" rolled back: "+error.getClass().getSimpleName()+" "+error.getMessage());
    }
   }catch(Exception|LinkageError e){log("skip: unsupported context or audit error ("+e.getClass().getSimpleName()+": "+e.getMessage()+")");}
+ }
+
+ private static Object[] auditLegacyNetwork(Map<String,Object> map,java.lang.reflect.Method getter,Set<String> target)throws Exception{
+  Object[] ioPlan;
+  try{ioPlan=prepareIo(map,getter);}
+  catch(Exception|LinkageError e){log("skip legacy network cleanup: Okio preparation failed ("+e.getClass().getSimpleName()+")");return null;}
+  if(ioPlan==null)return null;
+  long auditStart=System.nanoTime();
+  IdentityHashMap<DexBackedDexFile,Integer> memo=new IdentityHashMap<>();
+  int certified=0,scanned=0;
+  for(Map.Entry<String,Object> entry:map.entrySet())if(!target.contains(entry.getKey())){
+   String name=entry.getKey();
+   ClassDef definition=(ClassDef)getter.invoke(entry.getValue());
+   if(!name.equals(definition.getType())){log("skip: class mismatch in "+name);return null;}
+   if(certifiedClean(definition,name,memo)){certified++;continue;}
+   scanned++;
+   int mask=((Set<?>)ioPlan[0]).contains(name)||OWNER.equals(name)?HTTP:HTTP|IO;
+   if(refers(definition,mask)!=0||(OWNER.equals(name)&&refers((ClassDef)ioPlan[3],IO)!=0)){
+    log("skip legacy network cleanup: external reference in "+name);
+    return null;
+   }
+  }
+  log("legacy dependency audit: certified DEX, skipped "+certified+", scanned "+scanned+", "+((System.nanoTime()-auditStart)/1000000)+" ms");
+  return ioPlan;
  }
 
  // Compatible modern Patcher ABI: the reviewed FAST compiler can emit a complete replacement when
@@ -418,7 +485,7 @@ public final class LegacyOkHttpPrune262 {
   // Use the upstream constructor instead of changing final fields or the actual DEX bytes.
   Object empty=read.getClass().getConstructor(DexFile.class,Map.class,List.class).newInstance(new ImmutableDexFile(stockDex.getOpcodes(),Collections.<ClassDef>emptyList()),Collections.emptyMap(),Collections.emptyList());
   call(empty,"releaseClasses");
-  java.lang.reflect.Method complete=context.getClass().getMethod("setDexFilesComplete$morphe_patcher",boolean.class);
+  java.lang.reflect.Method complete=patcherMethod(context.getClass(),"setDexFilesComplete$morphe_patcher",boolean.class);
   call(pc,"cancelBuildingIndexes$morphe_patcher");
   return new Object[]{mf,rf,cf,mappings,read,extensions,new ArrayList<Object>(extensions),empty,complete,stock};
  }
@@ -899,9 +966,10 @@ public final class LegacyOkHttpPrune262 {
   if(!foundM.equals(methods.keySet())||!foundF.equals(fields))throw new IllegalStateException("app ad inventory mismatch");
  }
 
- private static void pruneAds(Map<String,Object> map,java.lang.reflect.Method getter){
+ private static void pruneAds(Map<String,Object> map,java.lang.reflect.Method getter,boolean castOnly){
   try{
-   long start=System.nanoTime();if(baseCount(map.keySet())!=16612||!"e768fe480512e492a3743270a73e09f5e83d39a96024f566da14c5b708234f5b".equals(baseHash(map.keySet()))){log("skip obsolete ads: unverified merged class set");return;}
+   long start=System.nanoTime();
+   if(baseCount(map.keySet())!=16612||!"e768fe480512e492a3743270a73e09f5e83d39a96024f566da14c5b708234f5b".equals(baseHash(map.keySet()))){log("skip obsolete ads: unverified merged class set");return;}
    Set<String> targets=new TreeSet<String>(Arrays.asList(AD_TARGETS.split(" "))),dead=adDead(),found=new HashSet<>();
    if(targets.size()!=608||!"bcd302dd5b8153c430b4b19654bfa1577eaf917550d1e4f4fb19cfdb0c7900ee".equals(namesHash(targets))||!map.keySet().containsAll(targets)){log("skip obsolete ads: unverified target set");return;}
    Map<String,ClassDef> originals=new LinkedHashMap<>(),replacements=new LinkedHashMap<>();
@@ -914,6 +982,10 @@ public final class LegacyOkHttpPrune262 {
    boolean detached=false;Map<String,ClassDef> appOld=new LinkedHashMap<>(),appNew=new LinkedHashMap<>();Set<String> auditDead=new HashSet<>(dead);
    try{detachApp90(map,getter,appOld,appNew);originals.putAll(appOld);replacements.putAll(appNew);detached=true;for(String f:APP90_FIELDS)auditDead.add(f);for(String row:APP90_ROWS){String sig=row.substring(0,row.indexOf('\t'));if(sig.endsWith(ADVIEW90))auditDead.add(sig);}}
    catch(Exception|LinkageError e){log("skip app ad detachment: "+e.getMessage());targets.remove(NATIVE90);if(targets.size()!=607||!"1bfe21a5d38c42f883744c10f7c14e8e931919a0e07671910de8ca0643f7a890".equals(namesHash(targets)))throw new IllegalStateException("baseline ad target set");}
+   if(castOnly){
+    if(detached)pruneCombined92(map,getter,targets,auditDead,originals,replacements,start,false,false,false);
+    return;
+   }
    if(detached&&(pruneCombined92(map,getter,targets,auditDead,originals,replacements,start,true,true,true)||pruneCombined92(map,getter,targets,auditDead,originals,replacements,start,true,true,false)||pruneCombined92(map,getter,targets,auditDead,originals,replacements,start,true,false,false)||pruneCombined92(map,getter,targets,auditDead,originals,replacements,start,false,false,false)))return;
    IdentityHashMap<DexBackedDexFile,Integer> memo=new IdentityHashMap<>();int skipped=0;for(Map.Entry<String,Object> e:map.entrySet())if(!targets.contains(e.getKey())){ClassDef c=replacements.containsKey(e.getKey())?replacements.get(e.getKey()):(ClassDef)getter.invoke(e.getValue());if(c.getClass()==DexBackedClassDef.class&&((DexBackedClassDef)c).dexFile.getFileSize()==9851140&&certifiedClean(c,e.getKey(),memo)){skipped++;continue;}String hit=adExternal(c,targets,auditDead);if(hit!=null){log("skip obsolete ads: external reference in "+hit);return;}}
    Map<String,Object> backup=new LinkedHashMap<>();for(String n:targets)backup.put(n,map.get(n));

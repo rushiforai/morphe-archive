@@ -3,8 +3,6 @@ package id.ikuradachi.patches.crunchyroll.performance
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
-import app.morphe.patcher.methodCall
-import app.morphe.patcher.newInstance
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -94,7 +92,7 @@ object FirebaseSessionsInitFingerprint : Fingerprint(
         "Lcom/google/firebase/FirebaseApp;",
         "Lcom/google/firebase/sessions/settings/SessionsSettings;",
         "L",
-        "Lcom/google/firebase/sessions/SessionLifecycleServiceBinder;",
+        "Lcom/google/firebase/sessions/SessionsActivityLifecycleCallbacks;",
     ),
     returnType = "V",
     filters = listOf(
@@ -107,20 +105,19 @@ object FirebaseSessionsInitFingerprint : Fingerprint(
 )
 
 /**
- * Matches SessionLifecycleServiceBinderImpl.bindToService(Messenger, ServiceConnection).
- * Binds foreground app to SessionLifecycleService for background session broadcasts.
+ * Matches SharedSessionRepositoryImpl.<init>(...), which launches a background DataStore coroutine.
  */
-object FirebaseSessionServiceBinderFingerprint : Fingerprint(
-    definingClass = "Lcom/google/firebase/sessions/SessionLifecycleServiceBinderImpl;",
-    name = "bindToService",
-    accessFlags = listOf(AccessFlags.PUBLIC),
-    parameters = listOf("Landroid/os/Messenger;", "Landroid/content/ServiceConnection;"),
+object FirebaseSharedSessionRepositoryInitFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/sessions/SharedSessionRepositoryImpl;",
+    name = "<init>",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     returnType = "V",
     filters = listOf(
-        string("callback"),
-        string("serviceConnection"),
-        newInstance("Landroid/content/Intent;"),
-        methodCall(definingClass = "Landroid/content/Context;", name = "bindService"),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "Lcom/google/firebase/sessions/SharedSessionRepositoryImpl;",
+            name = "previousSessionId",
+        ),
     ),
 )
 
@@ -137,6 +134,55 @@ object DataTransportJobInfoSchedulerFingerprint : Fingerprint(
     filters = listOf(
         string("jobscheduler"),
     ),
+)
+
+/**
+ * Matches DefaultScheduler.schedule(...), the central Google DataTransport entry point above
+ * SQLite EventStore persistence, JobInfoScheduler, and AlarmManagerScheduler.
+ */
+object DataTransportDefaultSchedulerFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/datatransport/runtime/scheduling/DefaultScheduler;",
+    name = "schedule",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf(
+        "Lcom/google/android/datatransport/runtime/TransportContext;",
+        "Lcom/google/android/datatransport/runtime/EventInternal;",
+        "Lcom/google/android/datatransport/TransportScheduleCallback;",
+    ),
+    returnType = "V",
+)
+
+/**
+ * Matches AlarmManagerScheduler.schedule(TransportContext, int, boolean).
+ */
+object DataTransportAlarmManagerSchedulerFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/datatransport/runtime/scheduling/jobscheduling/AlarmManagerScheduler;",
+    name = "schedule",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Lcom/google/android/datatransport/runtime/TransportContext;", "I", "Z"),
+    returnType = "V",
+)
+
+/**
+ * Matches Razorpay CoreInitializer.create(Context), auto-run via androidx.startup on cold start.
+ */
+object RazorpayCoreInitializerFingerprint : Fingerprint(
+    definingClass = "Lcom/razorpay/CoreInitializer;",
+    name = "create",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+)
+
+/**
+ * Matches Razorpay RazorpayInitializer.create(Context), which warms up a dummy WebView on API 34+.
+ */
+object RazorpayWebViewInitializerFingerprint : Fingerprint(
+    definingClass = "Lcom/razorpay/RazorpayInitializer;",
+    name = "create",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
 )
 
 // ============================================================================

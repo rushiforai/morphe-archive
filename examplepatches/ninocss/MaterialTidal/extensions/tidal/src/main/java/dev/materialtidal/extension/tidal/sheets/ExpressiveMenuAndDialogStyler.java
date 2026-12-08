@@ -218,11 +218,6 @@ final class ExpressiveMenuAndDialogStyler {
                 canvas.drawRoundRect(rectF, r, r, fallbackPaint);
             }
 
-            float strokeHalf = borderPaint.getStrokeWidth() * 0.5f;
-            rectF.inset(strokeHalf, strokeHalf);
-            float innerR = Math.max(1f, r - strokeHalf);
-            canvas.drawRoundRect(rectF, innerR, innerR, borderPaint);
-
             canvas.restoreToCount(sc);
         }
 
@@ -272,7 +267,7 @@ final class ExpressiveMenuAndDialogStyler {
                                         MaterialYouColorEngine.getOutlineVariant(), 0xFFFFFFFF, 0.35f),
                                 0x56))
                 : MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), lightMode ? 0x80 : 0x55);
-        int pad = dp(density, 6f);
+        int pad = dp(density, 8f);
 
         View backdropRoot = null;
         if (useFrosted) {
@@ -293,13 +288,12 @@ final class ExpressiveMenuAndDialogStyler {
             menuBg.setShape(GradientDrawable.RECTANGLE);
             menuBg.setCornerRadius(radius);
             menuBg.setColor(surfaceHigh);
-            menuBg.setStroke(Math.max(1, dp(density, 1f)), outline);
             if (Build.VERSION.SDK_INT >= 29) {
                 menuBg.setPadding(pad, pad, pad, pad);
             }
             popup.setBackgroundDrawable(menuBg);
         }
-        popup.setElevation(dpf(density, 12f));
+        popup.setElevation(dpf(density, 10f));
     }
 
     static void styleListPopupDropDown(Object listPopupWindow) {
@@ -358,6 +352,8 @@ final class ExpressiveMenuAndDialogStyler {
 
         int surfaceHigh = MaterialYouColorEngine.getSurfaceContainerHigh();
         int primary = MaterialYouColorEngine.getPrimaryAccent();
+        int primaryCtr = MaterialYouColorEngine.getPrimaryContainer();
+        int onPrimaryCtr = MaterialYouColorEngine.getOnPrimaryContainer();
         int onSurface = MaterialYouColorEngine.getOnSurface();
         int onSurfaceVar = MaterialYouColorEngine.getOnSurfaceVariant();
         int outlineVar = MaterialYouColorEngine.getOutlineVariant();
@@ -372,7 +368,7 @@ final class ExpressiveMenuAndDialogStyler {
         normalBg.setShape(GradientDrawable.RECTANGLE);
         normalBg.setCornerRadius(rowR);
         normalBg.setColor(checked
-                ? MaterialYouColorEngine.blendRgb(surfaceHigh, primary, 0.24f)
+                ? MaterialYouColorEngine.blendRgb(surfaceHigh, primaryCtr, 0.72f)
                 : Color.TRANSPARENT);
 
         GradientDrawable mask = new GradientDrawable();
@@ -381,28 +377,35 @@ final class ExpressiveMenuAndDialogStyler {
         mask.setColor(0xFFFFFFFF);
 
         RippleDrawable ripple = new RippleDrawable(
-                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(primary, 0x2C)),
+                ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(primary, 0x26)),
                 normalBg,
                 mask
         );
         itemView.setBackground(ripple);
-        itemView.setMinimumHeight(dp(density, 52f));
-        itemView.setPaddingRelative(dp(density, 12f), dp(density, 8f), dp(density, 14f), dp(density, 8f));
+        itemView.setMinimumHeight(dp(density, 48f));
+        itemView.setPaddingRelative(dp(density, 12f), dp(density, 6f), dp(density, 14f), dp(density, 6f));
 
         View divider = idGroupDivider != 0 ? itemView.findViewById(idGroupDivider) : null;
         if (divider != null) {
-            divider.setBackgroundColor(MaterialYouColorEngine.withAlpha(outlineVar, 0x3A));
+            divider.setBackgroundColor(MaterialYouColorEngine.withAlpha(outlineVar, 0x26));
             if (divider instanceof ImageView) {
                 ((ImageView) divider).setImageDrawable(null);
             }
             ViewGroup.LayoutParams dlp = divider.getLayoutParams();
-            if (dlp != null && dlp.height != dp(density, 1f)) {
-                dlp.height = dp(density, 1f);
+            if (dlp != null) {
+                dlp.height = Math.max(1, dp(density, 0.8f));
+                if (dlp instanceof ViewGroup.MarginLayoutParams) {
+                    int mH = dp(density, 12f);
+                    ((ViewGroup.MarginLayoutParams) dlp).setMarginStart(mH);
+                    ((ViewGroup.MarginLayoutParams) dlp).setMarginEnd(mH);
+                }
                 divider.setLayoutParams(dlp);
             }
         }
 
-        styleMenuItemChildren(itemView, divider, enabled, checked, primary, onSurface, onSurfaceVar);
+        int activeFg = checked ? onPrimaryCtr : onSurface;
+        int activeIcon = checked ? onPrimaryCtr : onSurfaceVar;
+        styleMenuItemChildren(itemView, divider, enabled, checked, primary, activeFg, activeIcon, onSurfaceVar);
     }
 
     private static void styleMenuItemChildren(
@@ -411,7 +414,8 @@ final class ExpressiveMenuAndDialogStyler {
             boolean enabled,
             boolean checked,
             int primary,
-            int onSurface,
+            int activeFg,
+            int activeIcon,
             int onSurfaceVar
     ) {
         if (view == dividerView) {
@@ -430,23 +434,23 @@ final class ExpressiveMenuAndDialogStyler {
             TextView tv = (TextView) view;
             int color = !enabled
                     ? MaterialYouColorEngine.withAlpha(onSurfaceVar, 0x66)
-                    : (checked ? primary : onSurface);
+                    : activeFg;
             tv.setTextColor(color);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
             tv.setTypeface(Typeface.create("sans-serif-medium", checked ? Typeface.BOLD : Typeface.NORMAL));
             return;
         }
         if (view instanceof ImageView) {
             int tint = !enabled
                     ? MaterialYouColorEngine.withAlpha(onSurfaceVar, 0x66)
-                    : (checked ? primary : onSurfaceVar);
+                    : activeIcon;
             ((ImageView) view).setImageTintList(ColorStateList.valueOf(tint));
             return;
         }
         if (view instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                styleMenuItemChildren(vg.getChildAt(i), dividerView, enabled, checked, primary, onSurface, onSurfaceVar);
+                styleMenuItemChildren(vg.getChildAt(i), dividerView, enabled, checked, primary, activeFg, activeIcon, onSurfaceVar);
             }
         }
     }
@@ -509,7 +513,6 @@ final class ExpressiveMenuAndDialogStyler {
         dialogBg.setShape(GradientDrawable.RECTANGLE);
         dialogBg.setCornerRadius(dialogR);
         dialogBg.setColor(bgColor);
-        dialogBg.setStroke(Math.max(1, dp(density, 1f)), strokeColor);
 
         int insetH = dp(density, 16f);
         int insetV = dp(density, 12f);
@@ -666,7 +669,16 @@ final class ExpressiveMenuAndDialogStyler {
             ctv.setTextColor(checked ? primary : onSurface);
             ctv.setCheckMarkTintList(ColorStateList.valueOf(primary));
         } else {
-            styleMenuItemChildren(row, null, true, checked, primary, onSurface, onSurfaceVar);
+            styleMenuItemChildren(
+                    row,
+                    null,
+                    true,
+                    checked,
+                    primary,
+                    checked ? MaterialYouColorEngine.getOnPrimaryContainer() : onSurface,
+                    checked ? MaterialYouColorEngine.getOnPrimaryContainer() : onSurfaceVar,
+                    onSurfaceVar
+            );
         }
     }
 

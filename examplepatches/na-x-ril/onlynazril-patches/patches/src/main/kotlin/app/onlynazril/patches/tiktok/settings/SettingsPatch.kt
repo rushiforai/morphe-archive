@@ -7,11 +7,10 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.onlynazril.patches.shared.Constants
-import app.onlynazril.patches.tiktok.customfont.BaseActivityOnActivityResultFingerprint
+import app.onlynazril.patches.tiktok.shared.BaseActivityOnActivityResultFingerprint
+import app.onlynazril.patches.tiktok.shared.freeFourBitRegisterAt
 import app.morphe.patches.tiktok.shared.requireLocals
-import app.morphe.util.implementationOrPatchException
 import app.morphe.util.indexOfFirstInstructionOrThrow
-import app.morphe.util.numberOfParameterRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 
@@ -48,7 +47,6 @@ val settingsPatch = bytecodePatch(
                 ")Z"
 
         AdPersonalizationActivityOnCreateFingerprint.method.apply {
-            val activityImplementation = implementationOrPatchException("Settings")
             val invokeSuperIndex = indexOfFirstInstructionOrThrow { opcode == Opcode.INVOKE_SUPER }
             val invokeSuper = getInstruction(invokeSuperIndex) as? Instruction35c
                 ?: throw PatchException(
@@ -56,20 +54,16 @@ val settingsPatch = bytecodePatch(
                 )
             val initializeSettingsIndex = invokeSuperIndex + 1
             val thisRegister = invokeSuper.registerC
-            // The highest local. Counting parameters rather than the registers they occupy
-            // put this on top of a wide parameter's upper half on any method holding one.
-            val locals = activityImplementation.registerCount - numberOfParameterRegisters
-            check(locals >= 1) {
-                "Settings: the ad personalisation activity has no free local register."
-            }
-            val usableRegister = locals - 1
+            // The answer is read here, where the host's own locals are still live, so the register
+            // comes from the free-register search rather than from a count.
+            val result = freeFourBitRegisterAt("Settings", initializeSettingsIndex, thisRegister)
 
             addInstructionsWithLabels(
                 initializeSettingsIndex,
                 """
                     invoke-static {v$thisRegister}, $initializeSettingsMethodDescriptor
-                    move-result v$usableRegister
-                    if-eqz v$usableRegister, :do_not_open
+                    move-result v$result
+                    if-eqz v$result, :do_not_open
                     return-void
                 """,
                 ExternalLabel("do_not_open", getInstruction(initializeSettingsIndex)),

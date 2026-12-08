@@ -79,6 +79,7 @@ val locationProviderTogglePatch = bytecodePatch(
         val availabilityFingerprint = when (packageMetadata.versionName) {
             "26.44.06.1006895251" -> FusedLocationAvailabilityFingerprint2644
             "26.47.00.1022347503" -> FusedLocationAvailabilityFingerprint2647
+            "26.49.00.1032234246" -> FusedLocationAvailabilityFingerprint2649
             else -> FusedLocationAvailabilityFingerprint
         }
         availabilityFingerprint.let { fp ->
@@ -104,7 +105,7 @@ val locationProviderTogglePatch = bytecodePatch(
         //    under the name it answers (MicroG-RE renamed the service). While the source
         //    is Android, to a package that does not exist, so nothing in Maps reaches a
         //    fused provider.
-        val connectionFingerprint = if (packageMetadata.versionName == "26.47.00.1022347503")
+        val connectionFingerprint = if (PlayServicesConnectionFingerprint2647.matchOrNull() != null)
             PlayServicesConnectionFingerprint2647 else PlayServicesConnectionFingerprint
         connectionFingerprint.let { fp ->
             val index = fp.instructionMatches.last().index

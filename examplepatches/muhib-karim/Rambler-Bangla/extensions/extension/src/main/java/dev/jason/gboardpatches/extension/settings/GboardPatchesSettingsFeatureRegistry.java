@@ -18,6 +18,7 @@ import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardLayoutSettingsGr
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardLauncherIconSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerEnhancementsSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardRamblerUpdatesSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature;
@@ -42,11 +43,11 @@ public final class GboardPatchesSettingsFeatureRegistry {
     public static List<GboardPatchesSettingsContract.Feature> allFeatures(Context context) {
         return Collections.unmodifiableList(Arrays.asList(
                 // Keyboard
-                new GboardSwiftKeySettingsFeature(context),
                 new GboardKeyboardAppearanceSettingsGroupFeature(context),
                 new GboardKeyboardLayoutSettingsGroupFeature(context),
                 new GboardKeyboardToolsSettingsGroupFeature(context),
                 new GboardAtMentionSettingsFeature(context),
+                new GboardSwiftKeySettingsFeature(context),
                 // Voice & Smart Input
                 new GboardRamblerEnhancementsSettingsFeature(context),
                 new GboardAiVoiceSettingsGroupFeature(context),
@@ -58,6 +59,7 @@ public final class GboardPatchesSettingsFeatureRegistry {
                 new GboardSettingsHomepageSettingsFeature(),
                 new GboardLauncherIconSettingsFeature(context),
                 new GboardBackupRestoreSettingsFeature(context),
+                new GboardRamblerUpdatesSettingsFeature(context),
                 new GboardDeveloperOptionsSettingsFeature(context)));
     }
 

@@ -82,6 +82,7 @@ public class GlassSheetTest {
     public void restore() {
         Settings.FROSTED_POST_MENU.resetToDefault();
         Settings.SEE_THROUGH_OPACITY.resetToDefault();
+        Settings.SEE_THROUGH_BLUR.resetToDefault();
         PatchFamilyForTests.reset();
         GlassSheet.forgetForTests();
         HookStatus.clear();
@@ -504,6 +505,48 @@ public class GlassSheetTest {
         }
     }
 
+    /**
+     * #641 round 4 (S22 dark mode, 2026-12-02): each of 589's rows paints the sheet's own black, and
+     * coated over the sheet's coat it carried two, a dark box behind the options a third as bright
+     * as the sheet's edge beside it. Now the sheet's coat is left out under a coated card, wherever
+     * the card has moved to, so the frost shows as much through a card as beside it, in dark mode
+     * and under light mode's grey cards.
+     */
+    @Test
+    public void theFrostShowsAsMuchThroughACardAsBesideIt() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            for (int[] colours : new int[][]{{Color.BLACK, Color.BLACK}, {Color.WHITE, 0xFFF5F3F9}}) {
+                String which = "#" + Integer.toHexString(colours[0]);
+                View row = box(activity, 16, 16, 1016, 116);
+                row.setBackground(new ColorDrawable(colours[1]));
+                FrameLayout list = box(activity, 16, 40, 1048, 1683, row);
+                RoundFrame sheet = laid(new RoundFrame(activity), 0, 448, 1080, 1751, box(activity, 0, 0, 1080, 34), list);
+                sheet.A00 = colours[0];
+                FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+
+                GlassSheet.frost(GlassSheet.sheetIn(decor), decor, screen, 0x80);
+                assertEquals(which + ": the row stayed solid", 0x80, row.getBackground().getAlpha());
+                Bitmap drawn = drawnView(sheet);
+                coatedOnce(which + ", the row", drawn.getPixel(500, 110), drawn.getPixel(500, 300));
+
+                list.setTranslationY(200);
+                drawn = drawnView(sheet);
+                coatedOnce(which + ", the row moved down", drawn.getPixel(500, 310), drawn.getPixel(500, 600));
+                coatedOnce(which + ", where the row was", drawn.getPixel(500, 110), drawn.getPixel(500, 600));
+            }
+        }
+    }
+
+    /** Whether [inside] shows the screen's blue as strongly as [beside], under one coat, not two or none. */
+    private static void coatedOnce(String what, int inside, int beside) {
+        carriesTheScreen(what, inside);
+        assertTrue(what + " shows the screen as #" + Integer.toHexString(inside) + " beside #" + Integer.toHexString(beside),
+                Math.abs(Color.blue(inside) - Color.blue(beside)) <= 8 && Math.abs(Color.red(inside) - Color.red(beside)) <= 16);
+    }
+
     /** [view] drawn whole onto a bitmap of its size, as Android draws it. */
     private static Bitmap drawnView(View view) {
         Bitmap drawn = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
@@ -548,6 +591,70 @@ public class GlassSheetTest {
         kept.setPixel(4, 4, Color.WHITE);
         GlassSheet.blur(kept, 0);
         assertEquals("a blur of 0 changed the picture", Color.WHITE, kept.getPixel(4, 4));
+    }
+
+    /**
+     * #641 round 4 (2026-12-07): the screen's copy is taller than it's wide (135 x 289 on the S22),
+     * and the blur only reached its top half, so the sheet along the bottom showed the copy sharp,
+     * eight times bigger: pixelated. Now a dot near the far corner of a tall copy, or of a wide one,
+     * spreads up and sideways the way one in a square copy does, and the copy stays solid.
+     */
+    @Test
+    public void theBlurReachesTheFarCornerOfACopyTallerOrWiderThanASquare() {
+        for (int[] size : new int[][]{{9, 40}, {40, 9}}) {
+            int width = size[0];
+            int height = size[1];
+            String which = width + " x " + height;
+            Bitmap copy = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            copy.eraseColor(Color.BLACK);
+            int x = width - 3;
+            int y = height - 3;
+            copy.setPixel(x, y, Color.WHITE);
+            GlassSheet.blur(copy, 1);
+            int centre = Color.red(copy.getPixel(x, y));
+            assertTrue(which + ": the dot stayed sharp: " + centre, centre > 0 && centre < 255);
+            assertTrue(which + ": nothing spread above the dot", Color.red(copy.getPixel(x, y - 1)) > 0);
+            assertTrue(which + ": nothing spread beside the dot", Color.red(copy.getPixel(x - 1, y)) > 0);
+            for (int across = 0; across < width; across++) {
+                for (int down = 0; down < height; down++) {
+                    assertEquals(which + ": see-through at " + across + ", " + down, 255,
+                            Color.alpha(copy.getPixel(across, down)));
+                }
+            }
+        }
+    }
+
+    /**
+     * #641: the menu takes the bars' Blur strength. A low one rounded to no blur at all on the copy
+     * eight times smaller, and with the blur at 0 the copy was still eight times smaller, so either
+     * way the sheet showed the screen unblurred and eight times bigger: big square pixels. Now any
+     * blur takes at least one of the small copy's pixels, so a hard edge in it comes out soft, and
+     * with no blur the screen is copied at its own size. The stock blur stays as it was.
+     */
+    @Test
+    public void aLowOrNoBlurStrengthLeavesNoBigSquarePixels() {
+        float density = 2.625f;
+        float stock = TranslucentBars.frostRadius(density);
+        assertEquals(GlassSheet.SCALE, GlassSheet.copyScale(stock));
+        assertEquals(Math.round(stock / GlassSheet.SCALE), GlassSheet.copyRadius(stock, GlassSheet.SCALE));
+
+        Settings.SEE_THROUGH_BLUR.save("5");
+        float low = TranslucentBars.frostRadius(density);
+        assertTrue("5% isn't a low blur: " + low + " of " + stock, low > 0 && low < stock / 10);
+        int scale = GlassSheet.copyScale(low);
+        Bitmap copy = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+        copy.eraseColor(Color.BLACK);
+        for (int down = 0; down < 16; down++) {
+            for (int across = 8; across < 16; across++) copy.setPixel(across, down, Color.WHITE);
+        }
+        GlassSheet.blur(copy, GlassSheet.copyRadius(low, scale));
+        int edge = Color.red(copy.getPixel(7, 8));
+        assertTrue("a low Blur strength left the copy " + scale + " times smaller sharp: " + edge,
+                edge > 0 && edge < 255);
+
+        Settings.SEE_THROUGH_BLUR.save("0");
+        assertEquals("with no blur the screen was still copied smaller", 1,
+                GlassSheet.copyScale(TranslucentBars.frostRadius(density)));
     }
 
     /**

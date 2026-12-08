@@ -1,6 +1,7 @@
 package app.morphe.extension.sabp.read
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -43,5 +44,12 @@ class SkipWatcherTest {
         val w2 = SkipWatcher()
         w2.feed(99.5, playing = false)
         assertArrayEquals(passage, w2.feed(100.2).single())                 // paused just before, then played on
+    }
+
+    @Test
+    fun aCrossingSaysWherePlaybackRanFrom() {
+        val w = SkipWatcher()
+        w.feed(98.0, 99.4, 100.3)
+        assertEquals(99.4, w.from(), 0.0)
     }
 }

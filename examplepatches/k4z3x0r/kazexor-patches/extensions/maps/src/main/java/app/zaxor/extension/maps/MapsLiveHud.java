@@ -113,6 +113,7 @@ public final class MapsLiveHud {
                 updatePillViews(existing, lastLocation);
             }
             startLocationUpdates(activity);
+            MapsVietmapWidget.onForegroundResume(activity);
         } catch (Throwable ignored) {}
     }
 
@@ -120,17 +121,20 @@ public final class MapsLiveHud {
         Activity active = currentActivity.get();
         if (active == null || activity == null || active == activity) {
             stopLocationUpdates();
+            MapsVietmapWidget.onForegroundPause();
         }
     }
 
     public static void hideWhileLocked(Activity activity) {
         dismissDialog();
+        MapsVietmapWidget.onForegroundPause();
         if (activity == null) return;
         detach(activity);
     }
 
     private static void detach(Activity activity) {
         stopLocationUpdates();
+        MapsVietmapWidget.onForegroundPause();
         try {
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             View existing = decor.findViewWithTag(TAG_HUD);
@@ -296,9 +300,10 @@ public final class MapsLiveHud {
         String pBadge = MapsParkingSpot.hudBadge(pill.getContext());
         String tripSeg = MapsTripComputer.hudSegment(ZaxorMapsPrefs.HUD_IMPERIAL);
         String spdBadge = MapsSpeedLimitAlert.hudBadge();
+        String vmBadge = MapsVietmapWidget.hudBadge();
         String drvBadge = MapsDrivingGuard.hudBadge();
         String thermBadge = MapsThermalShield.hudBadge();
-        boolean overspeed = loc != null && MapsSpeedLimitAlert.isOverspeedActive();
+        boolean overspeed = (loc != null && MapsSpeedLimitAlert.isOverspeedActive()) || MapsVietmapWidget.isOverspeedActive();
         speedTv.setTextColor(overspeed ? 0xFFFF5252 : Color.WHITE);
         if (pill.getBackground() instanceof GradientDrawable) {
             ((GradientDrawable) pill.getBackground()).setStroke(
@@ -308,6 +313,7 @@ public final class MapsLiveHud {
         if (loc == null) {
             speedTv.setText(ZaxorMapsPrefs.HUD_IMPERIAL ? "-- mph" : "-- km/h");
             StringBuilder fallback = new StringBuilder();
+            if (!vmBadge.isEmpty()) fallback.append('[').append(vmBadge).append("] ");
             if (!vBadge.isEmpty()) fallback.append('[').append(vBadge).append("] ");
             if (!pBadge.isEmpty()) fallback.append('[').append(pBadge).append("] ");
             if (!thermBadge.isEmpty()) fallback.append('[').append(thermBadge).append("] ");
@@ -330,6 +336,7 @@ public final class MapsLiveHud {
         String acc = loc.hasAccuracy() ? ("\u00B1" + Math.round(loc.getAccuracy()) + "m") : "";
         StringBuilder meta = new StringBuilder();
         if (!spdBadge.isEmpty()) meta.append('[').append(spdBadge).append("] ");
+        if (!vmBadge.isEmpty()) meta.append('[').append(vmBadge).append("] ");
         if (!vBadge.isEmpty()) meta.append('[').append(vBadge).append("] ");
         if (!pBadge.isEmpty()) meta.append('[').append(pBadge).append("] ");
         if (!drvBadge.isEmpty()) meta.append('[').append(drvBadge).append("] ");

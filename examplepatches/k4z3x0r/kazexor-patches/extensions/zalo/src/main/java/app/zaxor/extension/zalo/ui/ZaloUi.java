@@ -18,6 +18,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -43,11 +44,18 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
 import app.zaxor.extension.zalo.appearance.AccentColor;
 import app.zaxor.extension.zalo.appearance.CustomFont;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.settings.SettingsSearch;
+import app.zaxor.extension.zalo.settings.ZaxorBuildInfo;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 /** Zalo-styled view builders shared by Zaxor screens: rows, switches, icons, groups, pages. */
@@ -155,30 +163,77 @@ public final class ZaloUi {
         }
     }
 
-    // Dark-mode colors come from Zalo's own theme tokens so Zaxor screens follow
-    // the stock dark palette and the AMOLED dark theme patch alike.
+    /** Authentic Zalo X0R identity spec for the Aurora X0R Design System. */
+    public static AuroraTokens.BrandSpec brandSpec(Context context) {
+        String hostVer = AuroraHubChrome.resolveHostVersion(context);
+        boolean vi = ZaloEnv.isVietnamese(Patch.CORE, context);
+        boolean tr = !vi && ZaloEnv.isTurkish(context);
+        String[] changelog = vi
+            ? new String[] {
+                "Hệ giao diện tương lai Aurora X0R v2.1: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                "Thanh lọc thông minh Tất cả / Đang bật / Đang tắt / ★ Yêu thích / ◷ Gần đây",
+                "Động cơ chuyển động lò xo 120Hz/144Hz, nút gạt phát sáng Aurora & kiểm chuẩn tương phản WCAG AA",
+                "130 bản vá Zalo toàn diện: Ẩn danh 1 chạm, Chống thu hồi, Khóa sinh trắc học, Đổi icon & Tùy biến sâu"
+            }
+            : tr
+            ? new String[] {
+                "Aurora X0R v2.1 fütüristik arayüz: 14 tema, 0.25× AGSL Aurora, Bento göstergesi ve 5 performans modu",
+                "Akıllı Filtre çubuğu: Tümü / Etkin / Pasif / ★ Favoriler / ◷ Son kullanılanlar",
+                "120Hz/144Hz yaylı hareket motoru, ışıklı Aurora anahtarları ve WCAG 2.1 AA kontrast koruması",
+                "130 Zalo yaması: Tek dokunuş Hayalet Modu, Geri Alma Koruması, Biyometrik Kilit, Simge Değiştirici"
+            }
+            : new String[] {
+                "Aurora X0R v2.1 futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                "Smart Filter bar: All / Active / Inactive / ★ Favorites / ◷ Recent with live counts",
+                "120Hz/144Hz spring motion engine, luminous Aurora switches & WCAG 2.1 AA contrast guard",
+                "130 Zalo patches: 1-tap Ghost Mode, Anti-Recall, Biometric Lock, Icon Changer & deep customization"
+            };
+        String subtitle = vi
+            ? "Aurora X0R • 130 bản vá • 100% không cần Root"
+            : (tr ? "Aurora X0R • 130 Yama • %100 Root Gerektirmez" : "Aurora X0R • 130 Patches • 100% Non-Root");
+        return new AuroraTokens.BrandSpec(
+            "Zalo X0R",
+            subtitle,
+            ZaxorBuildInfo.version(),
+            hostVer,
+            0xFF008DFA,
+            0xFF6366F1,
+            0xFF22D3EE,
+            "https://github.com/K4Z3X0R/kazexor-patches",
+            changelog
+        );
+    }
+
+    /** Resolves the active Aurora palette while respecting Zalo's internal dark toggle in Auto mode. */
+    public static AuroraTokens.AuroraPalette auroraPalette(Context context, boolean darkMode) {
+        AuroraConfig cfg = AuroraConfig.load(context);
+        return AuroraTokens.resolve(context, darkMode, cfg, brandSpec(context));
+    }
+
     private static int surfaceColor(Context context, boolean darkMode) {
+        return auroraPalette(context, darkMode).cardBase;
+    }
+
+    private static int nativeEntrySurface(Context context, boolean darkMode) {
         if (darkMode) return attrColor(context, "layer_background", 0xFF121212);
         return resourceColor(context, "ui_background", themeColor(context, android.R.attr.colorBackground,
             0xFFFFFFFF));
     }
 
     private static int sectionColor(Context context, boolean darkMode) {
-        return darkMode ? attrColor(context, "surface_background", 0xFF1E1E1E) : SECTION;
+        return auroraPalette(context, darkMode).bgMid;
     }
 
     private static int dividerColor(Context context, boolean darkMode) {
-        return darkMode ? attrColor(context, "divider_01", 0xFF303030) : DIVIDER;
+        return auroraPalette(context, darkMode).divider;
     }
 
     private static int headerColor(Context context, boolean darkMode) {
-        return darkMode ? attrColor(context, "header_blue_container", HEADER_BLUE) : HEADER_BLUE;
+        return auroraPalette(context, darkMode).heroStart;
     }
 
     private static int textColor(Context context, boolean darkMode) {
-        return darkMode ? 0xFFFFFFFF
-                : resourceColor(context, "list_item_title",
-                themeColor(context, android.R.attr.textColorPrimary, 0xFF222222));
+        return auroraPalette(context, darkMode).textPrimary;
     }
 
     private static TextView label(Context context, String value, boolean darkMode) {
@@ -191,7 +246,7 @@ public final class ZaloUi {
             ZaxorLog.swallowedOnce(Patch.CORE, "ZaloUi", "RobotoTextView unavailable, using TextView", failure);
             text = new TextView(context);
         }
-        text.setText(value);
+        text.setText(ZaloEnv.localizeIfTurkish(context, value));
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         text.setTextColor(textColor(context, darkMode));
         text.setGravity(Gravity.CENTER_VERTICAL);
@@ -207,21 +262,37 @@ public final class ZaloUi {
 
     public static View row(Context context, String title, Drawable icon, boolean chevron,
                             boolean darkMode, TextView nativeTitle, int heightDp) {
+        boolean isNativeEntry = heightDp < 56 || nativeTitle != null;
+        AuroraTokens.AuroraPalette p = isNativeEntry ? null : auroraPalette(context, darkMode);
         LinearLayout wrapper = new LinearLayout(context);
         wrapper.setOrientation(LinearLayout.VERTICAL);
-        wrapper.setBackgroundColor(surfaceColor(context, darkMode));
+        if (isNativeEntry) {
+            wrapper.setBackgroundColor(nativeEntrySurface(context, darkMode));
+        } else {
+            wrapper.setBackgroundColor(p.cardFill);
+        }
         LinearLayout content = new LinearLayout(context);
         content.setGravity(Gravity.CENTER_VERTICAL);
-        content.setPadding(dp(context, 16), 0, dp(context, 16), 0);
-        TypedValue ripple = new TypedValue();
-        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
-            content.setBackgroundResource(ripple.resourceId);
+        int padH = isNativeEntry ? dp(context, 16) : dp(context, p.rowPadHDp);
+        content.setPadding(padH, 0, padH, 0);
+        if (isNativeEntry) {
+            TypedValue ripple = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+                content.setBackgroundResource(ripple.resourceId);
+            }
+        } else {
+            ColorDrawable mask = new ColorDrawable(0xFFFFFFFF);
+            content.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(AuroraTokens.withAlpha(p.accent, p.dark ? 44 : 28)), null, mask));
         }
         if (icon != null) {
             View leading = new View(context);
             leading.setBackground(icon);
+            if (!isNativeEntry && ZDS_ICONS.contains(icon)) {
+                icon.setTint(p.accent);
+            }
             LinearLayout.LayoutParams leadingParams = new LinearLayout.LayoutParams(dp(context, 24), dp(context, 24));
-            leadingParams.rightMargin = dp(context, 18);
+            leadingParams.setMarginEnd(dp(context, 16));
             content.addView(leading, leadingParams);
             wrapper.setTag(ROW_ICON_KEY, leading);
         }
@@ -232,6 +303,8 @@ public final class ZaloUi {
             text.setTypeface(nativeTitle.getTypeface());
             text.setTextColor(nativeTitle.getTextColors());
             text.setGravity(Gravity.CENTER_VERTICAL);
+        } else if (p != null) {
+            text.setTextColor(p.textPrimary);
         }
         text.setSingleLine(true);
         text.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -243,24 +316,31 @@ public final class ZaloUi {
                     "zds_ic_chevron_right_line_16", "drawable", context.getPackageName());
             if (chevronId != 0) {
                 trailing.setImageResource(chevronId);
-                int colorAttribute = context.getResources().getIdentifier("icon_02", "attr", context.getPackageName());
-                TypedValue color = new TypedValue();
-                if (colorAttribute != 0 && context.getTheme().resolveAttribute(colorAttribute, color, true)) {
-                    trailing.setImageTintList(ColorStateList.valueOf(color.resourceId != 0
-                            ? context.getColorStateList(color.resourceId).getDefaultColor() : color.data));
+                if (p != null) {
+                    trailing.setImageTintList(ColorStateList.valueOf(p.textMuted));
+                } else {
+                    int colorAttribute = context.getResources().getIdentifier("icon_02", "attr", context.getPackageName());
+                    TypedValue color = new TypedValue();
+                    if (colorAttribute != 0 && context.getTheme().resolveAttribute(colorAttribute, color, true)) {
+                        trailing.setImageTintList(ColorStateList.valueOf(color.resourceId != 0
+                                ? context.getColorStateList(color.resourceId).getDefaultColor() : color.data));
+                    }
                 }
             } else {
-                trailing.setImageDrawable(new LineIcon(0xFF999999, 1));
+                trailing.setImageDrawable(new LineIcon(p != null ? p.textMuted : 0xFF999999, 1));
             }
             content.addView(trailing, new LinearLayout.LayoutParams(dp(context, 16), dp(context, 16)));
         }
-        wrapper.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, heightDp)));
+        int rowHeight = isNativeEntry ? dp(context, heightDp) : dp(context, Math.max(heightDp, 48 + p.rowPadVDp));
+        wrapper.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowHeight));
         View divider = new View(context);
-        divider.setBackgroundColor(dividerColor(context, darkMode));
+        divider.setBackgroundColor(isNativeEntry
+            ? (darkMode ? attrColor(context, "divider_01", 0xFF303030) : DIVIDER)
+            : p.divider);
         LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 1));
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(context, 1)));
         // The entry row (49dp) keeps the inset that lines up with Zalo's native list.
-        dividerParams.leftMargin = dp(context, icon == null ? 16 : heightDp < 56 ? 50 : 58);
+        dividerParams.setMarginStart(dp(context, icon == null ? 16 : heightDp < 56 ? 50 : 56));
         wrapper.addView(divider, dividerParams);
         wrapper.setTag(ROW_DIVIDER_KEY, divider);
         content.setOnClickListener(view -> wrapper.performClick());
@@ -286,17 +366,41 @@ public final class ZaloUi {
     public static final String GROUP_HEADING_TAG = "zaxor-group-heading";
 
     public static void addGroup(LinearLayout list, Context context, String title, boolean darkMode) {
+        AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
         View spacer = new View(context);
         spacer.setTag(GROUP_SPACER_TAG);
-        spacer.setBackgroundColor(sectionColor(context, darkMode));
-        list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 8)));
-        TextView heading = label(context, title, darkMode);
+        spacer.setBackgroundColor(0x00000000);
+        list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 12)));
+
+        LinearLayout heading = new LinearLayout(context);
         heading.setTag(GROUP_HEADING_TAG);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        heading.setTextColor(groupColor(darkMode));
-        heading.setPadding(dp(context, 16), 0, 0, 0);
-        heading.setBackgroundColor(surfaceColor(context, darkMode));
-        list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 48)));
+        heading.setOrientation(LinearLayout.HORIZONTAL);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setPadding(dp(context, p.rowPadHDp), dp(context, 12), dp(context, p.rowPadHDp), dp(context, 8));
+        GradientDrawable topBg = new GradientDrawable();
+        topBg.setColor(p.cardFill);
+        float r = dp(context, Math.min(20, p.cornerRadiusDp));
+        topBg.setCornerRadii(new float[] { r, r, r, r, 0f, 0f, 0f, 0f });
+        topBg.setStroke(Math.max(1, px(context, 0.75f)), p.cardBorder);
+        heading.setBackground(topBg);
+
+        View accentBar = new View(context);
+        GradientDrawable barBg = new GradientDrawable();
+        barBg.setColor(p.accent);
+        barBg.setCornerRadius(dp(context, 2));
+        accentBar.setBackground(barBg);
+        LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(dp(context, 3), dp(context, 14));
+        abLp.setMarginEnd(dp(context, 9));
+        heading.addView(accentBar, abLp);
+
+        TextView text = label(context, title, darkMode);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        text.setTextColor(p.accentInk);
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heading.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /**
@@ -310,21 +414,41 @@ public final class ZaloUi {
             addGroup(list, context, title, darkMode);
             return;
         }
+        AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
+        drawable.setTint(p.accent);
         View spacer = new View(context);
         spacer.setTag(GROUP_SPACER_TAG);
-        spacer.setBackgroundColor(sectionColor(context, darkMode));
-        list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 8)));
+        spacer.setBackgroundColor(0x00000000);
+        list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 12)));
+
         LinearLayout heading = new LinearLayout(context);
         heading.setTag(GROUP_HEADING_TAG);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.setPadding(dp(context, 16), 0, dp(context, 4), 0);
-        heading.setBackgroundColor(surfaceColor(context, darkMode));
+        heading.setPadding(dp(context, p.rowPadHDp), dp(context, 6), dp(context, 6), dp(context, 6));
+        GradientDrawable topBg = new GradientDrawable();
+        topBg.setColor(p.cardFill);
+        float r = dp(context, Math.min(20, p.cornerRadiusDp));
+        topBg.setCornerRadii(new float[] { r, r, r, r, 0f, 0f, 0f, 0f });
+        topBg.setStroke(Math.max(1, px(context, 0.75f)), p.cardBorder);
+        heading.setBackground(topBg);
+
+        View accentBar = new View(context);
+        GradientDrawable barBg = new GradientDrawable();
+        barBg.setColor(p.accent);
+        barBg.setCornerRadius(dp(context, 2));
+        accentBar.setBackground(barBg);
+        LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(dp(context, 3), dp(context, 14));
+        abLp.setMarginEnd(dp(context, 9));
+        heading.addView(accentBar, abLp);
+
         TextView text = label(context, title, darkMode);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        text.setTextColor(groupColor(darkMode));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        text.setTextColor(p.accentInk);
         text.setSingleLine(true);
         text.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
         android.widget.ImageView button = new android.widget.ImageView(context);
         button.setImageDrawable(drawable);
         button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
@@ -335,10 +459,10 @@ public final class ZaloUi {
         ripple.setShape(GradientDrawable.OVAL);
         ripple.setColor(0x00000000);
         button.setBackground(new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf((accentColor(darkMode) & 0x00FFFFFF) | 0x26000000), ripple, ripple));
+            android.content.res.ColorStateList.valueOf(AuroraTokens.withAlpha(p.accent, 0x2E)), ripple, ripple));
         button.setOnClickListener(view -> onAction.run());
-        heading.addView(button, new LinearLayout.LayoutParams(dp(context, 40), dp(context, 40)));
-        list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 48)));
+        heading.addView(button, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)));
+        list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** Settings row with a leading Zalo icon, a label and a trailing Zalo-style switch. */
@@ -426,7 +550,7 @@ public final class ZaloUi {
             leading.setLayoutParams(params);
         }
         Drawable drawable = leading.getBackground();
-        if (drawable != null && ZDS_ICONS.contains(drawable)) drawable.setTint(secondaryText(darkMode));
+        if (drawable != null && ZDS_ICONS.contains(drawable)) drawable.setTint(secondaryText(context, darkMode));
     }
 
     /**
@@ -540,17 +664,8 @@ public final class ZaloUi {
         return wrapper;
     }
 
-    /** Prefer Zalo's own design-system switch; fall back to a look-alike when it is unavailable. */
+    /** Returns the futuristic Aurora X0R luminous stadium toggle (CompoundButton-compatible). */
     private static CompoundButton zaloSwitch(Context context, boolean darkMode) {
-        try {
-            CompoundButton native_ = (CompoundButton) Class.forName("com.zing.zalo.zdesign.component.Switch")
-                .getConstructor(Context.class).newInstance(context);
-            int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
-            native_.measure(unspecified, unspecified);
-            if (native_.getMeasuredWidth() > 0 && native_.getMeasuredHeight() > 0) return native_;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            ZaxorLog.swallowedOnce(Patch.CORE, "ZaloUi", "native switch unavailable, using ZaloToggle", failure);
-        }
         return new ZaloToggle(context, darkMode);
     }
 
@@ -578,7 +693,7 @@ public final class ZaloUi {
 
     /** {@link #setRowNote(TextView, String, String, int)} in the secondary text colour. */
     public static void setRowNote(TextView title, String label, String note, boolean darkMode) {
-        setRowNote(title, label, note, secondaryText(darkMode));
+        setRowNote(title, label, note, title != null ? secondaryText(title.getContext(), darkMode) : secondaryText(darkMode));
     }
 
     /**
@@ -588,8 +703,11 @@ public final class ZaloUi {
      */
     public static void setRowNote(TextView title, String label, String note, int noteColor) {
         if (title == null) return;
-        SpannableString text = new SpannableString(label + "\n" + note);
-        int start = label.length() + 1;
+        Context ctx = title.getContext();
+        String locLabel = ZaloEnv.localizeIfTurkish(ctx, label == null ? "" : label);
+        String locNote = ZaloEnv.localizeIfTurkish(ctx, note == null ? "" : note);
+        SpannableString text = new SpannableString(locLabel + "\n" + locNote);
+        int start = locLabel.length() + 1;
         text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new ForegroundColorSpan(noteColor), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         title.setSingleLine(false);
@@ -662,117 +780,132 @@ public final class ZaloUi {
     public static final String PAGE_TITLE_TAG = "zaxor-page-title";
 
     public static Dialog page(Context context, String title, boolean darkMode) {
+        AuroraConfig cfg = AuroraConfig.load(context);
+        AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
         Dialog page = new Dialog(context);
         page.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        // Light mode with a Custom accent color: Zalo's header gradient and its on-header content color.
-        int[] accentHeader = darkMode ? null : accentHeader();
-        int onHeader = accentHeader == null ? 0xFFFFFFFF : accentHeader[2];
+
         LinearLayout screen = new LinearLayout(context);
         screen.setOrientation(LinearLayout.VERTICAL);
-        if (accentHeader != null) {
-            screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] { accentHeader[0], accentHeader[1] }));
-        } else {
-            screen.setBackgroundColor(headerColor(context, darkMode));
-        }
+        String effLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(context, ZaloEnv.isVietnamese(Patch.CORE, context));
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(screen, effLang);
+        screen.setBackground(AuroraGraphics.makeCanvasBackground(p));
         screen.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(0, insets.getSystemWindowInsetTop(), 0, 0);
+            view.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
             return insets;
         });
+
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        if (accentHeader == null) bar.setBackgroundColor(headerColor(context, darkMode));
-        ImageView back = new ImageView(context);
-        int backId = context.getResources().getIdentifier(
-            "zds_ic_arrow_left_line_24", "drawable", context.getPackageName());
-        if (backId != 0) back.setImageResource(backId);
-        else {
-            back.setImageDrawable(new LineIcon(onHeader, 1));
-            back.setRotation(180f);
-        }
-        back.setImageTintList(ColorStateList.valueOf(onHeader));
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setPadding(dp(context, 16), 0, dp(context, 16), 0);
-        back.setContentDescription(ZaloEnv.isVietnamese(Patch.CORE, context) ? "Quay lại" : "Back");
-        back.setOnClickListener(view -> page.dismiss());
-        bar.addView(back, new LinearLayout.LayoutParams(dp(context, 56), ViewGroup.LayoutParams.MATCH_PARENT));
+        bar.setPaddingRelative(dp(context, 8), dp(context, 4), dp(context, 12), dp(context, 4));
+        bar.setBackgroundColor(AuroraTokens.withAlpha(p.dockBg, p.dark ? 220 : 235));
+
+        View backBtn = AuroraComponents.makeIconButton(context, p, AuroraGraphics.Icon.BACK,
+            p.textPrimary, app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_BACK),
+            v -> page.dismiss());
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48));
+        backLp.setMarginEnd(dp(context, 10));
+        bar.addView(backBtn, backLp);
+
         TextView pageTitle = label(context, title, darkMode);
-        pageTitle.setTextColor(onHeader);
+        pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
+        pageTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        pageTitle.setTextColor(p.textPrimary);
         pageTitle.setSingleLine(true);
         pageTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pageTitle.setTag(PAGE_TITLE_TAG);
-        bar.addView(pageTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        bar.addView(pageTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView badge = new TextView(context);
+        badge.setText("AURORA");
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        badge.setTextColor(p.accentInk);
+        badge.setPadding(dp(context, 8), dp(context, 3), dp(context, 8), dp(context, 3));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(AuroraTokens.withAlpha(p.accent, p.dark ? 36 : 24));
+        badgeBg.setCornerRadius(dp(context, 10));
+        badgeBg.setStroke(Math.max(1, px(context, 0.8f)), AuroraTokens.withAlpha(p.accent, 110));
+        badge.setBackground(badgeBg);
+        bar.addView(badge);
+
         screen.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56)));
+
+        View topHairline = new View(context);
+        topHairline.setBackgroundColor(p.divider);
+        screen.addView(topHairline, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(context, 0.75f))));
+
         ScrollView scroll = new ScrollView(context);
-        scroll.setBackgroundColor(sectionColor(context, darkMode));
+        scroll.setBackgroundColor(0x00000000);
+        scroll.setClipToPadding(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         LinearLayout list = new LinearLayout(context);
         list.setTag("zaxor-list");
         list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 28));
         scroll.addView(list);
         screen.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         page.setContentView(screen);
+
         Window window = page.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(surfaceColor(context, darkMode)));
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setDimAmount(0f);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.setStatusBarContrastEnforced(false);
-        window.setStatusBarColor(0x00000000);
-        int systemUi = (window.getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        // Dark status bar icons over a light accent header.
-        if (onHeader != 0xFFFFFFFF) systemUi |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        window.getDecorView().setSystemUiVisibility(systemUi);
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(p.bgTop));
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0f);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            AuroraMotion.applyWindowChrome(window, p, cfg);
+        }
         return page;
     }
 
     /**
-     * Zalo-styled two-button confirmation. Back, a tap outside and the negative button all run
+     * Aurora X0R glass two-button confirmation. Back, a tap outside and the negative button all run
      * {@code onNegative}; exactly one of the two callbacks runs.
      */
     public static Dialog confirm(Context context, boolean darkMode, String title, String message,
             String negative, String positive, Runnable onNegative, Runnable onPositive) {
+        AuroraConfig cfg = AuroraConfig.load(context);
+        AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean[] decided = { false };
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(context, 20), dp(context, 22), dp(context, 20), dp(context, 16));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(darkMode ? sectionColor(context, true) : 0xFFFFFFFF);
-        background.setCornerRadius(dp(context, 12));
-        box.setBackground(background);
+        box.setPadding(dp(context, 20), dp(context, 22), dp(context, 20), dp(context, 18));
+        box.setBackground(AuroraGraphics.makeGlassCard(context, p, true, false, 0));
+
         TextView heading = label(context, title, darkMode);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        heading.setTextColor(p.textPrimary);
         heading.setTypeface(android.graphics.Typeface.create(heading.getTypeface(), android.graphics.Typeface.BOLD));
         box.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         TextView body = label(context, message, darkMode);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        body.setTextColor(darkMode ? 0xFFA3A9B1 : 0xFF5C6470);
-        body.setLineSpacing(0f, 1.2f);
+        body.setTextColor(p.textSecondary);
+        body.setLineSpacing(0f, 1.25f);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bodyParams.topMargin = dp(context, 8);
         bodyParams.bottomMargin = dp(context, 18);
         box.addView(body, bodyParams);
+
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        TextView later = pill(context, negative, darkMode ? 0xFF34363A : 0xFFEAEDF0, textColor(context, darkMode), darkMode);
-        TextView now = pill(context, positive, accentColor(darkMode), onAccentColor(darkMode), darkMode);
-        actions.addView(later);
-        LinearLayout.LayoutParams nowParams = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nowParams.leftMargin = dp(context, 8);
-        actions.addView(now, nowParams);
-        box.addView(actions);
-        later.setOnClickListener(view -> dialog.cancel());
-        now.setOnClickListener(view -> {
+        TextView later = AuroraComponents.makeButton(context, p, ZaloEnv.localizeIfTurkish(context, negative), 1, view -> dialog.cancel());
+        TextView now = AuroraComponents.makeButton(context, p, ZaloEnv.localizeIfTurkish(context, positive), 0, view -> {
             if (decided[0]) return;
             decided[0] = true;
             dialog.dismiss();
-            onPositive.run();
+            if (onPositive != null) onPositive.run();
         });
+        actions.addView(later);
+        LinearLayout.LayoutParams nowParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nowParams.leftMargin = dp(context, 10);
+        actions.addView(now, nowParams);
+        box.addView(actions);
+
         dialog.setOnCancelListener(view -> {
             if (decided[0]) return;
             decided[0] = true;
@@ -780,21 +913,30 @@ public final class ZaloUi {
         });
         dialog.setContentView(box);
         Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(0x00000000));
+            window.setDimAmount(p.dark ? 0.65f : 0.42f);
+            AuroraMotion.applyHighRefreshRate(window, cfg);
+        }
         dialog.show();
-        int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 48), dp(context, 320));
-        window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (window != null) {
+            int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 36), dp(context, 360));
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        AuroraMotion.animateEntrance(box, 0, p);
         return dialog;
     }
 
-    /** A tinted strip with an info icon, a message and one action button, for the top of a page. */
+    /** A luminous Aurora glass banner with an info icon, a message and one action button. */
     public static View banner(Context context, String message, String action, boolean darkMode, Runnable onAction) {
+        AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
         LinearLayout strip = new LinearLayout(context);
         strip.setGravity(Gravity.CENTER_VERTICAL);
-        strip.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
-        strip.setBackgroundColor(brand(darkMode ? 0xFF12253F : 0xFFE8F1FF));
+        strip.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
+        strip.setBackground(AuroraGraphics.makeGlassCard(context, p, true, false, p.warning));
         Drawable icon = zdsIcon(context, "info_circle", darkMode);
         if (icon != null) {
+            icon.setTint(p.warning);
             View leading = new View(context);
             leading.setBackground(icon);
             LinearLayout.LayoutParams leadingParams = new LinearLayout.LayoutParams(dp(context, 22), dp(context, 22));
@@ -802,16 +944,15 @@ public final class ZaloUi {
             strip.addView(leading, leadingParams);
         }
         TextView text = label(context, message, darkMode);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        text.setTextColor(brand(darkMode ? 0xFFBCD6FF : 0xFF0B3D91));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        text.setTextColor(p.textPrimary);
         strip.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView button = pill(context, action, accentColor(darkMode), onAccentColor(darkMode), darkMode);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        TextView button = AuroraComponents.makeButton(context, p, ZaloEnv.localizeIfTurkish(context, action), 0, view -> onAction.run());
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        buttonParams.leftMargin = dp(context, 12);
+        buttonParams.leftMargin = dp(context, 10);
         strip.addView(button, buttonParams);
-        button.setOnClickListener(view -> onAction.run());
         return strip;
     }
 
@@ -869,6 +1010,11 @@ public final class ZaloUi {
         return textColor(context, darkMode);
     }
 
+    /** Secondary text (notes, values) using Aurora palette when Context is available. */
+    public static int secondaryText(Context context, boolean darkMode) {
+        return auroraPalette(context, darkMode).textSecondary;
+    }
+
     /** Secondary text (notes, values). */
     public static int secondaryText(boolean darkMode) {
         return darkMode ? 0xFFA3A9B1 : 0xFF6B7280;
@@ -902,15 +1048,6 @@ public final class ZaloUi {
     public static int px(Context context, float value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 context.getResources().getDisplayMetrics()));
-    }
-
-    /** {start, end, on-header} of the accented light header, or null for the stock blue header. */
-    private static int[] accentHeader() {
-        try {
-            return AccentColor.uiHeader();
-        } catch (LinkageError failure) {
-            return null;
-        }
     }
 
     static int attrColor(Context context, String name, int fallback) {

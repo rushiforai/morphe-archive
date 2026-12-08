@@ -8,12 +8,17 @@ package app.morphe.patches.mygate.ads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.string
+import app.morphe.patcher.util.addFreeRegisters
+import app.morphe.patcher.util.numberOfParameterRegisters
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.mygate.shared.Constants.COMPATIBILITY_MYGATE
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -265,7 +270,83 @@ val removeAdsPatch = patch(
                 invoke-virtual {v0, v1, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
                 const-string v1, "society_highest_plan"
                 invoke-virtual {p1, v1, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+                const-string v1, "home_page_enabled_ad_sdk"
+                const-string v2, "0"
+                invoke-virtual {p1, v1, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+                const-string v1, "notification_enabled_ad_sdk"
+                invoke-virtual {p1, v1, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
             """,
+        )
+
+        // ── 6b. Filter MyPulse & sponsored ad cards in Notice Board WebView (cmp.mygate.com) ──
+        val noticeAdFilterJs = "(function(){if(window.__morpheNoticeFilterInstalled){if(window.__morpheHideNoticeAds)window.__morpheHideNoticeAds();return;}window.__morpheNoticeFilterInstalled=true;var AD_HOST_RE=/mypulse|my_pulse|\\/digital\\/campaign|\\/creatives\\/|classifieds-be|trill\\.mygate|doubleclick|googlesyndication|googleadservices|adsdk/i;var PULSE_RE=/my\\s*_?pulse|\\bsponsored\\b|\\badvertisement\\b/i;var TYPE_AD_RE=/^(ad|ads|promo|promoted|sponsored|mypulse|my_pulse|campaign|cmp|marketing)$/i;var DATE_RE=/\\b(?:\\d{1,2}\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*,?\\s*'?(?:\\d{2,4})|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2},?\\s*'?(?:\\d{2,4}))\\b/gi;var NUM_DATE_RE=/\\b\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}\\b/g;var TIME_RE=/\\b\\d{1,2}:\\d{2}\\s*(?:am|pm)?\\b/gi;var CHROME_RE=/\\b(?:today|yesterday|new|unread|ad|share|view|read\\s*more|likes?)\\b|\\b\\d+(?:\\.\\d+)?[km]?\\b/gi;var PUNCT_RE=/[\\s\\u2022\\u00b7|,.\\-:!?\\/()]+/g;function isMyPulseItem(item){if(!item||typeof item!=='object')return false;if(item.is_ad===true||item.is_ad===1||item.isAd===true||item.isAd===1||item.is_sponsored===true||item.isSponsored===true||item.is_promo===true||item.isPromo===true||item.is_mypulse===true||item.isMyPulse===true||item.ad===true||item.sponsored===true||item.campaign_id||item.campaignId||item.ad_id||item.adId)return true;var typeStr=String(item.notice_type||item.noticeType||item.type||item.sub_type||item.subType||item.category||'');if(TYPE_AD_RE.test(typeStr.trim()))return true;var fields=[item.author,item.author_name,item.authorName,item.published_by,item.publishedBy,item.created_by,item.createdBy,item.created_by_name,item.createdByName,item.sender,item.sender_name,item.senderName,item.source,item.category_name,item.categoryName,item.tag,item.tags,item.title,item.name,item.sub_title,item.subTitle];for(var i=0;i<fields.length;i++){if(fields[i]&&PULSE_RE.test(String(fields[i])))return true;}try{if(AD_HOST_RE.test(JSON.stringify(item)))return true;}catch(e){}var hasImg=!!(item.image||item.image_url||item.imageUrl||item.banner||item.banner_url||item.bannerUrl||item.creative_url||item.creativeUrl||item.media_url||item.mediaUrl);if(hasImg){var t=String(item.title||item.subject||item.heading||'').trim();var d=String(item.description||item.desc||item.body||item.message||item.content||item.text||'').trim();var a=String(item.author_name||item.authorName||item.published_by||item.publishedBy||item.created_by_name||item.createdByName||item.author||'').trim();if((!t||/^notice$/i.test(t))&&!d&&!a)return true;}return false;}function scrubJson(node){if(!node||typeof node!=='object')return node;if(Array.isArray(node)){var out=[];for(var i=0;i<node.length;i++){var el=node[i];if(el&&typeof el==='object'&&!Array.isArray(el)&&isMyPulseItem(el))continue;out.push(scrubJson(el));}return out;}var keys=Object.keys(node);for(var k=0;k<keys.length;k++){node[keys[k]]=scrubJson(node[keys[k]]);}return node;}function filterJsonText(txt){try{return JSON.stringify(scrubJson(JSON.parse(txt)));}catch(e){return txt;}}function scrubXhr(xhr){if(xhr.__morpheScrubbed||xhr.readyState!==4||xhr.status<200||xhr.status>=300)return;xhr.__morpheScrubbed=true;try{var rt=xhr.responseType;if(!rt||rt===''||rt==='text'){var raw=xhr.responseText;if(raw&&(raw[0]==='{'||raw[0]==='[')){var filtered=filterJsonText(raw);if(filtered!==raw){Object.defineProperty(xhr,'responseText',{configurable:true,get:function(){return filtered;}});Object.defineProperty(xhr,'response',{configurable:true,get:function(){return filtered;}});}}}else if(rt==='json'&&xhr.response&&typeof xhr.response==='object'){var scrubbed=scrubJson(xhr.response);Object.defineProperty(xhr,'response',{configurable:true,get:function(){return scrubbed;}});}}catch(e){}}if(typeof window.fetch==='function'){var origFetch=window.fetch;window.fetch=function(input){var url=typeof input==='string'?input:(input&&input.url?input.url:'');if(url&&AD_HOST_RE.test(url)&&url.indexOf('noticeListing')===-1){return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}));}return origFetch.apply(this,arguments).then(function(resp){try{var ct=(resp.headers&&resp.headers.get('content-type'))||'';if(resp&&resp.status>=200&&resp.status<300&&resp.status!==204&&(ct.indexOf('json')!==-1||(url&&url.toLowerCase().indexOf('notice')!==-1))){return resp.clone().text().then(function(txt){var filtered=filterJsonText(txt);if(filtered===txt)return resp;return new Response(filtered,{status:resp.status,statusText:resp.statusText,headers:resp.headers});}).catch(function(){return resp;});}}catch(e){}return resp;});};}if(window.XMLHttpRequest&&window.XMLHttpRequest.prototype){var origOpen=XMLHttpRequest.prototype.open;var origSend=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__morpheUrl=u?String(u):'';this.__morpheScrubbed=false;if(!this.__morpheHooked){this.__morpheHooked=true;var x=this;this.addEventListener('readystatechange',function(){scrubXhr(x);});}return origOpen.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){var xhr=this,u=xhr.__morpheUrl||'';if(u&&AD_HOST_RE.test(u)&&u.indexOf('noticeListing')===-1){try{Object.defineProperty(xhr,'readyState',{configurable:true,get:function(){return 4;}});Object.defineProperty(xhr,'status',{configurable:true,get:function(){return 200;}});Object.defineProperty(xhr,'responseText',{configurable:true,get:function(){return '{}';}});Object.defineProperty(xhr,'response',{configurable:true,get:function(){return '{}';}});setTimeout(function(){if(xhr.onreadystatechange)xhr.onreadystatechange();if(xhr.onload)xhr.onload();},0);return;}catch(e){}}var origRsc=xhr.onreadystatechange;if(typeof origRsc==='function'&&!origRsc.__morpheWrapped){var wrapped=function(){scrubXhr(xhr);return origRsc.apply(this,arguments);};wrapped.__morpheWrapped=true;xhr.onreadystatechange=wrapped;}return origSend.apply(this,arguments);};}function findCardContainer(el){var cur=el.parentElement,card=null;for(var d=0;d<9&&cur&&cur!==document.body&&cur!==document.documentElement;d++){if(cur.id==='root'||cur.id==='app'||cur.tagName==='MAIN')break;var txt=cur.textContent||'';if(txt.indexOf('Unread Notices')!==-1||txt.length>1500)break;var cr=cur.getBoundingClientRect();if(cr&&cr.height>=70&&cr.height<=680&&cr.width>=200){var cardKids=0;for(var k=0;k<cur.children.length;k++){var kEl=cur.children[k],kr=kEl.getBoundingClientRect();if(kr&&kr.height>=70&&kr.width>=200&&(kEl.querySelector('img')||(kEl.textContent||'').trim().length>25))cardKids++;}if(cardKids>=2)break;card=cur;}cur=cur.parentElement;}return card;}function hideCard(card){if(card&&card.style&&card.style.display!=='none'){card.style.setProperty('display','none','important');}}function hideAds(){try{var els=document.querySelectorAll('*');for(var i=0;i<els.length;i++){var el=els[i];if(el.childElementCount>1)continue;if(el.childElementCount===1&&(!el.firstElementChild||el.firstElementChild.tagName.toLowerCase()!=='svg'))continue;var t=(el.textContent||'').trim();if(!t)continue;if(t!=='Ad'&&t!=='AD'&&!PULSE_RE.test(t))continue;var r=el.getBoundingClientRect();if(!r||r.height<=0||r.height>60)continue;hideCard(findCardContainer(el));}var isNL=!!(window.location&&window.location.href&&window.location.href.indexOf('noticeListing')!==-1);var imgs=document.querySelectorAll('img');for(var m=0;m<imgs.length;m++){var img=imgs[m],src=img.getAttribute('src')||img.src||'',ir=img.getBoundingClientRect();if(src&&AD_HOST_RE.test(src)){hideCard(findCardContainer(img));continue;}if(isNL&&ir&&ir.width>=150&&ir.height>=60){var card=findCardContainer(img);if(!card)continue;var rawTxt=(card.innerText||card.textContent||'').trim();if(PULSE_RE.test(rawTxt)){hideCard(card);continue;}var stripped=rawTxt.replace(DATE_RE,'').replace(NUM_DATE_RE,'').replace(TIME_RE,'').replace(CHROME_RE,'').replace(PUNCT_RE,'');if(stripped.length<=2){hideCard(card);}}}}catch(e){}}window.__morpheHideNoticeAds=hideAds;hideAds();setTimeout(hideAds,300);setTimeout(hideAds,1000);setTimeout(hideAds,2500);document.addEventListener('load',function(e){if(e&&e.target&&e.target.tagName==='IMG')hideAds();},true);if(window.MutationObserver){var obs=new MutationObserver(function(){hideAds();});var root=document.documentElement||document.body;if(root)obs.observe(root,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',function(){var t=document.body||document.documentElement;if(t)obs.observe(t,{childList:true,subtree:true});hideAds();});}})();"
+        val escapedNoticeAdFilterJs = noticeAdFilterJs.replace("\\", "\\\\").replace("\"", "\\\"")
+
+        fun buildNoticeFilterSmali(webViewReg: String, urlReg: String, reg0: String, reg1: String, suffix: String): String =
+            """
+                if-eqz $webViewReg, :cond_skip_notice_$suffix
+                if-eqz $urlReg, :cond_skip_notice_$suffix
+                const-string $reg0, "noticeListing"
+                invoke-virtual {$urlReg, $reg0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+                move-result $reg0
+                if-nez $reg0, :cond_inject_notice_$suffix
+                const-string $reg0, "cmp.mygate.com"
+                invoke-virtual {$urlReg, $reg0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+                move-result $reg0
+                if-eqz $reg0, :cond_skip_notice_$suffix
+                :cond_inject_notice_$suffix
+                const-string $reg0, "$escapedNoticeAdFilterJs"
+                const/4 $reg1, 0x0
+                invoke-virtual {$webViewReg, $reg0, $reg1}, Landroid/webkit/WebView;->evaluateJavascript(Ljava/lang/String;Landroid/webkit/ValueCallback;)V
+            """
+
+        // Use addInstructionsWithLabels so branch offsets rebind in the target method
+        // (plain addInstructions keeps labels bound to InlineSmaliCompiler's dummy method, shifting targets when insertIndex > 0).
+        fun injectNoticeAdFilter(original: MutableMethod, suffix: String) {
+            val impl = original.implementation!!
+            val oldFirstParam = impl.registerCount - original.numberOfParameterRegisters
+            if (oldFirstParam >= 2) {
+                original.addInstructionsWithLabels(
+                    0,
+                    buildNoticeFilterSmali("p1", "p2", "v0", "v1", suffix),
+                    ExternalLabel("cond_skip_notice_$suffix", 0),
+                )
+            } else {
+                val reg0 = impl.registerCount
+                val (method, added) = original.addFreeRegisters(2)
+                method.addInstructionsWithLabels(
+                    added,
+                    buildNoticeFilterSmali("v${oldFirstParam + 1}", "v${oldFirstParam + 2}", "v$reg0", "v${reg0 + 1}", suffix),
+                    ExternalLabel("cond_skip_notice_$suffix", added),
+                )
+            }
+        }
+
+        injectNoticeAdFilter(
+            Fingerprint(
+                definingClass = "Lcom/mygate/user/common/ui/CustomWebviewActivity\$4;",
+                name = "onPageStarted",
+                returnType = "V",
+                parameters = listOf(
+                    "Landroid/webkit/WebView;",
+                    "Ljava/lang/String;",
+                    "Landroid/graphics/Bitmap;",
+                ),
+            ).method,
+            "start",
+        )
+
+        injectNoticeAdFilter(
+            Fingerprint(
+                definingClass = "Lcom/mygate/user/common/ui/CustomWebviewActivity\$4;",
+                name = "onPageFinished",
+                returnType = "V",
+                parameters = listOf(
+                    "Landroid/webkit/WebView;",
+                    "Ljava/lang/String;",
+                ),
+            ).method,
+            "finish",
         )
 
         // ── 7. Flutter binary string sinkhole in libapp.so ────────────────────────────
@@ -273,6 +354,7 @@ val removeAdsPatch = patch(
             // Endpoints & Image CDN Sinkholes
             "https://cmp.mygate.com/".toByteArray(Charsets.UTF_8) to "http://127.0.0.1:9099//".toByteArray(Charsets.UTF_8),
             "https://classifieds-be.mygate.com/".toByteArray(Charsets.UTF_8) to "http://127.0.0.1:9099/blocked-ads/".toByteArray(Charsets.UTF_8),
+            "https://classifieds-be-mint-01.me-central-1.mgmaglev.xyz/".toByteArray(Charsets.UTF_8) to "http://127.0.0.1:9099/blocked-classifieds-me-central-001/".toByteArray(Charsets.UTF_8),
             "https://cmp.mint-01.mgmaglev.xyz/".toByteArray(Charsets.UTF_8) to "http://127.0.0.1:9099/blocked/xyz".toByteArray(Charsets.UTF_8),
             "https://trill.mygate.com/".toByteArray(Charsets.UTF_8) to "http://127.0.0.1:9099////".toByteArray(Charsets.UTF_8),
             "/digital/campaign/".toByteArray(Charsets.UTF_8) to "/blocked/campaign/".toByteArray(Charsets.UTF_8),
@@ -292,7 +374,11 @@ val removeAdsPatch = patch(
 
             // Feed Sponsored Notice Asset Neutralization
             "assets/images/svg/common/ic_notice_yellow.svg".toByteArray(Charsets.UTF_8) to "assets/images/svg/common/ic_notice_blockd.svg".toByteArray(Charsets.UTF_8),
-        )
+        ).onEach { (target, replacement) ->
+            require(target.size == replacement.size) {
+                "Length mismatch for ${target.toString(Charsets.UTF_8)}: ${target.size} != ${replacement.size}"
+            }
+        }
 
         listOf("lib/arm64-v8a/libapp.so", "lib/armeabi-v7a/libapp.so").forEach { entry ->
             try {

@@ -273,9 +273,11 @@ final class LocketOptionPickerDialog extends Dialog {
 
         TextView subtitle = new TextView(hostActivity);
         subtitle.setText(languagePicker
-                ? LocketI18n.tr(
-                        "Chuyển ngay giữa Tiếng Việt, English hoặc Tự động theo máy",
-                        "Switch immediately between Vietnamese, English, or System Auto"
+                ? app.zaxor.aurora.AuroraI18n.t(LocketI18n.isVietnamese() ? app.zaxor.aurora.AuroraI18n.LANG_VI
+                        : (LocketI18n.isTurkish() ? app.zaxor.aurora.AuroraI18n.LANG_TR : app.zaxor.aurora.AuroraI18n.LANG_EN),
+                        "Switch immediately between Vietnamese, Turkish, English, or System Auto",
+                        "Chuyển ngay giữa Tiếng Việt, Türkçe, English hoặc Tự động theo máy",
+                        "Türkçe, İngilizce, Vietnamca veya Sistem Otomatik arasında anında geçiş yapın"
                 )
                 : (logModePicker
                         ? LocketI18n.tr(
@@ -328,6 +330,7 @@ final class LocketOptionPickerDialog extends Dialog {
         row.setBackground(theme.buildRowRipple());
         row.setOnClickListener(v -> {
             LocketPatchesSettings.setLanguage(hostActivity, lang);
+            app.zaxor.aurora.AuroraConfig.setLanguageMode(hostActivity, lang.id);
             notifySavedAndDismiss();
         });
 

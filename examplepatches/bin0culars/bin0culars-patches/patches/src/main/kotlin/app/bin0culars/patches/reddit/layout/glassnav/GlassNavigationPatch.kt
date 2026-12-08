@@ -46,6 +46,7 @@ val glassNavigationPatch =
                     title = "Template",
                     summary = "Sets everything below to a ready-made look. " +
                         "Change any of them afterwards and this switches to Custom.",
+                    aiHint = "Apply a one-tap visual preset like iOS Liquid Glass or Material 3",
                     choices = listOf(
                         BinocularsModsChoice("custom", "Custom"),
                         BinocularsModsChoice("reddit", "Reddit default"),
@@ -65,6 +66,7 @@ val glassNavigationPatch =
                     summary = "Floating bar with the feed scrolling underneath it. " +
                         "On tablets the side rail gets the same look. " +
                         "To stop it hiding while you scroll, turn on Keep bar visible while scrolling.",
+                    aiHint = "Turn the bottom bar into a floating glass pill with customizable looks",
                     default = false,
                 ),
             )
@@ -75,6 +77,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Colour",
                     summary = "Auto follows Reddit's light or dark theme.",
+                    aiHint = "Force the bottom pill background to stay bright or dark",
                     choices = listOf(
                         BinocularsModsChoice("auto", "Auto"),
                         BinocularsModsChoice("light", "Light"),
@@ -91,6 +94,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Effect",
                     summary = "Tinted is a plain see-through colour. Frosted blurs what's behind the bar and adds a light edge (Android 14 and newer; older versions use Tinted).",
+                    aiHint = "Switch between plain translucent tint and blurred frosted glass",
                     choices = listOf(
                         BinocularsModsChoice("tinted", "Tinted"),
                         BinocularsModsChoice("frosted", "Frosted"),
@@ -106,6 +110,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Blur",
                     summary = "Frosted only. How strongly the bar blurs what's behind it.",
+                    aiHint = "How hazy or smeared the content looks behind frosted glass",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -123,6 +128,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Shine",
                     summary = "Light catching the edge of the glass, brighter at the corners, with a soft glow along the top. 0 turns it off.",
+                    aiHint = "How bright the specular rim highlight shines around the pill border",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -140,6 +146,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Readability",
                     summary = "Frosted only. Evens out very bright or very dark content behind the glass so icons and labels stay clear.",
+                    aiHint = "How much harsh background contrast is softened so tab icons stay legible",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -157,6 +164,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Grain",
                     summary = "Fine grain over the glass, like frosted acrylic. Also hides colour banding in strong blur.",
+                    aiHint = "How much subtle matte noise texture sits over the translucent surface",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -174,6 +182,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Refraction",
                     summary = "Frosted only. The glass bends what's behind its edges like a lens. 0 turns it off.",
+                    aiHint = "How strongly the curved border warps and magnifies pixels underneath",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -191,6 +200,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Sliding selection",
                     summary = "The selected-tab highlight slides to the new tab. Phone bar only.",
+                    aiHint = "Animate the active tab indicator gliding smoothly when switching screens",
                     default = false,
                     group = NAV_LOOK,
                 ),
@@ -203,6 +213,7 @@ val glassNavigationPatch =
                     title = "Contrast",
                     summary = "How clearly the bar stands out from the page. " +
                         "Balanced adds a thin outline and a soft shadow; Solid makes the bar more opaque too.",
+                    aiHint = "Pick how visible the pill border, drop shadow and backing are",
                     choices = listOf(
                         BinocularsModsChoice("clear", "Clear"),
                         BinocularsModsChoice("balanced", "Balanced"),
@@ -219,6 +230,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Opacity",
                     summary = "How solid the bar is. Lower shows more of the page behind it.",
+                    aiHint = "How see-through or solid the bottom pill background appears",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -236,6 +248,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Round ends",
                     summary = "Fully round ends. Off gives the bar softly rounded corners.",
+                    aiHint = "Shape the floating bar as a full capsule or a rounded rectangle",
                     default = true,
                     group = NAV_LOOK,
                 ),
@@ -247,6 +260,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Labels",
                     summary = "Which tabs show their name. Selected only shows it under the open tab, Selected, beside icon puts it next to the icon in a wider tab. Lower Height for a slimmer bar.",
+                    aiHint = "Show or hide text captions under or beside bottom icons",
                     choices = listOf(
                         BinocularsModsChoice("always", "Always"),
                         BinocularsModsChoice("selected", "Selected only"),
@@ -264,6 +278,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Height",
                     summary = "Phone only. Makes the bar taller or shorter around the buttons.",
+                    aiHint = "How thick or slim the floating bottom bar looks vertically",
                     slider = BinocularsModsSlider(
                         min = 70,
                         max = 150,
@@ -281,6 +296,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Width",
                     summary = "Phone only. Narrows the bar and its buttons towards the middle of the screen.",
+                    aiHint = "How wide the floating bottom bar stretches horizontally across phones",
                     slider = BinocularsModsSlider(
                         min = 50,
                         max = 100,
@@ -298,6 +314,7 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Distance from bottom",
                     summary = "Phone only. Lifts the bar up from the bottom edge of the screen.",
+                    aiHint = "How high the floating pill hovers above the lower screen edge",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 32,
@@ -317,6 +334,7 @@ val glassNavigationPatch =
                     summary = "Moves search into a round button next to the bar (under the side rail on tablets) and the Home tabs into the top bar. " +
                         "The menu and avatar float as small circles over the feed. " +
                         "To put Search inside the bar instead, add it in Edit navigation bar.",
+                    aiHint = "Float a circular magnifying glass button beside the bar and dock tabs above",
                     default = false,
                     group = NAV_SEARCH_TABS,
                 ),

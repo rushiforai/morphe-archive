@@ -25,6 +25,7 @@ import java.util.TimeZone;
 public final class LocketBackupManager {
 
     public static final int SCHEMA_VERSION = 1;
+    public static final int MAX_BACKUP_CHARS = 2 * 1024 * 1024;
     public static final String DEFAULT_FILENAME = "locket-patches-backup.json";
 
     /** All persistent Studio `lp_*` auxiliary string keys included in versioned JSON backups. */
@@ -39,10 +40,15 @@ public final class LocketBackupManager {
             LocketMusicSpoofer.PREF_TITLE,
             LocketMusicSpoofer.PREF_ARTIST,
             LocketMusicSpoofer.PREF_COVER,
+            LocketMusicSpoofer.PREF_CUSTOM_OVERRIDE,
             LocketOverlaySpooferDialog.PREF_SPOOF_LOC_NAME,
             LocketOverlaySpooferDialog.PREF_SPOOF_LOC_SUBTITLE,
             "lp_selfie_flash_custom_hex",
             LocketStoryCardRenderer.PREF_STORY_HANDLE,
+            LocketTextStatusRenderer.PREF_TEXT_BODY,
+            LocketTextStatusRenderer.PREF_TEXT_EMOJI,
+            LocketTextStatusRenderer.PREF_TEXT_SIZE,
+            LocketTextStatusRenderer.PREF_TEXT_ALIGN,
     };
 
     private LocketBackupManager() {
@@ -262,17 +268,34 @@ public final class LocketBackupManager {
         }
     }
 
+    static boolean isSecurityExcludedFeature(LocketPatchFeature feature) {
+        return feature == LocketPatchFeature.APP_CHAT_LOCK
+                || feature == LocketPatchFeature.PANIC_PRIVACY_SHIELD
+                || feature == LocketPatchFeature.BYPASS_SSL_PINNING;
+    }
+
+    static boolean isSecurityExcludedOption(LocketPatchOption option) {
+        return option == LocketPatchOption.APP_LOCK_SCOPE
+                || option == LocketPatchOption.APP_LOCK_TIMEOUT_SEC
+                || option == LocketPatchOption.PANIC_REQUIRE_BIOMETRIC
+                || option == LocketPatchOption.PANIC_SHAKE_TRIGGER
+                || option == LocketPatchOption.PANIC_SHIELD_STYLE;
+    }
+
     /** Builds a formatted JSON v1 backup from live settings, RC overrides, and optional unsent vault. */
     public static String exportBackupJson(Context context, boolean includeUnsentVault) {
         LocketPatchesSettings.init(context);
         Map<LocketPatchFeature, Boolean> features = new LinkedHashMap<>();
         for (LocketPatchFeature feature : LocketPatchFeature.values()) {
-            if (feature.isToggleable()) {
+            if (feature.isToggleable() && !isSecurityExcludedFeature(feature)) {
                 features.put(feature, Boolean.valueOf(LocketPatchesSettings.isEnabled(feature)));
             }
         }
         Map<LocketPatchOption, Object> options = new LinkedHashMap<>();
         for (LocketPatchOption option : LocketPatchOption.values()) {
+            if (isSecurityExcludedOption(option)) {
+                continue;
+            }
             if (option.isNumeric()) {
                 options.put(option, Integer.valueOf(LocketPatchesSettings.getOptionInt(option)));
             } else if (option.type == LocketPatchOption.Type.BOOL) {
@@ -299,7 +322,7 @@ public final class LocketBackupManager {
         return buildBackupJson(
                 BuildConfig.BUNDLE_VERSION,
                 formatIsoUtc(System.currentTimeMillis()),
-                LocketPatchesSettings.isPaused(),
+                false,
                 LocketPatchesSettings.getLogMode().id,
                 LocketPatchesSettings.getLanguage().id,
                 LocketPatchesSettings.getCustomCaptionsSpec(),
@@ -586,6 +609,9 @@ public final class LocketBackupManager {
         if (rawJson == null || rawJson.trim().isEmpty()) {
             throw new IllegalArgumentException("Backup file is empty.");
         }
+        if (rawJson.length() > MAX_BACKUP_CHARS) {
+            throw new IllegalArgumentException("Backup JSON exceeds maximum allowed size.");
+        }
         JSONObject root;
         try {
             root = new JSONObject(rawJson.trim());
@@ -609,9 +635,7 @@ public final class LocketBackupManager {
         Integer lastCustomTimerSec = null;
         JSONObject prefsObj = root.optJSONObject("prefs");
         if (prefsObj != null) {
-            if (prefsObj.has("paused") && prefsObj.opt("paused") instanceof Boolean) {
-                paused = Boolean.valueOf(prefsObj.optBoolean("paused"));
-            }
+            // Security boundary: ignore legacy "paused" field in backups so an import cannot toggle Master Pause or wipe prefs.
             if (prefsObj.has("logMode") && prefsObj.opt("logMode") instanceof String) {
                 logMode = LocketPatchesLogger.LogMode.fromId(prefsObj.optString("logMode")).id;
             }
@@ -640,7 +664,7 @@ public final class LocketBackupManager {
             while (keys.hasNext()) {
                 String id = keys.next();
                 LocketPatchFeature feature = LocketPatchFeature.fromId(id);
-                if (feature == null || !feature.isToggleable()) {
+                if (feature == null || !feature.isToggleable() || isSecurityExcludedFeature(feature)) {
                     continue;
                 }
                 Object val = featObj.opt(id);
@@ -657,7 +681,7 @@ public final class LocketBackupManager {
             while (keys.hasNext()) {
                 String id = keys.next();
                 LocketPatchOption option = LocketPatchOption.fromId(id);
-                if (option == null) {
+                if (option == null || isSecurityExcludedOption(option)) {
                     continue;
                 }
                 Object raw = optObj.opt(id);
@@ -781,7 +805,7 @@ public final class LocketBackupManager {
         // 1. Atomic SharedPreferences replace for main settings ONLY when core prefs/features/options are present.
         //    Partial backups containing only vipFriends or customCaptionTemplates update those keys without wiping user settings.
         boolean hasCoreSettings = !plan.features.isEmpty() || !plan.options.isEmpty()
-                || plan.paused != null || plan.logMode != null || plan.language != null
+                || plan.logMode != null || plan.language != null
                 || plan.customCaptionsSpec != null || plan.viewfinderIconsVisible != null
                 || plan.lastCustomTimerSec != null;
         SharedPreferences prefs = LocketPatchesSettings.getSharedPreferencesForBackup();
@@ -789,6 +813,24 @@ public final class LocketBackupManager {
             String preservedLang = prefs.getString(LocketPatchesSettings.KEY_LANGUAGE, null);
             String preservedCustomCaptions = prefs.getString(LocketPatchesSettings.KEY_CUSTOM_CAPTIONS_SPEC, null);
             String preservedTemplates = prefs.getString(LocketCaptionTemplatesStore.PREF_KEY_CUSTOM_TEMPLATES, null);
+            boolean hadPaused = prefs.contains(LocketPatchesSettings.KEY_PAUSED);
+            boolean preservedPaused = prefs.getBoolean(LocketPatchesSettings.KEY_PAUSED, false);
+            boolean hadAppLock = prefs.contains(LocketPatchFeature.APP_CHAT_LOCK.prefKey);
+            boolean preservedAppLock = prefs.getBoolean(LocketPatchFeature.APP_CHAT_LOCK.prefKey, false);
+            boolean hadPanic = prefs.contains(LocketPatchFeature.PANIC_PRIVACY_SHIELD.prefKey);
+            boolean preservedPanic = prefs.getBoolean(LocketPatchFeature.PANIC_PRIVACY_SHIELD.prefKey, false);
+            boolean hadSslBypass = prefs.contains(LocketPatchFeature.BYPASS_SSL_PINNING.prefKey);
+            boolean preservedSslBypass = prefs.getBoolean(LocketPatchFeature.BYPASS_SSL_PINNING.prefKey, false);
+            Map<String, Object> preservedSecurityOptions = new LinkedHashMap<>();
+            Map<String, ?> currentAll = prefs.getAll();
+            for (LocketPatchOption opt : LocketPatchOption.values()) {
+                if (isSecurityExcludedOption(opt) && currentAll != null && currentAll.containsKey(opt.prefKey)) {
+                    Object existingOpt = currentAll.get(opt.prefKey);
+                    if (existingOpt != null) {
+                        preservedSecurityOptions.put(opt.prefKey, existingOpt);
+                    }
+                }
+            }
             Map<String, String> preservedExtras = new LinkedHashMap<>();
             for (String key : BACKUP_EXTRA_KEYS) {
                 String existing = prefs.getString(key, null);
@@ -797,8 +839,27 @@ public final class LocketBackupManager {
                 }
             }
             SharedPreferences.Editor editor = prefs.edit().clear();
-            if (plan.paused != null) {
-                editor.putBoolean(LocketPatchesSettings.KEY_PAUSED, plan.paused.booleanValue());
+            if (hadPaused) {
+                editor.putBoolean(LocketPatchesSettings.KEY_PAUSED, preservedPaused);
+            }
+            if (hadAppLock) {
+                editor.putBoolean(LocketPatchFeature.APP_CHAT_LOCK.prefKey, preservedAppLock);
+            }
+            if (hadPanic) {
+                editor.putBoolean(LocketPatchFeature.PANIC_PRIVACY_SHIELD.prefKey, preservedPanic);
+            }
+            if (hadSslBypass) {
+                editor.putBoolean(LocketPatchFeature.BYPASS_SSL_PINNING.prefKey, preservedSslBypass);
+            }
+            for (Map.Entry<String, Object> entry : preservedSecurityOptions.entrySet()) {
+                Object val = entry.getValue();
+                if (val instanceof Boolean) {
+                    editor.putBoolean(entry.getKey(), (Boolean) val);
+                } else if (val instanceof Integer) {
+                    editor.putInt(entry.getKey(), (Integer) val);
+                } else if (val instanceof String) {
+                    editor.putString(entry.getKey(), (String) val);
+                }
             }
             if (plan.logMode != null) {
                 editor.putString(LocketPatchesSettings.KEY_LOG_MODE, plan.logMode);
@@ -909,6 +970,7 @@ public final class LocketBackupManager {
         LocketCleanWidget.requestWidgetRefresh(safeCtx);
         LocketBridgeDispatcher.pushTimerConfigFromSettings();
         LocketAppLock.onSettingsChanged();
+        LocketScreenFlash.resetCustomHexCache();
         LocketScreenFlash.restoreImmediate();
         LocketVideoHelper.clearVideoRgbMatrix();
         LocketCameraProController.applyCurrentExposureBiasLive();

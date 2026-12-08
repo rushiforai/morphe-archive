@@ -1,9 +1,16 @@
 name: Test & Audit Verification Gate
+
 on:
+  # `dev` is a push target because the promotion resolver requires this
+  # workflow's `Test & Build Gate` check on the exact `dev` head revision. A
+  # PR run covers the synthetic merge commit, which a squash or rebase merge
+  # replaces with a new head commit that would otherwise stay unverified.
   push:
-    branches: ['main']
+    branches: ['main', 'dev']
   pull_request:
     branches: ['main', 'dev', 'next']
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 concurrency:
@@ -17,52 +24,172 @@ jobs:
   detect-changes:
     name: Detect Changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      core: ${{ steps.filter.outputs.core }}
-      web: ${{ steps.filter.outputs.web }}
       docs: ${{ steps.filter.outputs.docs }}
+      worker: ${{ steps.filter.outputs.worker }}
+      site: ${{ steps.filter.outputs.site }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+      insights_review: ${{ steps.filter.outputs.insights_review }}
+      ci: ${{ steps.filter.outputs.ci }}
+      icons: ${{ steps.filter.outputs.icons }}
+      metadata: ${{ steps.filter.outputs.metadata }}
       android: ${{ steps.filter.outputs.android }}
+      insights_inventory: ${{ steps.filter.outputs.insights_inventory }}
+      rust_apk_lab: ${{ steps.filter.outputs.rust_apk_lab }}
+      rust_asset_prep: ${{ steps.filter.outputs.rust_asset_prep }}
+      rust_play_metadata: ${{ steps.filter.outputs.rust_play_metadata }}
+      rust_nhl: ${{ steps.filter.outputs.rust_nhl }}
       rust: ${{ steps.filter.outputs.rust }}
       native: ${{ steps.filter.outputs.native }}
       is_full_run: ${{ steps.run-type.outputs.is_full_run }}
+      base_sha: ${{ steps.base.outputs.sha }}
+      has_base: ${{ steps.base.outputs.has_base }}
+      channel: ${{ steps.base.outputs.channel }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
+      - name: Determine Base Revision
+        id: base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_REF: ${{ github.ref }}
+          GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -euo pipefail
+          # The candidate is GITHUB_SHA, including the synthetic PR or merge
+          # group commit. Manual dispatch and a new-branch push remain
+          # warning-only; PRs and merge groups require an exact event base.
+          base=""
+          branch=""
+          channel=""
+          valid=false
+          case "$EVENT_NAME" in
+            pull_request)
+              base="$PR_BASE_SHA"
+              branch="${PR_BASE_REF##refs/heads/}"
+              ;;
+            push)
+              base="$PUSH_BEFORE"
+              branch="${PUSH_REF##refs/heads/}"
+              ;;
+            merge_group)
+              base="$GROUP_BASE_SHA"
+              branch="${GROUP_BASE_REF##refs/heads/}"
+              if [ "$GROUP_BASE_REF" != "refs/heads/main" ] ||
+                [[ ! "$GROUP_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] ||
+                [ "$GROUP_HEAD_SHA" = "0000000000000000000000000000000000000000" ] ||
+                [ "$GROUP_HEAD_SHA" != "$GITHUB_SHA" ] ||
+                [[ "$GROUP_HEAD_REF" != refs/heads/gh-readonly-queue/main/?* ]] ||
+                [ "$GROUP_HEAD_REF" != "$GITHUB_REF" ] ||
+                ! git check-ref-format "$GROUP_HEAD_REF"; then
+                echo "Merge group candidate or main target identity is missing or inconsistent; failing closed." >&2
+                exit 1
+              fi
+              ;;
+          esac
+          if [[ "$base" =~ ^[0-9a-f]{40}$ ]] &&
+            [ "$base" != "0000000000000000000000000000000000000000" ]; then
+            valid=true
+          fi
+          if { [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; } &&
+            [ "$valid" != true ]; then
+            echo "Event '$EVENT_NAME' requires a usable nonzero base revision; failing closed." >&2
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            # The checkout's fetched main ref is only a snapshot, not a live
+            # queue membership or merge-time authorization check.
+            if [ "$base" = "$GROUP_HEAD_SHA" ] ||
+              [ "$(git rev-parse HEAD)" != "$GROUP_HEAD_SHA" ] ||
+              [ "$(git rev-parse --verify "${base}^{commit}")" != "$base" ] ||
+              [ "$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')" != "$base" ] ||
+              ! git merge-base --is-ancestor "$base" "$GROUP_HEAD_SHA"; then
+              echo "Merge group checkout, fetched main, or base ancestry does not match the event; failing closed." >&2
+              exit 1
+            fi
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] ||
+            { [ "$EVENT_NAME" = "push" ] && [ "$valid" != true ]; }; then
+            echo "No usable base revision for '$EVENT_NAME'; Insights changed-target enforcement and base metadata compilation are disabled (warning-only)."
+            base=""
+          else
+            case "$branch" in
+              main) channel="stable" ;;
+              dev | next) channel="dev" ;;
+              *)
+                echo "Cannot derive the release channel for '$EVENT_NAME' at '$branch'; changed-target enforcement fails closed." >&2
+                exit 1
+                ;;
+            esac
+          fi
+          {
+            echo "sha=$base"
+            if [ -n "$base" ]; then echo "has_base=true"; else echo "has_base=false"; fi
+            echo "channel=$channel"
+          } >> "$GITHUB_OUTPUT"
+
+      # Groups overlap when a check genuinely consumes the same file.
+      # Anything unmatched fails the gate instead of silently passing.
       - name: Filter Changed Paths
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@v4.0.3
         id: filter
         with:
+          # Compare a merge group's exact validated base and head commits.
+          # Preserve the action's PR and branch-push comparison semantics.
+          base: ${{ github.event_name == 'merge_group' && steps.base.outputs.sha || (github.event_name == 'push' && github.ref || '') }}
+          ref: ${{ github.event_name == 'merge_group' && github.sha || '' }}
           filters: |
-            core:
+            docs:
+              - 'docs/**'
+              - 'insights/**/*.md'
+              - 'scripts/docs/**'
+              - '*.md'
+              - '.markdownlint-cli2.jsonc'
+            worker:
+              - 'worker/**'
+            site:
+              - 'site/**'
+            scripts:
+              - 'scripts/**'
+              - 'insights/**'
               - 'package.json'
               - 'bun.lock'
               - 'dependency-policy.json'
-              - 'scripts/**'
+              - '.prettierrc.json'
+              - '.oxlintrc.json'
+            insights_review:
+              - 'tools/insights-review/**'
+              - 'scripts/audit.ts'
+              - 'scripts/dependencies/**'
+            ci:
               - '.github/**'
               - '.agents/**'
               - 'skills-lock.json'
               - '.editorconfig'
               - '.gitattributes'
-              - '.prettierrc.json'
-              - '.oxlintrc.json'
-            web:
-              - 'worker/**'
-              - 'site/**'
-              - 'scripts/**'
-              - 'package.json'
-              - 'bun.lock'
-              - '.prettierrc.json'
-              - '.oxlintrc.json'
-            docs:
-              - 'docs/**'
-              - '*.md'
-              - '.markdownlint-cli2.jsonc'
+            icons:
+              - 'patches-list.json'
+              - 'site/public/icons/**'
+              - 'tools/asset-prep/**'
+            metadata:
+              - 'patches-list.json'
+            insights_inventory:
+              - 'insights/**'
+              - 'scripts/insights/**'
+              - 'patches-list.json'
             android:
               - 'patches/**'
               - 'extensions/extension/**'
@@ -73,11 +200,19 @@ jobs:
               - 'extensions/adobescan-pdf-native/**'
               - 'extensions/nhl-adblock-native/**'
               - 'tools/asset-prep/**'
+            rust_apk_lab:
+              - 'tools/apk-lab/**'
+            rust_asset_prep:
+              - 'tools/asset-prep/**'
+            rust_play_metadata:
+              - 'tools/play-metadata/**'
+            rust_nhl:
+              - 'extensions/nhl-adblock-native/**'
             rust:
+              - 'tools/apk-lab/**'
+              - 'tools/asset-prep/**'
               - 'tools/play-metadata/**'
               - 'extensions/nhl-adblock-native/**'
-              - 'tools/asset-prep/**'
-              - 'tools/apk-lab/**'
             native:
               - 'extensions/adobescan-pdf-native/**'
               - '.clang-format'
@@ -86,61 +221,339 @@ jobs:
         id: run-type
         env:
           EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
-          CORE_CHANGED: ${{ steps.filter.outputs.core }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || \
-             { [ "$EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; } || \
-             [ "$CORE_CHANGED" = "true" ]; then
+          set -euo pipefail
+          # A manual dispatch is the full-suite escape hatch. PRs, including
+          # dev -> main integration PRs, run the checks implied by their
+          # changed paths; the release gate independently re-verifies the
+          # promotion delta before publishing.
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "is_full_run=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_full_run=false" >> "$GITHUB_OUTPUT"
           fi
 
+  verify-insights:
+    name: Insights Verification
+    needs: detect-changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          # Insights tests inspect repository ancestry and revision history.
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2.2.0
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      # Always-on contract tests: cheap enough to run on every change so the
+      # required gate cannot pass on an unverified Insights contract.
+      - name: Run Insights contract tests
+        run: bun test scripts/insights
+
   test-web:
     name: Web Verification
     needs: detect-changes
-    if: needs.detect-changes.outputs.is_full_run == 'true' || needs.detect-changes.outputs.web == 'true' || needs.detect-changes.outputs.docs == 'true'
+    if: >-
+      needs.detect-changes.outputs.is_full_run == 'true' ||
+      needs.detect-changes.outputs.worker == 'true' ||
+      needs.detect-changes.outputs.site == 'true' ||
+      needs.detect-changes.outputs.scripts == 'true' ||
+      needs.detect-changes.outputs.insights_review == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+        uses: oven-sh/setup-bun@v2.2.0
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@1.97.1
+      - name: Select audit scopes
+        id: scopes
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.is_full_run }}
+          WORKER: ${{ needs.detect-changes.outputs.worker }}
+          SITE: ${{ needs.detect-changes.outputs.site }}
+          SCRIPTS: ${{ needs.detect-changes.outputs.scripts }}
+          INSIGHTS_REVIEW: ${{ needs.detect-changes.outputs.insights_review }}
+        run: |
+          set -euo pipefail
+          scopes=()
+          if [ "$FULL_RUN" = "true" ]; then
+            scopes=(worker site scripts insights-review)
+          else
+            if [ "$WORKER" = "true" ]; then scopes+=("worker"); fi
+            if [ "$SITE" = "true" ]; then scopes+=("site"); fi
+            if [ "$SCRIPTS" = "true" ]; then scopes+=("scripts"); fi
+            if [ "$INSIGHTS_REVIEW" = "true" ]; then scopes+=("insights-review"); fi
+          fi
+          printf 'value=%s\n' "$(IFS=,; echo "${scopes[*]}")" >> "$GITHUB_OUTPUT"
 
       - name: Install root dependencies
         run: bun install --frozen-lockfile
 
       - name: Install worker dependencies
+        if: needs.detect-changes.outputs.worker == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
         working-directory: worker
         run: bun install --frozen-lockfile
 
       - name: Install site dependencies
+        if: needs.detect-changes.outputs.site == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
         working-directory: site
         run: bun install --frozen-lockfile
 
-      - name: Audit web domain
-        run: bun scripts/audit.ts all --domain web
+      - name: Install insights-review dependencies
+        if: needs.detect-changes.outputs.insights_review == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
+        working-directory: tools/insights-review
+        run: bun install --frozen-lockfile
+
+      - name: Audit selected web scopes
+        run: bun scripts/audit.ts all --scope "${{ steps.scopes.outputs.value }}"
+
+  test-light:
+    name: Docs & Config Verification
+    needs: detect-changes
+    if: >-
+      needs.detect-changes.outputs.is_full_run == 'true' ||
+      needs.detect-changes.outputs.docs == 'true' ||
+      needs.detect-changes.outputs.ci == 'true' ||
+      needs.detect-changes.outputs.icons == 'true' ||
+      needs.detect-changes.outputs.metadata == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2.2.0
+
+      - name: Select audit scopes
+        id: scopes
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.is_full_run }}
+          DOCS: ${{ needs.detect-changes.outputs.docs }}
+          CI: ${{ needs.detect-changes.outputs.ci }}
+          ICONS: ${{ needs.detect-changes.outputs.icons }}
+          METADATA: ${{ needs.detect-changes.outputs.metadata }}
+        run: |
+          set -euo pipefail
+          scopes=()
+          if [ "$FULL_RUN" = "true" ]; then
+            scopes=(docs ci icons metadata)
+          else
+            if [ "$DOCS" = "true" ]; then scopes+=("docs"); fi
+            if [ "$CI" = "true" ]; then scopes+=("ci"); fi
+            if [ "$ICONS" = "true" ]; then scopes+=("icons"); fi
+            if [ "$METADATA" = "true" ]; then scopes+=("metadata"); fi
+          fi
+          printf 'value=%s\n' "$(IFS=,; echo "${scopes[*]}")" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Rust toolchain
+        if: needs.detect-changes.outputs.icons == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
+        uses: dtolnay/rust-toolchain@1.97.1
+
+      - name: Rust cache
+        if: needs.detect-changes.outputs.icons == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: tools/asset-prep -> tools/asset-prep/target
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install worker dependencies
+        if: needs.detect-changes.outputs.metadata == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
+        working-directory: worker
+        run: bun install --frozen-lockfile
+
+      - name: Install site dependencies
+        if: needs.detect-changes.outputs.metadata == 'true' || needs.detect-changes.outputs.is_full_run == 'true'
+        working-directory: site
+        run: bun install --frozen-lockfile
+
+      - name: Audit docs, config, metadata, and icons
+        run: bun scripts/audit.ts all --scope "${{ steps.scopes.outputs.value }}"
+
+  compile-base-metadata:
+    name: Compile Base Metadata
+    needs: detect-changes
+    if: >-
+      needs.detect-changes.outputs.is_full_run == 'true' ||
+      needs.detect-changes.outputs.android == 'true' ||
+      needs.detect-changes.outputs.insights_inventory == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      # The successful producer's artifact ID survives partial reruns, so the
+      # consumer pins the exact attempt that produced the base metadata instead
+      # of recomputing a current-attempt name.
+      artifact_id: ${{ steps.upload_base_metadata.outputs['artifact-id'] }}
+    env:
+      BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_ACTOR: ${{ github.actor }}
+      # Fresh, job-local Gradle state: never shares a daemon or cache with the
+      # candidate Android job.
+    steps:
+      # This job checks out and executes only the base revision. The candidate
+      # tree is never used here, so candidate code cannot run on this runner.
+      - name: Explain warning-only run
+        if: needs.detect-changes.outputs.has_base != 'true'
+        run: |
+          echo "No usable base revision for this event; skipping base metadata compilation. The Android Insights inventory remains warning-only."
+          echo "base_metadata=false" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate base selection
+        if: needs.detect-changes.outputs.has_base == 'true'
+        run: |
+          set -euo pipefail
+          if ! [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "has_base is true but '$BASE_SHA' is not a full commit; refusing to check out." >&2
+            exit 1
+          fi
+
+      - name: Checkout base revision
+        if: needs.detect-changes.outputs.has_base == 'true'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.detect-changes.outputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify base checkout
+        if: needs.detect-changes.outputs.has_base == 'true'
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          if [ "$actual" != "$BASE_SHA" ]; then
+            echo "Base checkout HEAD $actual does not match event base $BASE_SHA." >&2
+            exit 1
+          fi
+          test -x ./gradlew || {
+            echo "Base revision at $BASE_SHA has no executable Gradle wrapper." >&2
+            exit 1
+          }
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Base checkout is not clean at $BASE_SHA." >&2
+            git status --short >&2
+            exit 1
+          fi
+
+      - name: Setup Java
+        if: needs.detect-changes.outputs.has_base == 'true'
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Bun
+        if: needs.detect-changes.outputs.has_base == 'true'
+        uses: oven-sh/setup-bun@v2.2.0
+
+      - name: Setup Android NDK
+        if: needs.detect-changes.outputs.has_base == 'true'
+        id: setup-base-ndk
+        uses: nttld/setup-ndk@v1.6.0
+        with:
+          ndk-version: r28c
+          add-to-path: false
+          link-to-sdk: true
+
+      - name: Configure Android NDK environment
+        if: needs.detect-changes.outputs.has_base == 'true'
+        run: |
+          echo "ANDROID_NDK_HOME=${{ steps.setup-base-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=${{ steps.setup-base-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=${{ steps.setup-base-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+
+      - name: Setup Rust toolchain
+        if: needs.detect-changes.outputs.has_base == 'true'
+        uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install root dependencies
+        if: needs.detect-changes.outputs.has_base == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Generate base patch metadata
+        if: needs.detect-changes.outputs.has_base == 'true'
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/insights-base-gradle
+        run: |
+          set -euo pipefail
+          rm -rf -- "$GRADLE_USER_HOME"
+          mkdir -p -- "$GRADLE_USER_HOME"
+          rm -f -- patches-list.json
+          ./gradlew generatePatchesList --no-daemon
+          if [ ! -s patches-list.json ]; then
+            echo "Base revision at $BASE_SHA did not produce patches-list.json." >&2
+            exit 1
+          fi
+
+      - name: Stage base metadata
+        if: needs.detect-changes.outputs.has_base == 'true'
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/insights-base-metadata"
+          rm -rf -- "$stage"
+          mkdir -p -- "$stage"
+          cp -- patches-list.json "$stage/patches-list.json"
+          printf '%s\n' "$BASE_SHA" > "$stage/base-sha.txt"
+
+      # Unique per attempt, but the consumer downloads by the producer's
+      # exported artifact ID rather than assuming the current attempt uploaded
+      # one. A partial rerun reuses the prior successful producer artifact.
+      - name: Upload base metadata
+        id: upload_base_metadata
+        if: needs.detect-changes.outputs.has_base == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: insights-base-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/insights-base-metadata/patches-list.json
+            ${{ runner.temp }}/insights-base-metadata/base-sha.txt
+          retention-days: 7
+          overwrite: false
+          if-no-files-found: error
 
   test-android:
     name: Android Verification
-    needs: detect-changes
-    if: needs.detect-changes.outputs.is_full_run == 'true' || needs.detect-changes.outputs.android == 'true'
+    needs: [detect-changes, compile-base-metadata]
+    if: >-
+      needs.detect-changes.outputs.is_full_run == 'true' ||
+      needs.detect-changes.outputs.android == 'true' ||
+      needs.detect-changes.outputs.insights_inventory == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GITHUB_ACTOR: ${{ github.actor }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
+          # Changed-target enforcement reads the manifest at the event base;
+          # the candidate remains the exact merge, merge-group, or push commit.
           fetch-depth: 0
+
+      - name: Verify candidate checkout
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          if [ "$actual" != "$GITHUB_SHA" ]; then
+            echo "Candidate checkout HEAD $actual does not match run SHA $GITHUB_SHA." >&2
+            exit 1
+          fi
 
       - name: Setup Java
         uses: actions/setup-java@v6.3.0
@@ -149,9 +562,7 @@ jobs:
           java-version: '21'
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+        uses: oven-sh/setup-bun@v2.2.0
 
       - name: Cache font assets
         uses: actions/cache@v6
@@ -161,12 +572,18 @@ jobs:
           restore-keys: |
             emoji-font-
 
+      - name: Cache pinned ktlint
+        uses: actions/cache@v6
+        with:
+          path: .tools/ktlint
+          key: ktlint-1.8.0
+
       - name: Install root dependencies
         run: bun install --frozen-lockfile
 
       - name: Setup Android NDK
         id: setup-ndk
-        uses: nttld/setup-ndk@v1
+        uses: nttld/setup-ndk@v1.6.0
         with:
           ndk-version: r28c
           add-to-path: false
@@ -177,29 +594,155 @@ jobs:
           echo "ANDROID_NDK_HOME=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@1.97.1
         with:
           targets: aarch64-linux-android
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: |
+            tools/asset-prep -> tools/asset-prep/target
+            extensions/nhl-adblock-native -> extensions/nhl-adblock-native/target
+
       - name: Audit android domain
         run: bun scripts/audit.ts all --domain android
 
-      - name: Build and verify patches
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+      - name: Generate compiled patch metadata
+        run: |
+          rm -- patches-list.json
+          ./gradlew generatePatchesList
+
+      - name: Verify base artifact reference
+        if: needs.detect-changes.outputs.has_base == 'true'
+        env:
+          BASE_ARTIFACT_ID: ${{ needs.compile-base-metadata.outputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          # A successful producer job keeps its outputs on partial reruns. An
+          # empty or malformed ID must fail closed rather than downloading an
+          # arbitrary artifact from the run.
+          if ! [[ "$BASE_ARTIFACT_ID" =~ ^[0-9]+$ ]]; then
+            echo "Base metadata producer did not export a valid artifact ID ('$BASE_ARTIFACT_ID'); failing closed." >&2
+            exit 1
+          fi
+
+      - name: Download base compiled metadata
+        if: needs.detect-changes.outputs.has_base == 'true'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.compile-base-metadata.outputs.artifact_id }}
+          path: ${{ runner.temp }}/insights-base-metadata
+          run-id: ${{ github.run_id }}
+          digest-mismatch: error
+
+      - name: Verify base compiled metadata
+        if: needs.detect-changes.outputs.has_base == 'true'
+        env:
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
+          CHANNEL: ${{ needs.detect-changes.outputs.channel }}
+        run: |
+          set -euo pipefail
+          # The base job ran on a separate runner. The consumer pins its
+          # exported artifact ID, which survives partial reruns, and checks the
+          # recorded revision. The payload is still caller-supplied data for
+          # the inventory CLI; this check only rejects a missing, corrupt, or
+          # wrong-revision artifact, not an independent provenance claim.
+          metadata="$RUNNER_TEMP/insights-base-metadata/patches-list.json"
+          revision_file="$RUNNER_TEMP/insights-base-metadata/base-sha.txt"
+          if [ ! -s "$metadata" ]; then
+            echo "Base compiled metadata is missing or empty: $metadata" >&2
+            exit 1
+          fi
+          if [ ! -f "$revision_file" ]; then
+            echo "Base compiled metadata has no recorded base revision." >&2
+            exit 1
+          fi
+          artifact_base="$(tr -d '[:space:]' < "$revision_file")"
+          if [ "$artifact_base" != "$BASE_SHA" ]; then
+            echo "Base metadata revision '$artifact_base' does not match event base '$BASE_SHA'." >&2
+            exit 1
+          fi
+          case "$CHANNEL" in
+            stable | dev) ;;
+            *)
+              echo "Changed-target enforcement requires a stable or dev channel, got '$CHANNEL'." >&2
+              exit 1
+              ;;
+          esac
+          bun -e '
+            const fs = require("node:fs");
+            const path = process.argv[process.argv.length - 1];
+            let value;
+            try {
+              value = JSON.parse(fs.readFileSync(path, "utf8"));
+            } catch (error) {
+              console.error(`Base metadata is not valid JSON: ${error.message}`);
+              process.exit(1);
+            }
+            if (value === null || typeof value !== "object" || !Array.isArray(value.apps)) {
+              console.error("Base metadata is not a patches-list object with an apps array.");
+              process.exit(1);
+            }
+          ' "$metadata"
+
+      - name: Inventory research (changed-target enforcement)
+        env:
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
+          CHANNEL: ${{ needs.detect-changes.outputs.channel }}
+          BASE_METADATA: ${{ runner.temp }}/insights-base-metadata/patches-list.json
+        run: |
+          set -euo pipefail
+          # Optional, tracked snapshots are named by their exact SHA-256.
+          # Missing referenced snapshots remain inventory errors; no network
+          # lookup or release-provenance assertion is made here.
+          args=(--metadata patches-list.json --dataset insights)
+          # Newly introduced or changed backfill targets need accepted
+          # research; the pre-existing backlog stays a warning. The event base
+          # identifies what changed, and its metadata comes from the separate
+          # base runner, never from candidate-generated patches-list.json. A
+          # manual dispatch and a new branch without a before commit keep the
+          # warning-only stage.
+          if [ -n "$BASE_SHA" ]; then
+            if [ ! -f "$BASE_METADATA" ]; then
+              echo "Base metadata is unavailable for base $BASE_SHA." >&2
+              exit 1
+            fi
+            args+=(
+              --enforce-changed
+              --base "$BASE_SHA"
+              --channel "$CHANNEL"
+              --base-metadata "$BASE_METADATA"
+              --base-metadata-revision "$BASE_SHA"
+            )
+          fi
+          git ls-files -z -- 'insights/metadata-snapshots/*' > "$RUNNER_TEMP/insights-snapshots"
+          LC_ALL=C sort -z -o "$RUNNER_TEMP/insights-snapshots" "$RUNNER_TEMP/insights-snapshots"
+          mapfile -d '' -t snapshots < "$RUNNER_TEMP/insights-snapshots"
+          for path in "${snapshots[@]}"; do
+            name=${path#insights/metadata-snapshots/}
+            if [[ ! "$name" =~ ^[0-9a-f]{64}\.json$ ]]; then
+              echo "Invalid historical metadata snapshot path: $path" >&2
+              exit 1
+            fi
+            args+=(--historical-metadata "${name%.json}=$path")
+          done
+          bun scripts/insights/ci-inventory.ts "${args[@]}"
 
   test-rust:
     name: Rust Verification
     needs: detect-changes
     if: needs.detect-changes.outputs.is_full_run == 'true' || needs.detect-changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+        uses: oven-sh/setup-bun@v2.2.0
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@1.97.1
@@ -207,8 +750,29 @@ jobs:
           targets: aarch64-linux-android
           components: rustfmt, clippy
 
+      - name: Select audit scopes
+        id: scopes
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.is_full_run }}
+          APK_LAB: ${{ needs.detect-changes.outputs.rust_apk_lab }}
+          ASSET_PREP: ${{ needs.detect-changes.outputs.rust_asset_prep }}
+          PLAY_METADATA: ${{ needs.detect-changes.outputs.rust_play_metadata }}
+          NHL: ${{ needs.detect-changes.outputs.rust_nhl }}
+        run: |
+          set -euo pipefail
+          scopes=()
+          if [ "$FULL_RUN" = "true" ]; then
+            scopes=(rust:apk-lab rust:asset-prep rust:play-metadata rust:nhl-adblock-native)
+          else
+            if [ "$APK_LAB" = "true" ]; then scopes+=("rust:apk-lab"); fi
+            if [ "$ASSET_PREP" = "true" ]; then scopes+=("rust:asset-prep"); fi
+            if [ "$PLAY_METADATA" = "true" ]; then scopes+=("rust:play-metadata"); fi
+            if [ "$NHL" = "true" ]; then scopes+=("rust:nhl-adblock-native"); fi
+          fi
+          printf 'value=%s\n' "$(IFS=,; echo "${scopes[*]}")" >> "$GITHUB_OUTPUT"
+
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: |
             tools/play-metadata -> tools/play-metadata/target
@@ -216,35 +780,29 @@ jobs:
             tools/asset-prep -> tools/asset-prep/target
             tools/apk-lab -> tools/apk-lab/target
 
-      - name: Build native apk-lab release binaries
-        run: cargo build --release --locked --manifest-path tools/apk-lab/Cargo.toml --bins
-
-      # audit --domain rust is the single owner of cargo fmt/clippy/check/test
-      # for every registered Rust project, including apk-lab.
-      - name: Audit rust domain
-        run: bun scripts/audit.ts all --domain rust
+      - name: Audit selected Rust crates
+        run: bun scripts/audit.ts all --scope "${{ steps.scopes.outputs.value }}"
 
   test-native:
     name: Native Verification
     needs: detect-changes
     if: needs.detect-changes.outputs.is_full_run == 'true' || needs.detect-changes.outputs.native == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+        uses: oven-sh/setup-bun@v2.2.0
 
-      - name: Cache CMake dependencies
+      - name: Cache CMake dependencies and host build
         uses: actions/cache@v6
         with:
           path: |
             extensions/adobescan-pdf-native/build/host/_deps
-            extensions/adobescan-pdf-native/build/android-arm64-v8a/_deps
-          key: cmake-deps-${{ hashFiles('extensions/adobescan-pdf-native/CMakeLists.txt', 'extensions/adobescan-pdf-native/cmake/*.cmake') }}
+            extensions/adobescan-pdf-native/build/host
+          key: cmake-host-${{ hashFiles('extensions/adobescan-pdf-native/CMakeLists.txt', 'extensions/adobescan-pdf-native/cmake/**', 'extensions/adobescan-pdf-native/src/**', 'extensions/adobescan-pdf-native/include/**') }}
 
       - name: Install system test tools
         timeout-minutes: 5
@@ -262,29 +820,43 @@ jobs:
     needs:
       [
         detect-changes,
+        verify-insights,
         test-web,
+        test-light,
+        compile-base-metadata,
         test-android,
         test-rust,
         test-native,
       ]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Aggregate Verification Status
         env:
           FULL_RUN: ${{ needs.detect-changes.outputs.is_full_run }}
-          CORE_CHANGED: ${{ needs.detect-changes.outputs.core }}
-          WEB_CHANGED: ${{ needs.detect-changes.outputs.web }}
           DOCS_CHANGED: ${{ needs.detect-changes.outputs.docs }}
+          CI_CHANGED: ${{ needs.detect-changes.outputs.ci }}
+          ICONS_CHANGED: ${{ needs.detect-changes.outputs.icons }}
+          METADATA_CHANGED: ${{ needs.detect-changes.outputs.metadata }}
+          WORKER_CHANGED: ${{ needs.detect-changes.outputs.worker }}
+          SITE_CHANGED: ${{ needs.detect-changes.outputs.site }}
+          SCRIPTS_CHANGED: ${{ needs.detect-changes.outputs.scripts }}
+          INSIGHTS_REVIEW_CHANGED: ${{ needs.detect-changes.outputs.insights_review }}
           ANDROID_CHANGED: ${{ needs.detect-changes.outputs.android }}
+          INSIGHTS_INVENTORY_CHANGED: ${{ needs.detect-changes.outputs.insights_inventory }}
           RUST_CHANGED: ${{ needs.detect-changes.outputs.rust }}
           NATIVE_CHANGED: ${{ needs.detect-changes.outputs.native }}
           DETECT_RESULT: ${{ needs.detect-changes.result }}
+          INSIGHTS_RESULT: ${{ needs.verify-insights.result }}
           WEB_RESULT: ${{ needs.test-web.result }}
+          LIGHT_RESULT: ${{ needs.test-light.result }}
+          BASE_METADATA_RESULT: ${{ needs.compile-base-metadata.result }}
           ANDROID_RESULT: ${{ needs.test-android.result }}
           RUST_RESULT: ${{ needs.test-rust.result }}
           NATIVE_RESULT: ${{ needs.test-native.result }}
         run: |
+          set -euo pipefail
           echo "### Test & Build Gate Verification Summary" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Domain / Job | Status | Outcome |" >> "$GITHUB_STEP_SUMMARY"
@@ -297,6 +869,7 @@ jobs:
             local name="$1"
             local result="$2"
             local detail="$3"
+            local selected="$4"
             local icon outcome
 
             case "$result" in
@@ -315,8 +888,14 @@ jobs:
                 FAILED=1
                 ;;
               skipped)
-                icon="⚪"
-                outcome="Skipped ($detail)"
+                if [ "$selected" = "true" ]; then
+                  icon="🔴"
+                  outcome="Required job skipped ($detail)"
+                  FAILED=1
+                else
+                  icon="⚪"
+                  outcome="Skipped ($detail)"
+                fi
                 ;;
               *)
                 icon="🔴"
@@ -324,6 +903,11 @@ jobs:
                 FAILED=1
                 ;;
             esac
+            if [ "$result" = "success" ] && [ "$selected" != "true" ]; then
+              icon="🔴"
+              outcome="Unexpected execution ($detail)"
+              FAILED=1
+            fi
 
             echo "| **$name** | $icon $result | $outcome |" >> "$GITHUB_STEP_SUMMARY"
           }
@@ -334,17 +918,44 @@ jobs:
             esac
           }
 
-          check_job "Detect Changes" "$DETECT_RESULT" "change detection did not complete"
-          check_job "Web (TypeScript / Site / Worker)" "$WEB_RESULT" \
-            "is_full_run=$FULL_RUN web=$WEB_CHANGED docs=$DOCS_CHANGED"
-          check_job "Android (Patches / Extension)" "$ANDROID_RESULT" \
-            "is_full_run=$FULL_RUN android=$ANDROID_CHANGED"
-          check_job "Rust (Play Metadata / Native)" "$RUST_RESULT" \
-            "is_full_run=$FULL_RUN rust=$RUST_CHANGED"
+          selected() {
+            local value
+            for value in "$@"; do
+              if [ "$value" = "true" ]; then
+                echo true
+                return
+              fi
+            done
+            echo false
+          }
+
+          check_job "Detect Changes" "$DETECT_RESULT" "change detection did not complete" true
+          # Always-on verification: its success is expected on every run and
+          # is deliberately not counted as a domain job, so the fail-closed
+          # "no domain job ran" rule still rejects unmatched paths.
+          check_job "Insights Verification" "$INSIGHTS_RESULT" \
+            "always-on insights contract tests" true
+          check_job "Web (Worker / Site / Scripts / Insights Review)" "$WEB_RESULT" \
+            "is_full_run=$FULL_RUN worker=$WORKER_CHANGED site=$SITE_CHANGED scripts=$SCRIPTS_CHANGED insights_review=$INSIGHTS_REVIEW_CHANGED" \
+            "$(selected "$FULL_RUN" "$WORKER_CHANGED" "$SITE_CHANGED" "$SCRIPTS_CHANGED" "$INSIGHTS_REVIEW_CHANGED")"
+          check_job "Docs & Config (Docs / Workflows / Metadata / Icons)" "$LIGHT_RESULT" \
+            "is_full_run=$FULL_RUN docs=$DOCS_CHANGED ci=$CI_CHANGED icons=$ICONS_CHANGED metadata=$METADATA_CHANGED" \
+            "$(selected "$FULL_RUN" "$DOCS_CHANGED" "$CI_CHANGED" "$ICONS_CHANGED" "$METADATA_CHANGED")"
+          check_job "Android Base Metadata (Isolated Base Compilation)" "$BASE_METADATA_RESULT" \
+            "is_full_run=$FULL_RUN android=$ANDROID_CHANGED insights_inventory=$INSIGHTS_INVENTORY_CHANGED" \
+            "$(selected "$FULL_RUN" "$ANDROID_CHANGED" "$INSIGHTS_INVENTORY_CHANGED")"
+          check_job "Android (Patches / Extension / Insights Inventory)" "$ANDROID_RESULT" \
+            "is_full_run=$FULL_RUN android=$ANDROID_CHANGED insights_inventory=$INSIGHTS_INVENTORY_CHANGED" \
+            "$(selected "$FULL_RUN" "$ANDROID_CHANGED" "$INSIGHTS_INVENTORY_CHANGED")"
+          check_job "Rust (Changed Crates)" "$RUST_RESULT" \
+            "is_full_run=$FULL_RUN rust=$RUST_CHANGED" \
+            "$(selected "$FULL_RUN" "$RUST_CHANGED")"
           check_job "Native (Adobe Scan C++)" "$NATIVE_RESULT" \
-            "is_full_run=$FULL_RUN native=$NATIVE_CHANGED"
+            "is_full_run=$FULL_RUN native=$NATIVE_CHANGED" \
+            "$(selected "$FULL_RUN" "$NATIVE_CHANGED")"
 
           count_domain "$WEB_RESULT"
+          count_domain "$LIGHT_RESULT"
           count_domain "$ANDROID_RESULT"
           count_domain "$RUST_RESULT"
           count_domain "$NATIVE_RESULT"
@@ -356,22 +967,22 @@ jobs:
             exit 1
           fi
 
-          # Zero-check guard: a green gate must include at least one domain job.
-          # Docs-only changes (docs/**, *.md, markdownlint config) are the sole
-          # allowance: they need only Web Verification, which runs the markdown
-          # lint and Documentation & Link Integrity tests. They must still run
-          # Web, so an all-skipped docs change fails here instead of passing.
+          # Fail closed: a green gate must include at least one executed domain
+          # job. An unmatched changed path, or a scope change that forgets to
+          # select a job, must not produce a green run.
           if [ "$DOMAIN_RUN" -eq 0 ]; then
             echo "❌ **No domain verification job ran.**" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$DOCS_CHANGED" = "true" ]; then
-              echo "This is a docs-only change, but Web Verification was skipped. Docs-only runs must execute Web Verification for markdown and documentation tests." >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "Add the changed paths to a domain filter (or to the core filter) so this change cannot merge unverified." >> "$GITHUB_STEP_SUMMARY"
-            fi
+            echo "Add the changed paths to a domain filter so this change cannot merge unverified." >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "Detected changes: core=$CORE_CHANGED web=$WEB_CHANGED docs=$DOCS_CHANGED android=$ANDROID_CHANGED rust=$RUST_CHANGED native=$NATIVE_CHANGED is_full_run=$FULL_RUN." >> "$GITHUB_STEP_SUMMARY"
+            echo "Detected changes: docs=$DOCS_CHANGED ci=$CI_CHANGED worker=$WORKER_CHANGED site=$SITE_CHANGED scripts=$SCRIPTS_CHANGED insights_review=$INSIGHTS_REVIEW_CHANGED icons=$ICONS_CHANGED metadata=$METADATA_CHANGED insights_inventory=$INSIGHTS_INVENTORY_CHANGED android=$ANDROID_CHANGED rust=$RUST_CHANGED native=$NATIVE_CHANGED is_full_run=$FULL_RUN." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
-          echo "✅ **All required domain verification gates passed cleanly.**" >> "$GITHUB_STEP_SUMMARY"
+          echo "✅ **Selected verification jobs passed; unselected jobs were skipped.**" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ANDROID_RESULT" = "success" ]; then
+            echo "The Insights inventory enforces accepted research for newly introduced or changed backfill targets; the pre-existing backlog remains a warning and INS014 remains blocking for normal commands." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The Android Insights inventory did not run; its changed-target enforcement and warning-stage backlog are not research or publication approval." >> "$GITHUB_STEP_SUMMARY"
+          fi

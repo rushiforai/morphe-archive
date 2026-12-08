@@ -13,10 +13,10 @@ import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FADE_LOW } from "
 const SC_FADE = 220, SC_HOLD = 3000;
 const SCN_HOLD = {}; // per-scenario body length when a story needs longer than SC_HOLD
 // Settings whose story acts away from their parent's part in the preview (a feed thumbnail, an alert), so
-// selecting them doesn't flash that part (Max, Nov 25: Feed thumbnail like count flashed the dislike count)
+// selecting them doesn't flash that part (Feed thumbnail like count flashed the dislike count)
 const AWAY = new Set();
 const SCN = {};
-// list values Morphe added that a story already draws (Max, Dec 2: Auto captions visibility's Default was drawn, yet
+// list values Morphe added that a story already draws (Auto captions visibility's Default was drawn, yet
 // still said "Preview unsupported yet"): key -> Set of values; such a value keeps its New tag but gets no toast
 const SCN_KNOWS = {};
 const scen = (section, keys, fn) => keys.split(/\s+/).forEach(k => { A["morphe_" + k] = { section, kind: "scenario" }; SCN["morphe_" + k] = fn; });
@@ -28,7 +28,7 @@ const DEV_SIZE = { port: [92, 172], land: [190, 108], duo: [206, 186] };
 // sides: [[value, label], [value, label]] from duoValues, so the words and sides match the card's toggle
 // a hand-built pair: the same markup as a generated one, so it is laid out the same way (labels beside it)
 // A pair label that is a colour code (Translated text color: "#38BDF8") is drawn in that colour, its words black or
-// white, whichever reads (Max, round 9: "the background should be their colour code and text in black/white").
+// white, whichever reads ("the background should be their colour code and text in black/white").
 // Morphe reads it with Color.parseColor: #RRGGBB or #AARRGGBB.
 const labLook = l => {
   const m = /^#(?:([0-9a-f]{2}))?([0-9a-f]{6})$/i.exec(String(l).trim()); if (!m) return null;
@@ -38,11 +38,11 @@ const labLook = l => {
 };
 const labAttr = (l, cls) => { const c = labLook(l); return c ? `class="hex7" style="background:${c.bg};color:${c.ink}"` : `class="${cls}"`; };
 // An outcome told under its phone as an info pill (black, with the edge of the pills under phones), not as a white
-// sentence (Max, round 9, Autoplay Shorts: "make the info pills slightly smaller and with outline of the pill box").
+// sentence (Autoplay Shorts: "make the info pills slightly smaller and with outline of the pill box").
 // A story returns footPill(words) instead of the words.
 const footPill = t => { if (scSide && scSide.foot) scSide.foot.innerHTML = `<span class="fp7">${esc(t)}</span>`; return ""; };
 const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div class="duo7 gen">${[left, right].map((html, i) => `<div class="dl7"><span ${labAttr(sides[i][1], NEG_WORD.has(sides[i][1]) ? "neg" : i ? "on" : "")}>${esc(sides[i][1])}</span><div class="side">${device("port", html)}</div><div class="sf7"></div></div>`).join("")}</div>`;
-// The faded half phone (Max, rounds 140 to 142). Two whole upright phones side by side are narrow and
+// The faded half phone. Two whole upright phones side by side are narrow and
 // tall: the preview's height limits them and most of its width stays black. A story whose point sits
 // in the top part of the screen (or the bottom part) shows only that part: the rest of the phone fades
 // out and takes no room, so the pair is drawn about a third larger. The phone keeps its whole drawing
@@ -50,19 +50,19 @@ const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div clas
 // cut away (preview.css .crop7). Turned on its side the phone is whole again, the cut sliding away
 // with the turn. Message pills stay in the part that is shown (devBand, keepPillIn, pillOffText).
 // The stories are listed here, by setting, not at each story: one list, one place to add or take out.
-// Never a story that swipes whole Shorts (.sv7): the swipe is the story, top to bottom (Max, Nov 30).
+// Never a story that swipes whole Shorts (.sv7): the swipe is the story, top to bottom.
 // Not for stories that turn the phone with turn() / turnTo() (their slot is sized for the whole phone);
 // rotate() is fine.
 const CROP_CUT = 44, CROP_FADE = 12; // the same lengths as --cut7 and --fade7 in preview.css
-// a story whose phone keeps more of its lower half: a shorter cut (Max, Nov 28: Remove viewer discretion
+// a story whose phone keeps more of its lower half: a shorter cut (Remove viewer discretion
 // dialog, its messages even lower, under the dialog)
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
-// (Download post images: its messages in the black part under the post, Max, Dec 1)
-// (Search within channel: less of its bottom faded, Max, Dec 1)
+// (Download post images: its messages in the black part under the post)
+// (Search within channel: less of its bottom faded)
 const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
-// switched on only after Max has approved it side by side with today. framing: an upright pair's fade comes
+// switched on only once it is approved side by side with today. framing: an upright pair's fade comes
 // from PLAN_FRAMING (generated from what each story draws) instead of CROP7 and CROP_CUT_OF; its depth is
 // picked at the preview's own size (planCut, in fitDev). pills: in a pair of faded or landscape phones, the
 // outcome pills PLAN_PILLS names go under their phone, one per phone (pillsUnder, below).
@@ -70,7 +70,7 @@ const ENGINE = { framing: false, pills: false, pillsAll: false };
 const MIN_CUT = 16; // a cut under this is not made (the engine uses the same)
 const DEEP_GAIN = 1.15; // how much larger a fade deeper than today's must draw the pair (planCut)
 // the engine puts the Off / On labels on top only when that draws the phones at least as large (fitDev): smaller
-// phones are never the price (Max, round 8, Show in picture-in-picture and Show connection error alerts: "this reduces
+// phones are never the price (Show in picture-in-picture and Show connection error alerts: "this reduces
 // the size of the preview phones, forbidden"; it was .88, from the Dec 2 verdicts on labels beside the phones)
 const TOP_COST = 1;
 const planOf = orient => ENGINE.framing && orient === "port" && scKey && PLAN_FRAMING[scKey] || null;
@@ -101,18 +101,18 @@ const CROP7 = {};
   + "hide_shorts_search_suggestions narrow_navigation_buttons navigation_bar_animations miniplayer_disable_horizontal_drag "
   + "miniplayer_disable_horizontal_drag_playback").split(" ").forEach(k => CROP7["morphe_" + k] = "bot");
 // Seekbar actions are drawn zoomed in on the player's lower half, where the seekbar, the time and the player's buttons are
-// (Max, Dec 3: "a more zoomed in perspective when it's seekbar actions (global, not just new settings)"): the landscape
+// ("a more zoomed in perspective when it's seekbar actions (global, not just new settings)"): the landscape
 // phone's top half is faded away, so the pair is drawn about twice as large. Only stories whose whole action happens down
 // there (a pull up to the thumbnails or a pill at the top would be cut away).
 // Show Ghost mode button: the player and its quick controls are at the top; the lower half (Up next) fades, so the phones
-// are drawn larger and the black above and below them is used (Max, Dec 3, New tab review)
+// are drawn larger and the black above and below them is used (New tab review)
 CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 20;
 const SEEK_ZOOM_CUT = 50;
 ("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
   + "hide_auto_generated_chapters disable_haptic_feedback_chapters").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });
 // A portrait phone that shows only its player (under it, nothing but the plain grey rows of playerArea) has nothing
-// to show below the video: it is cut under the player and fades out there, as the hand-picked crops above are (Max,
-// Dec 2: Comment font size and Display area in portrait; asked that this be decided from what the story draws, so a
+// to show below the video: it is cut under the player and fades out there, as the hand-picked crops above are
+// (Comment font size and Display area in portrait; asked that this be decided from what the story draws, so a
 // new story of this kind is cut too). Not in a story that turns its phone (the cut is a portrait one).
 const PLAYER_ONLY_KEEP = 8; // px of the page kept under the player, before the fade
 // The cut is put on a phone that is already in the page, so preview.css's .crop7 transition (--cut7, --fade7)
@@ -143,11 +143,11 @@ function devBand(dev) {
   return c === "top" ? [0, H - cut - CROP_FADE] : c === "bot" ? [cut + CROP_FADE, H] : [0, H];
 }
 // A story phone's hand is sized from the phone (30% of its short side, at most the live preview's 40px):
-// a fixed 40px hand covered almost half of a portrait phone (Max, Nov 25: Rolling number animations,
+// a fixed 40px hand covered almost half of a portrait phone (Rolling number animations,
 // Open system share sheet, Select text, Drag and drop and others too big).
-// FINGER_SCALE: a story whose hand still reads too big next to what it touches (Max, Nov 28: Rolling
+// FINGER_SCALE: a story whose hand still reads too big next to what it touches (Rolling
 // number animations 20% smaller, Open system share sheet 10% smaller); every phone of that story uses it.
-const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9, morphe_playlist_wide_drag_handles: .8, morphe_channel_search: .8 }; // (Max, Dec 1: Widen playlist drag handles and Search within channel 20% smaller)
+const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9, morphe_playlist_wide_drag_handles: .8, morphe_channel_search: .8 }; // (Widen playlist drag handles and Search within channel 20% smaller)
 const fingerSize = (w, h, k = FINGER_SCALE[scKey] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
 function device(orient, inner, extra = "", crop) {
   // a story that names its phone's crop keeps it; otherwise the engine's plan (when on) or the lists above
@@ -158,10 +158,10 @@ function device(orient, inner, extra = "", crop) {
   // (ENGINE.pillsAll, for review sheets only: every pill of every story goes under its phone, whole and upright phones too)
   const pu = ENGINE.pillsAll && scKey ? " pu7 pa7 pu72" : ENGINE.pills && scKey && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : ENGINE.pills && scKey && PLAN_FADE[scKey] ? " pf7d" : "";
   // a story that shows its own pill under its phone (toast7) has that room from the first frame, so the words under the
-  // phone never sit behind the pill (Max, round 7.5, Disable pinch-to-zoom gesture: "cannot happen")
+  // phone never sit behind the pill (Disable pinch-to-zoom gesture: "cannot happen")
   const pr = scKey && PLAN_UNDER[scKey] ? " pr7" + (PLAN_UNDER[scKey].some(t => t.length > PILL_LINE) ? " pr72" : "") : "";
-  // with the engine's pills on, every info pill inside a phone is black with the edge, like the ones under it (Max, round 8,
-  // Copy video title: "title copied" should have an outline)
+  // with the engine's pills on, every info pill inside a phone is black with the edge, like the ones under it
+  // (Copy video title: "title copied" should have an outline)
   const pe = ENGINE.pills && scKey ? " pe7" : "";
   return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}${pr}${pe}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scKey}"` : ""}${pu || pr ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
@@ -175,10 +175,10 @@ const PILL_SEL = ".toastin, .check7", pillText = s => s.replace(/\s+/g, " ").tri
 function pillUnder(p) {
   const dev = p.closest(".dev"), side = dev && dev.parentElement;
   if (!(ENGINE.pills || ENGINE.pillsAll) || p._under || p.dataset.probe || !dev.matches(".pu7, .pf7d") || !side.classList.contains("side") || !side.closest(".duo7.gen")) return;
-  // an empty faded bottom keeps its pill (Max, round 7.5, Widen playlist drag handles: "use the empty faded area for the
+  // an empty faded bottom keeps its pill (Widen playlist drag handles: "use the empty faded area for the
   // pill ... with the grey outline for visibility"), black with the edge of the pills under phones, one box for the pair
   // and for every pill the story shows there (pillsMatch). It sits low in the faded part, at the phone's bottom edge:
-  // between where the story put it (inside, above the fade) and under the phone (Max, round 8, Widen playlist drag
+  // between where the story put it (inside, above the fade) and under the phone (Widen playlist drag
   // handles: "Before it showed under the device under the faded area, now its inside the device. I want in between").
   // The fade is a mask on the whole phone, so the pill is drawn beside the phone (.pf7m), over its faded part.
   const fadeKept = !ENGINE.pillsAll && dev.matches(".crop7") && (PLAN_FADE[dev.dataset.pills] || []).includes(pillText(p.textContent));
@@ -196,7 +196,7 @@ function pillUnder(p) {
   let frames = 0; pillsMatch(g); tick();
 }
 // A pill kept in the empty faded bottom sits midway between the lowest thing the pair draws (PLAN_FADE_LOW, phone px)
-// and the end of what is shown, the same height on both phones (Max, round 9, Widen playlist drag handles: "in between
+// and the end of what is shown, the same height on both phones (Widen playlist drag handles: "in between
 // ... not too high, not too low"; Download post images: where round 8 drew "No way to save the image"; Disable layout
 // updates: "further to the top, on the area where the fading ends"). Followed each frame: the fade's depth and the
 // phone's size glide.
@@ -209,8 +209,8 @@ function pfPlace(m, dev) {
   const top = Math.round(Math.max(floor, (mid - sr.top) / (sk || 1) - m.offsetHeight / 2) * 2) / 2;
   if (m.style.top !== top + "px") { m.style.top = top + "px"; m.style.bottom = "auto"; }
 }
-// The pills under a pair's phones are one size, the larger one's, with the shorter words in the middle (Max, round 5,
-// Autoplay control: "it would be nice if the box on the right was the same size, even if it has less text. just for
+// The pills under a pair's phones are one size, the larger one's, with the shorter words in the middle
+// (Autoplay control: "it would be nice if the box on the right was the same size, even if it has less text. just for
 // consistency"; the pair rule: same colour, same placement, now the same box)
 const TITLE_PX = 7; // a video title in the stories' phones (feed7, playerArea)
 // A pill's words measured on a hidden copy of it: one line (nowrap) or at a width (its height). The copy is marked
@@ -218,7 +218,7 @@ const TITLE_PX = 7; // a video title in the stories' phones (feed7, playerArea)
 function pillProbe(m, t, w) {
   const c = m.cloneNode(true); c.dataset.probe = "1"; c.classList.remove("pu7m", "pf7m");
   // (another pill's words replace all of this one's: a check pill's words sit in a span after its icon, and were measured
-  // together with the other pill's, which made the pair's box too wide and the pills small, Max, round 9, Disable layout
+  // together with the other pill's, which made the pair's box too wide and the pills small, Disable layout
   // updates: "Layout stays the same" smaller and on two lines under "Server: try layout B")
   if (t !== undefined) c.textContent = t;
   Object.assign(c.style, { position: "absolute", visibility: "hidden", left: "0", top: "0", bottom: "auto", transform: "none", animation: "none", paddingTop: "", paddingBottom: "",
@@ -228,7 +228,7 @@ function pillProbe(m, t, w) {
 function pillsMatch(g) {
   if (!g) return;
   const k = (g.querySelector(".dev[data-pills]") || {}).dataset?.pills, on = ENGINE.pills || ENGINE.pillsAll;
-  // as large as the phone's video title where there is room (Max, round 7.5: "there's plenty of space and text is a bit
+  // as large as the phone's video title where there is room ("there's plenty of space and text is a bit
   // too small. make it the same size as the title of the video"): the largest bold words in the phones, leaving out the
   // pills and the flying comments (a showcase, not text to read)
   // (a phone with no title of its own, drawn as grey bars: the size the stories give a video title, TITLE_PX)
@@ -238,10 +238,10 @@ function pillsMatch(g) {
   pillSet(g, [...g.querySelectorAll(".side > .t7u:not([data-probe], .pf7m)")], k ? [...(on ? PLAN_PILLS[k] || [] : []), ...(PLAN_UNDER[k] || [])] : [], ms => Math.min(...ms.map(m => m.parentElement.clientWidth)), title, true);
   pillSet(g, [...g.querySelectorAll(".side > .t7u.pf7m:not([data-probe])")], k && on ? PLAN_FADE[k] || [] : [], ms => Math.min(...ms.map(m => m.parentElement.querySelector(":scope > .dev").clientWidth * .88)), title, false);
 }
-// One box for a pair's pills: the size of the larger one, with the shorter words in the middle (Max, round 5, Autoplay
+// One box for a pair's pills: the size of the larger one, with the shorter words in the middle (Autoplay
 // control: "it would be nice if the box on the right was the same size, even if it has less text. just for consistency"),
 // sized for every pill the story shows there while it plays (texts: the engine's record of the story), so a pill never
-// grows or takes another line midway (Max, round 7.5, Remove viewer discretion dialog: "the Off pill grows to two lines
+// grows or takes another line midway (Remove viewer discretion dialog: "the Off pill grows to two lines
 // as the story plays")
 function pillSet(g, ms, texts, roomOf, title, under) {
   ms.forEach(m => { m.style.minWidth = m.style.paddingTop = m.style.paddingBottom = m.style.fontSize = m.style.width = m.style.maxWidth = m.style.whiteSpace = ""; });
@@ -255,7 +255,7 @@ function pillSet(g, ms, texts, roomOf, title, under) {
   const lay = fs => {
     ms.forEach(m => { m.style.fontSize = fs > base ? fs + "px" : ""; m.style.whiteSpace = m.style.maxWidth = m.style.width = m.style.paddingTop = m.style.paddingBottom = ""; });
     const ws = one();
-    // lines (Max, round 7.5, Hide comments that would overlap / Max comment length): as few as the room allows, and the
+    // lines (Hide comments that would overlap / Max comment length): as few as the room allows, and the
     // pair in proportion: one box width for both, the shorter pill's one line (or half the longer one's), so a pair
     // reads 1 and 1, or 1 and 2, never 3 and 4
     // (half the longer one's words, not half its box: the box's padding stays whole, and a box just wide enough for half
@@ -263,8 +263,8 @@ function pillSet(g, ms, texts, roomOf, title, under) {
     const short = Math.min(...ws), long = Math.max(...ws), li = ws.indexOf(long), lt = li < ms.length ? undefined : more[li - ms.length], lm = ms[Math.min(li, ms.length - 1)];
     let box = Math.ceil(Math.min(room, long <= short * 1.35 ? long : Math.max(short, long / 2))) + 1;
     if (long > short * 1.35) { const line = pillProbe(lm, lt, long + 1); while (box < room && pillProbe(lm, lt, box) > line * 1.9) box += 2; box = Math.min(box, Math.ceil(room)); }
-    // a short pill (two words or fewer) stays on one line: it is not broken just to match its pair (Max, round 8,
-    // Disable horizontal drag gesture: "single line for the left side")
+    // a short pill (two words or fewer) stays on one line: it is not broken just to match its pair
+    // (Disable horizontal drag gesture: "single line for the left side")
     ws.forEach((w, i) => { if (all[i].split(" ").filter(Boolean).length <= 2 && w + 1 > box) box = Math.min(Math.ceil(room), Math.ceil(w) + 1); });
     ms.forEach(m => { m.style.whiteSpace = "normal"; m.style.maxWidth = "none"; m.style.width = box + "px"; });
     const hs = ms.map(m => m.offsetHeight);
@@ -274,8 +274,8 @@ function pillSet(g, ms, texts, roomOf, title, under) {
   // too big for the room even on two lines each: the size it had
   if (fs > base && Math.max(...r.ws) > room * 2) r = lay(fs = base);
   // a pill under its phone fits the room kept under the phone from the first frame: a smaller size before more room, so
-  // the phones keep their size (Max, round 7.5, Auto captions visibility) and the pill is never cut off at the bottom of
-  // the preview (Max, round 8, Disable layout updates: "I can't see the pills": two lines at the video title's size in the
+  // the phones keep their size (Auto captions visibility) and the pill is never cut off at the bottom of
+  // the preview (Disable layout updates: "I can't see the pills": two lines at the video title's size in the
   // room of one)
   const dsc = parseFloat(getComputedStyle(g).getPropertyValue("--dsc")) || 1.7, gap = 6 / dsc;
   if (under) { const kept = Math.min(...ms.map(m => parseFloat(getComputedStyle(m.parentElement).paddingBottom) || 0));
@@ -287,7 +287,7 @@ function pillSet(g, ms, texts, roomOf, title, under) {
   if (under) { ms.forEach(m => { const sd = m.parentElement, need = r.h + gap; if (parseFloat(getComputedStyle(sd).paddingBottom) < need) sd.style.paddingBottom = need + "px"; });
     if (ms.some((m, i) => m.parentElement.style.paddingBottom !== was[i])) fitDevSoon(); }
 }
-// A pill in a phone never covers its words (Max, round 7.5, Disable pinch-to-zoom gesture: "cannot happen so refine the
+// A pill in a phone never covers its words (Disable pinch-to-zoom gesture: "cannot happen so refine the
 // engine"; the engine's record found more: Select text of descriptions and posts' "copied" pill over the dialog's Cancel,
 // Show copy message button's "Copied" over a message, Playback in feeds' Wi-Fi badge over a title). While ENGINE.pills is
 // on, a pill that lands on words slides up or down to the nearest height where it covers none, inside what the phone
@@ -301,7 +301,7 @@ function hidBehind(el, x, y, pill) {
   return false;
 }
 function pillClear(p) {
-  // data-stay keeps a pill where its story put it, here as in pillOffText (Max, Dec 3, Show Ghost mode button: the
+  // data-stay keeps a pill where its story put it, here as in pillOffText (Show Ghost mode button: the
   // snackbar belongs at the bottom; moved off the words it went up over the button the story then holds)
   const dev = p.closest(".dev"); if (!dev || p.dataset.probe || p._under || p.dataset.stay !== undefined || getComputedStyle(p).position !== "absolute") return;
   const D = dev.getBoundingClientRect(), k = D.width / dev.offsetWidth || 1, H = dev.offsetHeight, cut = +dev.dataset.cut || 0;
@@ -337,7 +337,7 @@ const playerArea = (i, overlay = "") => `<div class="dv-video" style="background
 function setOrient(dev, orient) { const [w, h] = DEV_SIZE[orient]; dev.classList.remove("port", "land"); dev.classList.add(orient); dev.style.width = w + "px"; dev.style.height = h + "px"; dev.style.setProperty("--fz7", fingerSize(w, h, +dev.dataset.fk || 1)); }
 // in a pair, a phone changing shape re-lays out the pair, and everything glides there (see fitDev)
 function rotate(dev, orient) { const g = dev.closest(".duo7.gen"); if (g) { g._turn = true; g._was = g._was || pairSnap(g); } setOrient(dev, orient); fitDevSoon(orient); }
-// Performance (Max, Nov 22): a phone turning and its caption changing in the same step, or both phones
+// Performance: a phone turning and its caption changing in the same step, or both phones
 // changing at the same moment, re-lay out the pair once, at the end of that step and before it is drawn,
 // instead of once per change (each one measured the whole pair again). While a comparison is being
 // drawn nothing is laid out until both phones are there (draw lays them out once at its end).
@@ -355,11 +355,11 @@ function fitScale(w, h, pair) {
   // the preview keeps its size during a comparison, so use all of it: room for the title, the
   // situation line, and the bottom caption only when there is one
   const canvas = $("canvas"), sit = canvas.querySelector(".sit"), foot = canvas.querySelector(".foot");
-  // only a few px of black stay above, below and beside the phones (Max, Nov 23: the phones take the room);
+  // only a few px of black stay above, below and beside the phones (the phones take the room);
   // a story where a phone turns keeps a little more, for the corners of the phone while it is mid-turn
   const t = scTurns ? 6 : 0;
   // (the situation line's room only while it shows: an empty one is not drawn, and its 4 px left a black strip under every
-  // pair; Max, round 8, Copy comments / Auto captions style: "you can still utilize more of the bottom bar/margin")
+  // pair; Copy comments / Auto captions style: "you can still utilize more of the bottom bar/margin")
   // a pair reaches as close to the bottom as the labels sit to the top (4 px; the canvas padding), nothing more under it
   // (a phone on its own keeps its old room: its box is drawn 6 px taller than the phone, and reached the progress line)
   const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
@@ -368,10 +368,10 @@ function fitScale(w, h, pair) {
 // The pair is measured, not estimated: an invisible copy with every transition switched off shows
 // the final size of everything in it (a phone that is still turning, a caption that wraps to more
 // lines, a long label), laid out side by side and stacked.
-// Performance (Max, Nov 22): a phone's drawing never changes the pair's size (each .dev has its own
+// Performance: a phone's drawing never changes the pair's size (each .dev has its own
 // width and height), so the copy is made without it, and a pair whose labels, captions, phone sizes
 // and label scale are unchanged reuses the last measurement: a comparison asks many times a second.
-// (Max, Nov 25: Quick actions top margin's wheel lagged) a slider or wheel redraws the pair at every value,
+// (Quick actions top margin's wheel lagged) a slider or wheel redraws the pair at every value,
 // a new pair each time, so the last measurements are kept for the comparison, not for one pair; digits
 // count as one shape ("12 dp" and "13 dp" take the same room: the editor's font draws digits all one width).
 const PAIR_MEMO = new Map();
@@ -389,13 +389,13 @@ function measurePair(gen) {
   base.removeAttribute("data-fit"); base.classList.add("probe7");
   base.querySelectorAll("[id]").forEach(e => e.removeAttribute("id")); base.querySelectorAll(".glide7").forEach(e => e.remove()); base.classList.remove("capgo");
   // one copy per layout, all laid out together and read after: the page is laid out once for the four
-  // instead of once per layout tried (Max, Nov 22: performance)
+  // instead of once per layout tried (performance)
   // labels beside the phones (labout side by side, labright stacked): see the CSS
   const variant = (dir, side = false, top = false) => { const v = base.cloneNode(true); v.classList.toggle("capside", side); v.classList.toggle("labright", dir === "column" && !top); v.classList.toggle("labout", dir === "row" && !top); v.style.flexDirection = dir; return v; };
   // captions beside the phones: only for portrait pairs (landscape phones are already wide)
   const portrait = !base.querySelector(".dev.land");
   // labels above the phones, side by side: taken only when it draws the phones clearly larger (a wide,
-  // short preview gives the width to the labels beside; a tall one can spare a line on top; Max, Nov 20)
+  // short preview gives the width to the labels beside; a tall one can spare a line on top)
   const probes = [variant("row"), variant("column"), portrait ? variant("row", true) : null, variant("row", false, true)];
   probes.forEach(v => v && gen.parentElement.appendChild(v));
   const [rowWH, colWH, sideWH, topWH] = probes.map(v => v ? [v.offsetWidth, v.offsetHeight] : null);
@@ -511,7 +511,7 @@ function planCut(gen) {
   // shows much less of each phone for a few per cent)
   const beside = c => Math.max(f(m.rowWH, 1, c), f(m.sideWH, 1, c), f(m.topWH, 1, c)), stacked = c => f(m.colWH, 2, c);
   // (never in a story whose phone turns: fitDev keeps those side by side, so a cut made for stacking only took
-  // the phones away; Max's verdicts, Dec 2: Enable navigation bar animations)
+  // the phones away; the verdicts, Dec 2: Enable navigation bar animations)
   const stack = !scTurns && stacked(pf.max) > beside(pf.max) * 1.15, best = c => stack ? Math.max(beside(c), stacked(c)) : beside(c);
   const most = best(pf.max) * .99, ok = c => c === 0 || pf.stops.some(([a, b]) => c >= a && c <= b);
   let need = pf.max; // the shallowest cut that gives the pair its largest size
@@ -532,16 +532,16 @@ function planCut(gen) {
     if (need < MIN_CUT && best(0) < most * .96) down = -1; // (whole is no option when it draws the pair much smaller)
     cut = up <= pf.max && up - need <= 12 ? up : down >= 0 && best(down) >= most * .96 ? down : need;
     // a pair as wide as the preview gains nothing from a deeper cut: the depth past need only leaves black under the
-    // phones (Max, round 9, Play next in queue type: "bottom black bar margin empty space can be recovered": cut 24
+    // phones (Play next in queue type: "bottom black bar margin empty space can be recovered": cut 24
     // for a part boundary left 9 px of black under the pair, against 4 above). Then the fade starts where the phones
     // fill the height, even through a part (a fade's start is soft: 12 px)
     if (cut > need && !room) { const top = best(cut) * .999; let full = need; while (full < cut && best(full) < top) full++;
       if ((cut - full) * best(cut) > SLACK_PX) cut = full; }
   }
-  // a fade deeper than today's must draw the pair clearly larger, or today's depth stays (Max's verdicts, Dec 2:
+  // a fade deeper than today's must draw the pair clearly larger, or today's depth stays (the verdicts, Dec 2:
   // Enable navigation bar animations kept only its navigation bar for no real gain)
   if (tEnd === pf.end && cut > tCut && tCut <= pf.max && best(cut) < best(tCut) * DEEP_GAIN) cut = tCut;
-  // and never smaller phones than today's crop draws them (Max, round 8, Search within channel: the engine took
+  // and never smaller phones than today's crop draws them (Search within channel: the engine took
   // today's fade away and the phones shrank)
   if (tEnd && (tEnd !== pf.end || tCut > cut) && keepToday(gen, devs, tEnd, tCut, cut, best)) return;
   if (cut === c0) return;
@@ -559,7 +559,7 @@ function keepToday(gen, devs, tEnd, tCut, cut, best) {
   if (!best) { const m = measurePair(gen), f = (wh, c) => wh ? fitScale(wh[0], wh[1] + (c0 - c), true) : 0; best = c => Math.max(f(m.rowWH, c), f(m.sideWH, c), f(m.topWH, c)); }
   if (best(tCut) <= best(cut) * 1.01) return false;
   // as shallow as draws them that large: a pair as wide as the preview takes no more off its phones than it must, and
-  // the rest of the height shows more of them (Max, round 8, Change foreground color, Dim while scrolling and others:
+  // the rest of the height shows more of them (Change foreground color, Dim while scrolling and others:
   // "the bottom black bar margin could be used to make the phones larger"; today's fade left 55 px of black under them)
   const most = best(tCut) * .999; let c = cut; while (c < tCut && best(c) < most) c = c ? c + 1 : MIN_CUT;
   c = Math.min(c, tCut);
@@ -596,8 +596,8 @@ function fitDev(orient) {
         m = measurePair(gen);
       } };
       // the cut is planned again once the labels have their real size: planned with the labels at the starting
-      // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed (Max,
-      // round 9, Play next in queue type: 9 px of black under the pair)
+      // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed
+      // (Play next in queue type: 9 px of black under the pair)
       const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
       planCut(gen); settle(); const c1 = cuts(); if (!gen.querySelector(".dev.pu7, .dev.pr7")) { planCut(gen); if (cuts() !== c1) settle(); }
     }
@@ -607,9 +607,9 @@ function fitDev(orient) {
     let pick = side >= Math.max(row, col) * 1.04 ? "side" : row >= col || scTurns ? "row" : "column";
     if (top >= S[pick] * 1.06) pick = "top";
     // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
-    // for it in size (Max's verdicts, Dec 2: Restore original titles and Search comments looked awkward)
+    // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
     if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && top >= S[pick] * TOP_COST) pick = "top";
-    // a new round of the same comparison starts in the layout the last round ended in (Max, Nov 24: Show
+    // a new round of the same comparison starts in the layout the last round ended in (Show
     // only in fullscreen flashed its labels beside the phones at each restart, before the turn put them
     // back on top): every round looks the same, and only a real change (another preview size) re-picks
     if (memoLay && S[memoLay]) pick = memoLay;
@@ -660,7 +660,7 @@ function fitDev(orient) {
 // The preview can change size while a comparison shows (its scene redrawn under it, the tab's preview area
 // opening, the window turning). The pair is laid out again at once, gliding to the layout a new pair gets
 // at that size; before, it kept the old one until the story's next round drew the pair again, which then
-// popped to it (Max, Nov 24: Voice over translation started with its Off / On labels beside the phones and
+// popped to it (Voice over translation started with its Off / On labels beside the phones and
 // jumped to the top a moment later). Fonts arriving late change the labels' size the same way.
 let canvasResized = false;
 (() => {
@@ -684,7 +684,7 @@ function setScStretch(v) { return (scStretch = v); } // set from another file
 function setScSide(v) { return (scSide = v); } // set from another file
 // scAgain: this draw is not the first since the card was selected (a toggle redrew the comparison, or a
 // round of its loop started again). A story whose motion only shows the change once reads it and draws its
-// end state at once (Docked miniplayer, Max, Dec 2: "why does the animation restart/reset every toggle")
+// end state at once (Docked miniplayer, "why does the animation restart/reset every toggle")
 let scAgain = false;
 function setScAgain(v) { return (scAgain = v); } // set from another file
 // A scenario that tells its story with a message inside the phones (toast7, check7, a .toastin pill)
@@ -704,7 +704,7 @@ const toldInside = fn => /toast7\(|check7\(|toastin|dlgPill\(/.test(String(fn));
 // The situation line: the first one of a story is there with the phones (it used to fade in 160 ms
 // after them); a later, different line crossfades; the same line again (each new run) stays put.
 // The blue line over a comparison only says what the drawing can't show: time passing, the app in the
-// background, a tablet, a vibration, a step in a sequence (Max, Nov 20: every line that only named the
+// background, a tablet, a vibration, a step in a sequence (every line that only named the
 // screen or the gesture drawn was redundant). Such a line passes keep = true; the rest are dropped here,
 // so a new scenario has no line unless it asks for one, and the empty line takes no room.
 function situation(text, keep) {
@@ -733,7 +733,7 @@ function setFoot(text) {
 const BUZZ_MS = 120; // the drawn tremble and the phone's own vibration last the same and start together
 // Haptics a Morphe setting switches on and off: a feature's own "... haptic feedback" switch (Hold gesture:
 // HoldGestureController.haptic returns early when it is off; Swipe controls: config.shouldEnableHapticFeedback()). Every
-// buzz a story of that feature (its Morphe patch) draws follows the switch (Max, Dec 4: "Enable haptic feedback" must
+// buzz a story of that feature (its Morphe patch) draws follows the switch ("Enable haptic feedback" must
 // influence the other Hold gesture animations): the switch's own story compares its two sides (the vibrate mark crossed
 // out on Off); any other story of the feature draws the buzz while the switch is on and no mark at all while it is off.
 // Found from the catalogue, so a new feature with such a switch follows it by itself. (YouTube's own haptics, the
@@ -767,13 +767,13 @@ const atNow = (ms, f, side) => clock.after("steps", ms * scStretch, () => { cons
 // While a comparison is being drawn its steps are collected (scCollect) and then started together, with
 // any idle lead-in trimmed: the first thing that happens comes at most LEAD_MS after the phones appear,
 // in every story, whatever times it was written with (an 0.8 s wait with nothing moving read as lag).
-const LEAD_MS = 60; // Max, Nov 24: no delays anywhere, a story starts as its button is pressed
+const LEAD_MS = 60; // no delays anywhere, a story starts as its button is pressed
 let scCollect = null;
 function setScCollect(v) { return (scCollect = v); } // set from another file
 const at = (ms, f) => { if (scCollect) { scCollect.push([ms, f, scSide]); return; } return atNow(ms, f, scSide); };
 // A wait that is the story itself (a button that stays up a while, then hides): at(0, KEEP) starts the clock
 // at once, so the lead-in trim above keeps the wait (Auto hide skip button hid at once: its only step was the
-// hide, so the 2.8 s before it counted as idle lead-in; Max, Nov 29)
+// hide, so the 2.8 s before it counted as idle lead-in)
 const KEEP = () => {};
 // steps due at the same moment (the two phones' turns, say) run in one timer, in the order they were
 // written, so their layout work is done once for both (see fitDevSoon)
@@ -788,12 +788,12 @@ function startCollected(list) {
   })));
 }
 // One way for every finger to arrive (stage demos, phone stories, the tutorial): it fades in where
-// it lands (Max, round 140: "a fade in, rather than a pop in", for every animation). A hidden finger
+// it lands ("a fade in, rather than a pop in", for every animation). A hidden finger
 // is first put in its place with transitions off: a finger just made or just reset had no drawn
 // start to fade from, so it popped in, and one hidden elsewhere slid in from its last spot.
 const FINGER_FADE = 200;
 // A finger that fades in lands on the screen; moving it on from there before it taps is a drag, so it
-// shows its hold ring (Max, Nov 25: Pinch-to-zoom's fingers had none; every drag in every story). After
+// shows its hold ring (Pinch-to-zoom's fingers had none; every drag in every story). After
 // a tap it is lifted, and a move is only the hand going to the next spot.
 function fingerShow(f, x, y, ms = 0) {
   if (!f.classList.contains("show")) { f.style.transition = "none"; f.style.left = x + "px"; f.style.top = y + "px"; void f.offsetWidth; ms = 0; f._lifted = false; f.classList.remove("hold"); }
@@ -804,8 +804,8 @@ function fingerShow(f, x, y, ms = 0) {
 function fingerTo(f, x, y, ms = 0) { fingerShow(f, x, y, ms); }
 function tapF(f) { f._lifted = true; f.classList.remove("hold", "tap"); void f.offsetWidth; f.classList.add("tap"); }
 const miniSeek = (pct = 30, marks = []) => `<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#ff0033;transition:width .9s linear"></div>${marks.map(m => `<i style="position:absolute;left:${m}%;top:-1px;width:2px;height:5px;background:#000"></i>`).join("")}</div>`;
-// the time over the mini seekbar, as YouTube puts it: just above the bar's left end, never on it (Max, Nov 25:
-// "Copy timestamp by default" drew it across the seekbar); one helper for every story with a time
+// the time over the mini seekbar, as YouTube puts it: just above the bar's left end, never on it
+// ("Copy timestamp by default" drew it across the seekbar); one helper for every story with a time
 const miniTime = (txt, cls = "") => `<div class="mtm7${cls ? " " + cls : ""}" style="position:absolute;left:8%;bottom:calc(16% + 6px);font-size:8px;line-height:1;color:#ddd;white-space:nowrap">${txt}</div>`;
 const miniVideo = (i = 0, h = "100%") => `<div style="position:absolute;left:0;right:0;top:0;height:${h};background:${ART[i]}"></div>`;
 function haptic(eventLabel, script) {
@@ -820,7 +820,7 @@ function haptic(eventLabel, script) {
     // the event is the situation line; vibrates / no vibration is what the buzz icon (or the crossed-out
     // one) shows on each phone, so there is no caption repeating it under them. No line when the phones
     // already say the event (the "Release to cancel" pill, the held finger with its 2x pill)
-    if (eventLabel) situation(eventLabel); // no blue line on the haptics stories (Max, Nov 20)
+    if (eventLabel) situation(eventLabel); // no blue line on the haptics stories
     return "";
   };
 }

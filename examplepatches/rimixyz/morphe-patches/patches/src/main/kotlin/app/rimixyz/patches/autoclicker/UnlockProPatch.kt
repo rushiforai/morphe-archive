@@ -33,8 +33,7 @@ private const val PREFS_HELPER = "Lo2/g;"
 @Suppress("unused")
 val unlockProPatch = patch(
     name = "Unlock Pro",
-    description = "Unlocks local Pro features and removes ads. Enable Auto Clicker in Accessibility. " +
-        "On Android 17, use Allow restricted settings in the app info menu first if needed.",
+    description = "Unlocks local Pro features and removes ads. Requires Accessibility (on Android 17, enable Allow restricted settings in app info first if needed).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AUTOCLICKER)

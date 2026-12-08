@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import dev.materialtidal.extension.tidal.cache.DynamicCacheConfig;
+import dev.materialtidal.extension.tidal.cache.DynamicCacheRegistry;
 import dev.materialtidal.extension.tidal.crossfade.CrossfadeBottomSheet;
 import dev.materialtidal.extension.tidal.crossfade.CrossfadeTidalBridge;
 import dev.materialtidal.extension.tidal.gestures.TrackSwipeConfig;
@@ -49,6 +51,7 @@ import dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.Expressiv
 import dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.Palette;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
+import dev.materialtidal.extension.tidal.widget.ExpressiveWidgetBridge;
 
 import static dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.applyGroupedCardBg;
 import static dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.createRoundedDrawable;
@@ -79,7 +82,9 @@ public final class PatchSettingsBottomSheet {
     private static final int PAGE_SCREEN_MEDIA = 403;
     private static final int PAGE_SCREEN_SEARCH = 404;
     private static final int PAGE_SCREEN_SHEETS = 405;
+    private static final int PAGE_SCREEN_WIDGETS = 406;
     private static final int PAGE_LINN = 501;
+    private static final int PAGE_PERFORMANCE_CACHE = 502;
 
     private static final int RELOAD_NONE = 0;
     private static final int RELOAD_ACTIVITY = 1;
@@ -90,6 +95,8 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_AMOLED_PURE_BLACK,
             PatchSettingsPrefs.OPT_MONET_PALETTE_STYLE,
             PatchSettingsPrefs.OPT_EXPRESSIVE_SHAPES,
+            PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SHAPES,
+            PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SPIN,
     };
     private static final int[] OPT_IDS_THEME_GLASS = {
             PatchSettingsPrefs.OPT_EXPRESSIVE_GLASS_BLUR,
@@ -159,11 +166,25 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_EXPRESSIVE_POPUP_MENUS,
             PatchSettingsPrefs.OPT_EXPRESSIVE_DIALOGS,
     };
+    private static final int[] OPT_IDS_SCREEN_WIDGETS = {
+            PatchSettingsPrefs.OPT_WIDGET_COLOR_STYLE,
+            PatchSettingsPrefs.OPT_WIDGET_CORNER_STYLE,
+            PatchSettingsPrefs.OPT_WIDGET_SHOW_FAVORITE,
+    };
     private static final int[] OPT_IDS_LINN = {
             PatchSettingsPrefs.OPT_LINN_AUDIO_QUALITY,
             PatchSettingsPrefs.OPT_LINN_STREAM_MODE,
             PatchSettingsPrefs.OPT_LINN_AUTO_WAKE,
             PatchSettingsPrefs.OPT_LINN_MANUAL_IP,
+    };
+    private static final int[] OPT_IDS_CACHE = {
+            PatchSettingsPrefs.OPT_CACHE_ENABLED,
+            PatchSettingsPrefs.OPT_CACHE_PROFILE,
+            PatchSettingsPrefs.OPT_CACHE_PAGES_PLAYLISTS,
+            PatchSettingsPrefs.OPT_CACHE_TAB_PRESERVATION,
+            PatchSettingsPrefs.OPT_CACHE_PALETTE,
+            PatchSettingsPrefs.OPT_CACHE_IMAGE_TUNING,
+            PatchSettingsPrefs.OPT_CACHE_LYRICS_DISK,
     };
 
     private static WeakReference<Dialog> activeDialogRef = new WeakReference<>(null);
@@ -278,6 +299,10 @@ public final class PatchSettingsBottomSheet {
                 ExpressivePlayerBridge.refreshActivePlayer();
             } catch (Throwable ignored) {
             }
+            try {
+                ExpressiveWidgetBridge.refreshAllWidgets(activity);
+            } catch (Throwable ignored) {
+            }
             PatchSettingsBridge.notifySettingsItemChanged();
             renderChrome();
         }
@@ -310,6 +335,10 @@ public final class PatchSettingsBottomSheet {
                     ExpressivePlayerBridge.refreshActivePlayer();
                 } catch (Throwable ignored) {
                 }
+            }
+            try {
+                ExpressiveWidgetBridge.refreshAllWidgets(activity);
+            } catch (Throwable ignored) {
             }
             PatchSettingsBridge.notifySettingsItemChanged();
             renderChrome();
@@ -470,8 +499,14 @@ public final class PatchSettingsBottomSheet {
                 case PAGE_SCREEN_SHEETS:
                     populateScreenSheetsPage();
                     break;
+                case PAGE_SCREEN_WIDGETS:
+                    populateScreenWidgetsPage();
+                    break;
                 case PAGE_LINN:
                     populateLinnPage();
+                    break;
+                case PAGE_PERFORMANCE_CACHE:
+                    populatePerformanceCachePage();
                     break;
                 default:
                     populateRootPage();
@@ -661,6 +696,15 @@ public final class PatchSettingsBottomSheet {
                         () -> openSubPage(PAGE_SCREEN_SHEETS)
                 ));
             }
+            if (MaterialYouConfig.isExpressiveWidgetPatchInstalled()) {
+                screenRows.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_GRID,
+                        de ? "Homescreen-Widgets" : "Homescreen Widgets",
+                        null,
+                        getSummaryForPage(PAGE_SCREEN_WIDGETS),
+                        () -> openSubPage(PAGE_SCREEN_WIDGETS)
+                ));
+            }
             if (!screenRows.isEmpty()) {
                 addSectionHeader(de ? "App-Ansichten" : "App Screens");
                 addGroupedSection(screenRows);
@@ -678,6 +722,20 @@ public final class PatchSettingsBottomSheet {
                         () -> openSubPage(PAGE_LINN)
                 ));
                 addGroupedSection(linnRows);
+            }
+
+            // 7. Leistung & Caching
+            if (DynamicCacheConfig.isDynamicCacheInstalled()) {
+                addSectionHeader(de ? "Leistung & Caching" : "Performance & Caching");
+                List<View> cacheRows = new ArrayList<>();
+                cacheRows.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_BOLT,
+                        de ? "Dynamisches Smart-Caching" : "Dynamic Smart Caching",
+                        null,
+                        getSummaryForPage(PAGE_PERFORMANCE_CACHE),
+                        () -> openSubPage(PAGE_PERFORMANCE_CACHE)
+                ));
+                addGroupedSection(cacheRows);
             }
 
             if (contentContainer.getChildCount() == 0) {
@@ -725,6 +783,28 @@ public final class PatchSettingsBottomSheet {
                         MaterialYouConfig::isExpressiveShapesEnabled,
                         v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_SHAPES, v),
                         RELOAD_APP_RESTART,
+                        false,
+                        null
+                ));
+                monetGroup.add(createToggleRow(
+                        PatchSettingsIcons.ICON_SHAPES,
+                        de ? "Expressive Cover-Formen" : "Expressive cover shapes",
+                        de ? "M3-Expressive-Formen für alle Song-, Playlist- & Mix-Cover"
+                                : "M3 Expressive shapes for all song, playlist & mix artwork",
+                        MaterialYouConfig::isExpressiveCoverShapesEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SHAPES, v),
+                        RELOAD_NONE,
+                        false,
+                        null
+                ));
+                monetGroup.add(createToggleRow(
+                        PatchSettingsIcons.ICON_SHAPES,
+                        de ? "Spielende Cover drehen & morphen" : "Spin & morph playing covers",
+                        de ? "Aktuell spielende Songs, Playlists & Mixe sanft drehen und morphen"
+                                : "Smoothly rotate and morph artwork for currently playing songs, playlists & mixes",
+                        MaterialYouConfig::isExpressiveCoverSpinEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SPIN, v),
+                        RELOAD_NONE,
                         false,
                         null
                 ));
@@ -1353,6 +1433,58 @@ public final class PatchSettingsBottomSheet {
             addGroupedSection(sheetGroup);
         }
 
+        private void populateScreenWidgetsPage() {
+            addSectionHeader(de ? "Homescreen-Widgets" : "Homescreen Widgets");
+            List<View> widgetGroup = new ArrayList<>();
+            widgetGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_PALETTE,
+                    de ? "Widget-Farbstil" : "Widget color style",
+                    de ? "Monet-Farbquelle für Pill, Card, Art & Split-Widgets"
+                            : "Monet color source across Pill, Card, Art & Split widgets",
+                    new Choice[]{
+                            new Choice(MaterialYouConfig.WIDGET_COLOR_COVER_MONET, "Cover + Monet"),
+                            new Choice(MaterialYouConfig.WIDGET_COLOR_SYSTEM_MONET, "System Monet"),
+                            new Choice(MaterialYouConfig.WIDGET_COLOR_VIBRANT, de ? "Kräftig" : "Vibrant"),
+                    },
+                    MaterialYouConfig::getWidgetColorStyle,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_WIDGET_COLOR_STYLE, v),
+                    RELOAD_NONE,
+                    false
+            ));
+            widgetGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_SHAPES,
+                    de ? "Ecken-Geometrie" : "Corner geometry",
+                    null,
+                    new Choice[]{
+                            new Choice(MaterialYouConfig.WIDGET_CORNER_PILL, "Expressive Pill"),
+                            new Choice(MaterialYouConfig.WIDGET_CORNER_ROUNDED, de ? "Abgerundet (20dp)" : "Rounded (20dp)"),
+                    },
+                    MaterialYouConfig::getWidgetCornerStyle,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_WIDGET_CORNER_STYLE, v),
+                    RELOAD_NONE,
+                    false
+            ));
+            widgetGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_HEART,
+                    de ? "Favoriten-Herz anzeigen" : "Show Favorite heart button",
+                    de ? "Blendet den Favoriten-Button in breiten & großen Widgets ein"
+                            : "Shows the Favorite heart button on wide and expanded widgets",
+                    MaterialYouConfig::isWidgetShowFavorite,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_WIDGET_SHOW_FAVORITE, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            addGroupedSection(widgetGroup);
+
+            addSingleInfoCard(
+                    PatchSettingsIcons.ICON_GRID,
+                    de ? "4 skalierbare M3-Widgets verfügbar" : "4 scalable M3 widgets available",
+                    de ? "TIDAL · M3 Pill, M3 Expressive Card, M3 Cover Art & M3 Split Pill im Widget-Picker deines Launchers."
+                            : "TIDAL · M3 Pill, M3 Expressive Card, M3 Cover Art & M3 Split Pill in your launcher's widget picker."
+            );
+        }
+
         private void populateLinnPage() {
             addSectionHeader(de ? "Audio & Streaming" : "Audio & streaming");
             List<View> audioGroup = new ArrayList<>();
@@ -1410,6 +1542,162 @@ public final class PatchSettingsBottomSheet {
                     this::showLinnIpInputDialog
             ));
             addGroupedSection(deviceGroup);
+        }
+
+        private void populatePerformanceCachePage() {
+            addSectionHeader(de ? "Allgemein & Budget" : "General & budget");
+            List<View> generalGroup = new ArrayList<>();
+            generalGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_BOLT,
+                    de ? "Dynamisches Smart-Caching" : "Dynamic smart caching",
+                    de ? "Beschleunigt Seiten, Playlists, Tabs, Paletten & Lyrics"
+                            : "Speeds up pages, playlists, tabs, palettes & lyrics",
+                    DynamicCacheConfig::isDynamicCacheEnabled,
+                    v -> {
+                        PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_CACHE_ENABLED, v);
+                        if (!v) {
+                            DynamicCacheRegistry.clearAll(activity, activity);
+                        }
+                    },
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            generalGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_SLIDER,
+                    de ? "Speicher- & Cache-Profil" : "Memory & cache profile",
+                    de ? ("Geräte-RAM-Klasse: " + DynamicCacheConfig.getDetectedMemoryClassMb() + " MB")
+                            : ("App memory class: " + DynamicCacheConfig.getDetectedMemoryClassMb() + " MB"),
+                    new Choice[]{
+                            new Choice(DynamicCacheConfig.PROFILE_CONSERVATIVE, de ? "Sparsam" : "Conservative"),
+                            new Choice(DynamicCacheConfig.PROFILE_BALANCED, de ? "Ausgewogen" : "Balanced"),
+                            new Choice(DynamicCacheConfig.PROFILE_AGGRESSIVE, de ? "Aggressiv" : "Aggressive"),
+                    },
+                    DynamicCacheConfig::getCacheProfile,
+                    v -> {
+                        PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_CACHE_PROFILE, v);
+                        DynamicCacheRegistry.applyBudgets();
+                    },
+                    RELOAD_NONE,
+                    false
+            ));
+            addGroupedSection(generalGroup);
+
+            addSectionHeader(de ? "Cache-Module" : "Cache modules");
+            List<View> modulesGroup = new ArrayList<>();
+            modulesGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PLAYLIST,
+                    de ? "Seiten, Playlists & Suche (SWR)" : "Pages, Playlists & Search (SWR)",
+                    de ? "Stale-While-Revalidate + RAM-Cache mit automatischer Aktualisierung"
+                            : "Stale-While-Revalidate + RAM cache with automatic mutation invalidation",
+                    () -> PatchSettingsPrefs.getBoolean(
+                            PatchSettingsPrefs.OPT_CACHE_PAGES_PLAYLISTS,
+                            DynamicCacheConfig.defaultPagesAndPlaylistsCacheEnabled()
+                    ),
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_CACHE_PAGES_PLAYLISTS, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            modulesGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_NAVBAR,
+                    de ? "Tabs im Speicher behalten" : "Keep root tabs alive",
+                    de ? "Sofortiges Umschalten zwischen Home, Explore & Sammlung"
+                            : "Instant switching between Home, Explore & Collection without reloads",
+                    () -> PatchSettingsPrefs.getBoolean(
+                            PatchSettingsPrefs.OPT_CACHE_TAB_PRESERVATION,
+                            DynamicCacheConfig.defaultTabPreservationEnabled()
+                    ),
+                    v -> {
+                        PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_CACHE_TAB_PRESERVATION, v);
+                        if (!v) {
+                            dev.materialtidal.extension.tidal.cache.TabFragmentCacheController.evictInactiveTabs(activity);
+                        }
+                    },
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            modulesGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PALETTE,
+                    de ? "Cover-Paletten-Cache" : "Instant cover palette cache",
+                    de ? "Sofortige adaptive Farben beim Öffnen bekannter Cover"
+                            : "Instant adaptive colors on first frame for known covers",
+                    () -> PatchSettingsPrefs.getBoolean(
+                            PatchSettingsPrefs.OPT_CACHE_PALETTE,
+                            DynamicCacheConfig.defaultPaletteCacheEnabled()
+                    ),
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_CACHE_PALETTE, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            modulesGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_GRID,
+                    de ? "Coil-Bildcache-Tuning" : "Coil image cache tuning",
+                    de ? "Überspringt unnötige Revalidierung bei unveränderlichen Cover-URLs (Neustart)"
+                            : "Skips redundant revalidation for immutable CDN artwork (restart)",
+                    () -> PatchSettingsPrefs.getBoolean(
+                            PatchSettingsPrefs.OPT_CACHE_IMAGE_TUNING,
+                            DynamicCacheConfig.defaultImageCacheTuningEnabled()
+                    ),
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_CACHE_IMAGE_TUNING, v),
+                    RELOAD_APP_RESTART,
+                    false,
+                    null
+            ));
+            modulesGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_LYRICS,
+                    de ? "Persistenter Lyrics-Disk-Cache" : "Persistent lyrics disk cache",
+                    de ? "Speichert geladene Karaoke-Lyrics dauerhaft auf dem Gerät"
+                            : "Persists fetched karaoke lyrics across app restarts",
+                    () -> PatchSettingsPrefs.getBoolean(
+                            PatchSettingsPrefs.OPT_CACHE_LYRICS_DISK,
+                            DynamicCacheConfig.defaultLyricsDiskCacheEnabled()
+                    ),
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_CACHE_LYRICS_DISK, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            addGroupedSection(modulesGroup);
+
+            addSectionHeader(de ? "Statistik & Wartung" : "Statistics & maintenance");
+            Context ctx = contentContainer.getContext();
+            LinearLayout statsRow = new LinearLayout(ctx);
+            statsRow.setOrientation(LinearLayout.VERTICAL);
+            statsRow.setClickable(false);
+            statsRow.setPadding(dp(density, 16f), dp(density, 14f), dp(density, 16f), dp(density, 14f));
+
+            final TextView statsTv = new TextView(ctx);
+            statsTv.setText(DynamicCacheRegistry.formatStatsSummary(de));
+            statsTv.setTextColor(palette.onSurfaceVar);
+            statsTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            statsTv.setLineSpacing(dpf(density, 3f), 1f);
+            statsRow.addView(statsTv);
+
+            TextView clearBtn = createDialogActionButton(
+                    ctx,
+                    de ? "Alle Caches leeren" : "Clear all caches",
+                    palette.primaryContainer,
+                    palette.onPrimaryContainer,
+                    palette.primary
+            );
+            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            btnLp.topMargin = dp(density, 12f);
+            clearBtn.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                DynamicCacheRegistry.clearAll(activity, activity);
+                statsTv.setText(DynamicCacheRegistry.formatStatsSummary(de));
+            });
+            statsRow.addView(clearBtn, btnLp);
+
+            List<View> statsList = new ArrayList<>();
+            statsList.add(statsRow);
+            addGroupedSection(statsList);
         }
 
         // ---- Shared Control Row Factories ----
@@ -2104,8 +2392,12 @@ public final class PatchSettingsBottomSheet {
                     return de ? "Suche & Entdecken" : "Search & Explore";
                 case PAGE_SCREEN_SHEETS:
                     return de ? "Bottom Sheets & Menüs" : "Bottom Sheets & Menus";
+                case PAGE_SCREEN_WIDGETS:
+                    return de ? "Homescreen-Widgets" : "Homescreen Widgets";
                 case PAGE_LINN:
                     return "Linn Majik DSM";
+                case PAGE_PERFORMANCE_CACHE:
+                    return de ? "Leistung & Caching" : "Performance & Caching";
                 default:
                     return "MaterialTidal";
             }
@@ -2171,10 +2463,24 @@ public final class PatchSettingsBottomSheet {
                     return s == MaterialYouConfig.SHEET_CORNER_EXTRA_EXPRESSIVE ? "32 dp"
                             : (s == MaterialYouConfig.SHEET_CORNER_ROUNDED ? "20 dp" : "28 dp");
                 }
+                case PAGE_SCREEN_WIDGETS: {
+                    int s = MaterialYouConfig.getWidgetColorStyle();
+                    return s == MaterialYouConfig.WIDGET_COLOR_SYSTEM_MONET ? "System Monet"
+                            : (s == MaterialYouConfig.WIDGET_COLOR_VIBRANT ? (de ? "Kräftig" : "Vibrant") : "Cover + Monet");
+                }
                 case PAGE_LINN: {
                     int q = LinnConfig.getAudioQualityMode();
                     return q == LinnConfig.QUALITY_HI_RES ? "Hi-Res"
                             : (q == LinnConfig.QUALITY_LOSSLESS ? "Lossless" : "High");
+                }
+                case PAGE_PERFORMANCE_CACHE: {
+                    if (!DynamicCacheConfig.isDynamicCacheEnabled()) {
+                        return de ? "Aus" : "Off";
+                    }
+                    int p = DynamicCacheConfig.getCacheProfile();
+                    if (p == DynamicCacheConfig.PROFILE_CONSERVATIVE) return de ? "Sparsam" : "Conservative";
+                    if (p == DynamicCacheConfig.PROFILE_AGGRESSIVE) return de ? "Aggressiv" : "Aggressive";
+                    return de ? "Ausgewogen" : "Balanced";
                 }
                 default:
                     return "";
@@ -2195,7 +2501,9 @@ public final class PatchSettingsBottomSheet {
                 case PAGE_SCREEN_MEDIA: return OPT_IDS_SCREEN_MEDIA;
                 case PAGE_SCREEN_SEARCH: return OPT_IDS_SCREEN_SEARCH;
                 case PAGE_SCREEN_SHEETS: return OPT_IDS_SCREEN_SHEETS;
+                case PAGE_SCREEN_WIDGETS: return OPT_IDS_SCREEN_WIDGETS;
                 case PAGE_LINN: return OPT_IDS_LINN;
+                case PAGE_PERFORMANCE_CACHE: return OPT_IDS_CACHE;
                 default: return new int[0];
             }
         }
@@ -2210,6 +2518,8 @@ public final class PatchSettingsBottomSheet {
                         if (MaterialYouConfig.isAmoledPureBlack() != MaterialYouConfig.defaultAmoledPureBlack()) c++;
                         if (MaterialYouConfig.getMonetPaletteStyle() != MaterialYouConfig.defaultMonetPaletteStyle()) c++;
                         if (MaterialYouConfig.isExpressiveShapesEnabled() != MaterialYouConfig.defaultExpressiveShapesEnabled()) c++;
+                        if (MaterialYouConfig.isExpressiveCoverShapesEnabled() != MaterialYouConfig.defaultExpressiveCoverShapesEnabled()) c++;
+                        if (MaterialYouConfig.isExpressiveCoverSpinEnabled() != MaterialYouConfig.defaultExpressiveCoverSpinEnabled()) c++;
                     }
                     return c;
                 }
@@ -2325,6 +2635,15 @@ public final class PatchSettingsBottomSheet {
                     }
                     return c;
                 }
+                case PAGE_SCREEN_WIDGETS: {
+                    int c = 0;
+                    if (MaterialYouConfig.isExpressiveWidgetPatchInstalled()) {
+                        if (MaterialYouConfig.getWidgetColorStyle() != MaterialYouConfig.defaultWidgetColorStyle()) c++;
+                        if (MaterialYouConfig.getWidgetCornerStyle() != MaterialYouConfig.defaultWidgetCornerStyle()) c++;
+                        if (MaterialYouConfig.isWidgetShowFavorite() != MaterialYouConfig.defaultWidgetShowFavorite()) c++;
+                    }
+                    return c;
+                }
                 case PAGE_LINN: {
                     int c = 0;
                     if (MaterialYouConfig.isLinnDsmPatchInstalled()) {
@@ -2336,6 +2655,24 @@ public final class PatchSettingsBottomSheet {
                         if (curIp == null) curIp = "";
                         if (defIp == null) defIp = "";
                         if (!curIp.equals(defIp)) c++;
+                    }
+                    return c;
+                }
+                case PAGE_PERFORMANCE_CACHE: {
+                    int c = 0;
+                    if (DynamicCacheConfig.isDynamicCacheInstalled()) {
+                        if (DynamicCacheConfig.isDynamicCacheEnabled() != DynamicCacheConfig.defaultDynamicCacheEnabled()) c++;
+                        if (DynamicCacheConfig.getCacheProfile() != DynamicCacheConfig.defaultCacheProfile()) c++;
+                        if (PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_CACHE_PAGES_PLAYLISTS, DynamicCacheConfig.defaultPagesAndPlaylistsCacheEnabled())
+                                != DynamicCacheConfig.defaultPagesAndPlaylistsCacheEnabled()) c++;
+                        if (PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_CACHE_TAB_PRESERVATION, DynamicCacheConfig.defaultTabPreservationEnabled())
+                                != DynamicCacheConfig.defaultTabPreservationEnabled()) c++;
+                        if (PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_CACHE_PALETTE, DynamicCacheConfig.defaultPaletteCacheEnabled())
+                                != DynamicCacheConfig.defaultPaletteCacheEnabled()) c++;
+                        if (PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_CACHE_IMAGE_TUNING, DynamicCacheConfig.defaultImageCacheTuningEnabled())
+                                != DynamicCacheConfig.defaultImageCacheTuningEnabled()) c++;
+                        if (PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_CACHE_LYRICS_DISK, DynamicCacheConfig.defaultLyricsDiskCacheEnabled())
+                                != DynamicCacheConfig.defaultLyricsDiskCacheEnabled()) c++;
                     }
                     return c;
                 }

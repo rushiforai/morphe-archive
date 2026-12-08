@@ -125,12 +125,6 @@ internal object PlayQueueTouchCallbackClearViewFingerprint : Fingerprint(
     returnType = "V",
 )
 
-internal object NavigatorInitFingerprint : Fingerprint(
-    definingClass = "Lzlc;",
-    name = "<init>",
-    returnType = "V",
-)
-
 internal object SleepTimerControllerInitFingerprint : Fingerprint(
     definingClass = "Lcom/tidal/android/feature/sleeptimer/domain/SleepTimerController;",
     name = "<init>",

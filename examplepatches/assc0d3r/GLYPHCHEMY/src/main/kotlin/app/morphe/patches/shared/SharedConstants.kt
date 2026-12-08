@@ -29,6 +29,8 @@ object Constants {
      * would fail to resolve the members it binds to.
      */
     const val GBOARD_TARGET_VERSION = "18.8.1.1022711984-beta-arm64-v8a"
+    const val GBOARD_18_8_3_TARGET_VERSION = "18.8.3.1022711984-beta-arm64-v8a"
+    const val GBOARD_18_8_3_RELEASE_TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
 
     val COMPATIBILITY_GBOARD = Compatibility(
         name = "Gboard",
@@ -39,6 +41,14 @@ object Constants {
             AppTarget(
                 version = GBOARD_TARGET_VERSION,
                 description = "Download com.google.android.inputmethod.latin v$GBOARD_TARGET_VERSION (arm64-v8a) from APKMirror"
+            ),
+            AppTarget(
+                version = GBOARD_18_8_3_TARGET_VERSION,
+                description = "Download com.google.android.inputmethod.latin v$GBOARD_18_8_3_TARGET_VERSION (arm64-v8a) from APKMirror"
+            ),
+            AppTarget(
+                version = GBOARD_18_8_3_RELEASE_TARGET_VERSION,
+                description = "Download com.google.android.inputmethod.latin v$GBOARD_18_8_3_RELEASE_TARGET_VERSION (arm64-v8a) from APKMirror"
             )
         )
     )

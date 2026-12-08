@@ -95,11 +95,12 @@ internal object AccountsUpdateListenerFingerprint : Fingerprint(
 /** `AccountManager.addAccount("com.google", ...)` with an "introMessage" option. */
 internal object AddAccountFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf(
-        "Landroid/app/Activity;",
-        "Landroid/accounts/AccountManagerCallback;",
-        "Ljava/lang/CharSequence;",
-    ),
+    // 2026.11.13 added a Bundle of extra options as a fourth parameter, so the parameters are not
+    // part of the fingerprint: "introMessage" is only used here.
+    custom = { method, _ ->
+        method.parameterTypes.take(2).map { it.toString() } ==
+            listOf("Landroid/app/Activity;", "Landroid/accounts/AccountManagerCallback;")
+    },
     strings = listOf("introMessage", "com.google"),
     filters = listOf(
         methodCall(smali = "Landroid/accounts/AccountManager;->addAccount(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Landroid/os/Bundle;Landroid/app/Activity;Landroid/accounts/AccountManagerCallback;Landroid/os/Handler;)Landroid/accounts/AccountManagerFuture;"),

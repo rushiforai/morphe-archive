@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceContext
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.noam.patches.chesscom.misc.settings.settingsPatch
@@ -29,6 +30,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 private const val EXTENSION_CLASS = "${Constants.EXTENSION_PACKAGE}/gamereview/GameReviewExtension;"
 private const val GAME_REVIEW = "${Constants.EXTENSION_PACKAGE}/gamereview/GameReview;"
@@ -131,6 +134,292 @@ private val lichessMarksResourcePatch = patch(
     }
 }
 
+/**
+ * Chess.com's explanation engine scores the second line as a mate even when the played move
+ * already wins, then marks the played move as missed. Its `Node::best()` returns that
+ * alternative, so this patch makes it return the played child when the alternative is the mate
+ * sentinel and the played child is not losing for the mover. The engine library is 52 MB, so it
+ * is edited in place during patching instead of being shipped in the bundle.
+ */
+private val ceeLogger = java.util.logging.Logger.getLogger("Unlimited Game Review")
+
+private val ceeBestMovePatch = patch(
+    description = "Fixes a false missed move in the coach's review: when the best line is a mate " +
+        "that the played move already avoids, the move is no longer called missed.",
+) {
+    execute {
+        val apk = inputApk()
+        if (apk == null) {
+            ceeLogger.warning("The input APK is not reachable; the explanation engine fix is skipped")
+            return@execute
+        }
+        val entry = listOf("lib/arm64-v8a/libcee.so", "lib/armeabi-v7a/libcee.so")
+            .firstOrNull { candidate -> java.util.zip.ZipFile(apk).use { it.getEntry(candidate) != null } }
+        if (entry == null) {
+            ceeLogger.info("libcee.so is not in this APK; the explanation engine fix is skipped")
+            return@execute
+        }
+        if (!entry.contains("arm64-v8a")) {
+            ceeLogger.warning("libcee.so is 32-bit here; the explanation engine fix is not applied")
+            return@execute
+        }
+        var bytes = java.util.zip.ZipFile(apk).use { zip ->
+            val item = zip.getEntry(entry) ?: return@execute
+            zip.getInputStream(item).use { it.readBytes() }
+        }
+        // The stub and the mock carry absolute addresses from the 4.10.33 library, so the older
+        // supported versions are left untouched.
+        if (bytes.size != CEE_41033_ARM64_SIZE) {
+            ceeLogger.info("libcee.so is not the 4.10.33 arm64 build; the explanation engine fix is skipped")
+            return@execute
+        }
+        val patched = patchCeeBest(bytes)
+        if (patched == 0) {
+            ceeLogger.warning("libcee.so has no known Node::best(); the explanation engine fix is skipped")
+            return@execute
+        }
+        val mocked = patchCeeMock(bytes)
+        if (mocked != null) {
+            bytes = mocked
+            ceeLogger.info("Embedded the compact mock into libcee.so")
+        } else {
+            ceeLogger.info("libcee.so is not the 4.10.33 arm64 build; the compact mock is not embedded")
+        }
+        val target = resourceFile(entry, false)
+        target.parentFile.mkdirs()
+        target.writeBytes(bytes)
+        ceeLogger.info("Patched $patched Node::best() function(s) in libcee.so")
+    }
+}
+
+/** The APK being patched; resource files alone do not include the native libraries. */
+private fun inputApk(): java.io.File? = try {
+    val context = resourceContext
+    val field = context.javaClass.getDeclaredField("config")
+    field.isAccessible = true
+    val config = field.get(context)
+    val method = config.javaClass.getDeclaredMethod("getApkFile\$morphe_patcher")
+    method.isAccessible = true
+    method.invoke(config) as? java.io.File
+} catch (t: Throwable) {
+    null
+}
+
+/** ARM64 replacement for `Node::best()`: keep the played child for a bogus mate alternative. */
+private val CEE_BEST_STUB = byteArrayOf(
+    0x01.toByte(), 0x08.toByte(), 0x40.toByte(), 0xf9.toByte(), 0xc1.toByte(), 0x01.toByte(), 0x00.toByte(), 0xb4.toByte(),
+    0x22.toByte(), 0x10.toByte(), 0x40.toByte(), 0xf9.toByte(), 0x82.toByte(), 0x01.toByte(), 0x00.toByte(), 0xb4.toByte(),
+    0x43.toByte(), 0x48.toByte(), 0x40.toByte(), 0xb9.toByte(), 0x24.toByte(), 0xe4.toByte(), 0x9f.toByte(), 0x52.toByte(),
+    0xe4.toByte(), 0xff.toByte(), 0xaf.toByte(), 0x72.toByte(), 0x7f.toByte(), 0x00.toByte(), 0x04.toByte(), 0x6b.toByte(),
+    0xa1.toByte(), 0x00.toByte(), 0x00.toByte(), 0x54.toByte(), 0x25.toByte(), 0x50.toByte(), 0x41.toByte(), 0x39.toByte(),
+    0x65.toByte(), 0x00.toByte(), 0x00.toByte(), 0x34.toByte(), 0x26.toByte(), 0x48.toByte(), 0x40.toByte(), 0xb9.toByte(),
+    0x66.toByte(), 0x00.toByte(), 0xf8.toByte(), 0x37.toByte(), 0xe0.toByte(), 0x03.toByte(), 0x02.toByte(), 0xaa.toByte(),
+    0xc0.toByte(), 0x03.toByte(), 0x5f.toByte(), 0xd6.toByte(), 0xe0.toByte(), 0x03.toByte(), 0x01.toByte(), 0xaa.toByte(),
+    0xc0.toByte(), 0x03.toByte(), 0x5f.toByte(), 0xd6.toByte(),
+)
+
+private data class ElfSection(
+    val type: Int,
+    val addr: Long,
+    val offset: Long,
+    val size: Long,
+    val link: Int,
+    val entsize: Long,
+)
+
+private fun patchCeeBest(data: ByteArray): Int {
+    if (data.size < 64) return 0
+    if (data[0] != 0x7f.toByte() || data[1] != 'E'.code.toByte() ||
+        data[2] != 'L'.code.toByte() || data[3] != 'F'.code.toByte()
+    ) return 0
+    if (data[4] != 2.toByte() || data[5] != 1.toByte()) return 0
+
+    val buffer = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+    val sectionOffset = buffer.getLong(0x28)
+    val sectionSize = buffer.getShort(0x3a).toInt() and 0xffff
+    val sectionCount = buffer.getShort(0x3c).toInt() and 0xffff
+    if (sectionOffset <= 0 || sectionCount <= 0 || sectionSize < 64) return 0
+
+    val sections = ArrayList<ElfSection>(sectionCount)
+    for (i in 0 until sectionCount) {
+        val base = (sectionOffset + i.toLong() * sectionSize).toInt()
+        if (base < 0 || base + 64 > data.size) return 0
+        sections.add(
+            ElfSection(
+                type = buffer.getInt(base + 4),
+                addr = buffer.getLong(base + 16),
+                offset = buffer.getLong(base + 24),
+                size = buffer.getLong(base + 32),
+                link = buffer.getInt(base + 40),
+                entsize = buffer.getLong(base + 56),
+            ),
+        )
+    }
+
+    // The library is stripped: its symbols are in .dynsym (SHT_DYNSYM, 11), not .symtab.
+    val symbols = sections.firstOrNull { it.type == 2 }
+        ?: sections.firstOrNull { it.type == 11 }
+        ?: return 0
+    val strings = sections.getOrNull(symbols.link) ?: return 0
+    val entrySize = if (symbols.entsize > 0) symbols.entsize else 24
+    val wanted = setOf("_ZNK3TEP4Node4bestEv", "_ZN3TEP4Node4bestEv")
+    val offsets = LinkedHashSet<Int>()
+
+    var index = 0L
+    while (index * entrySize + 24 <= symbols.size) {
+        val base = (symbols.offset + index * entrySize).toInt()
+        if (base < 0 || base + 24 > data.size) return 0
+        val nameOffset = buffer.getInt(base)
+        val value = buffer.getLong(base + 8)
+        val size = buffer.getLong(base + 16)
+        index++
+        if (nameOffset <= 0 || size != 84L) continue
+        val name = cString(data, (strings.offset + nameOffset).toInt())
+        if (name !in wanted) continue
+        val fileOffset = valueToFileOffset(sections, value) ?: continue
+        offsets.add(fileOffset)
+    }
+
+    var patched = 0
+    for (offset in offsets) {
+        if (offset < 0 || offset + 84 > data.size) continue
+        if (data[offset] != 0x00.toByte() || data[offset + 1] != 0x08.toByte() ||
+            data[offset + 2] != 0x40.toByte() || data[offset + 3] != 0xf9.toByte()
+        ) continue
+        if (data[offset + 0x4c] != 0x00.toByte() || data[offset + 0x4d] != 0x10.toByte() ||
+            data[offset + 0x4e] != 0x40.toByte() || data[offset + 0x4f] != 0xf9.toByte()
+        ) continue
+        CEE_BEST_STUB.copyInto(data, offset)
+        var fill = CEE_BEST_STUB.size
+        while (fill < 84) {
+            data[offset + fill] = 0x1f
+            data[offset + fill + 1] = 0x20
+            data[offset + fill + 2] = 0x03
+            data[offset + fill + 3] = 0xd5.toByte()
+            fill += 4
+        }
+        patched++
+    }
+    return patched
+}
+
+/**
+ * The explanation engine's mock: the Java side sends one compact entry per position, and this
+ * stub makes the engine's search read those entries instead of running its own depth-8 search.
+ * It is tied to the 4.10.33 arm64 library: the addresses in the stub are absolute, so the library
+ * size and the four call sites are checked before anything is written.
+ */
+private const val CEE_MOCK_ADDRESS = 0x3870000L
+private const val CEE_MOCK_SIZE = 0x1000L
+private const val CEE_MOCK_ALIGN = 0x4000L
+/** libcee.so 1.212.69 from chess.com 4.10.33, arm64. */
+private const val CEE_41033_ARM64_SIZE = 52_780_896
+
+private fun ceeMockBlob(): ByteArray {
+    val stream = object {}.javaClass.classLoader
+        ?.getResourceAsStream("chesscom/cee/compact-mock-arm64.bin")
+        ?: throw PatchException("The compact mock for libcee.so is missing from the patches")
+    return stream.use { it.readBytes() }
+}
+
+/**
+ * Appends the mock stub as a new RX segment (the unused PT_NOTE entry becomes its program
+ * header) and points the engine's mock hooks at it. Returns the patched library, or null when
+ * this is not the checked 4.10.33 arm64 build.
+ */
+private fun patchCeeMock(data: ByteArray): ByteArray? {
+    if (data.size != CEE_41033_ARM64_SIZE) return null
+    if (data.size < 64) return null
+    if (data[0] != 0x7f.toByte() || data[1] != 'E'.code.toByte() ||
+        data[2] != 'L'.code.toByte() || data[3] != 'F'.code.toByte()
+    ) return null
+    if (data[4] != 2.toByte() || data[5] != 1.toByte()) return null
+
+    val buffer = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+    val programOffset = buffer.getLong(0x20)
+    val programSize = buffer.getShort(0x36).toInt() and 0xffff
+    val programCount = buffer.getShort(0x38).toInt() and 0xffff
+    if (programOffset <= 0 || programCount <= 0 || programSize != 56) return null
+
+    var noteIndex = -1
+    var fileEnd = 0L
+    var addressEnd = 0L
+    for (i in 0 until programCount) {
+        val base = (programOffset + i.toLong() * programSize).toInt()
+        if (base < 0 || base + 56 > data.size) return null
+        val type = buffer.getInt(base)
+        val offset = buffer.getLong(base + 8)
+        val address = buffer.getLong(base + 16)
+        val fileSize = buffer.getLong(base + 32)
+        val memorySize = buffer.getLong(base + 40)
+        if (type == 1) {
+            fileEnd = maxOf(fileEnd, offset + fileSize)
+            addressEnd = maxOf(addressEnd, address + memorySize)
+        }
+        if (type == 4) noteIndex = i
+    }
+    if (noteIndex < 0) return null
+    if (addressEnd > CEE_MOCK_ADDRESS) return null
+
+    val fileOffset = (fileEnd + CEE_MOCK_ALIGN - 1) and (CEE_MOCK_ALIGN - 1).inv()
+    if (fileOffset < data.size || fileOffset + CEE_MOCK_SIZE > Int.MAX_VALUE) return null
+
+    val sites = longArrayOf(0x1e6ec54, 0x1e6ecf8, 0x2422b64, 0x2422b88)
+    val words = intArrayOf(0x52800f00, 0x90009fc8L.toInt(), 0x9416e917L.toInt(), 0x9416781eL.toInt())
+    for (i in sites.indices) {
+        val pc = sites[i].toInt()
+        if (pc < 0 || pc + 4 > data.size || buffer.getInt(pc) != words[i]) return null
+    }
+
+    val blob = ceeMockBlob()
+    if (blob.size > CEE_MOCK_SIZE) return null
+
+    val result = ByteArray((fileOffset + CEE_MOCK_SIZE).toInt())
+    data.copyInto(result)
+    blob.copyInto(result, fileOffset.toInt())
+
+    val header = ByteBuffer.wrap(result).order(ByteOrder.LITTLE_ENDIAN)
+    val base = (programOffset + noteIndex.toLong() * programSize).toInt()
+    header.putInt(base, 1)
+    header.putInt(base + 4, 5)
+    header.putLong(base + 8, fileOffset)
+    header.putLong(base + 16, CEE_MOCK_ADDRESS)
+    header.putLong(base + 24, CEE_MOCK_ADDRESS)
+    header.putLong(base + 32, CEE_MOCK_SIZE)
+    header.putLong(base + 40, CEE_MOCK_SIZE)
+    header.putLong(base + 48, CEE_MOCK_ALIGN)
+
+    ceeBranch(result, 0x1e6ec54, 0x3870200, false)
+    ceeBranch(result, 0x1e6ecf8, 0x3870220, false)
+    ceeBranch(result, 0x2422b64, 0x3870700, true)
+    ceeBranch(result, 0x2422b88, 0x3870800, true)
+    return result
+}
+
+private fun ceeBranch(data: ByteArray, pc: Int, target: Long, link: Boolean) {
+    val offset = target - pc
+    val opcode = if (link) 0x94000000L else 0x14000000L
+    val word = opcode or ((offset shr 2) and 0x03FFFFFFL)
+    ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).putInt(pc, word.toInt())
+}
+
+private fun valueToFileOffset(sections: List<ElfSection>, value: Long): Int? {
+    for (section in sections) {
+        if (section.type != 1 && section.type != 2) continue
+        if (value >= section.addr && value < section.addr + section.size) {
+            return (section.offset + value - section.addr).toInt()
+        }
+    }
+    return value.toInt()
+}
+
+private fun cString(data: ByteArray, offset: Int): String {
+    if (offset < 0 || offset >= data.size) return ""
+    var end = offset
+    while (end < data.size && data[end] != 0.toByte() && end - offset < 512) end++
+    return String(data, offset, end - offset, Charsets.UTF_8)
+}
+
 @Suppress("unused")
 val gameReviewPatch = bytecodePatch(
     name = "Unlimited Game Review",
@@ -146,7 +435,7 @@ val gameReviewPatch = bytecodePatch(
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(settingsPatch, lichessMarksResourcePatch)
+    dependsOn(settingsPatch, lichessMarksResourcePatch, ceeBestMovePatch)
 
     execute {
         markFeaturePatched("gameReviewPatched")
@@ -312,6 +601,44 @@ val gameReviewPatch = bytecodePatch(
                 """,
             )
         }
+
+        // CEE experiment: remember the review repository that owns the explanation engine. This
+        // changes no behaviour.
+        fun hookCeeConstructor(type: String, entry: String) {
+            val classDef = mutableClassDefByOrNull(type) ?: return
+            val ctor = classDef.methods.firstOrNull { it.name == "<init>" } ?: return
+            val instructions = ctor.implementation?.instructions ?: return
+            ctor.addInstructions(
+                instructions.count() - 1,
+                "invoke-static { p0 }, $EXTENSION_CLASS->$entry(Ljava/lang/Object;)V",
+            )
+        }
+        hookCeeConstructor("Lcom/chess/gamereview/repository/GameReviewRepositoryImpl;", "noteCeeRepository")
+
+        // Keep the coach text asset the app builds, so the CEE experiment can run the review with
+        // speech instead of downloading the text itself. Nothing here changes behaviour.
+        fun hookCeeMethod(
+            type: String, name: String, params: Int, entry: String, registers: String, descriptor: String,
+        ) {
+            val classDef = mutableClassDefByOrNull(type) ?: return
+            val method = classDef.methods.firstOrNull {
+                it.name == name && it.parameterTypes.size == params
+            } ?: return
+            method.addInstructions(
+                0,
+                "invoke-static { $registers }, $EXTENSION_CLASS->$entry$descriptor",
+            )
+        }
+        hookCeeMethod(
+            "Lcom/chess/compengine/binary/StatelessBinaryEngine;", "x", 3, "noteCoachAssets",
+            "p1, p2, p3", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+        )
+        hookCeeMethod(
+            "Lcom/chess/compengine/b0;", "i", 2, "noteCoachRequest", "p1", "(Ljava/lang/Object;)V",
+        )
+        hookCeeMethod(
+            "Lcom/chess/compengine/t;", "h", 2, "noteCoachRequest", "p1", "(Ljava/lang/Object;)V",
+        )
 
         // Replace chess.com's own (quota-limited) Game Review data source with the local
         // review flow. Off, or chess.com picked in the chooser: falls through to the original

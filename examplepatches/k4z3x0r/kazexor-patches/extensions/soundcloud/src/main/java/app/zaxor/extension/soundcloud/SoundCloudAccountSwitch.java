@@ -178,7 +178,7 @@ public final class SoundCloudAccountSwitch {
             AccountManager am = AccountManager.get(ctx);
             Account active = findActiveAccount(ctx);
             if (active == null) return false;
-            String token = am.peekAuthToken(active, AUTH_TOKEN_TYPE);
+            String token = am.peekAuthToken(active, authTokenType(active.type));
             String pw = null;
             try {
                 pw = am.getPassword(active);
@@ -215,7 +215,7 @@ public final class SoundCloudAccountSwitch {
                     }
                     am.addAccountExplicitly(acc, restoreTarget.password, extras);
                     if (restoreTarget.authToken != null && !restoreTarget.authToken.isEmpty()) {
-                        am.setAuthToken(acc, AUTH_TOKEN_TYPE, restoreTarget.authToken);
+                        am.setAuthToken(acc, authTokenType(restoreTarget.type), restoreTarget.authToken);
                     }
                 } catch (Throwable t) {
                     SoundCloudLogger.warn("AccountSwitch restore failed", t);
@@ -247,6 +247,13 @@ public final class SoundCloudAccountSwitch {
             pendingAfterPurge = null;
             finish.run();
         }
+    }
+
+    private static String authTokenType(String accountType) {
+        if (accountType != null && !accountType.isEmpty() && !ACCOUNT_TYPE.equals(accountType)) {
+            return accountType + ".auth_token";
+        }
+        return AUTH_TOKEN_TYPE;
     }
 
     private static Account findActiveAccount(Context ctx) {
@@ -308,9 +315,71 @@ public final class SoundCloudAccountSwitch {
         return arr.toString();
     }
 
+    private static final String KEYSTORE_ALIAS = "zaxor_sc_acct_vault_v1";
+    private static final String ENC_PREFIX = "enc:v1:";
+
+    private static javax.crypto.SecretKey getOrCreateVaultKey() throws Exception {
+        java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(KEYSTORE_ALIAS)) {
+            java.security.Key existing = ks.getKey(KEYSTORE_ALIAS, null);
+            if (existing instanceof javax.crypto.SecretKey) {
+                return (javax.crypto.SecretKey) existing;
+            }
+        }
+        javax.crypto.KeyGenerator kg = javax.crypto.KeyGenerator.getInstance(
+                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        kg.init(new android.security.keystore.KeyGenParameterSpec.Builder(
+                KEYSTORE_ALIAS,
+                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT
+                        | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build());
+        return kg.generateKey();
+    }
+
+    private static String encryptVaultPayload(String plaintext) {
+        try {
+            javax.crypto.SecretKey key = getOrCreateVaultKey();
+            javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key);
+            byte[] iv = cipher.getIV();
+            byte[] ct = cipher.doFinal(plaintext.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return ENC_PREFIX
+                    + android.util.Base64.encodeToString(iv, android.util.Base64.NO_WRAP)
+                    + ":"
+                    + android.util.Base64.encodeToString(ct, android.util.Base64.NO_WRAP);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String decryptVaultPayload(String stored) {
+        if (stored == null || stored.isEmpty()) return "[]";
+        if (!stored.startsWith(ENC_PREFIX)) {
+            // Legacy plaintext migration path: parse existing entries and re-encrypt on next save.
+            return stored;
+        }
+        try {
+            String rest = stored.substring(ENC_PREFIX.length());
+            int sep = rest.indexOf(':');
+            if (sep <= 0) return "[]";
+            byte[] iv = android.util.Base64.decode(rest.substring(0, sep), android.util.Base64.NO_WRAP);
+            byte[] ct = android.util.Base64.decode(rest.substring(sep + 1), android.util.Base64.NO_WRAP);
+            javax.crypto.SecretKey key = getOrCreateVaultKey();
+            javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key, new javax.crypto.spec.GCMParameterSpec(128, iv));
+            return new String(cipher.doFinal(ct), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {
+            return "[]";
+        }
+    }
+
     private static List<SavedAccount> loadSavedAccounts(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREF_ACCOUNTS, Context.MODE_PRIVATE);
-        return parseSavedJson(sp.getString(KEY_ACCOUNTS_JSON, "[]"));
+        return parseSavedJson(decryptVaultPayload(sp.getString(KEY_ACCOUNTS_JSON, "[]")));
     }
 
     private static void saveAccountEntry(Context ctx, SavedAccount entry) {
@@ -328,10 +397,15 @@ public final class SoundCloudAccountSwitch {
             }
         }
         if (!replaced) list.add(entry);
+        String encrypted = encryptVaultPayload(serializeSavedJson(list));
+        if (encrypted == null) {
+            // Fail closed: never persist raw SoundCloud credentials in plaintext if AndroidKeyStore is unavailable.
+            return;
+        }
         ctx.getSharedPreferences(PREF_ACCOUNTS, Context.MODE_PRIVATE)
                 .edit()
-                .putString(KEY_ACCOUNTS_JSON, serializeSavedJson(list))
-                .apply();
+                .putString(KEY_ACCOUNTS_JSON, encrypted)
+                .commit();
     }
 
     public static final class SavedAccount {

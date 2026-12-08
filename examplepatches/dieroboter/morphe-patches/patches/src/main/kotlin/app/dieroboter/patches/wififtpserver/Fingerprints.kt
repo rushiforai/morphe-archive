@@ -8,12 +8,12 @@ private const val MAIN_ACTIVITY = "Lcom/medhaapps/wififtpserver/activity/MainAct
 private const val FTP_SERVICE = "Lcom/medhaapps/wififtpserver/service/FTPService;"
 
 /**
- * MainActivity.s()V
+ * MainActivity.r()V
  * One-shot, AtomicBoolean-guarded: MobileAds.initialize(context), then v() to build the banner.
  */
 object AdsInitFingerprint : Fingerprint(
     definingClass = MAIN_ACTIVITY,
-    name = "s",
+    name = "r",
     returnType = "V",
     parameters = listOf(),
     filters = listOf(
@@ -25,13 +25,13 @@ object AdsInitFingerprint : Fingerprint(
 )
 
 /**
- * MainActivity.v()V
+ * MainActivity.u()V
  * Creates the AdView, sets size from R.string.ad_type, sets the ad unit id below,
  * adds it to @id/adContainer and posts the delayed load runnable.
  */
 object BannerBuildFingerprint : Fingerprint(
     definingClass = MAIN_ACTIVITY,
-    name = "v",
+    name = "u",
     returnType = "V",
     parameters = listOf(),
     filters = listOf(

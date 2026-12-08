@@ -105,6 +105,13 @@ final class RecordingProgress {
         return allDropped ? Severity.DROPPED : Severity.OK;
     }
 
+    /** True once for each job that ended in an error, so a failure opens the popup but not again after it was hidden. */
+    static boolean takeNewErrors(List<Job> jobs) {
+        boolean fresh = false;
+        for (Job job : jobs) if (job.takeErrorNotice()) fresh = true;
+        return fresh;
+    }
+
     /** When the popup may go away by itself; -1 while it must stay (running, warning or error). */
     static long autoDismissMs(List<Job> jobs) {
         if (jobs.isEmpty()) return -1;
@@ -136,6 +143,7 @@ final class RecordingProgress {
         private boolean folderFallback;
         private boolean deleteFailed;
         private int skipReason;
+        private boolean errorNoticed;
 
         Job(RecordingProgress owner, int id, boolean video, String peerName, long durationMs, boolean autoSend) {
             this.owner = owner;
@@ -416,6 +424,15 @@ final class RecordingProgress {
                         return videoLost || wavFallback || audioCodecFallback || videoCodecFallback || folderFallback || deleteFailed
                             ? Severity.WARNING : Severity.OK;
                 }
+            }
+        }
+
+        /** True the first time it is asked after this job ended in an error; false afterwards. */
+        boolean takeErrorNotice() {
+            synchronized (owner) {
+                if (errorNoticed || severity() != Severity.ERROR) return false;
+                errorNoticed = true;
+                return true;
             }
         }
 

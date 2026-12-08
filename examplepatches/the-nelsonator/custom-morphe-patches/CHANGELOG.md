@@ -1,3 +1,15 @@
+## [1.3.0](https://github.com/the-nelsonator/custom-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-07)
+
+### ✨ New Features
+
+* **boost:** add Clone Boost for Reddit patch ([57799a3](https://github.com/the-nelsonator/custom-morphe-patches/commit/57799a3aa070b4962fff9af651d7a9838faa3e72))
+
+## [1.3.0-dev.1](https://github.com/the-nelsonator/custom-morphe-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **boost:** add Clone Boost for Reddit patch ([57799a3](https://github.com/the-nelsonator/custom-morphe-patches/commit/57799a3aa070b4962fff9af651d7a9838faa3e72))
+
 ## [1.2.0](https://github.com/the-nelsonator/custom-morphe-patches/compare/v1.1.0...v1.2.0) (2026-11-30)
 
 ### 🐛 Bug Fixes

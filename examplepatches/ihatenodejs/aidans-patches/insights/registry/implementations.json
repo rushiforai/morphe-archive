@@ -1,0 +1,924 @@
+{
+  "documentType": "implementation-registry",
+  "implementations": [
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "adjoe"
+        },
+        {
+          "type": "implementation",
+          "value": "playtime"
+        }
+      ],
+      "category": "advertising",
+      "description": "adjoe Playtime rewarded offerwall SDK.",
+      "id": "adjoe",
+      "ownership": "provider",
+      "providerId": "adjoe",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "adjust"
+        }
+      ],
+      "category": "attribution",
+      "description": "Adjust attribution and session tracking SDK.",
+      "id": "adjust",
+      "ownership": "provider",
+      "providerId": "adjust",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "airship"
+        },
+        {
+          "type": "implementation",
+          "value": "urban airship"
+        }
+      ],
+      "category": "marketing",
+      "description": "Airship (Urban Airship) engagement SDK with telemetry and install-referrer collection.",
+      "id": "airship",
+      "ownership": "provider",
+      "providerId": "airship",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "amazon publisher services"
+        }
+      ],
+      "category": "advertising",
+      "description": "Amazon Publisher Services advertising adapter integrated through AppLovin MAX mediation.",
+      "id": "amazon-publisher-services",
+      "ownership": "provider",
+      "providerId": "amazon",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "amplitude"
+        }
+      ],
+      "category": "analytics",
+      "description": "Amplitude product analytics SDK with Compose auto-capture.",
+      "id": "amplitude",
+      "ownership": "provider",
+      "providerId": "amplitude",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "app center"
+        },
+        {
+          "type": "implementation",
+          "value": "appcenter"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "Microsoft App Center mobile diagnostics and crash telemetry.",
+      "id": "appcenter",
+      "ownership": "provider",
+      "providerId": "microsoft",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "applovin max"
+        }
+      ],
+      "category": "advertising",
+      "description": "AppLovin MAX advertising mediation SDK, including adapter integrations and initialization provider.",
+      "id": "applovin-max",
+      "ownership": "provider",
+      "providerId": "applovin",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "appsflyer"
+        }
+      ],
+      "category": "attribution",
+      "description": "AppsFlyer attribution and marketing analytics SDK.",
+      "id": "appsflyer",
+      "ownership": "provider",
+      "providerId": "appsflyer",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "bidmachine"
+        }
+      ],
+      "category": "advertising",
+      "description": "BidMachine advertising adapter and initialization provider integrated through mediation.",
+      "id": "bidmachine",
+      "ownership": "provider",
+      "providerId": "bidmachine",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "blaze"
+        }
+      ],
+      "category": "analytics",
+      "description": "Blaze stories and moments SDK with analytics dispatch.",
+      "id": "blaze",
+      "ownership": "provider",
+      "providerId": "blaze",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "braintree"
+        }
+      ],
+      "category": "analytics",
+      "description": "Braintree payment SDK with FPTI telemetry workers.",
+      "id": "braintree",
+      "ownership": "provider",
+      "providerId": "braintree",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "branch metrics"
+        },
+        {
+          "type": "implementation",
+          "value": "branch"
+        }
+      ],
+      "category": "attribution",
+      "description": "Branch Metrics attribution SDK.",
+      "id": "branch",
+      "ownership": "provider",
+      "providerId": "branch",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "braze"
+        }
+      ],
+      "category": "marketing",
+      "description": "Braze in-app messaging, content card, and push analytics SDK.",
+      "id": "braze",
+      "ownership": "provider",
+      "providerId": "braze",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "brightcove"
+        }
+      ],
+      "category": "analytics",
+      "description": "Brightcove video player SDK with playback analytics.",
+      "id": "brightcove",
+      "ownership": "provider",
+      "providerId": "brightcove",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "canvas cookie consent"
+        }
+      ],
+      "category": "consent",
+      "description": "Canvas Student's first-party cookie-consent feature flag handling.",
+      "id": "canvas-cookie-consent",
+      "ownership": "first-party",
+      "providerId": null,
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "datadog rum"
+        },
+        {
+          "type": "implementation",
+          "value": "datadog"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "Datadog RUM and logging telemetry SDK.",
+      "id": "datadog-rum",
+      "ownership": "provider",
+      "providerId": "datadog",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "digital turbine fyber"
+        },
+        {
+          "type": "implementation",
+          "value": "fyber"
+        }
+      ],
+      "category": "advertising",
+      "description": "Digital Turbine/Fyber advertising adapter integrated through AppLovin MAX mediation.",
+      "id": "digital-turbine-fyber",
+      "ownership": "provider",
+      "providerId": "digital-turbine",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "facebook app events"
+        }
+      ],
+      "category": "analytics",
+      "description": "Meta's Facebook App Events analytics implementation.",
+      "id": "facebook-app-events",
+      "ownership": "provider",
+      "providerId": "meta",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "android app measurement"
+        },
+        {
+          "type": "implementation",
+          "value": "app measurement"
+        },
+        {
+          "type": "implementation",
+          "value": "app-measurement"
+        },
+        {
+          "type": "implementation",
+          "value": "appmeasurement"
+        },
+        {
+          "type": "implementation",
+          "value": "firebase analytics"
+        }
+      ],
+      "category": "analytics",
+      "description": "Firebase Analytics; AppMeasurement is an Android-specific alias.",
+      "id": "firebase-analytics",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "firebase crashlytics"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "Firebase Crashlytics crash reporting implementation.",
+      "id": "firebase-crashlytics",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "firebase performance"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "Firebase Performance Monitoring implementation.",
+      "id": "firebase-performance",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "full story"
+        },
+        {
+          "type": "implementation",
+          "value": "fullstory"
+        }
+      ],
+      "category": "analytics",
+      "description": "FullStory session replay and interaction telemetry SDK.",
+      "id": "fullstory",
+      "ownership": "provider",
+      "providerId": "fullstory",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "gainsight px"
+        },
+        {
+          "type": "implementation",
+          "value": "gainsight"
+        }
+      ],
+      "category": "analytics",
+      "description": "Gainsight PX product analytics SDK.",
+      "id": "gainsight-px",
+      "ownership": "provider",
+      "providerId": "gainsight",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "aaid"
+        },
+        {
+          "type": "implementation",
+          "value": "advertising id"
+        },
+        {
+          "type": "implementation",
+          "value": "google advertising id"
+        }
+      ],
+      "category": "identifiers",
+      "description": "Google Play Advertising ID (AAID) identifier client.",
+      "id": "google-advertising-id",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "google analytics"
+        }
+      ],
+      "category": "analytics",
+      "description": "Legacy Google Analytics SDK using a Google Play services analytics Tracker.",
+      "id": "google-analytics",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "google install referrer"
+        },
+        {
+          "type": "implementation",
+          "value": "install referrer"
+        }
+      ],
+      "category": "attribution",
+      "description": "Google Play Install Referrer attribution service.",
+      "id": "google-install-referrer",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "admob"
+        },
+        {
+          "type": "implementation",
+          "value": "gms ads"
+        },
+        {
+          "type": "implementation",
+          "value": "google mobile ads"
+        }
+      ],
+      "category": "advertising",
+      "description": "Google Mobile Ads SDK (GMS Ads), including Ad Manager views and the MobileAds initialization provider.",
+      "id": "google-mobile-ads",
+      "ownership": "provider",
+      "providerId": "google",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "huawei ad id"
+        }
+      ],
+      "category": "identifiers",
+      "description": "Huawei Advertising ID identifier client.",
+      "id": "huawei-ad-id",
+      "ownership": "provider",
+      "providerId": "huawei",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "inbrain surveys"
+        },
+        {
+          "type": "implementation",
+          "value": "inbrain"
+        }
+      ],
+      "category": "advertising",
+      "description": "InBrain paid survey offerwall SDK.",
+      "id": "inbrain",
+      "ownership": "provider",
+      "providerId": "inbrain",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "instana"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "Instana end-user monitoring and application performance SDK.",
+      "id": "instana",
+      "ownership": "provider",
+      "providerId": "instana",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "ironsource"
+        }
+      ],
+      "category": "advertising",
+      "description": "IronSource advertising SDK and adapter runtime.",
+      "id": "ironsource",
+      "ownership": "provider",
+      "providerId": "ironsource",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "iterable"
+        }
+      ],
+      "category": "marketing",
+      "description": "Iterable marketing, push, and identity SDK.",
+      "id": "iterable",
+      "ownership": "provider",
+      "providerId": "iterable",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "jailmonkey"
+        }
+      ],
+      "category": "integrity",
+      "description": "JailMonkey root, hook, and mock-location detection module.",
+      "id": "jailmonkey",
+      "ownership": "provider",
+      "providerId": "jailmonkey",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "kochava"
+        }
+      ],
+      "category": "attribution",
+      "description": "Kochava attribution and install-referrer tracking SDK.",
+      "id": "kochava",
+      "ownership": "provider",
+      "providerId": "kochava",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "facebook audience network"
+        },
+        {
+          "type": "implementation",
+          "value": "meta audience network"
+        }
+      ],
+      "category": "advertising",
+      "description": "Meta Audience Network (Facebook Audience Network) advertising SDK and initialization provider.",
+      "id": "meta-audience-network",
+      "ownership": "provider",
+      "providerId": "meta",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "mbridge"
+        },
+        {
+          "type": "implementation",
+          "value": "mintegral"
+        }
+      ],
+      "category": "advertising",
+      "description": "Mintegral (MBridge) advertising adapter and lifecycle initialization provider.",
+      "id": "mintegral",
+      "ownership": "provider",
+      "providerId": "mintegral",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "misnap iad"
+        },
+        {
+          "type": "implementation",
+          "value": "misnap"
+        }
+      ],
+      "category": "integrity",
+      "description": "Mitek MiSnap IAD document-capture integrity checks.",
+      "id": "misnap-iad",
+      "ownership": "provider",
+      "providerId": "mitek",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "moloco"
+        }
+      ],
+      "category": "advertising",
+      "description": "Moloco advertising adapter integrated through AppLovin MAX mediation.",
+      "id": "moloco",
+      "ownership": "provider",
+      "providerId": "moloco",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "mparticle"
+        }
+      ],
+      "category": "analytics",
+      "description": "mParticle customer data platform SDK.",
+      "id": "mparticle",
+      "ownership": "provider",
+      "providerId": "mparticle",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "new relic"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "New Relic event telemetry and application performance SDK.",
+      "id": "new-relic",
+      "ownership": "provider",
+      "providerId": "new-relic",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "noknok play integrity"
+        },
+        {
+          "type": "implementation",
+          "value": "noknok"
+        }
+      ],
+      "category": "integrity",
+      "description": "NokNok Play Integrity attestation extension.",
+      "id": "noknok-play-integrity",
+      "ownership": "provider",
+      "providerId": "noknok",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "notifee"
+        }
+      ],
+      "category": "marketing",
+      "description": "Notifee local and scheduled notification library.",
+      "id": "notifee",
+      "ownership": "provider",
+      "providerId": "notifee",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "onesignal"
+        }
+      ],
+      "category": "marketing",
+      "description": "OneSignal push, in-app messaging, and engagement SDK.",
+      "id": "onesignal",
+      "ownership": "provider",
+      "providerId": "onesignal",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "onetrust"
+        }
+      ],
+      "category": "consent",
+      "description": "OneTrust headless consent management SDK.",
+      "id": "onetrust",
+      "ownership": "provider",
+      "providerId": "onetrust",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "pandata"
+        }
+      ],
+      "category": "analytics",
+      "description": "Instructure's first-party Pandata pageview telemetry client.",
+      "id": "pandata",
+      "ownership": "first-party",
+      "providerId": null,
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "pendo"
+        }
+      ],
+      "category": "analytics",
+      "description": "Pendo behavioral analytics and session tracking SDK.",
+      "id": "pendo",
+      "ownership": "provider",
+      "providerId": "pendo",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "qualtrics"
+        }
+      ],
+      "category": "analytics",
+      "description": "Qualtrics feedback and intercept tracking SDK.",
+      "id": "qualtrics",
+      "ownership": "provider",
+      "providerId": "qualtrics",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "rokt"
+        }
+      ],
+      "category": "advertising",
+      "description": "Rokt e-commerce offer and transaction-confirmation advertising SDK.",
+      "id": "rokt",
+      "ownership": "provider",
+      "providerId": "rokt",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "rootbeer"
+        }
+      ],
+      "category": "integrity",
+      "description": "RootBeer root-detection library.",
+      "id": "rootbeer",
+      "ownership": "provider",
+      "providerId": "rootbeer",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "segment"
+        }
+      ],
+      "category": "analytics",
+      "description": "Segment analytics customer data SDK.",
+      "id": "segment",
+      "ownership": "provider",
+      "providerId": "segment",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "sentry"
+        }
+      ],
+      "category": "diagnostics",
+      "description": "Sentry error and performance telemetry SDK.",
+      "id": "sentry",
+      "ownership": "provider",
+      "providerId": "sentry",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "sidelineswap analytics"
+        }
+      ],
+      "category": "analytics",
+      "description": "SidelineSwap's first-party analytics implementation.",
+      "id": "sidelineswap-analytics",
+      "ownership": "first-party",
+      "providerId": null,
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "thanks"
+        }
+      ],
+      "category": "advertising",
+      "description": "Thanks post-payment rewards and offer platform integration.",
+      "id": "thanks",
+      "ownership": "provider",
+      "providerId": "thanks",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "threatmetrix"
+        }
+      ],
+      "category": "integrity",
+      "description": "ThreatMetrix device profiling and tamper-detection SDK.",
+      "id": "threatmetrix",
+      "ownership": "provider",
+      "providerId": "threatmetrix",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "tripledot analytics"
+        }
+      ],
+      "category": "analytics",
+      "description": "Tripledot Studios' first-party behavioral analytics telemetry.",
+      "id": "tripledot-analytics",
+      "ownership": "first-party",
+      "providerId": null,
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "unity ads"
+        }
+      ],
+      "category": "advertising",
+      "description": "Unity Ads advertising SDK.",
+      "id": "unity-ads",
+      "ownership": "provider",
+      "providerId": "unity",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "unity analytics"
+        }
+      ],
+      "category": "analytics",
+      "description": "Unity engine-level analytics telemetry.",
+      "id": "unity-analytics",
+      "ownership": "provider",
+      "providerId": "unity",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "levelplay"
+        },
+        {
+          "type": "implementation",
+          "value": "unity levelplay"
+        }
+      ],
+      "category": "advertising",
+      "description": "Unity LevelPlay advertising mediation SDK.",
+      "id": "unity-levelplay",
+      "ownership": "provider",
+      "providerId": "unity",
+      "signatureDigests": []
+    },
+    {
+      "aliases": [
+        {
+          "type": "implementation",
+          "value": "vungle"
+        }
+      ],
+      "category": "advertising",
+      "description": "Vungle advertising SDK and initialization provider.",
+      "id": "vungle",
+      "ownership": "provider",
+      "providerId": "vungle",
+      "signatureDigests": []
+    }
+  ],
+  "schemaVersion": 1
+}

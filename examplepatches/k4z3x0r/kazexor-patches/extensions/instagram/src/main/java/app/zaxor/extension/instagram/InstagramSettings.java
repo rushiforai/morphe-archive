@@ -63,6 +63,7 @@ public final class InstagramSettings {
     public static final String KEY_MC_OVERRIDES_JSON = "ig_mc_overrides_json";
     public static final String KEY_APP_LOCK_GRACE_SEC = "ig_app_lock_grace_sec";
     public static final String KEY_APP_LOCK_SECURE_SHIELD = "ig_app_lock_secure_shield";
+    public static final String KEY_APP_LOCK_ALLOW_BIOMETRICS = "ig_app_lock_allow_biometrics";
     public static final String KEY_USAGE_DAY_KEY = "ig_usage_day_key";
     public static final String KEY_USAGE_DAY_MS = "ig_usage_day_ms";
     public static final String KEY_USAGE_SESSIONS = "ig_usage_sessions";
@@ -75,6 +76,11 @@ public final class InstagramSettings {
     private static final String KEY_PROXY_TYPE = "ig_sensitive_proxy_type";
     private static final String KEY_PROXY_HOST = "ig_sensitive_proxy_host";
     private static final String KEY_PROXY_PORT = "ig_sensitive_proxy_port";
+
+    // Local-only persisted vaults (never exported/imported as config)
+    private static final String KEY_FOLLOWER_BASELINE_JSON = "ig_local_follower_baseline";
+    private static final String KEY_FOLLOWER_UNFOLLOWERS_JSON = "ig_local_follower_unfollowers";
+    private static final int MAX_LOCAL_VAULT_CHARS = 262_144;
 
     // Build-time patched defaults & applied flags
     private static final Set<String> APPLIED_FEATURES = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
@@ -157,10 +163,7 @@ public final class InstagramSettings {
         String key = pair.substring(0, eq).trim();
         String value = pair.substring(eq + 1).trim();
         if ("ig_language".equals(key) || "defaultLanguage".equals(key)) {
-            String norm = value.toLowerCase(Locale.US);
-            if ("vi".equals(norm) || "en".equals(norm) || "auto".equals(norm)) {
-                buildDefaultLanguage = norm;
-            }
+            buildDefaultLanguage = app.zaxor.aurora.AuroraI18n.normalizeMode(value);
         }
     }
 
@@ -374,8 +377,9 @@ public final class InstagramSettings {
         long bg = backgroundedAtElapsedMs;
         backgroundedAtElapsedMs = -1L;
         if (bg > 0L) {
+            long elapsed = nowElapsedMs() - bg;
             long graceMs = getAppLockGraceSeconds() * 1000L;
-            if ((nowElapsedMs() - bg) > graceMs) {
+            if (graceMs == 0L || elapsed < 0L || elapsed >= graceMs) {
                 lockNow();
             }
         }
@@ -392,7 +396,7 @@ public final class InstagramSettings {
         if (bg > 0L) {
             long elapsed = nowElapsedMs() - bg;
             long graceMs = getAppLockGraceSeconds() * 1000L;
-            if (elapsed < 0L || elapsed > graceMs) {
+            if (graceMs == 0L || elapsed < 0L || elapsed >= graceMs) {
                 lockNow();
                 return false;
             }
@@ -450,11 +454,20 @@ public final class InstagramSettings {
         putString(KEY_PIN_SALT_B64, "");
         putString(KEY_PIN_DERIVED_B64, "");
         putBool(InstagramPatchFeature.APP_BIOMETRIC_LOCK.prefKey, false);
+        putBool(KEY_APP_LOCK_ALLOW_BIOMETRICS, false);
         lastUnlockedElapsedMs = -1L;
         failedPinAttempts = 0;
         pinLockoutUntilElapsedMs = 0L;
         putInt(KEY_PIN_FAIL_COUNT, 0);
         putLong(KEY_PIN_LOCKOUT_WALL_MS, 0L);
+    }
+
+    public static boolean isAppLockBiometricsAllowed() {
+        return getBool(KEY_APP_LOCK_ALLOW_BIOMETRICS, false);
+    }
+
+    public static void setAppLockBiometricsAllowed(boolean allowed) {
+        putBool(KEY_APP_LOCK_ALLOW_BIOMETRICS, allowed);
     }
 
     public static boolean verifyPin(String candidate) {
@@ -635,6 +648,8 @@ public final class InstagramSettings {
                 setFeatureEnabled(InstagramPatchFeature.BLOCK_SCREENSHOT_DETECTION, true);
                 setFeatureEnabled(InstagramPatchFeature.SANITIZE_SHARE_LINKS, true);
                 setFeatureEnabled(InstagramPatchFeature.DONT_SAVE_RECENT_SEARCHES, true);
+                setFeatureEnabled(InstagramPatchFeature.HIDE_GALLERY_LOCATIONS, true);
+                setFeatureEnabled(InstagramPatchFeature.GHOST_BLEND_VISITS, true);
                 break;
             case "clean":
                 setFeatureEnabled(InstagramPatchFeature.HIDE_FEED_ADS, true);
@@ -648,6 +663,8 @@ public final class InstagramSettings {
                 setFeatureEnabled(InstagramPatchFeature.HIDE_DM_SUGGESTED_ACCOUNTS, true);
                 setFeatureEnabled(InstagramPatchFeature.BLOCK_TELEMETRY_TRACKERS, true);
                 setFeatureEnabled(InstagramPatchFeature.BLOCK_CRASH_DIAGNOSTICS, true);
+                setFeatureEnabled(InstagramPatchFeature.SKIP_COLLECTIONS_TRAY, true);
+                setFeatureEnabled(InstagramPatchFeature.KEEP_HOME_SCROLL_PLACE, true);
                 break;
             case "creator":
                 setFeatureEnabled(InstagramPatchFeature.DOWNLOAD_MEDIA_HD, true);
@@ -669,6 +686,7 @@ public final class InstagramSettings {
                 setFeatureEnabled(InstagramPatchFeature.CONSCIOUS_SCROLL_GATE, true);
                 setFeatureEnabled(InstagramPatchFeature.STOP_VIDEO_LOOPING, true);
                 setFeatureEnabled(InstagramPatchFeature.STOP_STORY_AUTO_ADVANCE, true);
+                setFeatureEnabled(InstagramPatchFeature.STOP_SWIPE_TO_CREATE, true);
                 break;
             default:
                 break;
@@ -685,9 +703,19 @@ public final class InstagramSettings {
         if (lang == null) {
             return false;
         }
-        String norm = lang.trim().toLowerCase(Locale.US);
-        if ("vi".equals(norm) || "en".equals(norm) || "auto".equals(norm)) {
-            putString(KEY_LANGUAGE, norm);
+        String trimmed = lang.trim();
+        if (trimmed.isEmpty()) {
+            return false;
+        }
+        if ("auto".equalsIgnoreCase(trimmed)) {
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(app.zaxor.aurora.AuroraI18n.LANG_AUTO);
+            putString(KEY_LANGUAGE, app.zaxor.aurora.AuroraI18n.LANG_AUTO);
+            return true;
+        }
+        String canon = app.zaxor.aurora.AuroraGlobalStrings.canonicalize(trimmed);
+        if (canon != null) {
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(canon);
+            putString(KEY_LANGUAGE, canon);
             return true;
         }
         return false;
@@ -872,6 +900,20 @@ public final class InstagramSettings {
         return getInt(KEY_PROXY_PORT, 0);
     }
 
+    public static boolean isValidProxyHost(String host) {
+        if (host == null || host.isEmpty() || host.length() > 120) return false;
+        for (int i = 0; i < host.length(); i++) {
+            char c = host.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == ':';
+            if (!ok) return false;
+        }
+        if (host.startsWith("-") || host.endsWith("-") || host.startsWith(".") || host.endsWith(".")) {
+            return false;
+        }
+        return true;
+    }
+
     public static boolean setProxyConfig(String type, String host, int port) {
         String normType = "SOCKS5".equalsIgnoreCase(type) ? "SOCKS5" : "HTTP";
         String cleanHost = host == null ? "" : host.trim();
@@ -881,14 +923,37 @@ public final class InstagramSettings {
             putInt(KEY_PROXY_PORT, 0);
             return true;
         }
-        if (cleanHost.length() > 120 || cleanHost.contains(" ") || cleanHost.contains("/")
-                || port < 1 || port > 65535) {
+        if (!isValidProxyHost(cleanHost) || port < 1 || port > 65535) {
             return false;
         }
         putString(KEY_PROXY_TYPE, normType);
         putString(KEY_PROXY_HOST, cleanHost);
         putInt(KEY_PROXY_PORT, port);
         return true;
+    }
+
+    // ── Local Persisted Follower Snapshot Vault (Zero External Export) ────────
+
+    public static String getFollowerBaselineJson() {
+        return getString(KEY_FOLLOWER_BASELINE_JSON, "[]");
+    }
+
+    public static void setFollowerBaselineJson(String json) {
+        if (json == null || json.length() > MAX_LOCAL_VAULT_CHARS) {
+            return;
+        }
+        putString(KEY_FOLLOWER_BASELINE_JSON, json);
+    }
+
+    public static String getFollowerUnfollowersJson() {
+        return getString(KEY_FOLLOWER_UNFOLLOWERS_JSON, "[]");
+    }
+
+    public static void setFollowerUnfollowersJson(String json) {
+        if (json == null || json.length() > MAX_LOCAL_VAULT_CHARS) {
+            return;
+        }
+        putString(KEY_FOLLOWER_UNFOLLOWERS_JSON, json);
     }
 
     // ── Allowlisted, Secret-Redacted, Atomic JSON Backup & Restore ─────────────
@@ -910,7 +975,6 @@ public final class InstagramSettings {
             settings.put(KEY_CONSCIOUS_LIMIT_MIN, getConsciousLimitMinutes());
             settings.put(KEY_NIGHT_DIMMER_ALPHA, getNightDimmerAlpha());
             settings.put(KEY_NOTIF_GROUP_MODE, getNotificationGroupMode());
-            settings.put(KEY_APP_LOCK_GRACE_SEC, getAppLockGraceSeconds());
 
             for (InstagramPatchFeature f : InstagramPatchFeature.values()) {
                 if (f.prefKey != null && f != InstagramPatchFeature.APP_BIOMETRIC_LOCK) {
@@ -959,9 +1023,11 @@ public final class InstagramSettings {
             while (keys.hasNext()) {
                 String k = keys.next();
                 if (k == null || k.startsWith("ig_sensitive_")
+                        || k.startsWith("ig_local_")
                         || KEY_MASTER_PAUSE.equals(k)
                         || KEY_MC_OVERRIDES_JSON.equals(k)
                         || KEY_APP_LOCK_SECURE_SHIELD.equals(k)
+                        || KEY_APP_LOCK_ALLOW_BIOMETRICS.equals(k)
                         || InstagramPatchFeature.APP_BIOMETRIC_LOCK.prefKey.equals(k)) {
                     continue;
                 }
@@ -1007,8 +1073,6 @@ public final class InstagramSettings {
                     setConsciousLimitMinutes(v);
                 } else if (KEY_NIGHT_DIMMER_ALPHA.equals(k)) {
                     setNightDimmerAlpha(v);
-                } else if (KEY_APP_LOCK_GRACE_SEC.equals(k)) {
-                    setAppLockGraceSeconds(v);
                 }
             }
             for (Map.Entry<String, String> e : stagedStrings.entrySet()) {
@@ -1039,8 +1103,8 @@ public final class InstagramSettings {
 
     private static boolean validateImportString(String key, String s) {
         if (KEY_LANGUAGE.equals(key)) {
-            String n = s.trim().toLowerCase(Locale.US);
-            return "vi".equals(n) || "en".equals(n) || "auto".equals(n);
+            String n = s.trim().toLowerCase(Locale.ROOT);
+            return "vi".equals(n) || "tr".equals(n) || "en".equals(n) || "auto".equals(n);
         }
         if (KEY_CUSTOM_SHARE_DOMAIN.equals(key)) {
             String c = s.trim().toLowerCase(Locale.US);
@@ -1206,6 +1270,7 @@ public final class InstagramSettings {
         prefs = null;
         cacheHydrated = false;
         lastUnlockedElapsedMs = -1L;
+        backgroundedAtElapsedMs = -1L;
         failedPinAttempts = 0;
         pinLockoutUntilElapsedMs = 0L;
         STAT_ADS_BLOCKED.set(0L);

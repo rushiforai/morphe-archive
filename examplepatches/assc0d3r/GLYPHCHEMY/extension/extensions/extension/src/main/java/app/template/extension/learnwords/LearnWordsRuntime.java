@@ -7,7 +7,6 @@ import android.os.Looper;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
-import android.widget.FrameLayout;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -15,18 +14,20 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Entry points called from the three hooks the patch adds to Gboard's input service
  * (onStartInputView, onUpdateSelection, onWindowHidden). Never throws into Gboard.
  *
  * While typing: when a word is finished it is learned; when the word being typed matches learned
- * words, a bar with up to three of them is shown over Gboard's suggestion row. Tapping one replaces
- * what was typed with the word and a space.
+ * words, they are offered in Gboard's own suggestion strip. Tapping one replaces what was typed
+ * with the word and a space.
  */
 public final class LearnWordsRuntime {
-    private static final int MAX_SUGGESTIONS = 3;
     private static final int MIN_PREFIX_LETTERS = 2;
 
     private static final WordStore STORE = new WordStore();
@@ -34,7 +35,6 @@ public final class LearnWordsRuntime {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static WeakReference<InputMethodService> service = new WeakReference<>(null);
-    private static WeakReference<FrameLayout> host = new WeakReference<>(null);
     private static boolean fieldAllowed;
     private static boolean refreshQueued;
 
@@ -42,12 +42,10 @@ public final class LearnWordsRuntime {
         refreshQueued = false;
         try {
             refresh();
-        } catch (Throwable t) {
-            hideNow();
+        } catch (Throwable ignored) {
+            // A failed refresh leaves the next selection update to try again.
         }
     };
-
-    private static final Runnable HIDE = LearnWordsRuntime::hideNow;
 
     private LearnWordsRuntime() {
     }
@@ -59,10 +57,8 @@ public final class LearnWordsRuntime {
             }
             InputMethodService ime = (InputMethodService) receiver;
             service = new WeakReference<>(ime);
-            host = new WeakReference<>(null);
             fieldAllowed = isLearnableField(info);
             SESSION.reset();
-            hideNow();
             if (fieldAllowed) {
                 Context app = ime.getApplicationContext();
                 STORE.open(app != null ? app : ime);
@@ -79,7 +75,6 @@ public final class LearnWordsRuntime {
             }
             if (selectionStart < 0 || selectionStart != selectionEnd) {
                 SESSION.reset();
-                MAIN.post(HIDE);
                 return;
             }
             if (!refreshQueued) {
@@ -93,10 +88,8 @@ public final class LearnWordsRuntime {
 
     public static void onInputWindowHidden() {
         try {
-            hideNow();
             SESSION.reset();
             fieldAllowed = false;
-            host = new WeakReference<>(null);
             service = new WeakReference<>(null);
         } catch (Throwable ignored) {
             // Never break typing.
@@ -129,33 +122,23 @@ public final class LearnWordsRuntime {
     private static void refresh() {
         InputMethodService ime = service.get();
         if (ime == null || !fieldAllowed) {
-            hideNow();
             return;
         }
         InputConnection connection = ime.getCurrentInputConnection();
         CharSequence before = connection == null
                 ? null : connection.getTextBeforeCursor(LearnSession.WINDOW, 0);
         if (before == null) {
-            hideNow();
             return;
         }
         String learned = SESSION.onTextBeforeCursor(before);
         if (learned != null) {
             STORE.learn(learned, System.currentTimeMillis());
         }
-        String prefix = WordText.currentPrefix(before);
-        if (prefix == null || WordText.letterCount(prefix) < MIN_PREFIX_LETTERS) {
-            hideNow();
-            return;
-        }
-        // The suggestions are no longer drawn as a separate bar: Gboard asks for them in
-        // mergeCandidates() every time it refreshes its own suggestion strip.
-        hideNow();
     }
 
-    // ---- Injection into Gboard's own suggestion strip (Gboard 18.5.4 class names). ----
+    // ---- Injection into Gboard's own suggestion strip (Gboard 18.8.1 class names). ----
 
-    /** Gboard's candidate class (Lowu;) and its builder (Lowr;), found by name once. */
+    /** Gboard's candidate class (Laegy;) and its builder (Laegv;), resolved once. */
     private static final int STRIP_SLOTS = 3;
     private static final int MAX_INJECTED = 2;
     private static Class<?> candidateClass;
@@ -166,7 +149,10 @@ public final class LearnWordsRuntime {
     private static Method mBuild;
     private static boolean reflectFailed;
     /** The candidates created by the last merge, to recognise them when one is tapped. */
-    private static final List<Object> injected = new ArrayList<>();
+    private static final Set<Object> injectedSet =
+            Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+    /** Fallback for builds that clone candidates before dispatching a tap. */
+    private static final Set<String> injectedTexts = new HashSet<>();
     private static final Comparator<Object> BY_SLOT = (a, b) -> slotOf(a) - slotOf(b);
 
     /**
@@ -175,7 +161,7 @@ public final class LearnWordsRuntime {
      */
     public static List<Object> mergeCandidates(List<Object> original) {
         try {
-            injected.clear();
+            clearInjected();
             if (original == null || original.isEmpty() || !fieldAllowed || reflectFailed) {
                 return original;
             }
@@ -188,6 +174,10 @@ public final class LearnWordsRuntime {
             }
             String prefix = WordText.currentPrefix(before);
             if (prefix == null || WordText.letterCount(prefix) < MIN_PREFIX_LETTERS) {
+                return original;
+            }
+            // At-mention and e-mail strips own these prefixes; never replace their chips.
+            if (prefix.startsWith("@")) {
                 return original;
             }
             if (!ensureReflection(original.get(0))) {
@@ -224,12 +214,15 @@ public final class LearnWordsRuntime {
                     return original;
                 }
                 result.add(c);
-                injected.add(c);
+                injectedSet.add(c);
+                injectedTexts.add(w);
             }
             return result;
         } catch (Throwable t) {
-            reflectFailed = true;
-            injected.clear();
+            // A per-call failure (an unexpected candidate, an InputConnection hiccup) must not
+            // disable learned suggestions for the rest of the process. Only ensureReflection()
+            // marks reflection as unusable.
+            clearInjected();
             return original;
         }
     }
@@ -240,15 +233,21 @@ public final class LearnWordsRuntime {
      */
     public static boolean onCandidateSelected(Object candidate) {
         try {
-            for (Object c : injected) {
-                if (c == candidate) {
-                    String word = textOf(c);
-                    injected.clear();
-                    if (word != null) {
-                        accept(word);
-                    }
-                    return true;
+            if (injectedSet.contains(candidate)) {
+                String word = textOf(candidate);
+                clearInjected();
+                if (word != null) {
+                    accept(word);
                 }
+                return true;
+            }
+            // Some builds clone or wrap candidates before dispatching the tap; fall back to the
+            // text this merge injected, which is still better than Gboard's decoder swallowing it.
+            String tapped = textOf(candidate);
+            if (tapped != null && injectedTexts.contains(tapped)) {
+                clearInjected();
+                accept(tapped);
+                return true;
             }
         } catch (Throwable ignored) {
             // Fall through to Gboard's own handling.
@@ -256,25 +255,37 @@ public final class LearnWordsRuntime {
         return false;
     }
 
-    private static boolean ensureReflection(Object sample) throws Exception {
+    private static boolean ensureReflection(Object sample) {
         if (candidateClass != null) {
             return true;
         }
-        candidateClass = sample.getClass();
-        ClassLoader loader = candidateClass.getClassLoader();
-        builderClass = Class.forName("owr", true, loader);
-        fText = candidateClass.getDeclaredField("a");
-        fText.setAccessible(true);
-        fSlot = candidateClass.getDeclaredField("l");
-        fSlot.setAccessible(true);
-        fSlotB = builderClass.getDeclaredField("l");
-        fSlotB.setAccessible(true);
-        Field builderText = builderClass.getDeclaredField("a");
-        builderText.setAccessible(true);
-        builderTextField = builderText;
-        mBuild = builderClass.getDeclaredMethod("a");
-        mBuild.setAccessible(true);
-        return true;
+        try {
+            candidateClass = sample.getClass();
+            ClassLoader loader = candidateClass.getClassLoader();
+            // 18.8.1 candidate Laegy; is built by Laegv;. 18.5.4 called this builder owr, which
+            // does not exist in this build; resolving it once here keeps every later call cheap.
+            builderClass = Class.forName("Laegv;", true, loader);
+            fText = candidateClass.getDeclaredField("a");
+            fText.setAccessible(true);
+            fSlot = candidateClass.getDeclaredField("l");
+            fSlot.setAccessible(true);
+            fSlotB = builderClass.getDeclaredField("l");
+            fSlotB.setAccessible(true);
+            Field builderText = builderClass.getDeclaredField("a");
+            builderText.setAccessible(true);
+            builderTextField = builderText;
+            mBuild = builderClass.getDeclaredMethod("a");
+            mBuild.setAccessible(true);
+            return true;
+        } catch (Throwable t) {
+            reflectFailed = true;
+            return false;
+        }
+    }
+
+    private static void clearInjected() {
+        injectedSet.clear();
+        injectedTexts.clear();
     }
 
     private static Field builderTextField;
@@ -323,7 +334,6 @@ public final class LearnWordsRuntime {
             CharSequence before = connection.getTextBeforeCursor(LearnSession.WINDOW, 0);
             String prefix = before == null ? null : WordText.currentPrefix(before);
             if (prefix == null) {
-                hideNow();
                 return;
             }
             connection.beginBatchEdit();
@@ -334,27 +344,8 @@ public final class LearnWordsRuntime {
             } finally {
                 connection.endBatchEdit();
             }
-            hideNow();
-        } catch (Throwable t) {
-            hideNow();
-        }
-    }
-
-    private static FrameLayout resolveHost(InputMethodService ime) {
-        FrameLayout cached = host.get();
-        if (cached != null && cached.isAttachedToWindow()) {
-            return cached;
-        }
-        FrameLayout found = StripView.findHost(ime);
-        host = new WeakReference<>(found);
-        return found;
-    }
-
-    private static void hideNow() {
-        try {
-            StripView.removeFrom(host.get());
         } catch (Throwable ignored) {
-            // Nothing to clean up.
+            // The editor keeps whatever it had; the next tap can retry.
         }
     }
 

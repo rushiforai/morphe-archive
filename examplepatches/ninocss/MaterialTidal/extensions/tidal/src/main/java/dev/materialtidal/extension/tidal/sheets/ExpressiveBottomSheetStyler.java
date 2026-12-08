@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.theme.ExpressiveBlurKit;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
@@ -109,24 +110,17 @@ final class ExpressiveBottomSheetStyler {
     private ExpressiveBottomSheetStyler() {
     }
 
-    /** Crisp top-rounded sheet shell with an optional 1dp top-shoulder highlight border. */
+    /** Crisp top-rounded borderless sheet shell. */
     private static final class ExpressiveSheetSurfaceDrawable extends Drawable {
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path fillPath = new Path();
-        private final Path strokePath = new Path();
         private final RectF arcRect = new RectF();
         private final float radiusPx;
-        private final float strokeWidthPx;
 
-        ExpressiveSheetSurfaceDrawable(int fillColor, int strokeColor, float radiusPx, float strokeWidthPx) {
+        ExpressiveSheetSurfaceDrawable(int fillColor, int unusedStrokeColor, float radiusPx, float unusedStrokeWidthPx) {
             this.radiusPx = radiusPx;
-            this.strokeWidthPx = strokeWidthPx;
             fillPaint.setStyle(Paint.Style.FILL);
             fillPaint.setColor(fillColor);
-            strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setColor(strokeColor);
-            strokePaint.setStrokeWidth(strokeWidthPx);
         }
 
         @Override
@@ -144,20 +138,6 @@ final class ExpressiveBottomSheetStyler {
             float[] radii = new float[]{r, r, r, r, 0f, 0f, 0f, 0f};
             fillPath.addRoundRect(arcRect, radii, Path.Direction.CW);
             canvas.drawPath(fillPath, fillPaint);
-
-            if (Color.alpha(strokePaint.getColor()) > 0 && strokeWidthPx > 0f && r > 1f) {
-                float half = strokeWidthPx * 0.5f;
-                float cornerEndY = Math.min(b.bottom, b.top + half + r + r * 0.15f);
-                strokePath.reset();
-                strokePath.moveTo(b.left + half, cornerEndY);
-                arcRect.set(b.left + half, b.top + half, b.left + half + 2f * r, b.top + half + 2f * r);
-                strokePath.arcTo(arcRect, 180f, 90f, false);
-                strokePath.lineTo(b.right - half - r, b.top + half);
-                arcRect.set(b.right - half - 2f * r, b.top + half, b.right - half, b.top + half + 2f * r);
-                strokePath.arcTo(arcRect, 270f, 90f, false);
-                strokePath.lineTo(b.right - half, cornerEndY);
-                canvas.drawPath(strokePath, strokePaint);
-            }
         }
 
         @Override
@@ -169,7 +149,6 @@ final class ExpressiveBottomSheetStyler {
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
             fillPaint.setColorFilter(colorFilter);
-            strokePaint.setColorFilter(colorFilter);
             invalidateSelf();
         }
 
@@ -236,22 +215,16 @@ final class ExpressiveBottomSheetStyler {
         }
     }
 
-    /** Crisp all-4-corners rounded M3 Expressive floating menu card with full-perimeter border. */
+    /** Crisp all-4-corners rounded borderless M3 Expressive floating menu card. */
     private static final class ExpressiveFloatingMenuSurfaceDrawable extends Drawable {
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final float radiusPx;
-        private final float strokeWidthPx;
 
-        ExpressiveFloatingMenuSurfaceDrawable(int fillColor, int strokeColor, float radiusPx, float strokeWidthPx) {
+        ExpressiveFloatingMenuSurfaceDrawable(int fillColor, int unusedStrokeColor, float radiusPx, float unusedStrokeWidthPx) {
             this.radiusPx = radiusPx;
-            this.strokeWidthPx = strokeWidthPx;
             fillPaint.setStyle(Paint.Style.FILL);
             fillPaint.setColor(fillColor);
-            strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setColor(strokeColor);
-            strokePaint.setStrokeWidth(strokeWidthPx);
         }
 
         @Override
@@ -263,12 +236,6 @@ final class ExpressiveBottomSheetStyler {
             float r = Math.min(radiusPx, Math.min(b.width(), b.height()) * 0.5f);
             rect.set(b.left, b.top, b.right, b.bottom);
             canvas.drawRoundRect(rect, r, r, fillPaint);
-            if (Color.alpha(strokePaint.getColor()) > 0 && strokeWidthPx > 0f && r > 1f) {
-                float half = strokeWidthPx * 0.5f;
-                rect.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
-                float sr = Math.max(0f, r - half);
-                canvas.drawRoundRect(rect, sr, sr, strokePaint);
-            }
         }
 
         @Override
@@ -280,7 +247,6 @@ final class ExpressiveBottomSheetStyler {
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
             fillPaint.setColorFilter(colorFilter);
-            strokePaint.setColorFilter(colorFilter);
             invalidateSelf();
         }
 
@@ -366,15 +332,18 @@ final class ExpressiveBottomSheetStyler {
             }
         }
 
-        int surfaceContainer = MaterialYouColorEngine.getSurfaceContainer();
-        int outlineBorder = MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), 0x48);
+        boolean lightMode = MaterialYouColorEngine.isLightMode(ctx);
+        boolean isContextOrBroadcast = headerView instanceof ViewGroup && recyclerView instanceof ViewGroup;
+        int sheetSurface = isContextOrBroadcast
+                ? (lightMode ? MaterialYouColorEngine.getSurfaceBase() : MaterialYouColorEngine.getSurfaceLow())
+                : MaterialYouColorEngine.getSurfaceContainer();
         int handleColor = MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOnSurfaceVariant(), 0x7A);
 
         bottomSheet.setBackground(new ExpressiveSheetSurfaceDrawable(
-                surfaceContainer,
-                outlineBorder,
+                sheetSurface,
+                0,
                 topR,
-                dpf(density, 1f)
+                0f
         ));
         bottomSheet.setElevation(dpf(density, 12f));
         bottomSheet.setOutlineProvider(new ViewOutlineProvider() {
@@ -521,8 +490,8 @@ final class ExpressiveBottomSheetStyler {
 
         // Turn contentRoot into a true sleek Material 3 Expressive anchored menu.
         clearOpaqueDarkBackground(contentRoot);
-        final int edgePad = dp(density, 12f);
-        final int menuWidth = Math.min(dp(density, 328f), Math.max(dp(density, 260f), screenW - dp(density, 24f)));
+        final int edgePad = dp(density, 14f);
+        final int menuWidth = Math.min(dp(density, 296f), Math.max(dp(density, 248f), screenW - dp(density, 32f)));
         final int[] safeInsets = new int[]{dp(density, 32f), dp(density, 32f)};
         WindowInsets rootInsets = bottomSheet.getRootWindowInsets();
         if (rootInsets == null && window != null && window.getDecorView() != null) {
@@ -562,18 +531,13 @@ final class ExpressiveBottomSheetStyler {
 
         final float menuR = dpf(density, ExpressiveSheetsBridge.getMenuCornerRadiusDp());
         int surfaceHigh = MaterialYouColorEngine.getSurfaceContainerHigh();
-        boolean lightMode = MaterialYouColorEngine.isLightMode(ctx);
-        int outlineBorder = MaterialYouColorEngine.withAlpha(
-                MaterialYouColorEngine.getOutlineVariant(),
-                lightMode ? 0x52 : 0x46
-        );
         contentRoot.setBackground(new ExpressiveFloatingMenuSurfaceDrawable(
                 surfaceHigh,
-                outlineBorder,
+                0,
                 menuR,
-                dpf(density, 1f)
+                0f
         ));
-        contentRoot.setElevation(dpf(density, 14f));
+        contentRoot.setElevation(dpf(density, 12f));
         contentRoot.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -614,7 +578,7 @@ final class ExpressiveBottomSheetStyler {
             setClip.invoke(recyclerView, false);
         } catch (Throwable ignored) {
         }
-        recyclerView.setPadding(dp(density, 8f), dp(density, 6f), dp(density, 8f), dp(density, 10f));
+        recyclerView.setPadding(dp(density, 8f), dp(density, 4f), dp(density, 8f), dp(density, 10f));
         for (int i = 0; i < recyclerView.getChildCount(); i++) {
             ROW_STYLE_CACHE.remove(recyclerView.getChildAt(i));
         }
@@ -925,7 +889,6 @@ final class ExpressiveBottomSheetStyler {
         footerBg.setShape(GradientDrawable.RECTANGLE);
         footerBg.setCornerRadius(dpf(density, 20f));
         footerBg.setColor(surfaceHigh);
-        footerBg.setStroke(Math.max(1, dp(density, 1f)), outline);
         footerView.setBackground(footerBg);
 
         if (footerView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
@@ -995,7 +958,6 @@ final class ExpressiveBottomSheetStyler {
         card.setShape(GradientDrawable.RECTANGLE);
         card.setCornerRadius(dpf(density, 18f));
         card.setColor(surfaceHigh);
-        card.setStroke(Math.max(1, dp(density, 1f)), outline);
         row.setBackground(card);
         if (row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
@@ -1092,7 +1054,7 @@ final class ExpressiveBottomSheetStyler {
         clearOpaqueDarkBackground(headerChild);
 
         int surfaceHigh = MaterialYouColorEngine.getSurfaceContainerHigh();
-        int outline = MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), inFloatingMenu ? 0x38 : 0x45);
+        int surfaceHighest = MaterialYouColorEngine.getSurfaceContainerHighest();
         int onSurface = MaterialYouColorEngine.getOnSurface();
         int onSurfaceVar = MaterialYouColorEngine.getOnSurfaceVariant();
 
@@ -1105,12 +1067,7 @@ final class ExpressiveBottomSheetStyler {
                 View child = hg.getChildAt(i);
                 if (child.getClass() == View.class && child.getLayoutParams() != null
                         && child.getLayoutParams().height > 0 && child.getLayoutParams().height <= dp(density, 2f)) {
-                    if (inFloatingMenu) {
-                        child.setVisibility(View.VISIBLE);
-                        child.setBackgroundColor(outline);
-                    } else {
-                        child.setVisibility(View.GONE);
-                    }
+                    child.setVisibility(View.GONE);
                 }
                 if (child.getClass().getName().contains("CardView")) {
                     cardView = child;
@@ -1119,23 +1076,35 @@ final class ExpressiveBottomSheetStyler {
             collectViews(hg, textViews, imageViews);
         }
 
+        String headerSeed = "";
+        for (TextView tv : textViews) {
+            CharSequence txt = tv != null ? tv.getText() : null;
+            if (txt != null && txt.length() > 0) {
+                headerSeed = txt.toString();
+                break;
+            }
+        }
         boolean hasArtwork = false;
         float artCorner = dpf(density, inFloatingMenu ? 12f : 14f);
         for (ImageView iv : imageViews) {
-            ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(iv, artCorner, density);
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                ExpressiveCoverShapeViews.attachStaticCover(iv, headerSeed, density);
+            } else {
+                ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(iv, artCorner, density);
+            }
             ViewGroup.LayoutParams lp = iv.getLayoutParams();
             int w = lp != null ? lp.width : iv.getWidth();
             if (w >= dp(density, 32f) || w == ViewGroup.LayoutParams.WRAP_CONTENT) {
                 hasArtwork = true;
                 if (inFloatingMenu && lp != null) {
-                    int compactArt = dp(density, 48f);
+                    int compactArt = dp(density, 44f);
                     if (lp.width != compactArt || lp.height != compactArt) {
                         lp.width = compactArt;
                         lp.height = compactArt;
                         if (lp instanceof ViewGroup.MarginLayoutParams) {
                             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-                            mlp.setMarginStart(dp(density, 14f));
-                            mlp.leftMargin = dp(density, 14f);
+                            mlp.setMarginStart(dp(density, 10f));
+                            mlp.leftMargin = dp(density, 10f);
                         }
                         iv.setLayoutParams(lp);
                     }
@@ -1144,13 +1113,17 @@ final class ExpressiveBottomSheetStyler {
         }
 
         if (inFloatingMenu) {
-            headerContainer.setPadding(0, dp(density, 4f), 0, 0);
-            headerChild.setBackgroundColor(Color.TRANSPARENT);
-            headerChild.setClipToOutline(false);
-            headerChild.setPadding(0, 0, dp(density, 14f), 0);
+            headerContainer.setPadding(dp(density, 8f), dp(density, 8f), dp(density, 8f), dp(density, 4f));
+            GradientDrawable floatingHeaderBg = new GradientDrawable();
+            floatingHeaderBg.setShape(GradientDrawable.RECTANGLE);
+            floatingHeaderBg.setCornerRadius(dpf(density, 16f));
+            floatingHeaderBg.setColor(MaterialYouColorEngine.blendRgb(surfaceHigh, surfaceHighest, 0.72f));
+            headerChild.setBackground(floatingHeaderBg);
+            headerChild.setClipToOutline(true);
+            headerChild.setPadding(0, 0, dp(density, 12f), 0);
             ViewGroup.LayoutParams hlp = headerChild.getLayoutParams();
             if (hlp != null) {
-                int compactH = dp(density, 72f);
+                int compactH = dp(density, 66f);
                 if (hlp.height != compactH) {
                     hlp.height = compactH;
                     headerChild.setLayoutParams(hlp);
@@ -1164,7 +1137,6 @@ final class ExpressiveBottomSheetStyler {
                 cardBgDrawable.setShape(GradientDrawable.RECTANGLE);
                 cardBgDrawable.setCornerRadius(dpf(density, 20f));
                 cardBgDrawable.setColor(surfaceHigh);
-                cardBgDrawable.setStroke(Math.max(1, dp(density, 1f)), outline);
                 cardView.setBackground(cardBgDrawable);
             }
 
@@ -1176,7 +1148,6 @@ final class ExpressiveBottomSheetStyler {
                     headerCard.setShape(GradientDrawable.RECTANGLE);
                     headerCard.setCornerRadius(cardCorner);
                     headerCard.setColor(surfaceHigh);
-                    headerCard.setStroke(Math.max(1, dp(density, 1f)), outline);
                     headerChild.setBackground(headerCard);
                     headerChild.setClipToOutline(true);
                     headerChild.setPadding(
@@ -1277,10 +1248,10 @@ final class ExpressiveBottomSheetStyler {
         int surfaceHighest = MaterialYouColorEngine.getSurfaceContainerHighest();
         int primary = MaterialYouColorEngine.getPrimaryAccent();
         int primaryCtr = MaterialYouColorEngine.getPrimaryContainer();
+        int onPrimary = MaterialYouColorEngine.getOnPrimary();
         int onPrimaryCtr = MaterialYouColorEngine.getOnPrimaryContainer();
         int onSurface = MaterialYouColorEngine.getOnSurface();
         int onSurfaceVar = MaterialYouColorEngine.getOnSurfaceVariant();
-        int outlineVar = MaterialYouColorEngine.getOutlineVariant();
         boolean lightMode = MaterialYouColorEngine.isLightMode(ctx);
         int destructiveFg = lightMode ? 0xFFB3261E : 0xFFE8A29E;
 
@@ -1300,7 +1271,7 @@ final class ExpressiveBottomSheetStyler {
         float botR = (role == ROLE_SINGLE || role == ROLE_LAST) ? outerR : innerR;
         float[] radii = new float[]{topR, topR, topR, topR, botR, botR, botR, botR};
 
-        int targetHeight = dp(density, inFloatingMenu ? 52f : (grouped ? 58f : 56f));
+        int targetHeight = dp(density, inFloatingMenu ? 48f : (grouped ? 56f : 52f));
         int targetBottomMargin = inFloatingMenu
                 ? dp(density, 2f)
                 : ((!grouped)
@@ -1325,21 +1296,13 @@ final class ExpressiveBottomSheetStyler {
             ROW_STYLE_CACHE.put(itemView, styleKey);
 
             int fillColor;
-            int strokeColor;
             if (grouped) {
-                if (selected) {
-                    fillColor = MaterialYouColorEngine.blendRgb(surfaceHigh, primary, 0.22f);
-                    strokeColor = MaterialYouColorEngine.withAlpha(primary, 0x66);
-                } else {
-                    fillColor = surfaceHigh;
-                    strokeColor = MaterialYouColorEngine.withAlpha(outlineVar, 0x26);
-                }
+                fillColor = selected
+                        ? MaterialYouColorEngine.blendRgb(surfaceHigh, primaryCtr, 0.78f)
+                        : surfaceHigh;
             } else {
                 fillColor = selected
-                        ? MaterialYouColorEngine.blendRgb(surfaceHigh, primary, 0.22f)
-                        : Color.TRANSPARENT;
-                strokeColor = (selected && !inFloatingMenu)
-                        ? MaterialYouColorEngine.withAlpha(primary, 0x45)
+                        ? MaterialYouColorEngine.blendRgb(surfaceHigh, primaryCtr, 0.78f)
                         : Color.TRANSPARENT;
             }
 
@@ -1347,9 +1310,6 @@ final class ExpressiveBottomSheetStyler {
             bg.setShape(GradientDrawable.RECTANGLE);
             bg.setCornerRadii(radii);
             bg.setColor(fillColor);
-            if (Color.alpha(strokeColor) > 0) {
-                bg.setStroke(Math.max(1, dp(density, 1f)), strokeColor);
-            }
             itemView.setBackground(bg);
 
             GradientDrawable mask = new GradientDrawable();
@@ -1375,31 +1335,50 @@ final class ExpressiveBottomSheetStyler {
                 }
 
                 if (inFloatingMenu) {
-                    int iconSize = dp(density, 23f);
-                    int iconMarginStart = dp(density, 14f);
-                    if (iconIv.getPaddingLeft() != 0 || iconIv.getPaddingTop() != 0) {
-                        iconIv.setPadding(0, 0, 0, 0);
+                    int badgeSize = dp(density, 34f);
+                    int iconMarginStart = dp(density, 10f);
+                    int pad = dp(density, 7f);
+                    if (iconIv.getPaddingLeft() != pad || iconIv.getPaddingTop() != pad) {
+                        iconIv.setPadding(pad, pad, pad, pad);
                     }
                     ViewGroup.LayoutParams ilp = iconIv.getLayoutParams();
                     if (ilp instanceof ViewGroup.MarginLayoutParams) {
                         ViewGroup.MarginLayoutParams imlp = (ViewGroup.MarginLayoutParams) ilp;
-                        if (imlp.width != iconSize || imlp.height != iconSize
+                        if (imlp.width != badgeSize || imlp.height != badgeSize
                                 || imlp.getMarginStart() != iconMarginStart) {
-                            imlp.width = iconSize;
-                            imlp.height = iconSize;
+                            imlp.width = badgeSize;
+                            imlp.height = badgeSize;
                             imlp.setMarginStart(iconMarginStart);
                             iconIv.setLayoutParams(imlp);
                         }
                     }
-                    iconIv.setBackground(null);
+                    GradientDrawable badge = new GradientDrawable();
+                    badge.setShape(GradientDrawable.RECTANGLE);
+                    badge.setCornerRadius(dpf(density, 11f));
+                    if (selected) {
+                        badge.setColor(primary);
+                    } else if (accentActive) {
+                        badge.setColor(primaryCtr);
+                    } else if (destructive) {
+                        badge.setColor(lightMode ? 0x16B3261E : 0x22E8A29E);
+                    } else {
+                        badge.setColor(MaterialYouColorEngine.blendRgb(
+                                surfaceHighest,
+                                primary,
+                                lightMode ? 0.06f : 0.10f
+                        ));
+                    }
+                    iconIv.setBackground(badge);
 
                     int iconTint;
                     if (disabled) {
                         iconTint = MaterialYouColorEngine.withAlpha(onSurfaceVar, 0x66);
+                    } else if (selected) {
+                        iconTint = onPrimary;
                     } else if (destructive) {
                         iconTint = destructiveFg;
                     } else if (accentActive) {
-                        iconTint = primary;
+                        iconTint = onPrimaryCtr;
                     } else {
                         iconTint = onSurface;
                     }
@@ -1426,7 +1405,9 @@ final class ExpressiveBottomSheetStyler {
                     GradientDrawable badge = new GradientDrawable();
                     badge.setShape(GradientDrawable.RECTANGLE);
                     badge.setCornerRadius(dpf(density, 13f));
-                    if (accentActive) {
+                    if (selected) {
+                        badge.setColor(primary);
+                    } else if (accentActive) {
                         badge.setColor(primaryCtr);
                     } else if (destructive) {
                         badge.setColor(lightMode ? 0x16B3261E : 0x22E8A29E);
@@ -1436,14 +1417,14 @@ final class ExpressiveBottomSheetStyler {
                                 primary,
                                 lightMode ? 0.08f : 0.12f
                         ));
-                        badge.setStroke(Math.max(1, dp(density, 1f)),
-                                MaterialYouColorEngine.withAlpha(outlineVar, 0x32));
                     }
                     iconIv.setBackground(badge);
 
                     int iconTint;
                     if (disabled) {
                         iconTint = MaterialYouColorEngine.withAlpha(onSurfaceVar, 0x66);
+                    } else if (selected) {
+                        iconTint = onPrimary;
                     } else if (destructive) {
                         iconTint = destructiveFg;
                     } else if (accentActive) {
@@ -1467,16 +1448,16 @@ final class ExpressiveBottomSheetStyler {
             } else if (destructive) {
                 titleColor = destructiveFg;
             } else if (selected) {
-                titleColor = primary;
+                titleColor = onPrimaryCtr;
             } else {
                 titleColor = onSurface;
             }
             titleTv.setTextColor(titleColor);
             titleTv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
-            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, inFloatingMenu ? 15f : 16f);
             titleTv.setTypeface(Typeface.create("sans-serif-medium", selected ? Typeface.BOLD : Typeface.NORMAL));
 
-            int desiredMarginStart = dp(density, inFloatingMenu ? (iconVisible ? 50f : 16f) : (iconVisible ? 62f : 16f));
+            int desiredMarginStart = dp(density, inFloatingMenu ? (iconVisible ? 54f : 14f) : (iconVisible ? 62f : 16f));
             ViewGroup.LayoutParams tlp = titleTv.getLayoutParams();
             if (tlp instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams tmlp = (ViewGroup.MarginLayoutParams) tlp;

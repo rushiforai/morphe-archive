@@ -370,6 +370,7 @@ Pick the actions to remove from the share sheet. Names you typed by hand that Ti
 Choose what reaches your feed	Выберите, что попадает в вашу ленту
 Choose which bottom tabs stay visible.	Выберите, какие нижние вкладки остаются видимыми.
 Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	Выберите, какие вкладки ленты остаются видимыми. Если остаётся только For You, название его вкладки скрывается.
+Choose which feed tabs stay visible. For You always stays.	Выберите, какие вкладки ленты остаются видимыми. For You остаётся всегда.
 Choose which rows and controls appear	Выберите, какие строки и элементы управления отображаются
 Clear all	Очистить всё
 Clear all Lab data (overrides, switch, recordings)	Очистить все данные Lab (переопределения, переключатель, записи)
@@ -792,6 +793,11 @@ Keep going	Продолжить
 Keep the Favorites tab	Оставлять вкладку Избранное
 Dark Favorites popup	Тёмное окно Избранного
 When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.	Когда TikTok в тёмной теме, список подборок, который открывается при удержании кнопки «Избранное», тоже тёмный, а не белый.
+# context: App > Profile: a switch that adds a search field to TikTok's Add to collection sheet, shown when saving a video to a collection (#623)
+Search in Add to collection	Поиск в «Добавить в подборку»
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.	Добавляет поле поиска вверху панели «Добавить в подборку». Показывает подборки, в названии которых есть любое из введённых слов.
+# context: the hint inside that search field, over the list of the user's collections (#623)
+Search collections	Поиск по подборкам
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.	Держать часы и значки статуса скрытыми, пока открыт TikTok. Проведите вниз от верхнего края, чтобы увидеть их.
 Keep the screen's refresh rate	Сохранять частоту обновления экрана
 Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.	Сохранять выбранную скорость для следующего видео. При выключении каждое новое видео начинается на 1x, а ручной выбор действует только для текущего видео.
@@ -1019,6 +1025,9 @@ Remove feed ads	Убирать рекламу из ленты
 Remove feed ads, creator commission posts, paid partnerships, and branded content.	Убирать рекламу из ленты, публикации с комиссией автора, платные партнёрства и брендированный контент.
 Hide voting cards and poll results above the comments, including polls that have ended.	Скрывать карточки голосования и результаты опросов над комментариями, включая уже завершённые опросы.
 Hide the Share via row.	Скрывать строку «Поделиться через».
+# context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
+Keep Repost	Оставлять «Репост»
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	Когда включено «Скрывать приложения для «Поделиться»», «Репост» остаётся в строке «Поделиться через», а уходят только приложения.
 Hide the actions row of the share sheet.	Скрывать строку действий в меню «Поделиться».
 Cuts the tracking bits out of links you share.	Убирает из отправляемых ссылок части, которые нужны для слежки.
 Remove watermark	Убирать водяной знак
@@ -1795,6 +1804,9 @@ When to send	Когда отправлять
 The time of day the message goes out.	Время суток, в которое отправляется сообщение.
 Message	Сообщение
 What gets sent each day.	Что отправляется каждый день.
+# context: Inbox > Keep a streak going: a switch that sends TikTok's spark (the streak button in a chat's action bar) instead of the typed message (#626)
+Send a spark instead	Отправлять искру вместо этого
+Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.	Отправляет собственную искру TikTok, ту же, что кнопка серии в чате, вместо сообщения.
 Send it now	Отправить сейчас
 Sends today's message right away. The daily one then waits for tomorrow.	Отправляет сегодняшнее сообщение немедленно. Ежедневное сообщение затем ждёт до завтра.
 Turn on Keep a streak going first	Сначала включите «Поддерживать серию»
@@ -2525,7 +2537,7 @@ Bold	Жирная
 Extra bold	Сверхжирная
 Caption height in Clear display	Высота субтитров в чистом виде
 Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Поднимает оставленную строку субтитров в чистом виде над её обычным местом. Укажите 0 для обычного места или до %1$d.
-Also on opened videos	Также в открытых видео
+Hide the search bar on opened videos	Скрывать строку поиска в открытых видео
 Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.	Скрывать строку поиска вверху видео, открытых из поиска, профиля или истории просмотров. Кнопка «Назад» остаётся.
 Hide profile views	Скрывать просмотры профиля
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Скрывать кнопку просмотров профиля вверху вашего профиля. Настройка истории просмотров профиля не меняется.
@@ -2832,6 +2844,12 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	Палец вниз на любом комментарии блокирует автора комментария вместо того, чтобы выразить «не нравится». Его комментарии сразу исчезают из списка, затем появляется баннер отмены.
 Hide like counts on comments	Скрывать число лайков в комментариях
 Hide the number beside the heart on each comment. The heart still works.	Скрывает число рядом с сердечком у каждого комментария. Сердечко по-прежнему работает.
+# context: Comments > Hiding: a switch that hides the Add comment bar under the comment list in the comments sheet (#622)
+Hide the comment bar	Скрывать строку комментария
+Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.	Скрывает строку «Добавить комментарий» под комментариями, чтобы список занимал всю панель.
+# context: Comments > Hiding: a switch that hides the like heart, and its count, on each comment (#622)
+Hide the heart on comments	Скрывать сердечко в комментариях
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.	Скрывает сердечко и число рядом с ним у каждого комментария и ответа. Палец вниз остаётся.
 Hide the thumbs down on comments	Скрывать палец вниз в комментариях
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.	Скрывает палец вниз рядом с сердечком у каждого комментария. Он остаётся, пока включено «Палец вниз блокирует автора комментария».
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.	Скрывает ряд друзей вверху меню «Поделиться» и в меню, которое открывается долгим нажатием на комментарий.
@@ -3365,6 +3383,9 @@ Fade the name, date and caption	Приглушить имя, дату и под�
 Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.	Показывает имя автора, дату, подпись и строку с музыкой поверх видео на этом уровне, и на них по-прежнему можно нажимать. При 100 они следуют настройке Приглушить кнопки поверх видео. При 0 они скрыты.
 LIVE buttons in the long-press menu	Кнопки LIVE в меню долгого нажатия
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.	Убирает кнопки Запись и Автонажатие и глаз Режима призрака с видео и помещает их в меню, которое открывается при долгом нажатии на середину LIVE.
+# context: Playback > LIVE controls: a switch that adds a row to TikTok's own panel from a full-screen LIVE's share button; the row opens Hushfeed's menu for the LIVE (#554)
+Hushfeed menu in a LIVE's share panel	Меню Hushfeed в панели «Поделиться» LIVE
+Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.	Добавляет строку «Меню Hushfeed» в панель, которую открывает кнопка «Поделиться» в LIVE. Она показывает меню маленького окна поверх комнаты, чтобы менять качество, записывать или делиться, не выходя из полноэкранного режима.
 Auto tap started	Автонажатие запущено
 Hide stories from accounts you don't follow	Скрывать истории аккаунтов, на которые вы не подписаны
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.	Истории аккаунтов, на которые вы не подписаны, исчезают из панели историй. Истории аккаунтов, на которые вы подписаны, остаются.
@@ -3860,6 +3881,8 @@ No LIVE found to share. Reopen the LIVE.	Нет LIVE, чтобы поделит�
 The small window's button opens	Кнопка в маленьком окне открывает
 # context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
 Hushfeed menu	Меню Hushfeed
+# context: what a screen reader says for the menu button in a LIVE's small window while Hushfeed records that LIVE (#413)
+Hushfeed menu, recording	Меню Hushfeed, идёт запись
 # context: The other choice of that row: Android's own share menu
 Your phone's share sheet	Меню «Поделиться» телефона
 # context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
@@ -4119,3 +4142,27 @@ Likes today: %1$d, follows: %2$d	Лайков сегодня: %1$d, подпис
 %1$d of %2$d follows today	%1$d из %2$d подписок сегодня
 # context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
 Wait a moment before your next like or follow	Подождите перед следующим лайком или подпиской
+# context: Inbox > Streak: missed messages, a time and a message per chat (#637)
+A different time for each chat	Своё время для каждого чата
+Each chat gets a random time of its own in the window, so the messages don't all go out at once.	Каждый чат получает своё случайное время в окне, чтобы сообщения не уходили все сразу.
+A different message for each chat	Своё сообщение для каждого чата
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.	Раз в день выбирает для каждого чата сообщение из строк в «Сообщение». Пишите каждое сообщение с новой строки.
+Add built-in messages	Добавить встроенные сообщения
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.	Добавляет к вариантам для выбора несколько коротких сообщений с эмодзи, которые идут с Hushfeed.
+Missed messages	Пропущенные сообщения
+Each try that didn't go through, newest first, with the chat and why.	Каждая неудачная попытка, сначала новые, с чатом и причиной.
+Nothing was missed	Ничего не пропущено
+Try %1$d of %2$d.	Попытка %1$d из %2$d.
+No more tries that day.	Больше попыток в тот день не будет.
+The chat didn't turn up on this account.	Чат не нашёлся в этом аккаунте.
+Nobody was signed in to TikTok.	В TikTok никто не вошёл.
+A different account was signed in.	Был выполнен вход в другой аккаунт.
+TikTok's messages didn't start in time.	Сообщения TikTok не запустились вовремя.
+TikTok may have taken it. Delivery isn't confirmed.	Возможно, TikTok его принял. Доставка не подтверждена.
+TikTok didn't take the message.	TikTok не принял сообщение.
+# context: Inbox: hide the banner at the top of the Inbox that says Subscribe to get emails when people interact with your account (#641)
+Hide the email prompt	Скрывать предложение подписаться на письма
+The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	Баннер вверху Входящих с предложением подписаться на письма о вашем аккаунте больше не показывается и не возвращается через несколько дней.
+# context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
+Hide TikTok's sticker sets	Скрыть наборы стикеров TikTok
+The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Наборы стикеров, которые TikTok добавляет в панель стикеров в комментариях и чатах и которые нельзя удалить, больше не показываются. Наборы, которые вы создали или добавили, остаются.

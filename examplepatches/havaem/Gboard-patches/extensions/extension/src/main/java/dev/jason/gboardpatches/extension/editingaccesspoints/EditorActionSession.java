@@ -41,6 +41,9 @@ public final class EditorActionSession {
             BooleanSupplier current = () -> editor.connection() == connection
                     && generation == expectedGeneration && active.get() == editor;
             InputMethodService service = editor.inputMethodService();
+            if (action.dispatchType == EditorAction.DispatchType.KEYBOARD_SETTING) {
+                return service != null && GboardAutocorrectToggle.toggle(service);
+            }
             if (action.dispatchType == EditorAction.DispatchType.KEY_EVENT) {
                 return service == null
                         ? GboardEditorActions.sendKey(connection, action.keyCode, current)

@@ -115,6 +115,10 @@ final class NuvioStreamPreloadPatch {
     }
 
     static void hookContinueWatching(MutableClass owner) {
+        // The runtime preloads only the focused card, read from the card's captured isFocused.
+        if (owner.getFields().stream().filter(f -> f.getName().equals(NuvioNative.HOME_CARD_FOCUSED_FIELD)
+            && f.getType().equals("Z")).count() != 1)
+            throw NuvioRemainingEpisodesPatch.unsupported("Continue Watching card focus state changed");
         MutableMethod invoke = NuvioRemainingEpisodesPatch.unique(owner, "invoke", 3);
         insert(invoke, 0, "onContinueWatching");
     }

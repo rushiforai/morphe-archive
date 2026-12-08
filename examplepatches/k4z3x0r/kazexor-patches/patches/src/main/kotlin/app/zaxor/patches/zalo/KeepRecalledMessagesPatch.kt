@@ -3,6 +3,7 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.ApkFileType
@@ -18,6 +19,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 
@@ -54,7 +56,7 @@ val keepRecalledMessagesPatch = patch(
         description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 26), AppTarget(version = null, minSdk = 26, isExperimental = true)),
     ))
 
     dependsOn(nativeSignaturePatch)
@@ -209,8 +211,81 @@ val keepRecalledMessagesPatch = patch(
             )
         }
 
+        // Also label non-ChatRow rows that populate their own time TextView (Nezumi-2711@84c0faae, GPL-3.0):
+        // ChatLeftRichMessageMC & ChatRowWebContentPlus.
+        val setText = "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"
+        fun setTextIndices(method: MutableMethod) = method.implementation!!.instructions.withIndex()
+            .filter { (_, instruction) ->
+                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((instruction as ReferenceInstruction).reference as MethodReference).let {
+                        "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == setText
+                    }
+            }.map { it.index }
+        fun labelTimeText(method: MutableMethod, index: Int, helper: String, owner: String) {
+            val impl = method.implementation!!
+            check(impl.registerCount <= 16) { "Recall timestamp hook register overflow in ${method.name}" }
+            val invoke = impl.instructions[index] as FiveRegisterInstruction
+            check(invoke.registerCount == 2)
+            val view = invoke.registerC
+            val text = invoke.registerD
+            check(view < 16 && text < 16)
+            // Single-instruction in-place replacement: preserves incoming branch labels and clobbers zero registers.
+            method.replaceInstruction(
+                index,
+                "invoke-static {$owner, v$view, v$text}, " +
+                    "$RECALLED_MESSAGES->$helper(Ljava/lang/Object;Landroid/widget/TextView;Ljava/lang/CharSequence;)V",
+            )
+        }
+
+        val richTime = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatLeftRichMessageMC;").methods.single {
+            it.parameterTypes == listOf(message, "Z") && it.returnType == "V" &&
+                it.implementation != null && setTextIndices(it).size == 1
+        }
+        check(richTime.implementation!!.registerCount <= 16)
+        labelTimeText(richTime, setTextIndices(richTime).single(), "setLabeledRecallTime", "p1")
+        richTime.addInstructionsWithLabels(
+            0,
+            """
+                if-nez p2, :zaxor_rich_time_shown
+                invoke-static/range {p1 .. p1}, $RECALLED_MESSAGES->isIncomingRecall(Ljava/lang/Object;)Z
+                move-result p2
+            """.trimIndent(),
+            ExternalLabel("zaxor_rich_time_shown", richTime.implementation!!.instructions.first()),
+        )
+
+        val webTime = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRowWebContentPlus;").methods.single {
+            it.parameterTypes == listOf(message) && it.returnType == "V" && it.implementation != null &&
+                it.implementation!!.instructions.count { instruction ->
+                    instruction.opcode == Opcode.IGET_BOOLEAN &&
+                        ((instruction as ReferenceInstruction).reference as FieldReference).let { field ->
+                            field.definingClass == rowStyle && field.name == "f"
+                        }
+                } == 1
+        }
+        check(webTime.implementation!!.registerCount <= 16)
+        val webList = webTime.implementation!!.instructions.toList()
+        val styleIndex = webList.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.IGET_BOOLEAN &&
+                ((instruction as ReferenceInstruction).reference as FieldReference).let {
+                    it.definingClass == rowStyle && it.name == "f"
+                }
+        }
+        val webSetText = setTextIndices(webTime).first { it > styleIndex }
+        labelTimeText(webTime, webSetText, "setLabeledRecallRowTime", "p0")
+        val styleRegister = (webList[styleIndex] as OneRegisterInstruction).registerA
+        check(styleRegister < 16)
+        webTime.addInstructionsWithLabels(
+            styleIndex + 1,
+            """
+                if-nez v$styleRegister, :zaxor_web_time_shown
+                invoke-static/range {p0 .. p0}, $RECALLED_MESSAGES->hasRecallLabel(Ljava/lang/Object;)Z
+                move-result v$styleRegister
+            """.trimIndent(),
+            ExternalLabel("zaxor_web_time_shown", webTime.getInstruction(styleIndex + 1)),
+        )
+
         registerHooks(PatchId.KEEP_RECALLED_MESSAGES, undo, control, deleteBatch,
-            *timeTextCallers.toTypedArray(), timeVisible, bind, drawFooter)
+            *timeTextCallers.toTypedArray(), timeVisible, bind, drawFooter, richTime, webTime)
 
         attachZaxorSettings("attachRecalledMessages")
     }

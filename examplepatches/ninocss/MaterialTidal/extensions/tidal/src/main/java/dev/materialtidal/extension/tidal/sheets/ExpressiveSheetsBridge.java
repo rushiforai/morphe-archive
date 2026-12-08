@@ -79,11 +79,11 @@ public final class ExpressiveSheetsBridge {
     }
 
     public static float getDragHandleWidthDp() {
-        return MaterialYouConfig.isExpressiveSheetsEnabled() ? 40f : 32f;
+        return MaterialYouConfig.isExpressiveSheetsEnabled() ? 36f : 32f;
     }
 
     public static float getDragHandleHeightDp() {
-        return MaterialYouConfig.isExpressiveSheetsEnabled() ? 4.5f : 4f;
+        return 4f;
     }
 
     public static float getMenuItemHorizontalPaddingDp() {
@@ -116,10 +116,6 @@ public final class ExpressiveSheetsBridge {
         return toComposeColor(MaterialYouColorEngine.getOnSurface());
     }
 
-    public static long getSheetBorderColorCompose() {
-        return toComposeColor(MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), 0x48));
-    }
-
     public static long resolveMenuContainerColorCompose(long original) {
         if (!MaterialYouConfig.isExpressivePopupMenusEnabled() || !isOpaqueOrNearlyOpaque(original)) {
             return original;
@@ -127,19 +123,11 @@ public final class ExpressiveSheetsBridge {
         return toComposeColor(MaterialYouColorEngine.getSurfaceContainerHigh());
     }
 
-    public static long getMenuBorderColorCompose() {
-        return toComposeColor(MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), 0x55));
-    }
-
     public static long resolveDialogContainerColorCompose(long original) {
         if (!MaterialYouConfig.isExpressiveDialogsEnabled() || !isOpaqueOrNearlyOpaque(original)) {
             return original;
         }
         return toComposeColor(MaterialYouColorEngine.getSurfaceContainerHigh());
-    }
-
-    public static long getDialogBorderColorCompose() {
-        return toComposeColor(MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), 0x48));
     }
 
     // ---- Android View / Material Dialog / Popup / Adapter Lifecycle Hooks ----

@@ -60,6 +60,7 @@ public final class VerifyNuvio111Apk {
             controller + NuvioNative.CONTROLLER_BINGE_GROUP_FIELD + ":Ljava/lang/String;",
             controller + NuvioNative.CONTROLLER_PRELOAD_TRIGGERED_FIELD + ":Z",
             controller + NuvioNative.CONTROLLER_SESSION_FIELD + ":Lkotlinx/coroutines/flow/StateFlow;",
+            NuvioNative.HOME_CARD_TYPE + "->" + NuvioNative.HOME_CARD_FOCUSED_FIELD + ":Z",
             NuvioNative.REF_PLAYER_CONTROLLER_T0));
         var icons = List.of(NuvioNative.REF_ICON_MEDIA_P, NuvioNative.REF_ICON_SPEED_M,
             NuvioNative.REF_ICON_EXTERNAL_F, NuvioNative.REF_ICON_PARTY_O);

@@ -1,3 +1,115 @@
+## [5.0.3-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.2...v5.0.3-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **Gboard / Second Toolbar Row:** new **Icons per row** slider under **Patches → Second Toolbar Row → Layout** sets 3 to 10 icons per row, or **Sync** (far left) to follow the main toolbar.
+* **Gboard / Snippets & Scripts:** actions can be pinned to the toolbar and to **Second Toolbar Row**, with an auto badge, a borderless text icon or one of 15 built-in icons, and your own badge text (multi-line).
+* **Gboard / Snippets & Scripts:** text replaced by a JavaScript action can be undone and redone. The floating panel shows **Undo last** while there is something to undo, and Gboard's undo/redo and the **Undo**/**Redo** entries in **Long-Press Editing Shortcuts** revert the script text first.
+* **Gboard / Frosted Glass:** **Key transparency** now also covers suggestion chips, toolbar menu items and clipboard cards.
+* **Gboard:** new **Suggestion Strip Slots** patch lets the suggestion strip show 5 words instead of 3. It stays at 3 until you pick 5 under **Patches → Keyboard Tools & Shortcuts → Suggestion Strip Slots**. A new count shows after the keyboard reloads.
+* **Gboard:** new **Swipe Space to Switch Language** patch (off by default) turns a swipe on the space bar into a language switch: right for the next language, left for the previous one. With one language the swipe still moves the cursor. Needs Android 9 or later.
+* **Gboard / Text Expander:** with text selected, typing an opening mark such as `(`, `[`, `"`, `*` or `“` wraps the selection instead of replacing it, and keeps it selected so `*` twice makes `**bold**`. Off by default; switch it on under **Wrap selected text in brackets and quotes**.
+* **Gboard / Toolbar Editing Buttons:** new **Autocorrect on/off** button flips Gboard's Auto-correction setting with one tap.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Custom Stickers:** tagged stickers are no longer suggested above the keyboard in fields that cannot take images, or in fields that do not take that sticker's image type.
+
+### 🔒 Security
+
+* **Gboard / Web Clipboard:** wrong pairing codes are limited to 10 every 5 minutes (5 per device), so the 4-digit code can no longer be guessed in minutes. Browsers that already paired are never locked out. Codes are compared in constant time.
+* **Gboard / Web Clipboard:** only this phone, private-network addresses and VPN addresses such as Tailscale (100.64.0.0/10) can connect, at most 16 requests are read at once, and a request may have at most 100 header lines, so another device cannot crash the keyboard by opening many connections.
+* **Gboard / Web Clipboard:** HTTPS now uses a key made on your phone and kept in Android Keystore instead of one shared by every install. Browsers ask you to accept the new certificate once.
+* **Gboard / FTP Server:** anonymous login is now off by default, and anonymous users can only read files, never upload, rename or delete. Your saved setting is kept.
+* **Gboard / Snippets & Scripts:** importing a scripts file now asks first, shows how many actions it replaces, and shows the file's Global JavaScript, which runs before every script.
+* **Gboard / Snippets & Scripts:** the Gemini, Claude and OpenAI examples read the API key from **Script persistent storage** instead of the script text, and scripts refuse to send `Authorization`, API key or token headers over plain `http://` to internet addresses.
+* **Gboard / Snippets & Scripts:** a script that timed out can no longer type into the field when its network reply arrives late.
+* **Gboard / Backup & Restore:** backups no longer contain the FTP password, the Web Clipboard pairing code and token, or script storage entries whose name looks like a secret (such as `geminiApiKey`), and restoring keeps those values on the phone. The rest of script storage is still backed up. LAN FTP and Web Clipboard are no longer ticked by default when restoring.
+
+### ✨ Tính năng mới
+
+* **Gboard / Hàng thanh công cụ thứ hai:** thanh trượt **Biểu tượng mỗi hàng** mới trong **Patches → Hàng thanh công cụ thứ hai → Bố cục** chọn 3 đến 10 biểu tượng mỗi hàng, hoặc **Đồng bộ** (kéo hết sang trái) để theo thanh công cụ chính.
+* **Gboard / Đoạn văn & Kịch bản:** ghim được hành động lên thanh công cụ và **Hàng thanh công cụ thứ hai**, với huy hiệu tự tạo, biểu tượng chữ không viền hoặc một trong 15 biểu tượng có sẵn, và chữ huy hiệu tự đặt (nhiều dòng).
+* **Gboard / Đoạn văn & Kịch bản:** hoàn tác và làm lại được đoạn chữ mà hành động JavaScript đã thay. Bảng nổi hiện nút hoàn tác khi còn thứ để hoàn tác, và hoàn tác/làm lại của Gboard cùng mục **Hoàn tác**/**Làm lại** trong **Phím tắt chỉnh sửa khi nhấn giữ** sẽ trả lại chữ của script trước.
+* **Gboard / Kính mờ:** **Độ trong suốt phím** giờ áp dụng cả cho chip gợi ý, mục menu thanh công cụ và thẻ bộ nhớ tạm.
+* **Gboard:** patch mới **Số ô gợi ý** (Suggestion Strip Slots) cho thanh gợi ý hiện được 5 từ thay vì 3. Mặc định vẫn là 3, chọn 5 trong **Patches → Công cụ & Phím tắt bàn phím → Số ô gợi ý**. Số mới có hiệu lực sau khi bàn phím tải lại.
+* **Gboard:** patch mới **Vuốt phím cách để đổi ngôn ngữ** (Swipe Space to Switch Language, mặc định tắt): vuốt phải sang ngôn ngữ kế tiếp, vuốt trái về ngôn ngữ trước. Nếu chỉ có một ngôn ngữ, vuốt vẫn di chuyển con trỏ. Cần Android 9 trở lên.
+* **Gboard / Text Expander:** khi đang chọn chữ, gõ dấu mở như `(`, `[`, `"`, `*` hoặc `“` sẽ bao đoạn đã chọn thay vì xoá nó, và đoạn vẫn được chọn nên gõ `*` hai lần thành `**đậm**`. Mặc định tắt; bật trong **Bao đoạn đã chọn bằng ngoặc và dấu nháy**.
+* **Gboard / Nút chỉnh sửa trên thanh công cụ:** nút mới **Bật/tắt tự động sửa** đổi cài đặt Tự động sửa của Gboard chỉ bằng một chạm.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Sticker tùy chỉnh:** không còn gợi ý sticker đã gắn thẻ phía trên bàn phím ở ô nhập không nhận ảnh, hoặc không nhận định dạng ảnh của sticker đó.
+
+### 🔒 Bảo mật
+
+* **Gboard / Web Clipboard:** nhập sai mã ghép đôi bị giới hạn 10 lần mỗi 5 phút (5 lần mỗi thiết bị), nên không còn đoán được mã 4 chữ số trong vài phút. Trình duyệt đã ghép đôi không bao giờ bị chặn. Mã được so sánh trong thời gian không đổi.
+* **Gboard / Web Clipboard:** chỉ điện thoại này, địa chỉ mạng nội bộ và địa chỉ VPN như Tailscale (100.64.0.0/10) được kết nối, đọc tối đa 16 yêu cầu cùng lúc và tối đa 100 dòng header mỗi yêu cầu, nên máy khác không thể làm sập bàn phím bằng cách mở thật nhiều kết nối.
+* **Gboard / Web Clipboard:** HTTPS giờ dùng khoá tạo trên chính điện thoại, lưu trong Android Keystore, thay cho khoá dùng chung cho mọi bản cài. Trình duyệt sẽ hỏi chấp nhận chứng chỉ mới một lần.
+* **Gboard / FTP Server:** đăng nhập ẩn danh giờ mặc định tắt, và người dùng ẩn danh chỉ được đọc, không tải lên, đổi tên hay xoá. Cài đặt bạn đã lưu được giữ nguyên.
+* **Gboard / Đoạn văn & Kịch bản:** nhập file scripts giờ hỏi trước, cho biết số hành động bị thay và hiện Global JavaScript trong file, đoạn sẽ chạy trước mọi script.
+* **Gboard / Đoạn văn & Kịch bản:** ví dụ Gemini, Claude và OpenAI đọc API key từ **Bộ nhớ lâu dài của script** thay vì ghi trong script, và script từ chối gửi header `Authorization`, API key hay token qua `http://` thường tới địa chỉ Internet.
+* **Gboard / Đoạn văn & Kịch bản:** script đã hết giờ không còn gõ chữ vào ô nhập khi phản hồi mạng về muộn.
+* **Gboard / Sao lưu & Khôi phục:** bản sao lưu không còn chứa mật khẩu FTP, mã ghép đôi và token của Web Clipboard, hay các mục trong bộ nhớ script có tên giống thông tin bí mật (như `geminiApiKey`), và khôi phục giữ nguyên các giá trị đó trên điện thoại. Phần còn lại của bộ nhớ script vẫn được sao lưu. LAN FTP và Web Clipboard không còn được chọn sẵn khi khôi phục.
+
+## [5.0.2](https://github.com/havaem/Gboard-patches/compare/v5.0.1...v5.0.2) (2026-12-08)
+
+### ✨ New Features
+
+* **Gboard:** new **Per-App Language** patch remembers the keyboard language you last used in each app and switches back to it when the keyboard opens there, so Zalo stays in Vietnamese and a terminal in English. Remembered apps are listed under **Patches → Keyboard Tools & Shortcuts → Per-App Language**, where each can be forgotten. On Android 8 it remembers languages but does not switch.
+* **Gboard:** new **Per-App Suggestions Off** patch turns off the suggestion strip and autocorrect in the apps you pick, such as a terminal or a flashcard app. Gboard itself only honors an app's request to hide suggestions in Google's own apps.
+* **Gboard / Text Expander:** select text with accents and a **Remove accents** chip shows above the keyboard: `Nguyễn Văn Á` becomes `Nguyen Van A`. Turn it off with **Remove accents from selected text**.
+* **Gboard / Text Expander:** dates and times can be shifted and formatted: `{date+7d}`, `{date-1m}`, `{time+2h}`, `{date:dd/MM/yyyy}`, `{time:HH:mm}`, or both, like `{date+1d:EEEE dd/MM}`.
+* **Gboard / Text Expander:** a shortcut can be limited to some apps (**Every app / Only in** in its dialog). In those apps it wins over a shortcut with the same name for every app, so `;hi` can be formal in Gmail and casual elsewhere.
+* **Settings:** new **About → Support me** row opens my Ko-fi page.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** fix the `invalid register v21, must be between v0 and v15` warning while patching. Suggestions while typing (Text Expander shortcuts and tagged stickers above the keyboard) could not hook Gboard's keyboard start and did not show.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Ngôn ngữ theo app** nhớ ngôn ngữ bàn phím bạn dùng lần cuối trong từng app và tự chuyển về khi mở bàn phím ở app đó, nên Zalo luôn là tiếng Việt còn terminal là tiếng Anh. Danh sách app đã nhớ nằm ở **Patches → Công cụ & Phím tắt bàn phím → Ngôn ngữ theo app**, chạm vào để quên từng app. Trên Android 8 patch vẫn nhớ ngôn ngữ nhưng không tự chuyển.
+* **Gboard:** patch mới **Tắt gợi ý theo app** tắt dải gợi ý và tự sửa trong các app bạn chọn, ví dụ terminal hay app học từ vựng. Bản thân Gboard chỉ nghe yêu cầu ẩn gợi ý từ các app của Google.
+* **Gboard / Gõ tắt:** chọn một đoạn có dấu, phía trên bàn phím hiện nút **Bỏ dấu**: `Nguyễn Văn Á` thành `Nguyen Van A`. Tắt bằng **Bỏ dấu đoạn đã chọn**.
+* **Gboard / Gõ tắt:** ngày giờ có thể cộng trừ và chọn định dạng: `{date+7d}`, `{date-1m}`, `{time+2h}`, `{date:dd/MM/yyyy}`, `{time:HH:mm}`, hoặc kết hợp như `{date+1d:EEEE dd/MM}`.
+* **Gboard / Gõ tắt:** giới hạn phím tắt trong một số app (**Mọi app / Chỉ trong** trong hộp thoại). Trong các app đó nó được ưu tiên hơn phím tắt cùng tên dùng cho mọi app, nên `;chao` có thể trang trọng trong Gmail và thân mật ở chỗ khác.
+* **Cài đặt:** thêm dòng **Giới thiệu → Hỗ trợ tôi** mở trang Ko-fi của tôi.
+
+### 🐛 Sửa lỗi
+
+* **Gboard:** sửa cảnh báo `invalid register v21, must be between v0 and v15` khi patch. Gợi ý khi gõ (phím tắt Gõ tắt và sticker có thẻ phía trên bàn phím) không gắn được vào lúc bàn phím mở nên không hiện.
+
+## [5.0.2-dev.6](https://github.com/havaem/Gboard-patches/compare/v5.0.2-dev.5...v5.0.2-dev.6) (2026-12-07)
+
+### ✨ New Features
+
+* **Gboard:** new **Per-App Language** patch remembers the keyboard language you last used in each app and switches back to it when the keyboard opens there, so Zalo stays in Vietnamese and a terminal in English. Remembered apps are listed under **Patches → Keyboard Tools & Shortcuts → Per-App Language**, where each can be forgotten.
+* **Gboard:** new **Per-App Suggestions Off** patch turns off the suggestion strip and autocorrect in the apps you pick, such as a terminal or a flashcard app. Gboard itself only honors an app's request to hide suggestions in Google's own apps.
+
+### 🐛 Bug Fixes
+
+* **Build:** 5.0.2-dev.5 failed to build (an Android 9 call without a version check), so **Per-App Language** ships in this version. On Android 8 the patch remembers languages but does not switch.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Ngôn ngữ theo app** nhớ ngôn ngữ bàn phím bạn dùng lần cuối trong từng app và tự chuyển về khi mở bàn phím ở app đó, nên Zalo luôn là tiếng Việt còn terminal là tiếng Anh. Danh sách app đã nhớ nằm ở **Patches → Công cụ & Phím tắt bàn phím → Ngôn ngữ theo app**, chạm vào để quên từng app.
+* **Gboard:** patch mới **Tắt gợi ý theo app** tắt dải gợi ý và tự sửa trong các app bạn chọn, ví dụ terminal hay app học từ vựng. Bản thân Gboard chỉ nghe yêu cầu ẩn gợi ý từ các app của Google.
+
+### 🐛 Sửa lỗi
+
+* **Build:** bản 5.0.2-dev.5 build lỗi (gọi API của Android 9 mà không kiểm tra phiên bản), nên **Ngôn ngữ theo app** có mặt ở bản này. Trên Android 8 patch vẫn nhớ ngôn ngữ nhưng không tự chuyển.
+
+## [5.0.2-dev.5](https://github.com/havaem/Gboard-patches/compare/v5.0.2-dev.4...v5.0.2-dev.5) (2026-12-07)
+
+### ✨ New Features
+
+* **Gboard:** new **Per-App Language** patch remembers the keyboard language you last used in each app and switches back to it when the keyboard opens there, so Zalo stays in Vietnamese and a terminal in English. Remembered apps are listed under **Patches → Keyboard Tools & Shortcuts → Per-App Language**, where each can be forgotten.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Ngôn ngữ theo app** nhớ ngôn ngữ bàn phím bạn dùng lần cuối trong từng app và tự chuyển về khi mở bàn phím ở app đó, nên Zalo luôn là tiếng Việt còn terminal là tiếng Anh. Danh sách app đã nhớ nằm ở **Patches → Công cụ & Phím tắt bàn phím → Ngôn ngữ theo app**, chạm vào để quên từng app.
+
 ## [5.0.2-dev.4](https://github.com/havaem/Gboard-patches/compare/v5.0.2-dev.3...v5.0.2-dev.4) (2026-12-07)
 
 ### ✨ New Features

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the combined Ayufa Patches JP bundle (one .mpp).
 
-All three patch sets are kept in this repository as translated source
+Both patch sets are kept in this repository as translated source
 copies (the "clone upstream + translate only" model, v1.2.0+):
 
 - sources/piko: a copy of upstream crimera/piko (branch ``x-lite``,
@@ -13,34 +13,25 @@ copies (the "clone upstream + translate only" model, v1.2.0+):
   never translated). The upstream base commit is recorded in
   sources/piko/UPSTREAM_BASE.md.
 - sources/twitch: a translated source copy of ryykitty/twitch-patched.
-- sources/kakao: a translated source copy of
-  AmpleReVanced/revanced-patches. The copy keeps upstream's full
-  tree, but only the KakaoTalk patch set is injected; the other apps'
-  patches (DC Inside, SOOP, ...) stay out of the bundle. The
-  upstream base commit is recorded in sources/kakao/UPSTREAM_BASE.md.
 
 The build itself adds no patch machinery of its own:
 
 1. Copy sources/piko into a temporary directory (it is the build
    host: a full Piko tree with the Morphe Gradle plugin).
 2. Pin the Morphe patcher version in the temporary tree's version
-   catalog (see _override_patcher_version): the host catalog's
-   patcher is too old for the KakaoTalk patch set. Accompanying
-   that, rewrite the host utility's one pre-2.4 generic
-   PatchContext bound (see _adapt_piko_patch_context).
+   catalog (see _override_patcher_version). The pin to 2.6.0 was
+   introduced for the former KakaoTalk patch set and is retained:
+   the X/Twitch sets build against it. Accompanying that, rewrite
+   the host utility's one pre-2.4 generic PatchContext bound
+   (see _adapt_piko_patch_context).
 3. Report the Japanese translation coverage of the Piko settings UI
    (untranslated keys fall back to English at runtime).
 4. Inject the Twitch patch set from sources/twitch: patch sources,
    patch resources (reactnative/, hermes/), the extensions/twitch
    module and the shared/ivs-api compile-only sources it needs.
-5. Inject the KakaoTalk patch set from sources/kakao: the KakaoTalk
-   patch sources and the shared/all helpers they import, the patch
-   resources (kakaotalk/, settings/, addresources), the
-   extensions/kakaotalk module (with its nested stub project) and
-   the shared-library preference sources it compiles against.
-6. Rewrite the bundle metadata (name/description/source/author) in
+5. Rewrite the bundle metadata (name/description/source/author) in
    the temporary tree and set the bundle version.
-7. Run ``./gradlew clean buildAndroid`` and copy out
+6. Run ``./gradlew clean buildAndroid`` and copy out
    patches-<version>.mpp. A patches list is generated afterwards on a
    best-effort basis for verification/release metadata; the release
    workflow fails if the list is missing (v1.1.0 shipped without one).
@@ -78,17 +69,11 @@ ADDRESOURCES_DIR = "patches/src/main/resources/addresources"
 # tree hosted by the Piko copy.
 TWITCH_SOURCES = REPO_ROOT / "sources" / "twitch"
 
-# KakaoTalk side: translated source copy of
-# AmpleReVanced/revanced-patches kept in this repository (see
-# docs/UPSTREAM.md). Only its KakaoTalk patch set is injected into
-# the build tree; the other apps' patches are not.
-KAKAO_SOURCES = REPO_ROOT / "sources" / "kakao"
-
 # Combined bundle metadata written into the temporary tree's
 # patches/build.gradle.kts about block (ends up in the .mpp MANIFEST).
 BUNDLE_NAME = "Ayufa Patches JP"
 BUNDLE_DESCRIPTION = (
-    "X (NewX)・Twitch・KakaoTalk の Morphe パッチを1つにまとめた日本語化バンドル"
+    "X (NewX)・Twitch の Morphe パッチを1つにまとめた日本語化バンドル"
 )
 BUNDLE_SOURCE = "https://github.com/Ayufa/ayufa-patches-jp"
 BUNDLE_AUTHOR = "Ayufa"
@@ -314,22 +299,6 @@ def inject_twitch_sources(piko_directory: Path) -> None:
     _rewrite_about_block(piko_directory)
 
 
-# Single patch-source files the KakaoTalk patches import from
-# upstream's shared/ and all/ subtrees (import inventory taken from
-# the KakaoTalk sources; see sources/kakao/UPSTREAM_BASE.md). All
-# are nameless base patches / factories, except
-# shared/misc/privacy/DisableSentryTelemetry.kt, which declares the
-# named universal patch "Disable Sentry telemetry" that the
-# KakaoTalk "Disable Sentry" patch depends on (it is part of
-# upstream's own patches-list.json with no compatible packages).
-_KAKAO_SHARED_FILES = (
-    "shared/misc/packagename/ChangePackageNamePatch.kt",
-    "shared/misc/privacy/DisableSentryTelemetry.kt",
-    "all/misc/build/BaseSpoofBuildInfoPatch.kt",
-    "all/misc/versioncode/ChangeVersionCodePatch.kt",
-    "all/misc/transformation/TransformInstructionsPatch.kt",
-)
-
 # The Morphe patcher version the combined build pins in the build
 # tree's version catalog, overriding the host (sources/piko)
 # catalog's 2.3.0. KakaoTalk upstream v1.6.0 requires APIs the host's
@@ -422,398 +391,6 @@ def _adapt_piko_patch_context(piko_directory: Path) -> None:
     print("Adapted InstallAvailability.kt: PatchContext<*> -> PatchContext")
 
 
-# Version-catalog entries the KakaoTalk extension module needs but
-# the Piko build tree's gradle/libs.versions.toml does not carry.
-# Versions and coordinates are upstream's own (sources/kakao/gradle/
-# libs.versions.toml); annotation and appcompat already exist in the
-# host catalog and are not repeated here.
-_KAKAO_CATALOG_VERSIONS = (
-    'exifinterface = "1.4.2"',
-    'okhttp = "5.5.0"',
-    'retrofit = "3.0.0"',
-    'hiddenapibypass = "6.1"',
-    'netty = "4.2.16.Final"',
-)
-_KAKAO_CATALOG_LIBRARIES = (
-    'exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }',
-    'okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }',
-    'retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }',
-    'hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }',
-    'netty-all = { module = "io.netty:netty-all", version.ref = "netty" }',
-)
-
-
-def _copy_file(source: Path, destination: Path) -> None:
-    if not source.is_file():
-        raise FileNotFoundError(f"Source file is missing: {source}")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
-    print(f"Copied file: {source} -> {destination}")
-
-
-def _add_kakao_catalog_aliases(piko_directory: Path) -> None:
-    """Add the KakaoTalk extension's catalog aliases to the build tree.
-
-    extensions/kakaotalk references libs.okhttp, libs.retrofit,
-    libs.netty.all, libs.hiddenapibypass and libs.exifinterface,
-    which the host catalog does not define. The aliases are inserted
-    at the end of the [versions] and [libraries] sections of the
-    build tree's catalog only; each insertion is skipped when the
-    key already exists.
-    """
-    catalog = piko_directory / "gradle" / "libs.versions.toml"
-    text = catalog.read_text(encoding="utf-8")
-
-    def section_span(text: str, section: str) -> tuple[int, int]:
-        marker = f"[{section}]"
-        start = text.find(marker)
-        if start == -1:
-            raise ValueError(f"No [{section}] section in {catalog}")
-        next_section = text.find("\n[", start + len(marker))
-        return start, len(text) if next_section == -1 else next_section
-
-    def missing_in_section(text: str, section: str, lines: tuple[str, ...]) -> list[str]:
-        start, end = section_span(text, section)
-        body = text[start:end]
-        return [
-            line
-            for line in lines
-            if not re.search(rf"^{re.escape(line.split(' =')[0])}\s*=", body, re.M)
-        ]
-
-    def append_to_section(text: str, section: str, lines: list[str]) -> str:
-        _, end = section_span(text, section)
-        addition = "".join(line + "\n" for line in lines)
-        return text[:end] + "\n" + addition + text[end:]
-
-    version_lines = missing_in_section(text, "versions", _KAKAO_CATALOG_VERSIONS)
-    if version_lines:
-        text = append_to_section(text, "versions", version_lines)
-    library_lines = missing_in_section(text, "libraries", _KAKAO_CATALOG_LIBRARIES)
-    if library_lines:
-        text = append_to_section(text, "libraries", library_lines)
-    catalog.write_text(text, encoding="utf-8")
-    print(
-        "Adapted gradle/libs.versions.toml: added KakaoTalk extension "
-        f"aliases ({len(version_lines)} versions, {len(library_lines)} libraries)"
-    )
-
-
-def _adapt_kakao_extension_build(build_file: Path) -> None:
-    """Adapt extensions/kakaotalk/build.gradle.kts to the host build.
-
-    Two build-tree-only changes (the sources/kakao copy is untouched):
-
-    - Declare the module namespace explicitly. Upstream's plugin
-      2.0.0 derives it from the settings defaultNamespace
-      ("app.revanced.extension") plus the module name; the host's
-      plugin 1.3.4 extensions (newx, twitch, extension) all declare
-      their namespace in the build file instead, so the same value
-      upstream effectively uses is written out here.
-    - Add compileOnly(libs.morphe.extensions.library). Upstream's
-      shared library exposes the Morphe extensions library as `api`,
-      so the KakaoTalk module compiled against
-      app.morphe.extension.shared.* through it. The host's
-      :extensions:shared:library carries it as `implementation`
-      (not visible to consumers), and the host's own extension
-      modules declare the same compileOnly line themselves
-      (see extensions/newx in the Piko tree).
-    """
-    text = build_file.read_text(encoding="utf-8")
-    if "namespace" not in text:
-        anchor = "android {\n    compileSdk = 36\n"
-        if text.count(anchor) != 1:
-            raise ValueError(f"Unexpected android block in {build_file}")
-        text = text.replace(
-            anchor,
-            "android {\n    namespace = \"app.revanced.extension.kakaotalk\"\n    compileSdk = 36\n",
-            1,
-        )
-    dep_anchor = "    compileOnly(libs.netty.all)\n"
-    if "libs.morphe.extensions.library" not in text:
-        if text.count(dep_anchor) != 1:
-            raise ValueError(f"Unexpected dependencies block in {build_file}")
-        text = text.replace(
-            dep_anchor,
-            dep_anchor + "    compileOnly(libs.morphe.extensions.library)\n",
-            1,
-        )
-    build_file.write_text(text, encoding="utf-8")
-    print(f"Adapted {build_file}: namespace + morphe extensions library dep")
-
-
-def _strip_kakao_locale_narrowing(resources_file: Path) -> None:
-    """Drop the setAddResourceLocale call from KakaoTalk's Resources.kt.
-
-    Upstream's kakaotalk/shared/Resources.kt narrows the global
-    addresources locale list to the default locale and Korean via
-    setAddResourceLocale, an internal of upstream's vendored
-    AddResourcesPatch that the host Morphe library does not expose
-    (CI: unresolved reference). The host library's addAppResources
-    merges every bundled addresources locale folder by default —
-    that is how the Piko set's values-ja-rJP strings ship — so
-    removing the narrowing makes KakaoTalk merge the default,
-    Korean and Japanese strings exactly like Piko. The build tree's
-    copy loses only the call and its import; the sources/kakao copy
-    stays byte-identical to upstream.
-    """
-    text = resources_file.read_text(encoding="utf-8")
-    call = "    setAddResourceLocale(localesKakaoTalk)\n"
-    import_line = (
-        "import app.morphe.patches.all.misc.resources.setAddResourceLocale\n"
-    )
-    if text.count(call) != 1 or text.count(import_line) != 1:
-        raise ValueError(f"Unexpected Resources.kt shape in {resources_file}")
-    text = text.replace(import_line, "", 1).replace(call, "", 1)
-    resources_file.write_text(text, encoding="utf-8")
-    print("Adapted Resources.kt: removed setAddResourceLocale narrowing")
-
-
-# Upstream vendors a small app.morphe library inside its patches
-# module (the settings-preference DSL and resource helpers). The
-# host's Morphe library does not ship those classes (the KakaoTalk
-# patches fail with unresolved SwitchPreference without them), so
-# the vendored sources are injected too — except these three:
-# - patches/all/misc/resources/AddResourcesPatch.kt: the host
-#   library already provides addAppResources/AppLocale publicly
-#   (the Piko set compiles against them); only the file's
-#   setAddResourceLocale is not public there, and the KakaoTalk
-#   Resources.kt adaptation below removes that one call instead.
-# - patches/util/resource/CheckStringResources.kt: a standalone
-#   main() checker that also references the DC Inside locale list;
-#   no patch source calls it.
-# - util/PatchListGenerator.kt: a standalone build utility that no
-#   patch source references.
-_KAKAO_VENDORED_EXCLUDES = {
-    "patches/all/misc/resources/AddResourcesPatch.kt",
-    "patches/util/resource/CheckStringResources.kt",
-    "util/PatchListGenerator.kt",
-}
-
-
-def _copy_kakao_vendored_library(piko_directory: Path) -> None:
-    """Inject upstream's vendored app.morphe patches-module library.
-
-    Copies file by file and refuses to overwrite a host file whose
-    content differs, so a future host-side addition in the same
-    package surfaces as an error instead of a silent replacement.
-    """
-    source_root = (
-        KAKAO_SOURCES / "patches" / "src" / "main" / "kotlin" / "app" / "morphe"
-    )
-    target_root = (
-        piko_directory / "patches" / "src" / "main" / "kotlin" / "app" / "morphe"
-    )
-    copied = 0
-    for source in sorted(source_root.rglob("*.kt")):
-        relative = source.relative_to(source_root).as_posix()
-        if relative in _KAKAO_VENDORED_EXCLUDES:
-            continue
-        target = target_root / relative
-        if target.exists():
-            if target.read_bytes() != source.read_bytes():
-                raise ValueError(
-                    "Vendored library file would overwrite a different "
-                    f"host file: app/morphe/{relative}"
-                )
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-        copied += 1
-    print(f"Injected {copied} vendored Morphe library files for KakaoTalk")
-
-
-def _add_kakao_metadata_dependency(piko_directory: Path) -> None:
-    """Add kotlin-metadata-jvm to the build tree's patches module.
-
-    KakaoTalk's message-details code reads Kotlin metadata
-    (kotlin.metadata.jvm.*); upstream declares
-    implementation(kotlin("metadata-jvm")) in its
-    patches/build.gradle.kts and the host's file does not.
-    Build-tree only; the sources/piko copy is untouched.
-    """
-    build_file = piko_directory / "patches" / "build.gradle.kts"
-    text = build_file.read_text(encoding="utf-8")
-    if 'kotlin("metadata-jvm")' in text:
-        print("KakaoTalk: kotlin metadata-jvm dependency already present")
-        return
-    anchor = "    implementation(libs.gson)\n"
-    if text.count(anchor) != 1:
-        raise ValueError(f"Unexpected dependencies block in {build_file}")
-    text = text.replace(
-        anchor, anchor + '    implementation(kotlin("metadata-jvm"))\n', 1
-    )
-    build_file.write_text(text, encoding="utf-8")
-    print("Adapted patches/build.gradle.kts: added kotlin metadata-jvm")
-
-
-def _rewrite_kakao_read_all_bytes(piko_directory: Path) -> None:
-    """Replace InputStream.readAllBytes() in the KakaoTalk patches.
-
-    The host's :patches module runs AnimalSniffer against the
-    Android API 29 signature (gummy-bears), which does not contain
-    InputStream.readAllBytes (Java 9+); upstream does not run that
-    check, so its two call sites pass there but fail here. Kotlin's
-    readBytes() extension is the API-safe equivalent — the Twitch
-    set already uses it in this module and passes the check. The
-    rewrite happens in the build tree only, and the replacement
-    count is asserted so a new upstream call site surfaces as an
-    error instead of a silent extra rewrite.
-    """
-    root = (
-        piko_directory
-        / "patches"
-        / "src"
-        / "main"
-        / "kotlin"
-        / "app"
-        / "revanced"
-        / "patches"
-        / "kakaotalk"
-    )
-    replaced = 0
-    for source in sorted(root.rglob("*.kt")):
-        text = source.read_text(encoding="utf-8")
-        count = text.count(".readAllBytes()")
-        if count:
-            source.write_text(
-                text.replace(".readAllBytes()", ".readBytes()"), encoding="utf-8"
-            )
-            replaced += count
-    if replaced != 2:
-        raise ValueError(
-            f"Expected 2 readAllBytes() call sites in KakaoTalk patches, "
-            f"found {replaced}"
-        )
-    print("Adapted KakaoTalk patches: readAllBytes() -> readBytes() (2 sites)")
-
-
-def inject_kakao_sources(piko_directory: Path) -> None:
-    """Copy the KakaoTalk patch set from sources/kakao into the build tree.
-
-    Only the KakaoTalk patches enter the bundle. The source copy
-    keeps upstream's full tree, but the other apps' patch sources
-    (dcinside/, soop/, chzzk/, flexcil/, navermap/,
-    samsungkeyboard/, starnote/), the rest of shared/ and all/, and
-    the other apps' addresources and extension modules are not
-    injected. Upstream's vendored app.morphe patches-module library
-    sources ARE injected (see _copy_kakao_vendored_library): the
-    host library lacks the settings-preference DSL they provide.
-    No proguard keep is needed: the host's
-    extensions/proguard-rules.pro already keeps app.revanced.**,
-    which covers app.revanced.extension.kakaotalk.**.
-    """
-    kakao_kotlin = KAKAO_SOURCES / "patches" / "src" / "main" / "kotlin" / "app" / "revanced"
-    build_kotlin = piko_directory / "patches" / "src" / "main" / "kotlin" / "app" / "revanced"
-    _copy_tree(kakao_kotlin / "patches" / "kakaotalk", build_kotlin / "patches" / "kakaotalk")
-    _copy_tree(kakao_kotlin / "util", build_kotlin / "util")
-    for relative in _KAKAO_SHARED_FILES:
-        _copy_file(kakao_kotlin / "patches" / relative, build_kotlin / "patches" / relative)
-    _copy_kakao_vendored_library(piko_directory)
-    _add_kakao_metadata_dependency(piko_directory)
-    _rewrite_kakao_read_all_bytes(piko_directory)
-    _strip_kakao_locale_narrowing(build_kotlin / "patches" / "kakaotalk" / "shared" / "Resources.kt")
-
-    kakao_resources = KAKAO_SOURCES / "patches" / "src" / "main" / "resources"
-    build_resources = piko_directory / "patches" / "src" / "main" / "resources"
-    _copy_tree(kakao_resources / "kakaotalk", build_resources / "kakaotalk")
-    _copy_tree(kakao_resources / "settings", build_resources / "settings")
-    # The settings resource root is shared with the DC Inside patch
-    # set upstream; its two files are not referenced by any KakaoTalk
-    # patch and stay out of the bundle.
-    for dcinside_file in (
-        "layout/morphe_dcinside_settings.xml",
-        "xml/morphe_dcinside_settings_preferences.xml",
-    ):
-        stale = build_resources / "settings" / dcinside_file
-        if stale.exists():
-            stale.unlink()
-            print(f"Removed non-KakaoTalk settings resource: {dcinside_file}")
-    for values_dir in ("values", "values-ko-rKR", "values-ja-rJP"):
-        _copy_tree(
-            kakao_resources / "addresources" / values_dir / "kakaotalk",
-            build_resources / "addresources" / values_dir / "kakaotalk",
-        )
-
-    _copy_tree(
-        KAKAO_SOURCES / "extensions" / "kakaotalk",
-        piko_directory / "extensions" / "kakaotalk",
-    )
-    _adapt_kakao_extension_build(
-        piko_directory / "extensions" / "kakaotalk" / "build.gradle.kts"
-    )
-    # The KakaoTalk extension compiles against the Morphe preference
-    # UI classes (app.morphe.extension.shared.settings.preference.*)
-    # that upstream vendors as sources in its own shared library.
-    # The host's :extensions:shared:library does not carry them, so
-    # the same sources are added to the build tree's shared library,
-    # where they are dexed into extensions/shared.mpe just like
-    # upstream (and where the host's own PikoSharedPrefCategory
-    # already lives in the same package).
-    _copy_tree(
-        KAKAO_SOURCES
-        / "extensions"
-        / "shared"
-        / "library"
-        / "src"
-        / "main"
-        / "java"
-        / "app"
-        / "morphe"
-        / "extension"
-        / "shared"
-        / "settings"
-        / "preference",
-        piko_directory
-        / "extensions"
-        / "shared"
-        / "library"
-        / "src"
-        / "main"
-        / "java"
-        / "app"
-        / "morphe"
-        / "extension"
-        / "shared"
-        / "settings"
-        / "preference",
-    )
-    # Upstream v1.6.0 added settings/DebugSettings.java next to the
-    # preference/ tree (the KakaoTalk extension's Settings class and
-    # the vendored AbstractPreferenceFragment both reference it for
-    # the debug-level preference). It is an unmodified upstream copy,
-    # added to the same build-tree shared library the same way.
-    _copy_file(
-        KAKAO_SOURCES
-        / "extensions"
-        / "shared"
-        / "library"
-        / "src"
-        / "main"
-        / "java"
-        / "app"
-        / "morphe"
-        / "extension"
-        / "shared"
-        / "settings"
-        / "DebugSettings.java",
-        piko_directory
-        / "extensions"
-        / "shared"
-        / "library"
-        / "src"
-        / "main"
-        / "java"
-        / "app"
-        / "morphe"
-        / "extension"
-        / "shared"
-        / "settings"
-        / "DebugSettings.java",
-    )
-    _add_kakao_catalog_aliases(piko_directory)
-
-
 def set_project_version(piko_directory: Path, version: str) -> None:
     """Set the version only in the temporary Piko tree used for a build."""
     properties_path = piko_directory / "gradle.properties"
@@ -833,18 +410,6 @@ def set_project_version(piko_directory: Path, version: str) -> None:
 def twitch_base_version() -> str:
     """Version of the upstream twitch-patched release the copy is based on."""
     changelog = TWITCH_SOURCES / "CHANGELOG.md"
-    if changelog.is_file():
-        match = re.search(
-            r"\[(\d+\.\d+\.\d+)\]", changelog.read_text(encoding="utf-8")
-        )
-        if match:
-            return match.group(1)
-    return "unknown"
-
-
-def kakao_base_version() -> str:
-    """Version of the upstream revanced-patches release the copy is based on."""
-    changelog = KAKAO_SOURCES / "CHANGELOG.md"
     if changelog.is_file():
         match = re.search(
             r"\[(\d+\.\d+\.\d+)\]", changelog.read_text(encoding="utf-8")
@@ -961,7 +526,6 @@ class CombinedBuild:
     piko_commit: str
     supported_versions: frozenset[str]
     twitch_base: str
-    kakao_base: str
     patches_list: Path | None = field(default=None)
 
 
@@ -988,7 +552,6 @@ def build_combined(
         _adapt_piko_patch_context(piko_directory)
         report_translation_coverage(piko_directory)
         inject_twitch_sources(piko_directory)
-        inject_kakao_sources(piko_directory)
         set_project_version(piko_directory, bundle_version)
 
         subprocess.run(
@@ -1040,7 +603,6 @@ def build_combined(
         piko_commit=base_commit,
         supported_versions=supported_versions,
         twitch_base=twitch_base_version(),
-        kakao_base=kakao_base_version(),
         patches_list=patches_list,
     )
 
@@ -1079,7 +641,6 @@ def main() -> None:
         "piko_source": "sources/piko (translated source copy)",
         "x_supported_versions": sorted(result.supported_versions),
         "twitch_base_version": result.twitch_base,
-        "kakao_base_version": result.kakao_base,
         "patches_list_generated": result.patches_list is not None,
     }
     metadata_path.write_text(

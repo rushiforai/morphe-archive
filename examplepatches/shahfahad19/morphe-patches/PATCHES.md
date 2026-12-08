@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.8** (`main`) · **2 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.9** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -9,13 +9,5 @@
 | Patch | Details |
 |---|---|
 | **Unlock Premium** | Disables ads and marks the subscription as active. |
-
----
-
-## Learn Chess with Dr. Wolf (com.chess.chesscoach)
-
-| Patch | Details |
-|---|---|
-| **Unlock subscription** | Forces active subscription status and bypasses the proprietary signature check. |
 
 ---

@@ -252,6 +252,20 @@ public class MarketplaceSettingsTest {
         }
     }
 
+    @Test public void aPortListedTwiceInAManifestShowsOnce() {
+        Capabilities.extensions = true;
+        responses.put(Marketplace.EXTENSIONS_SEARCH_URL + "1", search(CLI));
+        responses.put(Marketplace.manifestUrl(CLI), "[{\"name\":\"Trash Bin\",\"description\":\"English\","
+                + "\"main\":\"Extensions/trashbin.js\"},{\"name\":\"Trash Bin UA\",\"description\":\"Ukrainian\","
+                + "\"main\":\"Extensions/trashbin.js\"}]");
+        try (var controller = appearance()) {
+            View screen = open(decor()).getWindow().getDecorView();
+            tab(screen, "Extensions").performClick();
+            assertEquals(Arrays.asList("Play a random song", "Trash Bin"),
+                    titles(first(screen, ListView.class).getAdapter()));
+        }
+    }
+
     @Test public void aDesktopOnlyExtensionOpensItsGitHubPage() {
         Capabilities.extensions = true;
         putTwoExtensions();

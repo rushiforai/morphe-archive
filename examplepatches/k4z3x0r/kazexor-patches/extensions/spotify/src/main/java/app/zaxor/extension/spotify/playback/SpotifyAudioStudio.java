@@ -5,10 +5,14 @@
 package app.zaxor.extension.spotify.playback;
 
 import android.content.Context;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
 import android.media.audiofx.LoudnessEnhancer;
+import android.os.Handler;
+import android.os.Looper;
 
 import app.zaxor.extension.spotify.SpotifyLogger;
 import app.zaxor.extension.spotify.SpotifySettings;
@@ -64,11 +68,139 @@ public final class SpotifyAudioStudio {
 
     private static final Object LOCK = new Object();
     private static volatile int currentSessionId = -1;
+    private static volatile String activeDeviceSlot = "speaker";
+    private static volatile boolean deviceWatcherRegistered;
     private static Equalizer equalizer;
     private static BassBoost bassBoost;
     private static LoudnessEnhancer loudnessEnhancer;
 
     private SpotifyAudioStudio() {
+    }
+
+    /** Classifies Android AudioDeviceInfo output types into a canonical Spotify X0R EQ profile slot. */
+    public static String classifyOutputDeviceType(int deviceType) {
+        switch (deviceType) {
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+                return "wired";
+            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
+            case AudioDeviceInfo.TYPE_HEARING_AID:
+            case 26: // AudioDeviceInfo.TYPE_BLE_HEADSET (API 31)
+            case 27: // AudioDeviceInfo.TYPE_BLE_SPEAKER (API 31)
+            case 30: // AudioDeviceInfo.TYPE_BLE_BROADCAST (API 33)
+                return "bluetooth";
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_ACCESSORY:
+                return "usb_dac";
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC:
+            case AudioDeviceInfo.TYPE_LINE_ANALOG:
+            case AudioDeviceInfo.TYPE_LINE_DIGITAL:
+            case AudioDeviceInfo.TYPE_AUX_LINE:
+            case AudioDeviceInfo.TYPE_DOCK:
+                return "car_hdmi";
+            default:
+                return "speaker";
+        }
+    }
+
+    /** Resolves highest-priority connected audio output slot (USB DAC > Wired > Bluetooth > Car/HDMI > Speaker). */
+    public static String detectActiveOutputSlot(Context context) {
+        if (context == null) return activeDeviceSlot;
+        try {
+            Context appCtx = context.getApplicationContext();
+            if (appCtx == null) appCtx = context;
+            AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return activeDeviceSlot;
+            AudioDeviceInfo[] outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            if (outputs == null) return "speaker";
+            int bestPriority = 0;
+            String best = "speaker";
+            for (AudioDeviceInfo dev : outputs) {
+                if (dev == null) continue;
+                String slot = classifyOutputDeviceType(dev.getType());
+                int prio = slotPriority(slot);
+                if (prio > bestPriority) {
+                    bestPriority = prio;
+                    best = slot;
+                }
+            }
+            return best;
+        } catch (Throwable ignored) {
+            return activeDeviceSlot;
+        }
+    }
+
+    private static int slotPriority(String slot) {
+        if ("usb_dac".equals(slot)) return 4;
+        if ("wired".equals(slot)) return 3;
+        if ("bluetooth".equals(slot)) return 2;
+        if ("car_hdmi".equals(slot)) return 1;
+        return 0;
+    }
+
+    public static boolean isPersonalHeadphoneRoute(Context context) {
+        String slot = detectActiveOutputSlot(context);
+        return "wired".equals(slot) || "bluetooth".equals(slot) || "usb_dac".equals(slot);
+    }
+
+    public static String getCurrentDeviceSlot() {
+        return activeDeviceSlot;
+    }
+
+    public static String getCurrentDeviceLabel(Context context, boolean vi) {
+        String slot = detectActiveOutputSlot(context);
+        activeDeviceSlot = slot;
+        return formatDeviceSlotLabel(slot, vi);
+    }
+
+    public static String formatDeviceSlotLabel(String slot, boolean vi) {
+        if ("wired".equals(slot)) return vi ? "Tai nghe dây" : "Wired Headset";
+        if ("bluetooth".equals(slot)) return vi ? "Tai nghe / Loa Bluetooth" : "Bluetooth Audio";
+        if ("usb_dac".equals(slot)) return vi ? "USB Audio / DAC" : "USB Audio / DAC";
+        if ("car_hdmi".equals(slot)) return vi ? "Xe hơi / Line-Out / HDMI" : "Car / Line-Out / HDMI";
+        return vi ? "Loa điện thoại" : "Phone Speaker";
+    }
+
+    /** Registers API 26+ AudioDeviceCallback to auto-switch DSP profiles on plug/unplug/Bluetooth route changes. */
+    public static void registerOutputDeviceWatcher(Context context) {
+        if (context == null || deviceWatcherRegistered) return;
+        final Context appCtx = context.getApplicationContext();
+        if (appCtx == null) return;
+        synchronized (LOCK) {
+            if (deviceWatcherRegistered) return;
+            try {
+                AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return;
+                activeDeviceSlot = detectActiveOutputSlot(appCtx);
+                am.registerAudioDeviceCallback(new AudioDeviceCallback() {
+                    @Override public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+                        onAudioRouteChanged(appCtx);
+                    }
+                    @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                        onAudioRouteChanged(appCtx);
+                    }
+                }, new Handler(Looper.getMainLooper()));
+                deviceWatcherRegistered = true;
+            } catch (Throwable e) {
+                SpotifyLogger.warn("AudioDeviceCallback registration skipped", e);
+            }
+        }
+    }
+
+    private static void onAudioRouteChanged(Context context) {
+        String nextSlot = detectActiveOutputSlot(context);
+        if (!nextSlot.equals(activeDeviceSlot)) {
+            activeDeviceSlot = nextSlot;
+            SpotifyLogger.info("Audio route switched -> " + nextSlot);
+        }
+        refresh();
+    }
+
+    public static void saveCurrentToActiveDevice(int preset, int bass, int loudMb) {
+        SpotifySettings.saveDeviceAudioProfile(activeDeviceSlot, preset, bass, loudMb);
     }
 
     /** Hooked when Spotify constructs an AudioTrack or binds an audioSessionId. */
@@ -137,7 +269,9 @@ public final class SpotifyAudioStudio {
         int pct = SpotifySettings.getSafeCeilingPct();
         if (pct >= 100) return;
         try {
-            AudioManager am = (AudioManager) context.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+            Context appCtx = context.getApplicationContext();
+            if (appCtx == null) appCtx = context;
+            AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             int maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             int cap = Math.max(1, Math.round(maxVol * (pct / 100f)));
@@ -151,9 +285,11 @@ public final class SpotifyAudioStudio {
 
     private static void applyCurrentSettingsLocked() {
         boolean active = SpotifySettings.isActive("audio_studio_dsp");
-        int preset = SpotifySettings.getEqPreset();
-        int bass = SpotifySettings.getBassStrength();
-        int loudMb = SpotifySettings.getLoudnessMb();
+        boolean perDevice = SpotifySettings.isActive("per_device_eq_profiles");
+        String slot = activeDeviceSlot;
+        int preset = perDevice ? SpotifySettings.getDeviceEqPreset(slot) : SpotifySettings.getEqPreset();
+        int bass = perDevice ? SpotifySettings.getDeviceBassStrength(slot) : SpotifySettings.getBassStrength();
+        int loudMb = perDevice ? SpotifySettings.getDeviceLoudnessMb(slot) : SpotifySettings.getLoudnessMb();
 
         if (equalizer != null) {
             try {

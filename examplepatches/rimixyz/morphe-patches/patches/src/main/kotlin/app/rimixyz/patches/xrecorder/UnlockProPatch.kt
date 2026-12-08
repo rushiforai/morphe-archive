@@ -16,7 +16,7 @@ import app.rimixyz.patches.shared.verifyTarget
  *  - o `IProChecker` entregado ao SDK de anúncios (`t5.i()` -> `mx2.a()`);
  *  - o callback de compras `hu2.W/Z`, que a grava quando há SKU válido.
  *
- * Três pontos são ajustados (combinação validada em execução no A15):
+ * Três pontos são ajustados (combinação validada em execução):
  *  1. `w45.b` passa a devolver `true` para qualquer chave. A versão condicional
  *     (somente `kmgJSgyY`) foi TESTADA e NÃO liberou as features: o banner
  *     "Iniciar Teste Gratuito" e os cadeados permaneceram.
@@ -32,8 +32,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val unlockProInXRecorderPatch = patch(
     name = "Unlock Pro",
-    description = "Unlocks local Pro tools and ad-free mode. AI and credits still require server validation. " +
-        "Known issue: the Edit tab closed during testing on a Galaxy A15.",
+    description = "Unlocks local Pro tools and ad-free mode. AI features and credits still require server validation. Known issue: the Edit tab may crash on some devices.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_XRECORDER)

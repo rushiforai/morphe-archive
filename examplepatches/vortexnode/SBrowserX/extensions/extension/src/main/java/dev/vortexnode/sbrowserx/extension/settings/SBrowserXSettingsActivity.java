@@ -52,7 +52,11 @@ public final class SBrowserXSettingsActivity extends Activity {
     private LinearLayout urlBlurLevelRow;
     private TextView compactBlurLevelValueView;
     private LinearLayout compactBlurLevelRow;
-    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot, forceReaderDot, closeLastTabDot, perSiteZoomDot;
+    private TextView moreMenuBlurLevelValueView;
+    private LinearLayout moreMenuBlurLevelRow;
+    private TextView extPopupBlurLevelValueView;
+    private LinearLayout extPopupBlurLevelRow;
+    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot, moreMenuBlurDot, extPopupBlurDot, forceReaderDot, closeLastTabDot, perSiteZoomDot;
     private ScrollView mainScrollView;
 
     @Override
@@ -313,6 +317,27 @@ public final class SBrowserXSettingsActivity extends Activity {
             compactBlurLevelRow.setAlpha(0.42f);
         }
         appearanceCard.addView(divider(night));
+        moreMenuBlurDot = createTealDot();
+        addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.MORE_MENU_BLUR_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.MORE_MENU_BLUR_SUMMARY),
+                SBrowserXPrefs.isMoreMenuBlurEnabled(this), night, textPrimary, textSecondary, moreMenuBlurDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setMoreMenuBlurEnabled(this, checked);
+                    refreshDynamicViews();
+                });
+
+        appearanceCard.addView(divider(night));
+        extPopupBlurDot = createTealDot();
+        addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.EXT_POPUP_BLUR_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.EXT_POPUP_BLUR_SUMMARY),
+                SBrowserXPrefs.isExtensionsPopupBlurEnabled(this), night, textPrimary, textSecondary, extPopupBlurDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setExtensionsPopupBlurEnabled(this, checked);
+                    refreshDynamicViews();
+                });
+        appearanceCard.addView(divider(night));
+        addExtensionsPopupTransparencySliderRow(appearanceCard, textPrimary);
+        appearanceCard.addView(divider(night));
         compactBtnSummaryView = addActionRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.COMPACT_AI_BTN_TITLE),
                 isCompactLayout
                         ? SBrowserXStrings.compactButtonLabel(SBrowserXPrefs.getCompactAiButton(this))
@@ -504,6 +529,8 @@ public final class SBrowserXSettingsActivity extends Activity {
         }
         setDot(amoledDot, SBrowserXPrefs.FEATURE_AMOLED);
         setDot(blurDot, SBrowserXPrefs.FEATURE_BOTTOM_BLUR);
+        setDot(moreMenuBlurDot, SBrowserXPrefs.FEATURE_MORE_MENU_BLUR);
+        setDot(extPopupBlurDot, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR);
         setDot(forceReaderDot, SBrowserXPrefs.FEATURE_FORCE_READER_MODE);
         setDot(closeLastTabDot, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP);
         setDot(perSiteZoomDot, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM);
@@ -529,6 +556,14 @@ public final class SBrowserXSettingsActivity extends Activity {
             compactBlurLevelValueView.setText(pct + "%");
             if (compactBlurLevelRow != null) {
                 compactBlurLevelRow.setAlpha(compactOn ? 1.0f : 0.45f);
+            }
+        }
+        if (extPopupBlurLevelValueView != null) {
+            boolean epOn = SBrowserXPrefs.isExtensionsPopupBlurEnabled(this);
+            int pct = SBrowserXPrefs.getExtensionsPopupTransparency(this);
+            extPopupBlurLevelValueView.setText(pct + "%");
+            if (extPopupBlurLevelRow != null) {
+                extPopupBlurLevelRow.setAlpha(epOn ? 1.0f : 0.45f);
             }
         }
         if (daysValueView != null) {
@@ -828,7 +863,57 @@ public final class SBrowserXSettingsActivity extends Activity {
         sb.setPadding(padH, sb.getPaddingTop(), padH, sb.getPaddingBottom());
     }
 
+    private static volatile int sStockSettingsThemeId = -1;
+
+    private static int resolveStockSettingsThemeId(android.content.Context ctx, boolean night) {
+        if (sStockSettingsThemeId > 0) return sStockSettingsThemeId;
+        try {
+            android.content.pm.ActivityInfo ai = ctx.getPackageManager().getActivityInfo(
+                    new android.content.ComponentName(ctx.getPackageName(),
+                            "com.sec.android.app.sbrowser.settings.SettingsActivity"), 0);
+            if (ai != null && ai.theme != 0) {
+                sStockSettingsThemeId = ai.theme;
+                return ai.theme;
+            }
+        } catch (Throwable ignored) {}
+        String[] fallbackNames = night
+                ? new String[] { "Theme.AppCompat.DayNight.NoActionBar", "Theme.AppCompat.DayNight", "Theme.AppCompat.NoActionBar", "Theme.AppCompat" }
+                : new String[] { "Theme.AppCompat.DayNight.NoActionBar", "Theme.AppCompat.DayNight", "Theme.AppCompat.Light.NoActionBar", "Theme.AppCompat.Light" };
+        for (String name : fallbackNames) {
+            int id = ctx.getResources().getIdentifier(name, "style", ctx.getPackageName());
+            if (id != 0) return id;
+        }
+        return 0;
+    }
+
     static CompoundButton createOneUiSwitch(android.content.Context ctx, boolean night) {
+        try {
+            int themeId = resolveStockSettingsThemeId(ctx, night);
+            if (themeId != 0) {
+                android.content.res.Configuration cfg = new android.content.res.Configuration(ctx.getResources().getConfiguration());
+                cfg.uiMode = (cfg.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        | (night ? android.content.res.Configuration.UI_MODE_NIGHT_YES : android.content.res.Configuration.UI_MODE_NIGHT_NO);
+                android.content.Context cfgCtx = ctx.createConfigurationContext(cfg);
+                android.view.ContextThemeWrapper themedCtx = new android.view.ContextThemeWrapper(cfgCtx, themeId);
+                Class<?> scCls = Class.forName("androidx.appcompat.widget.SwitchCompat");
+                Object inst = scCls.getConstructor(android.content.Context.class).newInstance(themedCtx);
+                if (inst instanceof CompoundButton) {
+                    Object track = scCls.getMethod("getTrackDrawable").invoke(inst);
+                    Object thumb = scCls.getMethod("getThumbDrawable").invoke(inst);
+                    if (track != null && thumb != null) {
+                        CompoundButton cb = (CompoundButton) inst;
+                        cb.setId(View.NO_ID);
+                        cb.setFocusable(false);
+                        cb.setClickable(true);
+                        try {
+                            scCls.getMethod("setShowText", boolean.class).invoke(inst, false);
+                        } catch (Throwable ignored) {}
+                        return cb;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
         Switch sw = new Switch(ctx);
         sw.setId(View.NO_ID);
         sw.setFocusable(false);
@@ -1064,6 +1149,88 @@ public final class SBrowserXSettingsActivity extends Activity {
         });
         compactBlurLevelRow.addView(sb);
         parent.addView(compactBlurLevelRow);
+    }
+
+    private void addMoreMenuTransparencySliderRow(LinearLayout parent, int titleColor) {
+        moreMenuBlurLevelRow = new LinearLayout(this);
+        moreMenuBlurLevelRow.setOrientation(LinearLayout.VERTICAL);
+        moreMenuBlurLevelRow.setPadding(dp(18), dp(14), dp(18), dp(14));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(SBrowserXStrings.get(SBrowserXStrings.MORE_MENU_BLUR_LEVEL_TITLE));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tvTitle.setTextColor(titleColor);
+        tvTitle.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(tvTitle);
+
+        moreMenuBlurLevelValueView = new TextView(this);
+        moreMenuBlurLevelValueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        moreMenuBlurLevelValueView.setTextColor(ONEUI_BLUE);
+        top.addView(moreMenuBlurLevelValueView);
+        moreMenuBlurLevelRow.addView(top);
+
+        SeekBar sb = new SeekBar(this);
+        styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
+        sb.setMax(80); // 15% .. 95%
+        sb.setProgress(Math.max(0, Math.min(80, SBrowserXPrefs.getMoreMenuTransparency(this) - 15)));
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser) {
+                    SBrowserXPrefs.setMoreMenuTransparency(SBrowserXSettingsActivity.this, progress + 15);
+                    refreshDynamicViews();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        moreMenuBlurLevelRow.addView(sb);
+        parent.addView(moreMenuBlurLevelRow);
+    }
+
+    private void addExtensionsPopupTransparencySliderRow(LinearLayout parent, int titleColor) {
+        extPopupBlurLevelRow = new LinearLayout(this);
+        extPopupBlurLevelRow.setOrientation(LinearLayout.VERTICAL);
+        extPopupBlurLevelRow.setPadding(dp(18), dp(14), dp(18), dp(14));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(SBrowserXStrings.get(SBrowserXStrings.EXT_POPUP_BLUR_LEVEL_TITLE));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tvTitle.setTextColor(titleColor);
+        tvTitle.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(tvTitle);
+
+        extPopupBlurLevelValueView = new TextView(this);
+        extPopupBlurLevelValueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        extPopupBlurLevelValueView.setTextColor(ONEUI_BLUE);
+        top.addView(extPopupBlurLevelValueView);
+        extPopupBlurLevelRow.addView(top);
+
+        SeekBar sb = new SeekBar(this);
+        styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
+        sb.setMax(80); // 15% .. 95%
+        sb.setProgress(Math.max(0, Math.min(80, SBrowserXPrefs.getExtensionsPopupTransparency(this) - 15)));
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser) {
+                    SBrowserXPrefs.setExtensionsPopupTransparency(SBrowserXSettingsActivity.this, progress + 15);
+                    refreshDynamicViews();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        extPopupBlurLevelRow.addView(sb);
+        parent.addView(extPopupBlurLevelRow);
     }
 
     private void addDaysSliderRow(LinearLayout parent, int titleColor, int summaryColor) {

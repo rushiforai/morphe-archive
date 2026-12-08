@@ -299,7 +299,7 @@ private fun diamondSuccessInstructions(
 @Suppress("unused")
 val freeStoreInYourLifePatch = patch(
     name = "Free store",
-    description = "Makes every store item free: Play purchases are granted locally without a real purchase, and diamond-priced items skip the balance check and server confirmation. Do not combine with Remove paid content — choose one profile.",
+    description = "Makes all store items free locally (both real-money and diamond items). Do not combine with Remove paid content.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_YOURLIFE)

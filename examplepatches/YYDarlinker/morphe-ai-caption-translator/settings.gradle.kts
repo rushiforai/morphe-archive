@@ -18,7 +18,7 @@ pluginManagement {
 }
 
 plugins {
-    id("app.morphe.patches") version "2.1.2"
+    id("app.morphe.patches") version "2.2.0"
 }
 
 include(":caption-contracts", ":caption-shared", ":translation-core")

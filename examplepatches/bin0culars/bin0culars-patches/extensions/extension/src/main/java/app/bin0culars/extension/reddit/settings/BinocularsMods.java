@@ -25,6 +25,7 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -37,6 +38,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -50,6 +52,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public final class BinocularsMods {
 
@@ -62,7 +65,7 @@ public final class BinocularsMods {
     private static final String TAG = "bin0culars";
     private static final String PREFS_NAME = "bin0culars_mods";
     private static final String[] SECTION_ORDER = {
-        "feed", "posts", "media", "navigation", "appearance", "links", "privacy", "misc"
+        "feed", "posts", "media", "navigation", "appearance", "links", "privacy", "misc", "about"
     };
 
     private static Context appContext;
@@ -88,6 +91,7 @@ public final class BinocularsMods {
         final String sliderUnit;
         final int defaultInt;
         final String customRowClass;
+        final boolean restartRequired;
 
         SettingEntry(
                 String key,
@@ -105,7 +109,8 @@ public final class BinocularsMods {
                 int sliderStep,
                 String sliderUnit,
                 int defaultInt,
-                String customRowClass) {
+                String customRowClass,
+                boolean restartRequired) {
             this.key = key;
             this.sectionId = sectionId;
             this.parentKey = parentKey != null && !parentKey.isEmpty() ? parentKey : null;
@@ -122,6 +127,7 @@ public final class BinocularsMods {
             this.sliderUnit = sliderUnit;
             this.defaultInt = defaultInt;
             this.customRowClass = customRowClass;
+            this.restartRequired = restartRequired;
         }
     }
 
@@ -178,6 +184,7 @@ public final class BinocularsMods {
             String parentKey = parts[2].isEmpty() ? null : parts[2];
             String groupId = parts.length > 6 && !parts[6].isEmpty() ? parts[6] : null;
             String textChoice = parts.length > 7 && !parts[7].isEmpty() ? parts[7] : null;
+            boolean restartRequired = parts.length <= 8 || !"0".equals(parts[8]);
             String type = parts[3];
             boolean isSlider = "N".equalsIgnoreCase(type);
             boolean isSwitch = "S".equalsIgnoreCase(type);
@@ -241,7 +248,8 @@ public final class BinocularsMods {
                             sliderStep,
                             sliderUnit,
                             defaultInt,
-                            customRowClass));
+                            customRowClass,
+                            restartRequired));
         }
         registryEntries = Collections.unmodifiableList(entries);
         return registryEntries;
@@ -370,6 +378,16 @@ public final class BinocularsMods {
         }
     }
 
+    static void putStoredBoolean(String key, boolean value) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putBoolean(key, value).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static float getStoredFloat(String key, float def) {
         try {
             SharedPreferences prefs = getPrefs();
@@ -387,6 +405,50 @@ public final class BinocularsMods {
             SharedPreferences prefs = getPrefs();
             if (prefs != null) {
                 prefs.edit().putFloat(key, value).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static int getStoredInt(String key, int def) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs == null) {
+                return def;
+            }
+            return prefs.getInt(key, def);
+        } catch (Throwable ignored) {
+            return def;
+        }
+    }
+
+    static void putStoredInt(String key, int value) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putInt(key, value).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static long getStoredLong(String key, long def) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs == null) {
+                return def;
+            }
+            return prefs.getLong(key, def);
+        } catch (Throwable ignored) {
+            return def;
+        }
+    }
+
+    static void putStoredLong(String key, long value) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putLong(key, value).apply();
             }
         } catch (Throwable ignored) {
         }
@@ -584,6 +646,21 @@ public final class BinocularsMods {
         updateSubSwitches(holders);
     }
 
+    private static final class SearchReturnState {
+        final String query;
+        final String originSectionId;
+        final SettingsAssistant.ReturnState aiState;
+
+        SearchReturnState(
+                String query,
+                String originSectionId,
+                SettingsAssistant.ReturnState aiState) {
+            this.query = query;
+            this.originSectionId = originSectionId;
+            this.aiState = aiState;
+        }
+    }
+
     static final class DialogState {
         Activity activity;
         Dialog dialog;
@@ -595,16 +672,18 @@ public final class BinocularsMods {
         int colorBackground;
         boolean changed;
         boolean searching;
-        boolean assisting;
-        EditText assistantInput;
-        SettingsAssistant.ReturnState returnToAssistant;
         String currentSectionId;
+        String searchOriginSectionId;
+        SearchReturnState searchReturnState;
         View restartBanner;
         TextView titleView;
         ImageButton searchButton;
+        AiSearchIconDrawable aiSearchIconDrawable;
         LinearLayout searchContainer;
         EditText searchInput;
         ImageButton clearButton;
+        TextView aiStatusView;
+        ProgressBar aiProgressBar;
         ScrollView scrollView;
         LinearLayout contentLayout;
         final List<RowViewHolder> viewHolders = new ArrayList<>();
@@ -672,7 +751,10 @@ public final class BinocularsMods {
             if (shownDialog == d) {
                 shownDialog = null;
             }
-            state.returnToAssistant = null;
+            state.searchReturnState = null;
+            if (state.aiSearchIconDrawable != null) {
+                state.aiSearchIconDrawable.cancelPulse();
+            }
             SettingsAssistant.onDialogDismissed();
         });
         state.context = dialog.getContext();
@@ -699,6 +781,34 @@ public final class BinocularsMods {
         rootLayout.addView(buildTopBar(state));
         state.restartBanner = buildRestartBanner(state);
         rootLayout.addView(state.restartBanner);
+
+        int sidePad = dp(state.context, 16);
+        TextView aiStatusView = new TextView(state.context);
+        aiStatusView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        aiStatusView.setPaddingRelative(sidePad, dp(state.context, 4), sidePad, dp(state.context, 4));
+        aiStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        if (state.textColorSecondary != 0) {
+            aiStatusView.setTextColor(state.textColorSecondary);
+        }
+        aiStatusView.setVisibility(View.GONE);
+        state.aiStatusView = aiStatusView;
+        rootLayout.addView(aiStatusView);
+
+        ProgressBar aiProgressBar = new ProgressBar(
+                state.context, null, android.R.attr.progressBarStyleHorizontal);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        progressParams.setMargins(sidePad, dp(state.context, 2), sidePad, dp(state.context, 2));
+        aiProgressBar.setLayoutParams(progressParams);
+        aiProgressBar.setIndeterminate(true);
+        aiProgressBar.setVisibility(View.GONE);
+        state.aiProgressBar = aiProgressBar;
+        rootLayout.addView(aiProgressBar);
 
         ScrollView scrollView = new ScrollView(state.context);
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(
@@ -743,19 +853,11 @@ public final class BinocularsMods {
             }
             return;
         }
-        if (state.assisting) {
-            if (isKeyboardVisible(state.assistantInput)) {
-                hideKeyboard(state, state.assistantInput);
-            } else {
-                closeAssistant(state);
-            }
-            return;
-        }
         if (state.currentSectionId != null) {
-            if (state.returnToAssistant != null) {
-                SettingsAssistant.ReturnState saved = state.returnToAssistant;
-                state.returnToAssistant = null;
-                SettingsAssistant.restoreAssistant(state, saved);
+            if (state.searchReturnState != null) {
+                SearchReturnState saved = state.searchReturnState;
+                state.searchReturnState = null;
+                restoreSearch(state, saved);
             } else {
                 showRoot(state);
             }
@@ -887,7 +989,10 @@ public final class BinocularsMods {
         }
         applySelectableBackground(context, clearButton, android.R.attr.selectableItemBackgroundBorderless);
         clearButton.setVisibility(View.GONE);
-        clearButton.setOnClickListener(v -> searchInput.setText(""));
+        clearButton.setOnClickListener(v -> {
+            searchInput.setText("");
+            focusSearchInput(state);
+        });
         state.clearButton = clearButton;
         searchContainer.addView(clearButton);
 
@@ -904,13 +1009,24 @@ public final class BinocularsMods {
             public void afterTextChanged(Editable s) {
                 clearButton.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
                 if (state.searching) {
-                    renderSearchResults(state, s.toString());
+                    String text = s.toString();
+                    SettingsAssistant.onSearchQueryChanged(state, text);
+                    renderSearchResults(state, text);
                 }
             }
         });
         searchInput.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH
+                    || (event != null
+                            && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                            && event.getAction() == KeyEvent.ACTION_DOWN)) {
                 hideKeyboard(state);
+                if (state.searching) {
+                    String text = searchInput.getText() != null
+                            ? searchInput.getText().toString()
+                            : "";
+                    SettingsAssistant.submitSearch(state, text);
+                }
                 return true;
             }
             return false;
@@ -923,20 +1039,53 @@ public final class BinocularsMods {
                 dp(context, 48),
                 dp(context, 48)
         ));
-        searchButton.setContentDescription(getString(context, "bin0culars_search"));
         searchButton.setScaleType(ImageView.ScaleType.FIT_CENTER);
         searchButton.setPadding(iconPad, iconPad, iconPad, iconPad);
-        int searchResId = appDrawable(context, "icon_search");
-        searchButton.setImageResource(searchResId != 0 ? searchResId : android.R.drawable.ic_menu_search);
-        if (state.textColorPrimary != 0) {
-            searchButton.setColorFilter(state.textColorPrimary);
-        }
         applySelectableBackground(context, searchButton, android.R.attr.selectableItemBackgroundBorderless);
         searchButton.setOnClickListener(v -> openSearch(state));
         state.searchButton = searchButton;
+        updateSearchButton(state, false);
         topBar.addView(searchButton);
 
         return topBar;
+    }
+
+    private static void updateSearchButton(DialogState state, boolean animate) {
+        if (state.searchButton == null) {
+            return;
+        }
+        if (SettingsAssistant.isEnabled(state.context)) {
+            String cd = getString(state.context, "bin0culars_ai_search");
+            state.searchButton.setContentDescription(
+                    !cd.isEmpty() ? cd : getString(state.context, "bin0culars_search"));
+            if (state.aiSearchIconDrawable == null) {
+                int searchResId = appDrawable(state.context, "icon_search");
+                Drawable base = state.context.getDrawable(
+                        searchResId != 0 ? searchResId : android.R.drawable.ic_menu_search);
+                if (base != null) {
+                    state.aiSearchIconDrawable = new AiSearchIconDrawable(base, state.textColorPrimary);
+                }
+            }
+            if (state.aiSearchIconDrawable != null) {
+                state.searchButton.setImageDrawable(state.aiSearchIconDrawable);
+                if (animate) {
+                    state.aiSearchIconDrawable.startPulse();
+                }
+                return;
+            }
+        }
+        if (state.aiSearchIconDrawable != null) {
+            state.aiSearchIconDrawable.cancelPulse();
+        }
+        state.searchButton.setContentDescription(getString(state.context, "bin0culars_search"));
+        int searchResId = appDrawable(state.context, "icon_search");
+        state.searchButton.setImageResource(
+                searchResId != 0 ? searchResId : android.R.drawable.ic_menu_search);
+        if (state.textColorPrimary != 0) {
+            state.searchButton.setColorFilter(state.textColorPrimary);
+        } else {
+            state.searchButton.clearColorFilter();
+        }
     }
 
     private static View buildRestartBanner(DialogState state) {
@@ -997,20 +1146,18 @@ public final class BinocularsMods {
     }
 
     static void showRoot(DialogState state) {
-        leaveAssistant(state);
-        state.returnToAssistant = null;
+        SettingsAssistant.detachSearch(state);
+        state.searchReturnState = null;
         state.searching = false;
         state.currentSectionId = null;
         state.searchContainer.setVisibility(View.GONE);
         state.titleView.setVisibility(View.VISIBLE);
         state.searchButton.setVisibility(View.VISIBLE);
+        updateSearchButton(state, true);
         state.titleView.setText(SettingsNamePatch.getName(state.context));
 
         state.viewHolders.clear();
         state.contentLayout.removeAllViews();
-        if (!getString(state.context, "bin0culars_assistant_enabled").isEmpty()) {
-            state.contentLayout.addView(SettingsAssistant.buildEntryCard(state));
-        }
         for (String sectionId : getOrderedSections(state.context, getEntries())) {
             state.contentLayout.addView(buildSectionRow(state, sectionId));
         }
@@ -1111,12 +1258,13 @@ public final class BinocularsMods {
     }
 
     private static void showSection(DialogState state, String sectionId, String scrollToKey) {
-        leaveAssistant(state);
+        SettingsAssistant.detachSearch(state);
         state.searching = false;
         state.currentSectionId = sectionId;
         state.searchContainer.setVisibility(View.GONE);
         state.titleView.setVisibility(View.VISIBLE);
         state.searchButton.setVisibility(View.VISIBLE);
+        updateSearchButton(state, true);
 
         String sectionTitle = getString(state.context, "bin0culars_section_" + sectionId);
         state.titleView.setText(!sectionTitle.isEmpty() ? sectionTitle : sectionId);
@@ -1179,16 +1327,26 @@ public final class BinocularsMods {
     }
 
     private static void openSearch(DialogState state) {
-        leaveAssistant(state);
-        state.returnToAssistant = null;
+        state.searchReturnState = null;
+        state.searchOriginSectionId = state.currentSectionId;
+        if (state.aiSearchIconDrawable != null) {
+            state.aiSearchIconDrawable.cancelPulse();
+        }
+        state.searching = false;
+        state.searchInput.setText("");
+        SettingsAssistant.clearLastResults();
         state.searching = true;
         state.titleView.setVisibility(View.GONE);
         state.searchButton.setVisibility(View.GONE);
         state.searchContainer.setVisibility(View.VISIBLE);
         state.clearButton.setVisibility(View.GONE);
-        state.searchInput.setText("");
+        SettingsAssistant.attachSearch(state);
         renderSearchResults(state, "");
 
+        focusSearchInput(state);
+    }
+
+    private static void focusSearchInput(DialogState state) {
         state.searchInput.requestFocus();
         state.searchInput.post(() -> {
             InputMethodManager imm =
@@ -1199,7 +1357,29 @@ public final class BinocularsMods {
         });
     }
 
+    private static void restoreSearch(DialogState state, SearchReturnState saved) {
+        state.currentSectionId = saved.originSectionId;
+        state.searchOriginSectionId = saved.originSectionId;
+        if (state.aiSearchIconDrawable != null) {
+            state.aiSearchIconDrawable.cancelPulse();
+        }
+        state.searching = false;
+        state.titleView.setVisibility(View.GONE);
+        state.searchButton.setVisibility(View.GONE);
+        state.searchContainer.setVisibility(View.VISIBLE);
+        SettingsAssistant.restoreReturnState(saved.aiState);
+        state.searchInput.setText(saved.query);
+        state.searchInput.setSelection(saved.query.length());
+        state.clearButton.setVisibility(saved.query.isEmpty() ? View.GONE : View.VISIBLE);
+        state.searching = true;
+        SettingsAssistant.attachSearch(state);
+        renderSearchResults(state, saved.query);
+    }
+
     private static void closeSearch(DialogState state) {
+        SettingsAssistant.detachSearch(state);
+        SettingsAssistant.clearLastResults();
+        state.searchReturnState = null;
         // Clear searching before resetting input so TextWatcher skips a redundant rebuild.
         state.searching = false;
         hideKeyboard(state);
@@ -1211,45 +1391,96 @@ public final class BinocularsMods {
         }
     }
 
-    private static void closeAssistant(DialogState state) {
-        leaveAssistant(state);
-        showRoot(state);
-    }
-
     private static void openFromSearch(DialogState state, SettingEntry entry) {
-        state.returnToAssistant = state.assisting ? SettingsAssistant.captureReturnState() : null;
+        String query = state.searchInput.getText() != null
+                ? state.searchInput.getText().toString()
+                : "";
+        SettingsAssistant.ReturnState aiState = SettingsAssistant.hasResultsFor(query.trim())
+                ? SettingsAssistant.captureReturnState()
+                : null;
+        state.searchReturnState = new SearchReturnState(query, state.searchOriginSectionId, aiState);
+        SettingsAssistant.detachSearch(state);
         state.searching = false;
         hideKeyboard(state);
-        leaveAssistant(state);
         state.searchInput.setText("");
         showSection(state, entry.sectionId, entry.key);
     }
 
-    private static void leaveAssistant(DialogState state) {
-        state.assisting = false;
-        hideKeyboard(state, state.assistantInput);
-        state.assistantInput = null;
-    }
-
-    private static void renderSearchResults(DialogState state, String query) {
+    static void renderSearchResults(DialogState state, String query) {
         state.viewHolders.clear();
         state.contentLayout.removeAllViews();
 
         String trimmed = query != null ? query.trim() : "";
         if (trimmed.isEmpty()) {
+            if (SettingsAssistant.isEnabled(state.context) && !SettingsAssistant.isGuideDismissed()) {
+                state.contentLayout.addView(SettingsAssistant.buildGuideCard(state));
+            }
             addCenteredMessage(state, "bin0culars_search_empty");
+            state.scrollView.scrollTo(0, 0);
             return;
         }
-        List<SettingEntry> matches = filterEntries(state.context, trimmed);
-        if (matches.isEmpty()) {
+        List<SettingEntry> plainMatches = filterEntries(state.context, trimmed);
+        boolean hasAi = SettingsAssistant.isEnabled(state.context)
+                && SettingsAssistant.hasResultsFor(trimmed);
+        if (hasAi) {
+            LinearLayout aiContainer = new LinearLayout(state.context);
+            aiContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+            aiContainer.setOrientation(LinearLayout.VERTICAL);
+            Set<String> shownKeys = SettingsAssistant.renderAiResults(state, aiContainer, trimmed);
+            state.contentLayout.addView(aiContainer);
+
+            List<SettingEntry> remainingPlain = new ArrayList<>();
+            for (SettingEntry entry : plainMatches) {
+                if (!shownKeys.contains(entry.key)) {
+                    remainingPlain.add(entry);
+                }
+            }
+            if (!remainingPlain.isEmpty()) {
+                String moreTitle = getString(state.context, "bin0culars_search_more_results");
+                if (!moreTitle.isEmpty()) {
+                    state.contentLayout.addView(buildMoreResultsHeader(state, moreTitle));
+                }
+                for (SettingEntry entry : remainingPlain) {
+                    state.contentLayout.addView(buildSettingRow(state, entry, true));
+                }
+            }
+            SettingsAssistant.appendAiFooter(state, state.contentLayout, trimmed);
+            updateSubSwitches(state.viewHolders);
+            state.scrollView.scrollTo(0, 0);
+            return;
+        }
+        if (plainMatches.isEmpty()) {
             addCenteredMessage(state, "bin0culars_search_no_results");
             return;
         }
-        for (SettingEntry entry : matches) {
+        for (SettingEntry entry : plainMatches) {
             state.contentLayout.addView(buildSettingRow(state, entry, true));
         }
         updateSubSwitches(state.viewHolders);
         state.scrollView.scrollTo(0, 0);
+    }
+
+    private static TextView buildMoreResultsHeader(DialogState state, String title) {
+        Context context = state.context;
+        int sidePad = dp(context, 16);
+        TextView header = new TextView(context);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        params.topMargin = sidePad;
+        header.setLayoutParams(params);
+        header.setText(title);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        header.setTypeface(Typeface.DEFAULT_BOLD);
+        if (state.colorAccent != 0) {
+            header.setTextColor(state.colorAccent);
+        }
+        header.setPaddingRelative(sidePad, 0, sidePad, dp(context, 4));
+        return header;
     }
 
     private static void addCenteredMessage(DialogState state, String stringName) {
@@ -1488,7 +1719,7 @@ public final class BinocularsMods {
             CustomRow customRow = getCustomRow(entry);
             if (customRow != null) {
                 try {
-                    customRow.open(state.context, () -> markChanged(state));
+                    customRow.open(state.context, () -> markChanged(state, entry));
                 } catch (Throwable t) {
                     Log.e(TAG, "CustomRow.open failure for " + entry.key, t);
                 }
@@ -1526,7 +1757,7 @@ public final class BinocularsMods {
             if (GlassTemplates.isControlled(entry.key)) {
                 switchTemplateToCustom(context, state.prefs, state.viewHolders);
             }
-            markChanged(state);
+            markChanged(state, entry);
         });
     }
 
@@ -1591,7 +1822,7 @@ public final class BinocularsMods {
                 if (GlassTemplates.isControlled(entry.key)) {
                     switchTemplateToCustom(context, state.prefs, state.viewHolders);
                 }
-                markChanged(state);
+                markChanged(state, entry);
             }
         });
 
@@ -1661,7 +1892,7 @@ public final class BinocularsMods {
                             } else if (GlassTemplates.isControlled(entry.key)) {
                                 switchTemplateToCustom(context, state.prefs, state.viewHolders);
                             }
-                            markChanged(state);
+                            markChanged(state, entry);
                         }
                         d.dismiss();
                     })
@@ -1730,7 +1961,7 @@ public final class BinocularsMods {
                     if (GlassTemplates.isControlled(entry.key)) {
                         switchTemplateToCustom(context, state.prefs, state.viewHolders);
                     }
-                    markChanged(state);
+                    markChanged(state, entry);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -1761,10 +1992,19 @@ public final class BinocularsMods {
         return nonEmpty;
     }
 
-    private static void markChanged(DialogState state) {
-        state.changed = true;
-        state.restartBanner.setVisibility(View.VISIBLE);
+    private static void markChanged(DialogState state, SettingEntry entry) {
+        if (entry == null || entry.restartRequired) {
+            state.changed = true;
+            state.restartBanner.setVisibility(View.VISIBLE);
+        }
         refreshVisibleRows(state);
+        if (entry != null && "settings_assistant".equals(entry.key)) {
+            SettingsAssistant.onToggleChanged(state);
+            updateSearchButton(state, !state.searching && SettingsAssistant.isEnabled(state.context));
+            if (state.searching && state.searchInput != null) {
+                renderSearchResults(state, state.searchInput.getText().toString());
+            }
+        }
     }
 
     private static void refreshVisibleRows(DialogState state) {
@@ -1834,7 +2074,7 @@ public final class BinocularsMods {
         hideKeyboard(state, state.searchInput);
     }
 
-    static void hideKeyboard(DialogState state, View input) {
+    private static void hideKeyboard(DialogState state, View input) {
         if (input == null) {
             return;
         }
@@ -1847,32 +2087,16 @@ public final class BinocularsMods {
     }
 
     static void applySelectableBackground(Context context, View view, int attr) {
-        applySelectableDrawable(context, view, attr, false);
-    }
-
-    static void applySelectableForeground(Context context, View view, int attr) {
-        applySelectableDrawable(context, view, attr, true);
-    }
-
-    private static void applySelectableDrawable(
-            Context context, View view, int attr, boolean foreground) {
         TypedValue typedValue = new TypedValue();
         if (context.getTheme().resolveAttribute(attr, typedValue, true)
                 && typedValue.resourceId != 0) {
-            if (foreground) {
-                view.setForeground(context.getDrawable(typedValue.resourceId));
-                view.setClipToOutline(true);
-            } else {
-                view.setBackgroundResource(typedValue.resourceId);
-            }
-        } else if (foreground) {
-            view.setForeground(null);
+            view.setBackgroundResource(typedValue.resourceId);
         } else {
             view.setBackground(null);
         }
     }
 
-    private static int appDrawable(Context context, String name) {
+    static int appDrawable(Context context, String name) {
         return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
     }
 
@@ -2053,7 +2277,7 @@ public final class BinocularsMods {
         return choiceRowLabel(context, prefs, entry, getChoice(entry.key));
     }
 
-    private static String sanitizeCatalogField(String value) {
+    static String sanitizeCatalogField(String value) {
         if (value == null || value.isEmpty()) {
             return "";
         }

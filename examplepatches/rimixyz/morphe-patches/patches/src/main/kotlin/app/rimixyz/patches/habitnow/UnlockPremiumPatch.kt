@@ -28,7 +28,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val unlockPremiumInHabitNowPatch = patch(
     name = "Unlock premium",
-    description = "Grants the local premium state the app reads for its paid features.",
+    description = "Unlocks all premium features locally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_HABITNOW)

@@ -32,3 +32,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid :patches:test --no-daemon
+
+      - name: Run release & README script tests
+        run: |
+          node --test .github/scripts/release-notes-generator.test.mjs
+          python3 -m unittest discover -s .github/scripts -p "test_*.py" -v

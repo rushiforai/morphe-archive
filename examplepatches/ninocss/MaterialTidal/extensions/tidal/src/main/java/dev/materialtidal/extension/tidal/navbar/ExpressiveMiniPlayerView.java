@@ -620,6 +620,7 @@ public final class ExpressiveMiniPlayerView extends View {
 
         // 9. Standby M3 Expressive cover shape morphing while Playing
         if ("Playing".equals(playState)
+                && MaterialYouConfig.isExpressiveCoverSpinEnabled()
                 && !expandOverlayActive
                 && getVisibility() == VISIBLE
                 && isAttachedToWindow()) {
@@ -982,7 +983,9 @@ public final class ExpressiveMiniPlayerView extends View {
         int fromShape = ExpressiveCoverShapes.STANDBY_SEQUENCE[standbySeqIndex];
         int toShape = ExpressiveCoverShapes.STANDBY_SEQUENCE[
                 (standbySeqIndex + 1) % ExpressiveCoverShapes.STANDBY_SEQUENCE.length];
-        float morphBreath = standbyMorphing
+        boolean useExpressiveShapes = MaterialYouConfig.isExpressiveCoverShapesEnabled();
+        boolean useSpin = MaterialYouConfig.isExpressiveCoverSpinEnabled();
+        float morphBreath = (useExpressiveShapes && useSpin && standbyMorphing)
                 ? (0.025f * (float) Math.sin(Math.PI * Math.min(1f, standbyMorphLinear)))
                 : 0f;
         float artCx = artRect.centerX();
@@ -994,24 +997,32 @@ public final class ExpressiveMiniPlayerView extends View {
             canvas.scale(artScale, artScale, artCx, artCy);
         }
 
-        ExpressiveCoverShapes.buildMorphedPath(
-                artClipPath,
-                shapeScratch,
-                artCx,
-                artCy,
-                artSize * 0.5f,
-                clampedMorph,
-                fromShape,
-                toShape,
-                standbyMorphT);
-        canvas.save();
-        float clipRotDeg = standbyRotationDeg * clampedMorph;
-        if (Math.abs(clipRotDeg) > 0.02f) {
-            canvas.rotate(clipRotDeg, artCx, artCy);
-        }
-        canvas.clipPath(artClipPath);
-        if (Math.abs(clipRotDeg) > 0.02f) {
-            canvas.rotate(-clipRotDeg, artCx, artCy);
+        if (useExpressiveShapes) {
+            ExpressiveCoverShapes.buildMorphedPath(
+                    artClipPath,
+                    shapeScratch,
+                    artCx,
+                    artCy,
+                    artSize * 0.5f,
+                    useSpin ? clampedMorph : 0f,
+                    fromShape,
+                    toShape,
+                    standbyMorphT);
+            canvas.save();
+            float clipRotDeg = useSpin ? (standbyRotationDeg * clampedMorph) : 0f;
+            if (Math.abs(clipRotDeg) > 0.02f) {
+                canvas.rotate(clipRotDeg, artCx, artCy);
+            }
+            canvas.clipPath(artClipPath);
+            if (Math.abs(clipRotDeg) > 0.02f) {
+                canvas.rotate(-clipRotDeg, artCx, artCy);
+            }
+        } else {
+            float rr = 12f * density;
+            artClipPath.reset();
+            artClipPath.addRoundRect(artRect, rr, rr, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(artClipPath);
         }
 
         if (previousBitmap != null && !previousBitmap.isRecycled()

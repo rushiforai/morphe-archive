@@ -40,6 +40,7 @@ public final class MapsScreenComfort {
     private static WeakReference<Activity> scheduleHost = new WeakReference<>(null);
     private static SensorManager activeLightManager;
     private static SensorEventListener activeLightListener;
+    private static WeakReference<Activity> activeLightHost = new WeakReference<>(null);
     private static volatile boolean tunnelDarkActive = false;
 
     private MapsScreenComfort() {}
@@ -183,15 +184,11 @@ public final class MapsScreenComfort {
             updateTunnelLightSensor(activity, tunnelEnabled);
 
             int nowHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            int dimPct = paused ? 0 : effectiveNightDimmerPct(
+            int baseDimPct = paused ? 0 : effectiveNightDimmerPct(
                     ZaxorMapsPrefs.NIGHT_DIMMER_PCT, autoDim, nowHour,
                     ZaxorMapsPrefs.AUTO_NIGHT_START_HR, ZaxorMapsPrefs.AUTO_NIGHT_END_HR);
-            if (tunnelEnabled && tunnelDarkActive && dimPct < 38) {
-                dimPct = 38;
-            }
-            if (cockpitActive && tintMode != TINT_BLACK && dimPct <= 0) {
-                dimPct = 28;
-            }
+            int dimPct = resolveEffectiveCockpitDimPct(
+                    baseDimPct, cockpitActive, autoDim, tunnelEnabled, tunnelDarkActive, tintMode);
             if (autoDim && dimPct > 0) {
                 ZaxorMapsPrefs.recordHit("comfort.auto_night_dimmer");
             }
@@ -240,13 +237,41 @@ public final class MapsScreenComfort {
         }
     }
 
+    /**
+     * Pure-JVM cockpit dimmer resolver: respects Auto Night Dimmer daytime windows (does not force
+     * 28% Amber/Red tint in bright daylight unless manual tint without Auto schedule or tunnel dark).
+     */
+    static int resolveEffectiveCockpitDimPct(
+            int baseDimPct,
+            boolean cockpitActive,
+            boolean autoDim,
+            boolean tunnelEnabled,
+            boolean tunnelDark,
+            int tintMode
+    ) {
+        int dimPct = clampNightDimmerPct(baseDimPct);
+        if (tunnelEnabled && tunnelDark && dimPct < 38) {
+            dimPct = 38;
+        }
+        if (cockpitActive && tintMode != TINT_BLACK && dimPct <= 0 && !autoDim) {
+            dimPct = 28;
+        }
+        return dimPct;
+    }
+
     private static void updateTunnelLightSensor(final Activity activity, boolean enable) {
         if (!enable) {
             unregisterLightSensor();
             tunnelDarkActive = false;
             return;
         }
-        if (activeLightListener != null) return;
+        if (activeLightListener != null) {
+            Activity prevHost = activeLightHost.get();
+            if (prevHost == activity && prevHost != null && !prevHost.isFinishing() && !prevHost.isDestroyed()) {
+                return;
+            }
+            unregisterLightSensor();
+        }
         try {
             SensorManager sm = (SensorManager) activity.getSystemService(Context.SENSOR_SERVICE);
             if (sm == null) return;
@@ -262,7 +287,11 @@ public final class MapsScreenComfort {
                         tunnelDarkActive = next;
                         Activity a = ref.get();
                         if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-                            MAIN.post(() -> apply(a));
+                            MAIN.post(() -> {
+                                if (activeLightListener != null && activeLightHost.get() == a) {
+                                    apply(a);
+                                }
+                            });
                         }
                     }
                 }
@@ -271,6 +300,7 @@ public final class MapsScreenComfort {
             if (sm.registerListener(listener, light, SensorManager.SENSOR_DELAY_NORMAL)) {
                 activeLightManager = sm;
                 activeLightListener = listener;
+                activeLightHost = ref;
             }
         } catch (Throwable ignored) {}
     }
@@ -283,6 +313,7 @@ public final class MapsScreenComfort {
         } catch (Throwable ignored) {}
         activeLightManager = null;
         activeLightListener = null;
+        activeLightHost = new WeakReference<>(null);
     }
 
     private static void cancelScheduleTick() {

@@ -7,9 +7,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -17,9 +15,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
-import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -39,6 +34,13 @@ final class LocketMusicSpooferDialog extends Dialog {
     private final LocketTheme theme;
     private final Runnable onChanged;
 
+    private FrameLayout rootBackdrop;
+    private LinearLayout liveCard;
+    private TextView liveTitle;
+    private TextView liveStatus;
+    private TextView permBtn;
+    private TextView useLiveBtn;
+    private int activeAccent;
     private String selectedProvider;
     private EditText titleInput;
     private EditText artistInput;
@@ -70,6 +72,17 @@ final class LocketMusicSpooferDialog extends Dialog {
     protected void onStart() {
         super.onStart();
         LocketSheetComponents.configureEdgeToEdgeWindow(this, true);
+        if (rootBackdrop != null) {
+            rootBackdrop.requestApplyInsets();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            refreshLiveStatusCard();
+        }
     }
 
     @Override
@@ -80,8 +93,10 @@ final class LocketMusicSpooferDialog extends Dialog {
 
     private void buildUi() {
         int accent = LocketAccentColorEngine.getActiveAccentArgb();
+        this.activeAccent = accent;
 
         FrameLayout backdrop = new FrameLayout(hostActivity);
+        this.rootBackdrop = backdrop;
         backdrop.setBackgroundColor(LocketTheme.COLOR_BACKDROP);
         backdrop.setOnClickListener(v -> dismiss());
 
@@ -115,7 +130,7 @@ final class LocketMusicSpooferDialog extends Dialog {
         header.setPadding(theme.dp(20), theme.dp(4), theme.dp(16), theme.dp(8));
 
         TextView title = new TextView(hostActivity);
-        title.setText(LocketI18n.tr("🎵 Studio Fake Nhạc Đang Phát", "🎵 Now Playing Music Studio"));
+        title.setText(LocketI18n.tr("🎵 Studio Nhạc Đang Phát (Live & Fake)", "🎵 Now Playing Music Studio (Live & Custom)"));
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -136,13 +151,66 @@ final class LocketMusicSpooferDialog extends Dialog {
         body.setOrientation(LinearLayout.VERTICAL);
         final int baseBottomPad = theme.dp(36);
         body.setPadding(theme.dp(18), theme.dp(6), theme.dp(18), baseBottomPad);
-        sheet.setOnApplyWindowInsetsListener((v, insets) -> {
-            int bottomInset = Build.VERSION.SDK_INT >= 30
-                    ? insets.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.ime()).bottom
-                    : insets.getSystemWindowInsetBottom();
-            body.setPadding(theme.dp(18), theme.dp(6), theme.dp(18), baseBottomPad + bottomInset);
-            return insets;
+        LocketSheetComponents.applyBottomInsets(
+                backdrop, body, theme.dp(18), theme.dp(6), theme.dp(18), baseBottomPad, true);
+
+        // 0. Live Auto-Detect Status & 1-Tap Notification Access Card (YouTube Music / Universal)
+        liveCard = new LinearLayout(hostActivity);
+        liveCard.setOrientation(LinearLayout.VERTICAL);
+        liveCard.setPadding(theme.dp(14), theme.dp(12), theme.dp(14), theme.dp(12));
+
+        liveTitle = new TextView(hostActivity);
+        liveTitle.setTextColor(Color.WHITE);
+        liveTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        liveTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        liveCard.addView(liveTitle);
+
+        liveStatus = new TextView(hostActivity);
+        liveStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        LinearLayout.LayoutParams lslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lslp.topMargin = theme.dp(4);
+        liveCard.addView(liveStatus, lslp);
+
+        LinearLayout liveActions = new LinearLayout(hostActivity);
+        liveActions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lalp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lalp.topMargin = theme.dp(10);
+
+        permBtn = buildChip("", false, accent);
+        permBtn.setOnClickListener(v -> LocketLiveMusicReader.openNotificationListenerSettings(hostActivity));
+        liveActions.addView(permBtn, new LinearLayout.LayoutParams(0, theme.dp(36), 1f));
+
+        useLiveBtn = buildChip(
+                LocketI18n.tr("🎧 Dùng nhạc thật (Live)", "🎧 Use Live Music"),
+                false,
+                0xFF4ADE80
+        );
+        useLiveBtn.setOnClickListener(v -> {
+            LocketMusicSpoofer.setCustomOverrideEnabled(hostActivity, false);
+            LocketPatchesSettings.setEnabled(hostActivity, LocketPatchFeature.MUSIC_CAPTION_SPOOFER, true);
+            Toast.makeText(
+                    hostActivity.getApplicationContext() != null ? hostActivity.getApplicationContext() : hostActivity,
+                    LocketI18n.tr("🎧 Đã bật chế độ đọc nhạc thật (YouTube Music / Spotify / Universal) — áp dụng ngay!",
+                            "🎧 Switched to Live Auto-Detect (YouTube Music / Spotify / Universal) — live now!"),
+                    Toast.LENGTH_SHORT
+            ).show();
+            if (onChanged != null) {
+                onChanged.run();
+            }
+            dismiss();
         });
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(0, theme.dp(36), 1f);
+        ulp.leftMargin = theme.dp(8);
+        liveActions.addView(useLiveBtn, ulp);
+        liveCard.addView(liveActions, lalp);
+        refreshLiveStatusCard();
+
+        LinearLayout.LayoutParams lclp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lclp.bottomMargin = theme.dp(14);
+        body.addView(liveCard, lclp);
 
         // 1. Live Locket MusicInfo Pill Preview Card
         LinearLayout previewCard = new LinearLayout(hostActivity);
@@ -241,21 +309,25 @@ final class LocketMusicSpooferDialog extends Dialog {
         body.addView(buildSectionLabel(LocketI18n.tr("NỀN TẢNG PHÁT NHẠC", "MUSIC PLATFORM")));
         LinearLayout provRow = new LinearLayout(hostActivity);
         provRow.setOrientation(LinearLayout.HORIZONTAL);
+        provRow.setBaselineAligned(false);
+        provRow.setGravity(Gravity.CENTER_VERTICAL);
         String[] provLabels = {
                 "Spotify",
                 "Apple Music",
-                LocketI18n.tr("Spotify (Link YT Music)", "Spotify (YT Link)"),
+                "YT Music",
         };
         for (int i = 0; i < PROVIDERS.length; i++) {
             final String prov = PROVIDERS[i];
             TextView btn = buildChip(provLabels[i], prov.equals(selectedProvider), accent);
+            btn.setSingleLine(true);
+            btn.setEllipsize(android.text.TextUtils.TruncateAt.END);
             providerBtns[i] = btn;
             btn.setOnClickListener(v -> {
                 selectedProvider = prov;
                 refreshProviderChips(accent);
                 refreshPreview();
             });
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, theme.dp(38), 1f);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, theme.dp(40), 1f);
             if (i > 0) blp.leftMargin = theme.dp(6);
             provRow.addView(btn, blp);
         }
@@ -290,8 +362,8 @@ final class LocketMusicSpooferDialog extends Dialog {
         // Hint
         TextView note = new TextView(hostActivity);
         note.setText(LocketI18n.tr(
-                "💡 Sau khi lưu, mở lại Locket rồi bấm nút 'Đang phát' trong ngăn Chú thích để chèn ngay thẻ nhạc chuẩn Locket.",
-                "💡 After saving, reopen Locket and tap 'Now Playing' in the caption drawer to insert the native Locket Music card."));
+                "⚡ Áp dụng trực tiếp (không cần khởi động lại): Bấm nút 'Đang phát' trong Chú thích để chèn ngay bài đang nghe trên YouTube Music/Spotify hoặc bài Fake bạn vừa lưu.",
+                "⚡ Instant live apply (no restart needed): Tap 'Now Playing' in Captions to insert your live YouTube Music/Spotify track or the custom song saved below."));
         note.setTextColor(LocketTheme.COLOR_WHITE_60);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
@@ -302,7 +374,7 @@ final class LocketMusicSpooferDialog extends Dialog {
 
         // Save Button
         TextView saveBtn = new TextView(hostActivity);
-        saveBtn.setText(LocketI18n.tr("💾 Lưu bài hát & Áp dụng", "💾 Save Track & Apply"));
+        saveBtn.setText(LocketI18n.tr("💾 Lưu bài Fake & Áp dụng ngay", "💾 Save Custom Song & Apply Live"));
         saveBtn.setTextColor(Color.BLACK);
         saveBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         saveBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -316,13 +388,13 @@ final class LocketMusicSpooferDialog extends Dialog {
             String a = artistInput.getText() != null ? artistInput.getText().toString() : "";
             String c = coverInput.getText() != null ? coverInput.getText().toString() : "";
             LocketMusicSpoofer.saveTrack(hostActivity, t, a, c, selectedProvider);
+            LocketMusicSpoofer.setCustomOverrideEnabled(hostActivity, true);
             LocketPatchesSettings.setEnabled(hostActivity, LocketPatchFeature.MUSIC_CAPTION_SPOOFER, true);
-            LocketPatchesSettings.markPendingRestart();
-            LocketPatchesLogger.info("MusicSpoofer", "Saved custom track: " + t + " - " + a + " (" + selectedProvider + ")");
-            Toast.makeText(hostActivity,
-                    LocketI18n.tr("🎵 Đã lưu: " + LocketMusicSpoofer.getTitle() + " — " + LocketMusicSpoofer.getArtist() + " (khởi động lại app để áp dụng)",
-                            "🎵 Saved: " + LocketMusicSpoofer.getTitle() + " — " + LocketMusicSpoofer.getArtist() + " (restart app to apply)"),
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(
+                    hostActivity.getApplicationContext() != null ? hostActivity.getApplicationContext() : hostActivity,
+                    LocketI18n.tr("🎵 Đã áp dụng ngay: " + LocketMusicSpoofer.getTitle() + " — " + LocketMusicSpoofer.getArtist(),
+                            "🎵 Applied live: " + LocketMusicSpoofer.getTitle() + " — " + LocketMusicSpoofer.getArtist()),
+                    Toast.LENGTH_SHORT).show();
             if (onChanged != null) {
                 onChanged.run();
             }
@@ -333,6 +405,46 @@ final class LocketMusicSpooferDialog extends Dialog {
         scroll.addView(body);
         sheet.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(backdrop);
+    }
+
+    private void refreshLiveStatusCard() {
+        if (liveCard == null || liveTitle == null || liveStatus == null || permBtn == null || useLiveBtn == null) {
+            return;
+        }
+        boolean hasNotifAccess = LocketMediaListenerService.isPermissionGranted(hostActivity);
+        boolean isCustomMode = LocketMusicSpoofer.isCustomOverrideEnabled();
+        LocketLiveMusicReader.LiveTrack liveNow = LocketLiveMusicReader.peekLocalLiveTrack(hostActivity);
+
+        GradientDrawable liveBg = new GradientDrawable();
+        liveBg.setColor(0xFF1D232A);
+        liveBg.setCornerRadius(theme.dp(16));
+        liveBg.setStroke(theme.dp(1), hasNotifAccess ? 0x664ADE80 : 0x66FFB800);
+        liveCard.setBackground(liveBg);
+
+        liveTitle.setText(isCustomMode
+                ? LocketI18n.tr("🎛️ Chế độ hiện tại: Fake bài hát thủ công (Live)", "🎛️ Active Mode: Custom Fake Song (Live)")
+                : LocketI18n.tr("🎧 Chế độ hiện tại: Tự động đọc nhạc thật (YouTube Music / Spotify / SoundCloud...)", "🎧 Active Mode: Live Auto-Detect (YouTube Music / Spotify / SoundCloud...)"));
+
+        liveStatus.setTextColor(hasNotifAccess ? 0xFF4ADE80 : 0xFFFFD166);
+        if (liveNow != null) {
+            liveStatus.setText(LocketI18n.tr(
+                    "▶ Đang phát: " + liveNow.title + " — " + liveNow.artist,
+                    "▶ Playing now: " + liveNow.title + " — " + liveNow.artist));
+        } else if (hasNotifAccess) {
+            liveStatus.setText(LocketI18n.tr(
+                    "✅ Đã cấp quyền đọc nhạc trực tiếp — chỉ cần bật nhạc rồi chạm 'Đang phát'",
+                    "✅ Live Music Access granted — play any song and tap 'Now Playing'"));
+        } else {
+            liveStatus.setText(LocketI18n.tr(
+                    "⚠️ Chưa cấp quyền đọc nhạc — bấm nút bên dưới để bật cho YouTube Music / Zing MP3",
+                    "⚠️ Live Music Access not granted — tap below to enable YouTube Music / Universal detection"));
+        }
+
+        permBtn.setText(hasNotifAccess
+                ? LocketI18n.tr("⚙️ Quyền đọc nhạc", "⚙️ Music Access")
+                : LocketI18n.tr("🔓 Bật quyền đọc nhạc", "🔓 Enable Music Access"));
+        styleChip(permBtn, !hasNotifAccess, activeAccent);
+        styleChip(useLiveBtn, !isCustomMode, 0xFF4ADE80);
     }
 
     private void refreshPreview() {

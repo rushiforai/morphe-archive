@@ -10,19 +10,27 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.method.ScrollingMovementMethod;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** The log screen: what this app logged, with Copy, Share and Refresh. */
+import app.zaxor.extension.chess.ChessI18n;
+import app.zaxor.extension.chess.settings.StudioComponents;
+import app.zaxor.extension.chess.settings.StudioIcons;
+import app.zaxor.extension.chess.settings.StudioThemeEngine;
+
+/** The diagnostic log viewer styled with the Chess X0R Studio v2 Design System. */
 public final class LogsActivity extends Activity {
     private TextView text;
     private String shown = "";
@@ -30,45 +38,49 @@ public final class LogsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        StudioThemeEngine.Tokens t = StudioThemeEngine.resolve(this);
+        StudioComponents.applySystemBars(this, t, t.bg);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF121212);
-        root.setPadding(dp(20), dp(28), dp(20), dp(20));
+        root.setBackgroundColor(t.bg);
 
-        TextView title = new TextView(this);
-        title.setText("App logs");
-        title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        root.addView(title);
+        // Top Bar
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(dp(10), dp(12), dp(16), dp(8));
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("This app's own entries, newest last. Android hands an app only its own logs, "
-            + "so other apps do not appear here.");
-        subtitle.setTextColor(0xFFB3B3B3);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        subtitle.setPadding(0, dp(8), 0, dp(18));
-        root.addView(subtitle);
+        FrameLayout back = new FrameLayout(this);
+        back.setBackground(StudioComponents.ripple(t, null, dp(24)));
+        back.setContentDescription(ChessI18n.t("Quay lại", "Back"));
+        ImageView backIv = new ImageView(this);
+        backIv.setImageDrawable(StudioIcons.create(StudioIcons.IC_BACK, t.textPrimary));
+        back.addView(backIv, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        back.setOnClickListener(v -> finish());
+        topBar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable boxBackground = new GradientDrawable();
-        boxBackground.setColor(0xFF1A1A1A);
-        boxBackground.setCornerRadius(dp(12));
-        boxBackground.setStroke(dp(1), 0xFF2E2E2E);
-        box.setBackground(boxBackground);
+        LinearLayout hdrTxt = new LinearLayout(this);
+        hdrTxt.setOrientation(LinearLayout.VERTICAL);
+        hdrTxt.setPadding(dp(6), 0, 0, 0);
+        hdrTxt.addView(StudioComponents.text(this, ChessI18n.t("Nhật ký chẩn đoán", "Diagnostic App Logs"), 19f, t.textPrimary, true));
+        hdrTxt.addView(StudioComponents.text(this, ChessI18n.t("Tự động che sạch bí mật & cookie cục bộ", "Secret-redacted on-device diagnostic stream"), 12f, t.textSecondary, false));
+        topBar.addView(hdrTxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(topBar);
+
+        // Log Console Card
+        LinearLayout box = StudioComponents.card(this, t);
         box.setPadding(dp(14), dp(14), dp(14), dp(14));
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        boxParams.bottomMargin = dp(18);
+        boxParams.setMargins(dp(14), dp(6), dp(14), dp(12));
         box.setLayoutParams(boxParams);
 
         ScrollView vertical = new ScrollView(this);
         HorizontalScrollView horizontal = new HorizontalScrollView(this);
         text = new TextView(this);
-        text.setTextColor(0xFF9FD3A0);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        text.setTextColor(t.isLight ? 0xFF065F46 : 0xFF9FD3A0);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         text.setTypeface(Typeface.MONOSPACE);
         text.setHorizontallyScrolling(true);
         text.setMovementMethod(new ScrollingMovementMethod());
@@ -77,58 +89,58 @@ public final class LogsActivity extends Activity {
         box.addView(vertical);
         root.addView(box);
 
+        // Action Bar
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setPadding(dp(14), 0, dp(14), dp(16));
+
+        TextView copy = StudioComponents.secondaryButton(this, t, ChessI18n.t("Sao chép", "Copy"), v -> {
+            copy(shown);
+            Toast.makeText(this, ChessI18n.t("Đã sao chép nhật ký", "Copied"), Toast.LENGTH_SHORT).show();
+        });
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        copyLp.setMarginEnd(dp(8));
+        buttons.addView(copy, copyLp);
+
+        TextView share = StudioComponents.primaryButton(this, t, ChessI18n.t("Chia sẻ", "Share"), v -> share(shown));
+        LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        shareLp.setMarginEnd(dp(8));
+        buttons.addView(share, shareLp);
+
+        TextView refresh = StudioComponents.secondaryButton(this, t, ChessI18n.t("Làm mới", "Refresh"), v -> load());
+        buttons.addView(refresh, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(buttons);
 
-        Button copy = button("Copy");
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        copyParams.rightMargin = dp(6);
-        copy.setLayoutParams(copyParams);
-        copy.setBackground(rounded(0xFF34495E));
-        copy.setTextColor(Color.WHITE);
-        copy.setTextSize(14);
-        copy.setTypeface(Typeface.DEFAULT_BOLD);
-        copy.setOnClickListener(view -> {
-            copy(shown);
-            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show();
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top, bottom, left, right;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets sb = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = sb.top;
+                bottom = sb.bottom;
+                left = sb.left;
+                right = sb.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+            topBar.setPadding(dp(10), top + dp(8), dp(16), dp(8));
+            root.setPadding(left, 0, right, bottom);
+            return insets;
         });
-        buttons.addView(copy);
-
-        Button share = button("Share");
-        LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        shareParams.leftMargin = dp(6);
-        shareParams.rightMargin = dp(6);
-        share.setLayoutParams(shareParams);
-        share.setBackground(rounded(0xFF2E7D32));
-        share.setTextColor(Color.WHITE);
-        share.setTextSize(14);
-        share.setTypeface(Typeface.DEFAULT_BOLD);
-        share.setOnClickListener(view -> share(shown));
-        buttons.addView(share);
-
-        Button refresh = button("Refresh");
-        LinearLayout.LayoutParams refreshParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        refreshParams.leftMargin = dp(6);
-        refresh.setLayoutParams(refreshParams);
-        refresh.setBackground(rounded(0xFF3A3A3A));
-        refresh.setTextColor(Color.WHITE);
-        refresh.setTextSize(14);
-        refresh.setTypeface(Typeface.DEFAULT_BOLD);
-        refresh.setOnClickListener(view -> load());
-        buttons.addView(refresh);
 
         setContentView(root);
         load();
     }
 
-    /** Reads the file off the main thread: it is small, but the screen should not wait for it. */
     private void load() {
-        text.setText("Reading...");
+        text.setText(ChessI18n.t("Đang đọc nhật ký...", "Reading..."));
         new Thread(() -> {
             String read = AppLog.text();
             runOnUiThread(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || isDestroyed()) return;
                 shown = read;
                 text.setText(read);
             });
@@ -140,7 +152,7 @@ public final class LogsActivity extends Activity {
             ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (manager != null) {
                 ClipData clip = ClipData.newPlainText("Chess.com logs", text);
-                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                if (Build.VERSION.SDK_INT >= 24) {
                     android.os.PersistableBundle extras = new android.os.PersistableBundle();
                     extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
                     clip.getDescription().setExtras(extras);
@@ -151,25 +163,13 @@ public final class LogsActivity extends Activity {
     }
 
     private void share(String text) {
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "Chess.com logs");
-        send.putExtra(Intent.EXTRA_TEXT, text);
-        startActivity(Intent.createChooser(send, "Share the log"));
-    }
-
-    private Button button(String value) {
-        Button button = new Button(this);
-        button.setText(value);
-        button.setAllCaps(false);
-        return button;
-    }
-
-    private GradientDrawable rounded(int color) {
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(color);
-        background.setCornerRadius(dp(8));
-        return background;
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "Chess X0R logs");
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(send, ChessI18n.t("Chia sẻ nhật ký", "Share logs")));
+        } catch (Throwable ignored) {}
     }
 
     private int dp(int value) {

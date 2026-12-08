@@ -15,7 +15,6 @@ import me.toidicakhia.patches.util.hexToByteArray
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
-private const val VIDEO_ENCODER = "Lme/toidicakhia/extension/locket/camera/LocketVideoEncoder;"
 
 /**
  * Hermes bytecode of the feature-status getter. Locket's feature-gate provider
@@ -198,15 +197,6 @@ val locketRecordVideoPatch = bytecodePatch(
             addInstruction(
                 instructions.count() - 1,
                 "invoke-static {p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
-            )
-        }
-
-        // Apply Locket Extra's video bitrate to the crop encoder. The hook
-        // only changes the encoder settings while the switch is on.
-        LocketVideoEncoderFactoryInitFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {p1}, $VIDEO_ENCODER->configureEncoderBuilder(Ljava/lang/Object;)V"
             )
         }
     }

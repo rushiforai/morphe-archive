@@ -19,11 +19,7 @@ import android.view.View;
 final class RamblerWaveformPreviewView extends View {
     private static final String TAG = "RamblerWaveform";
 
-    private final HexDotScopeSimulation dotScopeSimulation = new HexDotScopeSimulation();
-    private final HexDotScopeRenderer dotScopeRenderer = new HexDotScopeRenderer();
-    private final HexAndroidWaveSimulation androidWaveSimulation = new HexAndroidWaveSimulation();
-    private final HexAndroidWaveRenderer androidWaveRenderer = new HexAndroidWaveRenderer();
-    private final GboardDefaultBarRenderer stockBarRenderer = new GboardDefaultBarRenderer();
+    private final RamblerWaveformEngine engine = new RamblerWaveformEngine();
     private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect drawBounds = new Rect();
@@ -60,21 +56,20 @@ final class RamblerWaveformPreviewView extends View {
     void setPreviewState(
             RamblerWaveformSettings.SettingsSnapshot nextSnapshot,
             HexDotScopeSimulation.Stage stage) {
-        boolean processingModeChanged = false;
+        String prevListening = this.snapshot.getListeningStyle();
+        String prevProcessing = this.snapshot.getProcessingStyle();
         if (nextSnapshot != null) {
-            processingModeChanged = nextSnapshot.getProcessingMode()
-                    != this.snapshot.getProcessingMode();
             this.snapshot = nextSnapshot;
-            dotScopeSimulation.setProcessingMode(nextSnapshot.getProcessingMode());
-            dotScopeSimulation.setVoiceResponse(nextSnapshot.getVoiceResponse());
         }
         if (stage != null) {
             this.previewStage = stage;
         }
-        if (processingModeChanged && this.previewStage == HexDotScopeSimulation.Stage.PROCESSING) {
-            dotScopeSimulation.resetForNewSession(false);
-            dotScopeSimulation.primeVisibleForHandoff();
-        }
+        engine.resetForPreviewChange(
+                prevListening,
+                this.snapshot.getListeningStyle(),
+                prevProcessing,
+                this.snapshot.getProcessingStyle(),
+                this.previewStage);
         invalidate();
     }
 
@@ -89,7 +84,7 @@ final class RamblerWaveformPreviewView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w > 8 && h > 8) {
-            dotScopeSimulation.configureForBounds(w, h, density, snapshot.getDotSpacingDp());
+            engine.configureDotScopeIfPresent(w, h, density, snapshot.getDotSpacingDp());
         }
     }
 
@@ -136,51 +131,11 @@ final class RamblerWaveformPreviewView extends View {
             int accent = resolveThemeAccent(getContext());
 
             drawBounds.set(0, 0, w, h);
+            boolean recording = previewStage == HexDotScopeSimulation.Stage.RECORDING;
+            float demoLevel = recording ? HexDotScopeSimulation.demoLevel(demoTime) : 0.55f;
+            float loudness = recording ? HexDotScopeSimulation.demoLoudness(demoTime) : -80.0f;
 
-            if (usesGboardDefaultBar(snapshot)) {
-                boolean processing = previewStage == HexDotScopeSimulation.Stage.PROCESSING;
-                float demoLevel = processing ? 0.55f : HexDotScopeSimulation.demoLevel(demoTime);
-                stockBarRenderer.draw(
-                        canvas,
-                        drawBounds,
-                        density,
-                        accent,
-                        demoLevel,
-                        1.0f,
-                        processing,
-                        snapshot.isStockGradient());
-                return;
-            }
-
-            if (snapshot.isAndroidWaveListening()
-                    && previewStage == HexDotScopeSimulation.Stage.RECORDING) {
-                float demoLevel = HexDotScopeSimulation.demoLevel(demoTime);
-                androidWaveSimulation.advance(dt, demoLevel, snapshot.getVoiceResponse(), false);
-                androidWaveRenderer.draw(
-                        canvas,
-                        drawBounds,
-                        density,
-                        cornerPx,
-                        12.0f,
-                        12.0f,
-                        22.0f,
-                        isDark,
-                        accent,
-                        snapshot,
-                        androidWaveSimulation,
-                        1.0f);
-                return;
-            }
-
-            dotScopeSimulation.configureForBounds(w, h, density, snapshot.getDotSpacingDp());
-            dotScopeSimulation.setProcessingMode(snapshot.getProcessingMode());
-            dotScopeSimulation.setVoiceResponse(snapshot.getVoiceResponse());
-            float loudness = previewStage == HexDotScopeSimulation.Stage.RECORDING
-                    ? HexDotScopeSimulation.demoLoudness(demoTime)
-                    : -80.0f;
-            dotScopeSimulation.advance(dt, previewStage, true, loudness, false);
-
-            dotScopeRenderer.draw(
+            engine.drawFrame(
                     canvas,
                     drawBounds,
                     density,
@@ -191,8 +146,13 @@ final class RamblerWaveformPreviewView extends View {
                     isDark,
                     accent,
                     snapshot,
-                    dotScopeSimulation,
-                    1.0f);
+                    previewStage,
+                    dt,
+                    demoLevel,
+                    loudness,
+                    1.0f,
+                    false,
+                    0.0f);
         } catch (Throwable throwable) {
             logWarningSafely("Failed to draw waveform preview", throwable);
         }

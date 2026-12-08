@@ -1,0 +1,13 @@
+{
+  "documentType": "provider-registry",
+  "schemaVersion": 1,
+  "providers": [
+    {
+      "id": "Bad_ID",
+      "name": "Example Provider",
+      "officialLinks": [],
+      "aliases": [],
+      "corporateRelationships": []
+    }
+  ]
+}

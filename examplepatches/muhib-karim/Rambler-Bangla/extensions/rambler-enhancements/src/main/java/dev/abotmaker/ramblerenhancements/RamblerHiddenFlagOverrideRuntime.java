@@ -25,9 +25,51 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class RamblerHiddenFlagOverrideRuntime {
     private static final String TAG = "RamblerBangla";
     private static final String PREF_PREFIX = "pref_rambler_hidden_flag_";
-    private static final String FLAG_FACTORY_CLASS = "okf";
-    private static final String FLAG_PRIORITY_CLASS = "olk";
     private static final String PRIORITY_OVERRIDE = "OVERRIDE";
+
+    private static volatile OverrideHandles cachedOverrideHandles;
+
+    private static final class OverrideHandles {
+        final ClassLoader loader;
+        final String factoryClassName;
+        final String priorityClassName;
+        final String writerFactoryMethodName;
+        final String setBoolMethodName;
+        final Object overridePriority;
+        final Method writerFactoryMethod;
+        volatile Class<?> lastWriterClass;
+        volatile Method lastSetBoolMethod;
+
+        OverrideHandles(
+                ClassLoader loader,
+                String factoryClassName,
+                String priorityClassName,
+                String writerFactoryMethodName,
+                String setBoolMethodName,
+                Object overridePriority,
+                Method writerFactoryMethod) {
+            this.loader = loader;
+            this.factoryClassName = factoryClassName;
+            this.priorityClassName = priorityClassName;
+            this.writerFactoryMethodName = writerFactoryMethodName;
+            this.setBoolMethodName = setBoolMethodName;
+            this.overridePriority = overridePriority;
+            this.writerFactoryMethod = writerFactoryMethod;
+        }
+
+        boolean matches(
+                ClassLoader loader,
+                String factoryClassName,
+                String priorityClassName,
+                String writerFactoryMethodName,
+                String setBoolMethodName) {
+            return this.loader == loader
+                    && factoryClassName.equals(this.factoryClassName)
+                    && priorityClassName.equals(this.priorityClassName)
+                    && writerFactoryMethodName.equals(this.writerFactoryMethodName)
+                    && setBoolMethodName.equals(this.setBoolMethodName);
+        }
+    }
 
     public static final class Entry {
         public final String flagName;
@@ -171,6 +213,7 @@ public final class RamblerHiddenFlagOverrideRuntime {
             }
         }
         boolean applied = applyOverride(flagName, enabled);
+        RamblerFlagRuntime.invalidateToggleCache();
         return saved || applied;
     }
 
@@ -209,6 +252,8 @@ public final class RamblerHiddenFlagOverrideRuntime {
         }
         if (RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)) {
             RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context);
+            RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context);
+            RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context);
             V3801_POST_UNLOCK_CHECKED.set(true);
         }
         if (applyHidden) {
@@ -225,9 +270,9 @@ public final class RamblerHiddenFlagOverrideRuntime {
     }
 
     /**
-     * Completes the one-time v38.0.1 upgrade migration after the user unlocks from Direct Boot
-     * (when {@link #applyAtStartupIfNeeded(Context)} originally ran while CE storage was locked).
-     * O(1) atomic boolean fast-path once verified unlocked.
+     * Completes one-time v38.0.1 / v39.0.1 / v40.1.0 upgrade migrations after the user unlocks
+     * from Direct Boot (when {@link #applyAtStartupIfNeeded(Context)} originally ran while CE
+     * storage was locked). O(1) atomic boolean fast-path once verified unlocked.
      */
     public static void ensurePostUnlockMigrationIfNeeded(Context context) {
         if (context == null || V3801_POST_UNLOCK_CHECKED.get()) {
@@ -239,31 +284,76 @@ public final class RamblerHiddenFlagOverrideRuntime {
         if (!V3801_POST_UNLOCK_CHECKED.compareAndSet(false, true)) {
             return;
         }
-        if (RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context)) {
+        boolean migrated3801 = RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context);
+        boolean migrated3901 = RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context);
+        boolean migrated4010 = RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context);
+        if (migrated3801 || migrated3901 || migrated4010) {
             applyVoiceToolbarOverrides(context);
             RamblerFlagRuntime.refreshLiveFlags();
         }
     }
 
-    /** Writes a boolean flag directly into Gboard 18.5.4's native OVERRIDE layer. */
+    static void resetForTesting() {
+        BOOTSTRAPPED.set(false);
+        V3801_POST_UNLOCK_CHECKED.set(false);
+        cachedOverrideHandles = null;
+    }
+
+    /** Writes a boolean flag directly into Gboard's dynamically resolved native OVERRIDE layer. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static boolean applyOverride(String flagName, boolean value) {
         if (flagName == null || flagName.isEmpty()) {
             return false;
         }
+        String factoryClassName = RamblerDynamicConfig.HIDDEN_FLAG_FACTORY_CLASS;
+        String priorityClassName = RamblerDynamicConfig.HIDDEN_FLAG_PRIORITY_CLASS;
+        String writerFactoryMethodName = RamblerDynamicConfig.HIDDEN_FLAG_WRITER_FACTORY_METHOD;
+        String setBoolMethodName = RamblerDynamicConfig.HIDDEN_FLAG_SET_BOOL_METHOD;
+        if (factoryClassName == null || factoryClassName.isEmpty()
+                || priorityClassName == null || priorityClassName.isEmpty()
+                || writerFactoryMethodName == null || writerFactoryMethodName.isEmpty()
+                || setBoolMethodName == null || setBoolMethodName.isEmpty()) {
+            return false;
+        }
         try {
             ClassLoader loader = RamblerHiddenFlagOverrideRuntime.class.getClassLoader();
-            Class<?> flagFactory = Class.forName(FLAG_FACTORY_CLASS, false, loader);
-            Class<?> priorityEnum = Class.forName(FLAG_PRIORITY_CLASS, false, loader);
-            Object overridePriority = Enum.valueOf((Class<Enum>) priorityEnum, PRIORITY_OVERRIDE);
-            Method writerFactory = flagFactory.getDeclaredMethod("g", priorityEnum);
-            writerFactory.setAccessible(true);
-            Object writer = writerFactory.invoke(null, overridePriority);
+            OverrideHandles handles = cachedOverrideHandles;
+            if (handles == null || !handles.matches(
+                    loader,
+                    factoryClassName,
+                    priorityClassName,
+                    writerFactoryMethodName,
+                    setBoolMethodName)) {
+                Class<?> flagFactory = Class.forName(factoryClassName, false, loader);
+                Class<?> priorityEnum = Class.forName(priorityClassName, false, loader);
+                Object overridePriority = Enum.valueOf((Class<Enum>) priorityEnum, PRIORITY_OVERRIDE);
+                Method writerFactory =
+                        flagFactory.getDeclaredMethod(writerFactoryMethodName, priorityEnum);
+                writerFactory.setAccessible(true);
+                handles = new OverrideHandles(
+                        loader,
+                        factoryClassName,
+                        priorityClassName,
+                        writerFactoryMethodName,
+                        setBoolMethodName,
+                        overridePriority,
+                        writerFactory);
+                cachedOverrideHandles = handles;
+            }
+            Object writer = handles.writerFactoryMethod.invoke(null, handles.overridePriority);
             if (writer == null) {
                 return false;
             }
-            Method setBoolean = writer.getClass().getMethod("e", String.class, boolean.class);
-            setBoolean.setAccessible(true);
+            Class<?> writerClass = writer.getClass();
+            Method setBoolean = handles.lastWriterClass == writerClass
+                    ? handles.lastSetBoolMethod
+                    : null;
+            if (setBoolean == null) {
+                setBoolean = writerClass.getMethod(setBoolMethodName, String.class, boolean.class);
+                setBoolean.setAccessible(true);
+                handles.lastSetBoolMethod = setBoolean;
+                handles.lastWriterClass = writerClass;
+            }
             setBoolean.invoke(writer, flagName, value);
             return true;
         } catch (Throwable failure) {

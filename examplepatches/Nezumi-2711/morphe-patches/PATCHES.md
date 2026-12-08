@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.0** (`main`) · **37 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.1** (`dev`) · **37 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -23,7 +23,6 @@
 | **Custom font** | Choose a font in Nezumi's Settings for Zalo's text, chat messages, info card, options, and contacts. |
 | **Custom sounds** | Choose custom notification and incoming-call sounds in Nezumi's Settings. |
 | **Customize navigation tabs** | Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. The first tab opens when Zalo starts. |
-| **Drive backup via microG** | Enable Google Drive photo backup and use microG for Drive accounts and authentication. |
 | **Fix video call volume** | Fixes very low incoming voice volume on video calls by re-applying the speaker route after the call connects. Only enable this if your video calls are too quiet on speaker. |
 | **Hide Business Box in Messages** | Hide the Business Box row in Messages when enabled in Nezumi Settings. |
 | **Hide Media Box in Messages** | Hide the Media Box row in Messages when enabled in Nezumi Settings. |
@@ -42,6 +41,7 @@
 | **Native signature fix** | Allow Zalo 26.11.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Open links in external browser** | Applies Zalo's "Mở bằng trình duyệt web" choice (Settings &gt; Privacy &gt; Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select "Mở bằng trình duyệt web" in that setting; with the default "Mở bằng Zalo" nothing changes. |
 | **Passcode relock grace** | Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a "When app closes or screen turns off" option that keeps Zalo unlocked while you switch apps and locks it when the screen turns off or Zalo is closed. |
+| **Replace Google services via microG** | Use microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms). |
 | **Rich text formatting** | Adds a formatting toolbar (Aa) to the message composer and sends bold, italic, underline, strikethrough, size, color, lists and indent as rich text that the Zalo app and Zalo Web display. Copying a formatted message or composer text and pasting it into the composer keeps the formatting. Toggle in Nezumi's Settings. |
 | **Save media** | Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos. |
 | **Send photos in original quality** | Unlocks Zalo's native original-photo quality option and selects it by default while preserving its normal quality picker. |

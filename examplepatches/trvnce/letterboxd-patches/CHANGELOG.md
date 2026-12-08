@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Trvnce/letterboxd-patches/compare/v1.2.0...v1.3.0) (2026-12-07)
+
+### ✨ New Features
+
+* el puente deja leer la watchlist y las vistas a Cartelera ([12c8c44](https://github.com/Trvnce/letterboxd-patches/commit/12c8c444f6077529054a24a35d560224b78b9956))
+
 ## [1.2.0](https://github.com/Trvnce/letterboxd-patches/compare/v1.1.0...v1.2.0) (2026-11-18)
 
 ### ✨ New Features

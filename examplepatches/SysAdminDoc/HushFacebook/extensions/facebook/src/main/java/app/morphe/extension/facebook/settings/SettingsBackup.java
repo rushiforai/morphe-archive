@@ -120,13 +120,13 @@ import app.morphe.extension.shared.settings.StringSetting;
  */
 public final class SettingsBackup {
     /**
-     * Far more than a settings file needs: one is a few hundred bytes, or about 96 KB at most with
+     * Far more than a settings file needs: one is a few hundred bytes, or about 104 KB at most with
      * both word lists filling the room they share, the sources list filling its own and every
      * other value at its longest, switches and the 2 KB of share sheet items included. That leaves
      * about 8 KB for switches to come. SettingsBackupTest's longest-file check fails once they've
      * used it; raise this then.
      */
-    public static final int MAX_BYTES = 104 * 1024;
+    public static final int MAX_BYTES = 112 * 1024;
     public static final String FORMAT = "hushfacebook-settings";
     /** The file shape this build writes and the newest it reads. A file declaring more is refused. */
     static final int SCHEMA = 1;
@@ -319,6 +319,7 @@ public final class SettingsBackup {
             Settings.HIDE_REEL_THREADS_CARDS,
             Settings.HIDE_REEL_POST_CARDS,
             Settings.FOLLOWED_REELS_ONLY,
+            Settings.HIDE_FEW_LIKE_REELS,
             Settings.REEL_CLEAN_MODE,
             Settings.REEL_CLEAN_BUTTON,
             Settings.REEL_CLEAN_EXIT_FAINT,
@@ -352,6 +353,7 @@ public final class SettingsBackup {
             Settings.VIDEO_SPEAKER_ABOVE_PLAY,
             Settings.HIDE_REEL_AUDIO_LINE,
             Settings.HIDE_REEL_AI_LABEL,
+            Settings.HIDE_REEL_SUPPORT_LABEL,
             Settings.HIDE_REEL_HASHTAGS,
             Settings.HIDE_SLOW_CONNECTION_MESSAGE,
             Settings.HIDE_UP_NEXT,
@@ -420,6 +422,7 @@ public final class SettingsBackup {
             Settings.DEFAULT_COMMENT_ORDER,
             Settings.HIDE_META_AI_SUMMARIES,
             Settings.LIKE_ONLY,
+            Settings.VIEW_ONLY_COMMENTS,
             Settings.SKIP_HOLD_THAT_STOPS_SCROLL,
             Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,
@@ -576,6 +579,7 @@ public final class SettingsBackup {
             Settings.HIDE_GROUPS_TAB_BADGE,
             Settings.HIDE_OTHER_TAB_BADGES,
             Settings.HIDE_APP_ICON_COUNT,
+            Settings.APP_ICON_IN_RECENTS,
             Settings.HIDE_FEEDS_TAB,
             Settings.HIDE_FRIENDS_TAB,
             Settings.HIDE_MARKETPLACE_TAB,
@@ -1036,6 +1040,7 @@ public final class SettingsBackup {
      * reinstall gets every one back.
      */
     static final StringSetting TRAY_SIZE = Settings.STORIES_TRAY_SIZE;
+    static final StringSetting LIKE_FLOOR = Settings.REEL_LIKE_FLOOR;
     static final StringSetting DIM_TO = Settings.BURN_IN_LEVEL;
     static final StringSetting OPACITY = Settings.SEE_THROUGH_OPACITY;
     static final StringSetting BLUR = Settings.SEE_THROUGH_BLUR;
@@ -1048,23 +1053,31 @@ public final class SettingsBackup {
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
-            Arrays.asList(TRAY_SIZE, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
+            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
                     COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
 
-    /** Whether [value] is a number as its row stores it: blank, or digits with no leading zero. */
-    static boolean isNumber(@Nullable Object value) {
-        if (!(value instanceof String)) return false;
-        String text = (String) value;
-        return text.length() <= MAX_NUMBER_DIGITS && text.equals(LocalProfileCounts.clean(text));
+    /** The most digits Fewest likes takes, a count of likes and not a size (#693). */
+    static final int LIKE_FLOOR_DIGITS = 6;
+
+    /** The most digits [number]'s row takes. */
+    static int digitsOf(StringSetting number) {
+        return number == LIKE_FLOOR ? LIKE_FLOOR_DIGITS : MAX_NUMBER_DIGITS;
     }
 
-    /** [saved] the way a file holds it, blank for one no number row would store. */
-    static String fileNumber(@Nullable String saved) {
+    /** Whether [value] is a number as [number]'s row stores it: blank, or digits with no leading zero. */
+    static boolean isNumber(StringSetting number, @Nullable Object value) {
+        if (!(value instanceof String)) return false;
+        String text = (String) value;
+        return text.length() <= digitsOf(number) && text.equals(LocalProfileCounts.clean(text));
+    }
+
+    /** [saved] the way a file holds it for [number], blank for one its row wouldn't store. */
+    static String fileNumber(StringSetting number, @Nullable String saved) {
         String clean = LocalProfileCounts.clean(saved);
-        return clean.length() <= MAX_NUMBER_DIGITS ? clean : "";
+        return clean.length() <= digitsOf(number) ? clean : "";
     }
 
     /** The number row a file names [name], or null for any other name. */
@@ -1078,7 +1091,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -2291,7 +2304,7 @@ public final class SettingsBackup {
                     ? (String) logoEmoji : null;
             for (StringSetting number : NUMBERS) {
                 Object value = state.get(number.key);
-                if (isNumber(value)) read.numbers.put(number, (String) value);
+                if (isNumber(number, value)) read.numbers.put(number, (String) value);
             }
             for (StringSetting colour : TOP_BAR_COLORS) {
                 Object value = state.get(colour.key);
@@ -2408,7 +2421,7 @@ public final class SettingsBackup {
             switches.put(HEADER_TEXT.key, HeaderText.clean(of(HEADER_TEXT)));
             switches.put(HEADER_FONT.key, of(HEADER_FONT).fileValue);
             switches.put(LOGO_EMOJI.key, LogoEmoji.clean(of(LOGO_EMOJI)));
-            for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(of(number)));
+            for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(number, of(number)));
             for (StringSetting colour : TOP_BAR_COLORS) {
                 String stored = MarkColors.stored(of(colour));
                 switches.put(colour.key, stored == null ? "" : stored);
@@ -2718,7 +2731,7 @@ public final class SettingsBackup {
             StringSetting number = numberNamed(name);
             if (number != null) {
                 Object value = values.opt(name);
-                if (!isNumber(value)) throw new Rejected(Reason.VALUE, "Not a number its row takes: " + name);
+                if (!isNumber(number, value)) throw new Rejected(Reason.VALUE, "Not a number its row takes: " + name);
                 numbers.put(number, (String) value);
                 continue;
             }

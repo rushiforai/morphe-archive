@@ -727,8 +727,8 @@ public final class NezumiSettingsPage {
             prefs.getBoolean(NezumiPrefs.CALL_RECORDING_PROGRESS, true), darkMode,
             (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING_PROGRESS, checked).apply());
         ZaloUi.setRowNote(ZaloUi.rowTitle(progressRow), progressLabel, vietnamese
-            ? "Popup khi lưu và gửi bản ghi cuộc gọi. Tắt để chỉ hiện thông báo ngắn như trước"
-            : "Popup while a call recording is saved and sent. Off shows the short toasts as before", darkMode);
+            ? "Nút tròn nhỏ hiện tiến trình khi lưu và gửi bản ghi cuộc gọi, chạm để xem chi tiết. Tắt để chỉ hiện thông báo ngắn như trước"
+            : "Small circle showing progress while a call recording is saved and sent; tap it for details. Off shows the short toasts as before", darkMode);
         options.add(progressRow);
 
         String saveFolderTitle = vietnamese ? "Thư mục lưu bản ghi" : "Recordings folder";

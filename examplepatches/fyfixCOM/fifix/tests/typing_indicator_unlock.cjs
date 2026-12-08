@@ -21,10 +21,18 @@ const source = fs.readFileSync(process.env.FIFIX_BOOTSTRAP || path.join(root, 'p
 
 const problems = [];
 const CUSTOM_CONFIG = { canSet: false, canView: false, emojiId: '118', emojiName: 'blob', animationType: 2, text: 'is typing' };
+const APEX_CONFIG = { enabled: false, canSet: false, canView: false };
+const ME_PERKS = { tag: 'me-perks' };
+const FRIEND_PERKS = { tag: 'friend-perks' };
+const ME = { id: '111111111111111111', premiumType: 0, perks: ME_PERKS };
+const FRIEND = { id: '222222222222222222', premiumType: 0, perks: FRIEND_PERKS };
+const PERK_TYPING = 42;
+const PERK_OTHER = 99;
 
-async function boot(features) {
+async function boot(features, opts = {}) {
   const runtime = source.replace('/*__FEATURES__*/{}', JSON.stringify(features));
   const defs = {}, cache = {}, g = globalThis;
+  delete g.__fifixPatches;
   g.__d = (factory, id) => { defs[id] = factory; };
   g.__r = id => {
     if (cache[id]) return cache[id].exports;
@@ -42,26 +50,79 @@ async function boot(features) {
   // The saved settings file: `enabled()` reads Discord's stored choice, not the compiled-in default.
   define(1149, { default: { getConstants: () => ({ DocumentsDirPath: '/tmp/docs' }),
     getSize: () => Promise.resolve(0), fileExists: () => Promise.resolve(true),
-    readFile: () => Promise.resolve(JSON.stringify(features)), writeFile: () => Promise.resolve(),
+    readFile: () => Promise.resolve(JSON.stringify(Object.assign({}, features, opts.saved || {}))), writeFile: () => Promise.resolve(),
     clearFolder: () => Promise.resolve() } });
   define(19, { createElement: () => null, useState: v => [v, () => {}], useEffect: () => {}, useMemo: f => f(),
     useCallback: f => f, memo: f => f });
   define(17, { View: 'View', Text: 'Text' });
-  define(1388, { default: { getUser: () => null } });
+  define(1388, { default: { getCurrentUser: () => ME, getUser: id => (id === ME.id ? ME : id === FRIEND.id ? FRIEND : null) } });
+  define(1401, { Perk: { CUSTOM_TYPING_INDICATOR: PERK_TYPING, APP_ICONS: PERK_OTHER } });
+  define(1394, { hasPerk: () => false, hasUnrestrictedPerk: () => false });
+  define(10082, { canUserUse: () => false });
+  define(10081, { canUsePremiumProfileCustomization: () => false });
+  const hookCalls = { useTier2: 0, useSub: 0, useAnim: 0 };
+  define(2110, { isPremium: () => false, isPremiumAtLeast: () => false, isPremiumExactly: () => false,
+    default: { isPremium: () => false, isPremiumAtLeast: () => false, isPremiumExactly: () => false } });
+  define(2174, { TIER_0: 3, TIER_1: 1, TIER_2: 2, isPremium: () => false, isPremiumAtLeast: () => false, isPremiumExactly: () => false,
+    hasPremiumSubscriptionToDisplay: () => false,
+    useHasPremiumSubscriptionToDisplay: () => { hookCalls.useSub++; return false; },
+    useHasTier2Premium: () => { hookCalls.useTier2++; return false; },
+    isNitroLockedState: () => true });
+  define(14596, { default: () => { hookCalls.useAnim++; return false; } });
   define(16619, { default: () => null });
+  const cfg = opts.config || CUSTOM_CONFIG;
   // 14579: the custom-indicator experiment. The perk-locked answers are what Fifix relaxes.
   define(14579, {
-    useCustomTypingIndicatorConfig: () => CUSTOM_CONFIG,
-    getCustomTypingIndicatorConfig: () => CUSTOM_CONFIG,
+    useCustomTypingIndicatorConfig: () => cfg,
+    getCustomTypingIndicatorConfig: () => cfg,
     CustomTypingIndicatorExperiment: {
-      useConfig: () => CUSTOM_CONFIG,
-      getConfig: () => CUSTOM_CONFIG,
+      useConfig: () => cfg,
+      getConfig: () => cfg,
       canSet: () => false,
     },
   });
+  define(17982, {
+    useCustomTypingIndicatorNewPresetsConfig: () => ({ enabled: false }),
+    CustomTypingIndicatorNewPresetsExperiment: { useConfig: () => ({ enabled: false }), getConfig: () => ({ enabled: false }) },
+  });
   // 14581: what the editor/composer reads back for the current user.
-  define(14581, { useCurrentCustomTypingIndicatorConfig: () => CUSTOM_CONFIG });
+  define(14581, {
+    useCurrentCustomTypingIndicatorConfig: () => cfg,
+    getViewableCustomTypingIndicatorConfig: u => (g.__r(2110).isPremium(u, 2) ? { visible: true } : null),
+  });
+  define(17981, { default: { usePredicate: () => false, useTrailingDecoration: () => g.__r(2174).isNitroLockedState() } });
+  define(17985, { default: ({ shouldThrow } = {}) => {
+    if (shouldThrow) throw new Error('boom');
+    return {
+      isPrem2110: g.__r(2110).isPremium(ME, 2),
+      isPremFriend: g.__r(2110).isPremium(FRIEND, 2),
+      atLeast: g.__r(2110).isPremiumAtLeast(0, 2),
+      exactTier2: g.__r(2110).isPremiumExactly(ME, 2),
+      exactTier0: g.__r(2110).isPremiumExactly(ME, 3),
+      exactFriend: g.__r(2110).isPremiumExactly(FRIEND, 2),
+      exact2174Tier2: g.__r(2174).isPremiumExactly(ME, 2),
+      exact2174Tier1: g.__r(2174).isPremiumExactly(ME, 1),
+      hasSubMe: g.__r(2174).hasPremiumSubscriptionToDisplay(ME),
+      hasSubFriend: g.__r(2174).hasPremiumSubscriptionToDisplay(FRIEND),
+      useHasSub: g.__r(2174).useHasPremiumSubscriptionToDisplay(),
+      tier2: g.__r(2174).useHasTier2Premium(),
+      locked: g.__r(2174).isNitroLockedState(),
+      animEmoji: g.__r(14596).default(),
+      profGate: g.__r(10081).canUsePremiumProfileCustomization(ME),
+    };
+  } });
+  for (const sheetId of [14584, 17986, 17987, 17988]) {
+    define(sheetId, { default: () => ({
+      tier2: g.__r(2174).useHasTier2Premium(),
+      exact2: g.__r(2110).isPremiumExactly(ME, 2),
+      locked: g.__r(2174).isNitroLockedState(),
+      anim: g.__r(14596).default(),
+    }) });
+  }
+  g.__hookCalls = hookCalls;
   g.__r(1149);
+  g.__r(1388);
+  g.__r(1401);
   // The settings file is read off a promise: let it land before any hook is asked anything.
   await new Promise(resolve => setTimeout(resolve, 60));
   return g;
@@ -86,11 +147,77 @@ async function boot(features) {
   }
   const current = g.__r(14581).useCurrentCustomTypingIndicatorConfig();
   if (current.canSet !== true || current.canView !== true) problems.push('3 current: 14581 still reports the perk as missing');
+  // 3b. ProductCatalog (#10082) & PerksStateUtils (#1394): unlocked for ME only, never FRIEND or other perks.
+  const cat = g.__r(10082);
+  if (cat.canUserUse(PERK_TYPING, ME) !== true) problems.push('3b 10082: canUserUse still false for viewer');
+  if (cat.canUserUse(PERK_TYPING) !== true) problems.push('3b 10082: canUserUse still false with omitted viewer');
+  if (cat.canUserUse(PERK_TYPING, FRIEND) !== false) problems.push('3b 10082: canUserUse leaked to another user');
+  if (cat.canUserUse(PERK_OTHER, ME) !== false) problems.push('3b 10082: canUserUse leaked to another perk');
+  const perks = g.__r(1394);
+  if (perks.hasPerk(ME, PERK_TYPING) !== true) problems.push('3b 1394: hasPerk(ME) still false');
+  if (perks.hasPerk(ME_PERKS, PERK_TYPING) !== true) problems.push('3b 1394: hasPerk(ME.perks) still false');
+  if (perks.hasUnrestrictedPerk(ME_PERKS, PERK_TYPING) !== true) problems.push('3b 1394: hasUnrestrictedPerk(ME.perks) still false');
+  if (perks.hasPerk(FRIEND, PERK_TYPING) !== false) problems.push('3b 1394: hasPerk leaked to FRIEND');
+  if (perks.hasPerk(FRIEND_PERKS, PERK_TYPING) !== false) problems.push('3b 1394: hasPerk leaked to FRIEND.perks');
+  if (perks.hasPerk(ME, PERK_OTHER) !== false) problems.push('3b 1394: hasPerk leaked to another perk');
+  // 3c. New presets experiment (#17982) unlocked.
+  if (g.__r(17982).useCustomTypingIndicatorNewPresetsConfig().enabled !== true) problems.push('3c 17982: new presets stay disabled');
+  if (g.__r(17982).CustomTypingIndicatorNewPresetsExperiment.getConfig().enabled !== true) problems.push('3c 17982: experiment.getConfig stays disabled');
+  // 3d. Setting visibility (#17981) & scoped Tier-2 checks inside EditScreen (#17985) ONLY.
+  if (g.__r(17981).default.usePredicate() !== true) problems.push('3d 17981: TypingIndicatorSetting predicate stayed hidden');
+  if (g.__r(17981).default.useTrailingDecoration() !== false) problems.push('3d 17981: trailing decoration stayed locked');
+  if (g.__r(2110).isPremium(ME, 2) !== false) problems.push('3d 2110: isPremium leaked outside typing indicator screen');
+  if (g.__r(2174).useHasTier2Premium() !== false) problems.push('3d 2174: useHasTier2Premium leaked outside typing indicator screen');
+  if (g.__r(10081).canUsePremiumProfileCustomization(ME) !== false) problems.push('3d 10081: profile gate leaked outside typing indicator screen');
+  const rendered = g.__r(17985).default();
+  if (!rendered.isPrem2110 || rendered.isPremFriend || !rendered.atLeast || !rendered.tier2 || rendered.locked || !rendered.profGate)
+    problems.push('3d 17985: scoped editor gates wrong: ' + JSON.stringify(rendered));
+  try { g.__r(17985).default({ shouldThrow: true }); } catch (_) {}
+  if (g.__r(2110).isPremium(ME, 2) !== false) problems.push('3d 17985: throwing render leaked typingIndicatorScope');
+  // 3e. getViewableCustomTypingIndicatorConfig scoped to viewer only.
+  if (!g.__r(14581).getViewableCustomTypingIndicatorConfig(ME)) problems.push('3e 14581: viewable config stayed null for viewer');
+  if (g.__r(14581).getViewableCustomTypingIndicatorConfig(FRIEND) !== null) problems.push('3e 14581: viewable config leaked to FRIEND');
   if (!g.__fifixPatches.patchHits.typingIndicatorUnlock) problems.push('the feature never reported a hit');
   // A hook that throws is answered with Discord's stock value by the guard, so the page looks fine and the perk stays
   // shut: the exact shape that shipped with 0.1.1 (userStore.getCurrentUser was not a function). No gate may throw.
   const errors = [...(g.__fifixPatches.hookErrors || new Map()).entries()];
   if (errors.length) problems.push('5 guard: a hook threw instead of answering (' + errors.map(([tag, e]) => tag + ': ' + e.last).join('; ') + ')');
+
+  // 3g. Extended Tier-2 gates (isPremiumExactly, hasPremiumSubscriptionToDisplay, useHasPremiumSubscriptionToDisplay, #14596) + child editor sheets
+  const snap = g.__r(17985).default();
+  if (snap.exactTier2 !== true || snap.exactTier0 !== false || snap.exactFriend !== false)
+    problems.push('3g 2110.isPremiumExactly wrong: ' + JSON.stringify(snap));
+  if (snap.exact2174Tier2 !== true || snap.exact2174Tier1 !== false)
+    problems.push('3g 2174.isPremiumExactly wrong: ' + JSON.stringify(snap));
+  if (snap.hasSubMe !== true || snap.hasSubFriend !== false || snap.useHasSub !== true || snap.animEmoji !== true)
+    problems.push('3g 2174 sub / 14596 anim wrong: ' + JSON.stringify(snap));
+  if (!(g.__hookCalls.useTier2 > 0 && g.__hookCalls.useSub > 0 && g.__hookCalls.useAnim > 0))
+    problems.push('3g Rules of Hooks: orig hook was skipped before return');
+  for (const sheetId of [14584, 17986, 17987, 17988]) {
+    const s = g.__r(sheetId).default();
+    if (!s.tier2 || !s.exact2 || s.locked !== false || !s.anim)
+      problems.push(`3g sheet #${sheetId} stayed locked: ` + JSON.stringify(s));
+  }
+  // Outside scoped render, extended gates stay untouched (zero global Nitro leak)
+  if (g.__r(2110).isPremiumExactly(ME, 2) !== false) problems.push('3g leak: 2110.isPremiumExactly leaked outside scope');
+  if (g.__r(2174).isPremiumExactly(ME, 2) !== false) problems.push('3g leak: 2174.isPremiumExactly leaked outside scope');
+  if (g.__r(2174).hasPremiumSubscriptionToDisplay(ME) !== false) problems.push('3g leak: hasPremiumSubscriptionToDisplay leaked outside scope');
+  if (g.__r(2174).useHasPremiumSubscriptionToDisplay() !== false) problems.push('3g leak: useHasPremiumSubscriptionToDisplay leaked outside scope');
+  if (g.__r(14596).default() !== false) problems.push('3g leak: 14596 useCanPlayAnimatedEmoji leaked outside scope');
+}
+
+// ---------- 3f. Apex {enabled:false} + reduceAnimationsTyping=true must NOT lock typingIndicatorUnlock ----------
+{
+  const g = await boot({ typingIndicatorUnlock: true, reduceAnimations: true }, {
+    config: APEX_CONFIG,
+    saved: { typingIndicatorUnlock: true, reduceAnimations: true, reduceAnimationsTyping: true },
+  });
+  const cfg = g.__r(14579).useCustomTypingIndicatorConfig();
+  if (cfg.enabled !== true || cfg.canSet !== true || cfg.canView !== true)
+    problems.push('3f apex+reduceAnimations: config stayed locked: ' + JSON.stringify(cfg));
+  const got = g.__r(14579).getCustomTypingIndicatorConfig();
+  if (got.enabled !== true || got.canSet !== true)
+    problems.push('3f apex+reduceAnimations: getCustomTypingIndicatorConfig stayed locked');
 }
 
 // ---------- 4. Switch off: Discord's own answers, byte for byte ----------
@@ -102,6 +229,10 @@ async function boot(features) {
   if (m14579.useCustomTypingIndicatorConfig() !== CUSTOM_CONFIG) problems.push('4 off: the config was replaced with the switch off');
   if (m14579.CustomTypingIndicatorExperiment.canSet() !== false) problems.push('4 off: the perk check was unlocked with the switch off');
   if (g.__r(14581).useCurrentCustomTypingIndicatorConfig() !== CUSTOM_CONFIG) problems.push('4 off: 14581 was touched with the switch off');
+  if (g.__r(10082).canUserUse(PERK_TYPING, ME) !== false) problems.push('4 off: 10082 opened with the switch off');
+  if (g.__r(1394).hasPerk(ME, PERK_TYPING) !== false) problems.push('4 off: 1394 opened with the switch off');
+  if (g.__r(17982).useCustomTypingIndicatorNewPresetsConfig().enabled !== false) problems.push('4 off: 17982 opened with the switch off');
+  if (g.__r(17981).default.usePredicate() !== false) problems.push('4 off: 17981 opened with the switch off');
   if ((g.__fifixPatches.patchHits.typingIndicatorUnlock || 0) !== hits) problems.push('4 off: a hit was reported with the switch off');
 }
 

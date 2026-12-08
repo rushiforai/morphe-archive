@@ -1,17 +1,19 @@
 "use strict";
 // Theme colours, tablet layout, devices and UI scale.
 import "./press.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { INAPP, expose } from "./env.js";
+import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, mode, state, LS, store } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
-import { listQuiet, renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
-  barStays } from "./list.js";
+import { listQuiet, renderBar } from "./list.js";
+import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
+import { openDialog, closeDialog } from "./list-popups.js";
+import { barStays } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
-// UI design (Max, Nov 23): "yt" = Original (YouTube's own settings look), "m3" = Morphe (Morphe Manager's
+// UI design: "yt" = Original (YouTube's own settings look), "m3" = Morphe (Morphe Manager's
 // Material 3), "glass" = Glass (Liquid Glass, design 1: the Morphe layout as clear glass over a colourful backdrop).
 let theme = "yt";
 function setTheme(v) { return (theme = v); } // set from another file
@@ -33,21 +35,21 @@ function applyTheme() {
 //            asked for, a slow GPU or software drawing, or a low-end device (2 GB or 2 cores or fewer).
 // (Since Dec 3 the GPU decides, not cores and memory: nearly every phone has 8 cores; glassclass.js.)
 // While glass is on, frames are timed during scrolls and menu/dialog openings (glassSample); a device
-// that keeps falling behind over a longer measurement drops a tier for good (Max, Nov 25: a drop that
+// that keeps falling behind over a longer measurement drops a tier for good (a drop that
 // expired after a week meant a weak phone lagged again every week). Only a new System WebView (it may draw
 // glass faster) measures again.
 let glassTier = null, glassCap = null;
-// the preview's own page can force a level, to see each one on any computer (Max, Nov 23 PM); the app never does
+// the preview's own page can force a level, to see each one on any computer; the app never does
 let glassForced = null; try { const f = localStorage.getItem(LS + "-glassforce"); if (f !== null && /^[012]$/.test(f)) glassForced = +f; else if (f === "x" || f === "w") glassForced = f; } catch { /* storage unavailable */ }
 const GLASS_CAP_KEY = LS + "-glasscap", GLASS_WIN_KEY = LS + "-glasswin", GLASS_UP_KEY = LS + "-glassup";
 const webViewMajor = () => (/\bChrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || "";
 // The device's class, worked out once per visit (glassclass.js; the GPU probe itself is kept per WebView build)
 let glassGC = null;
 function glassDevice() {
-  if (!glassGC) { let f = null; try { f = glassFacts(LS, { app: window.__device || null }); glassGC = glassClass(f); } catch (e) { glassGC = { tier: 1, cls: "", flagship: false, noWarn: false, low: false, why: ["check failed: " + e.message] }; } glassGC.facts = f; }
+  if (!glassGC) { let f = null; try { f = glassFacts(LS, { app: ext.device || null }); glassGC = glassClass(f); } catch (e) { glassGC = { tier: 1, cls: "", flagship: false, noWarn: false, low: false, why: ["check failed: " + e.message] }; } glassGC.facts = f; }
   return glassGC;
 }
-// a flagship never gets the slow warning, and starts at Full (Max, Nov 23 evening: a Snapdragon 8 Gen 5 was
+// a flagship never gets the slow warning, and starts at Full (a Snapdragon 8 Gen 5 was
 // warned; WebViews often don't say how much memory there is, so unknown memory counts as enough)
 function glassHighEnd() { return glassDevice().noWarn; }
 function glassTierDetect() {
@@ -72,7 +74,7 @@ function glassTierApply() {
   glassArtPlace(); lensR = new WeakMap(); liquidSoon();
 }
 const GLASS_TIER_NAMES = ["Flat glass", "Light glass", "Full glass"];
-// Glass where it can't run (Max, Nov 23): no backdrop-filter at all, or an Android older than
+// Glass where it can't run: no backdrop-filter at all, or an Android older than
 // GLASS_MIN_ANDROID. Its button in UI design is greyed out; tapping it says why (a message, not a choice).
 // The preview's Glass level menu can pretend the device is one of these ("Unsupported" there).
 const GLASS_MIN_ANDROID = 10;
@@ -95,7 +97,7 @@ function uiPick(id) {
 }
 // A device that is too weak for glass: found by detection (2 GB or 2 cores), or by frames that stay slow
 // even in Flat glass on a device that isn't high-end (glassJudge). A popup says so, in the dialog look of
-// the rest (Max, Nov 23). Dropping a tier is quiet: it only means less real glass.
+// the rest. Dropping a tier is quiet: it only means less real glass.
 const GLASS_SLOW_MSG = "Your device is not powerful enough for this glass design, please switch to alternatives for best performance!";
 function glassLowEnd() { if (glassForced === "w") return true; return glassDevice().low; }
 function glassSlowWarn() {
@@ -120,8 +122,8 @@ function layoutPos(el, anc) {
 }
 // Places are taken from the layout (layoutPos), not from the screen: measured while the screen was still
 // growing out of its menu card (scaled to 46%, off to one side) the preview's copy was put 210 px to the
-// side and stayed there until the next resize, a hard-edged green block behind the tabs (Max, Nov 26,
-// SponsorBlock). A layout place is the same whatever moves or scales on the way.
+// side and stayed there until the next resize, a hard-edged green block behind the tabs
+// (SponsorBlock). A layout place is the same whatever moves or scales on the way.
 function glassArtPlace() {
   const ph = $("phone"), app = $("app"), st = $("stick"); if (!ph || !app || theme !== "glass") return;
   ph.style.setProperty("--g-art-w", ph.clientWidth + "px"); ph.style.setProperty("--g-art-h", ph.clientHeight + "px");
@@ -129,7 +131,7 @@ function glassArtPlace() {
   const p = st && st.offsetWidth && layoutPos(st, ph); if (p) ph.style.setProperty("--g-art-x", Math.round(p.x) + "px");
 }
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => glassArtPlace()); ro.observe($("phone")); ro.observe($("stick")); }
-// ---------- Liquid Glass lens (Max, Nov 23: glass design 1) ----------
+// ---------- Liquid Glass lens (glass design 1) ----------
 // Clear glass that bends what is behind it at its edges, with no frost: the web port of ntvien/liquid-glass's
 // AGSL lens. For each surface size a displacement map is baked once in a canvas: inside a band B from the
 // rounded edge, every point is pushed inward along the edge normal by (1 - sqrt(1 - u²)) × A, u = 1 - depth/B.
@@ -142,7 +144,7 @@ if (window.ResizeObserver) { const ro = new ResizeObserver(() => glassArtPlace()
 //   0 Flat:  nothing.
 // Cards and tracks never bend: they scroll, and each would be sampled again on every frame of a scroll
 // (that is what made Full glass slow on a flagship). Only what is on screen gets a lens.
-// GLASS_K: how strong the glass reads, the same share as --g-k in glass.css (Max, Nov 24 evening: 30% less):
+// GLASS_K: how strong the glass reads, the same share as --g-k in glass.css (30% less):
 // each lens bends GLASS_K as far, lifts colour GLASS_K as much and blurs GLASS_K as wide as its recipe says.
 const GLASS_K = .7;
 const LENS = Object.fromEntries(Object.entries({
@@ -202,7 +204,7 @@ function lensFilter(w, h, r, L) {
   }
   return id;
 }
-// ---- Motion lens (Max, Nov 29 PM: the toggles' edges looked jagged and the words doubled, tabs never bent, and
+// ---- Motion lens (the toggles' edges looked jagged and the words doubled, tabs never bent, and
 // a resting wheel number was hard to read). What we learned (kube.io, Aave "Building Glass for the Web", Skia's
 // SkDisplacementMapImageFilter): Skia samples the displacement map nearest-neighbour, so a map drawn at CSS
 // pixels and stretched to a 3x screen shows every map pixel as a stair step. So:
@@ -234,7 +236,7 @@ function lensMap(w, h, r, L) {
   ox.fillStyle = "rgb(128,128,128)"; ox.fillRect(0, 0, W, H); ox.filter = `blur(${(D * .6).toFixed(1)}px)`; ox.drawImage(cv, 0, 0);
   const m = { href: out.toDataURL(), S, w, h, W, ready: false }; lensMapCache.set(key, m); if (lensMapCache.size > 32) lensMapCache.delete(lensMapCache.keys().next().value);
   // the map is a picture the browser decodes in the background: a filter drawn with it before that draws nothing,
-  // so the words under the glass swap to the bent copy only once it is ready (lensReady; Max, Dec 2: changing tabs
+  // so the words under the glass swap to the bent copy only once it is ready (lensReady; changing tabs
   // sometimes flashed the tabs' icons and words away on the phone)
   const img = new Image(); img.src = m.href; (img.decode ? img.decode() : Promise.resolve()).then(() => { m.ready = true; }, () => { m.ready = true; });
   return m;
@@ -242,7 +244,7 @@ function lensMap(w, h, r, L) {
 // The three passes of a bend split into colours (red, green and blue bent apart), joined back. Each carries a third
 // of the words' alpha and they are added up, so where they lie on one another (all of it at rest) the words keep their
 // own colour and alpha. A screen blend joined the alphas instead: grey words (alpha .76) came out .99, black, and
-// flicked between grey and black as the bend came and went (Max, Dec 5). Shared by the liquid glass (liquid.js),
+// flicked between grey and black as the bend came and went. Shared by the liquid glass (liquid.js),
 // the glass wheel and the unlock doors (lensInstance).
 function lensSplit(disp, only) {
   const add = (a, b, out) => `<feComposite in="${a}" in2="${b}" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="${out}"/>`;
@@ -257,7 +259,7 @@ function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) 
   // parent's, so the bent copy is never cut to nothing)
   const id = "lensm" + (lensInstN++), W = (w || el.parentElement?.offsetWidth || 0) + 40, H = (h || el.parentElement?.offsetHeight || 0) + 40;
   // o.split: red and blue bent that much less and more than green (three passes, as the liquid glass), for the unlock
-  // doors on Full glass (Max, Dec 2: they looked only frosted); o.idle: no filter at all while there is no bend, so a
+  // doors on Full glass (they looked only frosted); o.idle: no filter at all while there is no bend, so a
   // screen of doors waiting to part costs nothing
   const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
   const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
@@ -273,14 +275,14 @@ function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) 
     remove() { el.style.filter = ""; f.remove(); } };
 }
 // lenses that bend only in motion run from Light glass up (a phone that quietly dropped a level keeps them)
-const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, Max, Nov 30: "more intense"; twice melted the words)
-const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled well into the pill's top and bottom edges (Max, Dec 2: "increase text warping": 3, then 4.5, 7, 10% more, 7.7, and 10% more, 8.5); it bends only while turning, so a resting number stays readable
+const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, "more intense"; twice melted the words)
+const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled well into the pill's top and bottom edges ("increase text warping": 3, then 4.5, 7, 10% more, 7.7, and 10% more, 8.5); it bends only while turning, so a resting number stays readable
 // ---- what the glass writes to the page is drawing, not content (liquid.js, lensCopyOf) ----
 // The glass writes to the page every frame of a press: its bubble inside the part, the lens copies right after it,
 // its classes, the look it takes off the part (lqUnpick) and the probes that read a plain look (also the glass wheel's and the unlock doors' lens copies, lensCopyOf). None of it changes
 // what the page shows as content, so code that watches the page for changes (list.js: titles fitted again, cards
-// counted as changed) must skip it, and code that reads a part's markup or siblings must read it without it. Max,
-// Dec 6: pressing the sub-options pill of Player controls background made the list fit its title again every frame
+// counted as changed) must skip it, and code that reads a part's markup or siblings must read it without it.
+// (Pressing the sub-options pill of Player controls background made the list fit its title again every frame
 // (the title's markup held the glass), and the pill's place depended on it being its line's last child (the lens copy
 // follows it): the pill jumped between three places under the finger and the tap was lost.
 const GLASS_LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"]; // (the look liquid.js takes off a part)
@@ -356,13 +358,13 @@ function liquidSync(t, menuToo) {
   // over after Back, a card's screen growing out of the menu): the menu's glass stays as it is until that is
   // over. Under the swipe the menu stands to one side, so a thumb near that edge counted as off the screen,
   // lost its lens and got it back when the menu took over, as the tapped card began to grow: a lens put on
-  // while the menu's layer changed cost the phone a frame of the toggle's words and thumb (Max's phone,
+  // while the menu's layer changed cost the phone a frame of the toggle's words and thumb (the phone,
   // Nov 28). menuToo: the one deal before the swipe moves the menu (app-post.js morpheBackStart); it deals
   // the menu only and leaves the screen's glass as it is: with the menu's thumbs counted first, the screen's
   // last thumbs lost their lenses to LENS_CAP as its layer was made, and the chips of its bottom card were
   // drawn blank for a frame or two at the start of every Back swipe (the phone, same evening).
   const handing = !menuToo && document.documentElement.matches(".peekback, .peekreset, .cardgrow"), menu = $("picker");
-  // Which parts wear a lens never depends on where they are scrolled or slid to (Max, Nov 30: text and
+  // Which parts wear a lens never depends on where they are scrolled or slid to (text and
   // controls flashed while scrolling the main menu, search results and other pages). It used to: parts were
   // dealt by whether they were in view, again 120 ms after every scroll and with each bar hide or show, and on
   // the phone a lens put on or taken off drops that part's words and thumb for a frame, right where you
@@ -390,7 +392,7 @@ function liquidSync(t, menuToo) {
   want.forEach(([e, w, h, r, L, prop]) => { const v = `url(#${lensFilter(w, h, r, L)})`; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
   lensOn.difference(next).forEach(e => lensClear(e)); lensOn = next;
 }
-// Never while a screen grows out of its card (Max, Dec 3: card opens hitch, most of all App on its Snackbar tab):
+// Never while a screen grows out of its card (card opens hitch, most of all App on its Snackbar tab):
 // the class changes of the open asked for a deal that then ran in the middle of the growth, 20 to 60 ms of
 // layout reads and lens maps on the main thread (headless, CPU / 4). The growth deals the new screen once
 // before it plays (app-post.js cardGrow); anything asked meanwhile waits for its end.
@@ -423,7 +425,7 @@ function liquidSoon() {
 // moment never decides it: when GLASS_SLOW_OF of them were slow the level drops one step, quietly and for
 // good (until the System WebView changes). Only Flat still being slow, on a device that isn't high-end, shows
 // the warning (glass itself costs nothing in Flat, but the device can't keep up with this look).
-// Dec 3 (Max: no complaints from low-end phones, no weak glass on flagships, whatever the WebView):
+// Dec 3 (no complaints from low-end phones, no weak glass on flagships, whatever the WebView):
 //  - a window the phone ran in battery saver, or hot (Android's thermal status severe or worse), says nothing about
 //    the glass and is not counted (MorpheApp.power(), when the app has it);
 //  - a level that is far too slow from the start (its first GLASS_FAST_OF windows all under 30 fps, GLASS_CRAWL ms)
@@ -493,18 +495,18 @@ function setGlassForce(v) {
 }
 // Morphe's theme patch (Pure black / AMOLED, Material You, Catppuccin, custom) changes YouTube's background,
 // and Morphe's own settings take the same colour (ThemeColorPatch hands it to Morphe), so the preview and
-// the editor follow it in every design (Max, Nov 25): Original takes it as YouTube does (page, sheets and
+// the editor follow it in every design: Original takes it as YouTube does (page, sheets and
 // raised surfaces), Glass as the ground under its glows, Morphe under its Manager-style cards.
-// Every design also follows whether YouTube is light or dark right now (Max, Dec 1: "All designs follow
+// Every design also follows whether YouTube is light or dark right now ("All designs follow
 // YouTube"; his YouTube was light and the editor dark): the light theme takes the Light theme colour
 // setting and each design's light version (.phone.lite, base.css / theme-youtube.css / glass.css).
-// Light or dark: in the app, YouTube's own answer (WebEditorDialog state().ytDark, app-pre.js window.__ytDark);
+// Light or dark: in the app, YouTube's own answer (WebEditorDialog state().ytDark, app-pre.js ext.ytDark);
 // on the web and in the App view, the preview's "YouTube theme" choice (Device = this computer's scheme, as
 // YouTube's own "Use device theme"), shared by both pages through localStorage.
 const YT_THEME_KEY = LS + "-yttheme";
 const ytThemePick = () => { try { const v = localStorage.getItem(YT_THEME_KEY); return v === "dark" || v === "light" ? v : "device"; } catch { return "device"; } };
 function ytDark() {
-  if (typeof window.__ytDark === "boolean") return window.__ytDark;
+  if (typeof ext.ytDark === "boolean") return ext.ytDark;
   const v = ytThemePick();
   return v === "device" ? !(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) : v === "dark";
 }
@@ -512,7 +514,7 @@ function setYtTheme(v) {
   try { if (v === "dark" || v === "light") localStorage.setItem(YT_THEME_KEY, v); else localStorage.removeItem(YT_THEME_KEY); } catch { /* storage unavailable */ }
   ytThemeChanged();
 }
-function ytThemeChanged() { if (typeof window.__ytDark === "boolean") return; applyAppColors(); renderAgain(); }
+function ytThemeChanged() { if (typeof ext.ytDark === "boolean") return; applyAppColors(); renderAgain(); }
 // the preview pictures that draw YouTube's own light or dark (App look) are drawn again
 function renderAgain() { try { window.commit && window.commit(); } catch { /* not booted yet */ } }
 if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (ytThemePick() === "device") ytThemeChanged(); }); } catch { /* old engine */ } }
@@ -549,7 +551,7 @@ function applyAppColors() {
   if (acc) { ph.style.setProperty("--m-primary", acc.p); ph.style.setProperty("--m-on-primary", acc.on); ph.style.setProperty("--m-primary-c", acc.c); ph.style.setProperty("--m-on-primary-c", acc.onc); }
   ph.style.setProperty("--m-bg", bg); ph.style.setProperty("--m-surface", bg);
   // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
-  // list behind them (Max, Dec 2, round 15: "better contrast specifically between setting pills, aka background of
+  // list behind them ("better contrast specifically between setting pills, aka background of
   // the settings list. only in the glass design"); YouTube's white page under white cards had none
   if (theme === "glass") { ph.style.setProperty("--g-bg", dark ? bg : sink(bg, GLASS_LITE_SINK)); return; }
   const tint = acc ? acc.p : dark ? "#a4c9ff" : "#0061a4"; // (Manager's primary, base.css; no style read here)
@@ -577,7 +579,7 @@ function applyLayout() {
   const st = ed.clientWidth >= 600 && ed.clientHeight >= ed.clientWidth * 0.95;
   $("content").classList.toggle("stacked", st);
   // column widths change with the layout, so the pills are fitted again; that is how the cards are drawn at this
-  // width, not a change to them (counted as one, every card was drawn again at the next tap: Max, Dec 2, the list
+  // width, not a change to them (counted as one, every card was drawn again at the next tap: the list
   // flashed when a Swipe gesture was changed)
   listQuiet(fitOpts);
 }

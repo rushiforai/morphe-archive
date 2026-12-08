@@ -33,6 +33,7 @@ val disableAutoRefreshPatch =
                     section = FEED,
                     title = "Disable home feed auto-refresh",
                     summary = "Coming back after a while no longer reloads your feed and jumps to the top. The New posts button still lets you refresh by hand.",
+                    aiHint = "Keep your scroll position and stop losing your place after switching apps",
                     default = false,
                 ),
             )

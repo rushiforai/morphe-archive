@@ -67,6 +67,62 @@ private val gmsCorePackageQueriesPatch = patch {
     }
 }
 
+internal const val NO_GMS_VENDOR_GROUP_ID = "app.birdytv.nogms"
+
+internal fun rewriteGmsStrings(fromVendor: String, toVendor: String) {
+    fun replaceExact(fromString: String, toString: String) {
+        string(fromString).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+            val register = getInstruction<OneRegisterInstruction>(index).registerA
+            replaceInstruction(
+                index,
+                BuilderInstruction21c(
+                    Opcode.CONST_STRING,
+                    register,
+                    ImmutableStringReference(toString)
+                )
+            )
+        }
+    }
+
+    arrayOf(
+        fromVendor to toVendor,
+        "$fromVendor.android.gms" to "$toVendor.android.gms",
+    ).forEach { (fromString, toString) ->
+        replaceExact(fromString, toString)
+    }
+
+    (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { baseString ->
+        val fromString = baseString.replace("com.google", fromVendor)
+        val toString = baseString.replace("com.google", toVendor)
+        replaceExact(fromString, toString)
+    }
+
+    val authoritiesPrefix = AUTHORITIES.map { base ->
+        val fromAuth = base.replace("com.google", fromVendor)
+        val toAuth = base.replace("com.google", toVendor)
+        "content://$fromAuth" to "content://$toAuth"
+    }
+    string(
+        "content://", StringComparisonType.STARTS_WITH
+    ).matchAllMethodIndicesForEach(requireMatches = false) { index ->
+        val instruction = getInstruction<ReferenceInstruction>(index)
+        val str = (instruction.reference as StringReference).string
+        for ((fromPrefix, toPrefix) in authoritiesPrefix) {
+            if (str.startsWith(fromPrefix)) {
+                replaceInstruction(
+                    index,
+                    BuilderInstruction21c(
+                        Opcode.CONST_STRING,
+                        (instruction as OneRegisterInstruction).registerA,
+                        ImmutableStringReference(str.replace(fromPrefix, toPrefix)),
+                    )
+                )
+                break
+            }
+        }
+    }
+}
+
 /**
  * Allows a patched Google app to run without root under a different package name,
  * using MicroG-RE (GmsCore) instead of Google Play Services.
@@ -82,10 +138,9 @@ fun gmsCoreSupportPatch(
     block: PatchDefinition.() -> Unit = {},
 ) = patch(
     name = "GmsCore support",
-    description = "Redirects the app's Google Play Services calls to GmsCore (MicroG-RE). " +
-            "Requires MicroG-RE to be installed. Without it, YouTube for Android TV crashes because " +
-            "Google Play Services rejects DroidGuard for the new package name.",
-    default = true,
+    description = "Redirects the app's Google Play Services calls to GmsCore (MicroG-RE) and prompts to install MicroG-RE if missing. " +
+            "Optional: without this patch, Change package name still prevents Google Play Services crashes so you can sign in via QR code with no MicroG popup.",
+    default = false,
 ) {
     dependsOn(
         cloneAppPatch,
@@ -95,70 +150,11 @@ fun gmsCoreSupportPatch(
     )
 
     execute {
-        val toPackageName = setOrGetFallbackPackageName(toPackageNameDefault)
+        setOrGetFallbackPackageName(toPackageNameDefault)
 
-        fun replaceStrings(fromString: String, toString: String) {
-            string(fromString).matchAllMethodIndicesForEach(requireMatches = false) { index ->
-                val register = getInstruction<OneRegisterInstruction>(index).registerA
-                replaceInstruction(
-                    index,
-                    BuilderInstruction21c(
-                        Opcode.CONST_STRING,
-                        register,
-                        ImmutableStringReference(toString)
-                    )
-                )
-            }
-        }
-
-        arrayOf(
-            "com.google" to GMS_CORE_VENDOR_GROUP_ID,
-            "com.google.android.gms" to "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
-            "$fromPackageName.SuggestionProvider" to "$toPackageName.SuggestionProvider",
-            "$fromPackageName.fileprovider" to "$toPackageName.fileprovider"
-        ).forEach { (fromString, toString) ->
-            replaceStrings(fromString, toString)
-        }
-
-        (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { fromString ->
-            replaceStrings(
-                fromString,
-                fromString.replace("com.google", GMS_CORE_VENDOR_GROUP_ID),
-            )
-        }
-
-        val authoritiesPrefix = AUTHORITIES.map { it to "content://$it" }
-        fun contentUrisTransform(str: String): String? {
-            for ((authority, uriPrefix) in authoritiesPrefix) {
-                if (str.startsWith(uriPrefix)) {
-                    return str.replace(
-                        uriPrefix,
-                        "content://${authority.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)}",
-                    )
-                }
-            }
-            return null
-        }
-
-        string(
-            "content://", StringComparisonType.STARTS_WITH
-        ).matchAllMethodIndicesForEach(requireMatches = false) { index ->
-            val instruction = getInstruction<ReferenceInstruction>(index)
-            val string = (instruction.reference as StringReference).string
-            val transformedString = contentUrisTransform(string)
-            if (transformedString != null) {
-                replaceInstruction(
-                    index,
-                    BuilderInstruction21c(
-                        Opcode.CONST_STRING,
-                        (instruction as OneRegisterInstruction).registerA,
-                        ImmutableStringReference(transformedString),
-                    )
-                )
-            }
-        }
-
-        // Play Services checks and the package allow-list are handled by playServicesBypassPatch.
+        // playServicesBypassPatch already isolated GMS strings onto NO_GMS_VENDOR_GROUP_ID;
+        // point them to MicroG-RE (GMS_CORE_VENDOR_GROUP_ID) now.
+        rewriteGmsStrings(NO_GMS_VENDOR_GROUP_ID, GMS_CORE_VENDOR_GROUP_ID)
 
         // Tell the extension the original package name.
         OriginalPackageNameExtensionFingerprint.method.returnEarly(fromPackageName)
@@ -202,6 +198,7 @@ fun gmsCoreSupportResourcePatch(
             "$fromPackageName.permission.C2D_MESSAGE" to "$toPackageName.permission.C2D_MESSAGE",
             "$fromPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" to "$toPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             "com.google.android.c2dm" to "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm",
+            "$NO_GMS_VENDOR_GROUP_ID.android.c2dm" to "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm",
         )
 
         resourceXml("AndroidManifest.xml").use { manifest ->

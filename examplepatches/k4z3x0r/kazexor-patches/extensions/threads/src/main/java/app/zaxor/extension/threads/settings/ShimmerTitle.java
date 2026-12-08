@@ -30,6 +30,8 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.zaxor.aurora.AuroraMotion;
+
 /**
  * Every HushThreads title in the logo's blues: the settings bar, its dialogs and the recovery
  * page. The colours drift along the words all the time the title is on screen, and
@@ -80,6 +82,7 @@ public final class ShimmerTitle implements Runnable, View.OnAttachStateChangeLis
     /** When the first sweep started, so it plays as the title opens. */
     private long startedAt = -1L;
     private boolean running;
+    private boolean reducedMotion;
     /** Waiting for its window's next draw, with nothing scheduled while Threads is away. */
     @Nullable
     private ViewTreeObserver parkedOn;
@@ -183,6 +186,12 @@ public final class ShimmerTitle implements Runnable, View.OnAttachStateChangeLis
     @Override
     public void onViewAttachedToWindow(View view) {
         startedAt = -1L;
+        reducedMotion = AuroraMotion.isReducedMotion(title.getContext(), ScreenColors.aurora(title.getContext()));
+        if (reducedMotion) {
+            frame(0L);
+            running = false;
+            return;
+        }
         if (!running) {
             running = true;
             title.postOnAnimationDelayed(this, FRAME_MS);
@@ -230,6 +239,11 @@ public final class ShimmerTitle implements Runnable, View.OnAttachStateChangeLis
             // Nothing to draw behind a closed page: look again in a while instead of every frame.
             startedAt = -1L;
             title.postDelayed(this, HIDDEN_CHECK_MS);
+            return;
+        }
+        if (reducedMotion) {
+            frame(0L);
+            running = false;
             return;
         }
         long now = AnimationUtils.currentAnimationTimeMillis();

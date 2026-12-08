@@ -337,7 +337,7 @@ see_through_tab_bar_standard	มาตรฐาน
 see_through_tab_bar_light	โปร่งใสขึ้น
 see_through_tab_bar_clear	โปร่งใสที่สุด
 see_through_tab_bar_picked	%1$s จะแสดงหลังจาก Messenger รีสตาร์ท
-see_through_tab_bar_help	ฝ้าให้เห็นแชทน้อยที่สุด และโปร่งใสที่สุดให้เห็นมากที่สุด
+see_through_tab_bar_help	ฝ้าจะเบลอแชทที่อยู่หลังแถบบน Android 12 ขึ้นไป และโปร่งใสที่สุดให้เห็นแชทมากที่สุด
 story_row_size_picked	แถวสตอรี่แสดงที่ %1$s
 story_row_size_help	%1$s ใกล้เคียงขนาดเดิมของ Messenger ที่สุด และ %2$s เล็กที่สุด
 thin_story_rings_picked	วงแหวนสตอรี่แสดงที่ %1$s
@@ -489,6 +489,9 @@ follow_phone_theme	ใช้โหมดมืดตามโทรศัพท�
 follow_phone_theme_help	เปลี่ยนหน้าการตั้งค่านี้เป็นธีมมืดเมื่อโทรศัพท์อยู่ในโหมดมืด และเป็นธีมสว่างเมื่อไม่ได้อยู่ในโหมดมืด Messenger ตัวจริงจะไม่ได้รับผลกระทบ
 light_follows_phone	ใช้โหมดมืดตามโทรศัพท์เปิดอยู่ โทรศัพท์จึงเป็นตัวเลือกธีม ตัวเลือกของคุณได้รับการบันทึกแล้ว
 theme_help	ค่าเริ่มต้นคือโหมดมืด การตั้งค่าของคุณจะได้รับการบันทึกไว้
+settings_language	ภาษาของการตั้งค่า
+settings_language_follow	เหมือนกับ Messenger
+settings_language_help	ภาษาของการตั้งค่านี้และข้อความของ HushMessenger เอง ส่วน Messenger ใช้ภาษาของตัวเอง
 theme_status_wallpaper	Material You ดึงสีมาจากวอลเปเปอร์ของคุณ คุณสามารถเลือกสีเน้นหรือวางโค้ดธีมเพื่อกำหนดสีเองได้
 theme_status_saved	บันทึกธีม "%s" แล้ว ระบบจะนำไปใช้เมื่อเปิดใช้งาน Material You
 theme_status_unnamed	บันทึกธีมของคุณแล้ว ระบบจะนำไปใช้เมื่อเปิดใช้งาน Material You
@@ -742,6 +745,7 @@ message_log_by_date	ใหม่สุดขึ้นก่อน
 message_log_all_chats	ทุกแชท
 message_log_chat_count	ข้อความ: %s
 message_log_no_match	ไม่พบข้อความที่ตรงกัน
+message_log_no_unsent	ยังไม่มีข้อความที่ถูกยกเลิกการส่งตั้งแต่เริ่มบันทึก
 message_log_save_text	บันทึกเป็นไฟล์ข้อความ (.txt)
 message_log_save_csv	บันทึกเป็นไฟล์ CSV
 message_log_save_help	บันทึกข้อความที่กำลังแสดงอยู่ ไฟล์นี้ไม่มีการเข้ารหัส
@@ -779,6 +783,14 @@ message_log_keep_voice_help	ดาวน์โหลดข้อความเ�
 message_log_clip_play	เล่นข้อความเสียง
 message_log_clip_stop	หยุด
 message_log_clip_missing	ไม่สามารถเล่นข้อความเสียงนี้ได้
+message_log_seek	ตำแหน่งในคลิป
+message_log_media_save	บันทึก
+message_log_media_saved	บันทึกแล้ว
+message_log_media_save_failed	บันทึกไม่ได้ ลองอีกครั้ง
+message_log_media_delete	ลบ
+message_log_media_deleted	ลบออกจากบันทึกแล้ว
+message_log_media_delete_failed	ลบไม่ได้ ลองอีกครั้ง
+message_log_media_restore_failed	นำกลับมาไม่ได้
 message_log_button	ปุ่มที่ด้านบนของหน้าแชท
 message_log_button_help	วางไอคอนนาฬิกาไว้ข้างปุ่มเขียนข้อความใหม่ แตะเพื่อเปิดประวัติข้อความ
 message_log_menu_row	แถวในแท็บเมนู

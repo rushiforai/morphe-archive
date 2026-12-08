@@ -55,6 +55,10 @@ public final class SpotifySettingsActivity extends Activity {
 
     @Override
     protected void onStop() {
+        if (!isChangingConfigurations()
+                && (SpotifyAppLock.isLockEnabled() || SpotifySettings.isRecentsShieldEnabled())) {
+            app.zaxor.aurora.AuroraComponents.dismissAllForActivity(this);
+        }
         if (!isChangingConfigurations() && SpotifyAppLock.isLockEnabled() && dialog != null) {
             try {
                 dialog.hide();

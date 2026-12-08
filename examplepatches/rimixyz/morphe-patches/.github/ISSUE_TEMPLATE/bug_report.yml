@@ -1,22 +1,40 @@
-name: Bug report
+name: 🐛 Bug report
 description: Report a broken patch or crash on a supported app version
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        > **Friendly heads-up:** This is a personal hobby repository for apps and games I use myself. Bug reports are welcome, and I'll look into them when I have time — but there are no guarantees or ETAs.
+        > **Heads-up:** RimiPatches is a personal hobby repository. Bug reports are always welcome and I'll look into them when I have time, with no fixed ETAs or guarantees.
 
   - type: dropdown
     id: app
     attributes:
       label: App
       options:
-        - New Star Soccer
-        - MyTherapy
-        - Wrestling Revolution
         - 17TRACK
+        - Auto Clicker
+        - Auto Clicker (for Games)
+        - CleanX
+        - Daylio
+        - Easy Voice Recorder
+        - HabitNow
+        - Libra Weight Manager
+        - Lollipop Screen Recorder
+        - MyTherapy
+        - New Star Soccer
+        - Notisave
+        - POCO Launcher
+        - Recover Deleted Messages
+        - Retro Bowl
+        - The Couple (Days in Love)
+        - The Day Before
+        - Video Downloader
+        - Wrestling Revolution
+        - XRecorder
+        - YourLife Simulator
         - Universal (Spoof install source)
+        - Other
     validations:
       required: true
 
@@ -24,15 +42,15 @@ body:
     id: app_version
     attributes:
       label: Exact APK version
-      placeholder: "e.g. 4.34 (versionCode 142)"
+      placeholder: "e.g. 4.35 (versionCode 143)"
     validations:
       required: true
 
   - type: input
     id: bundle_version
     attributes:
-      label: Patch bundle version
-      placeholder: "e.g. v1.6.6"
+      label: RimiPatches version
+      placeholder: "e.g. v1.12.0"
     validations:
       required: true
 
@@ -40,7 +58,7 @@ body:
     id: description
     attributes:
       label: What happened?
-      description: Briefly describe the issue and which patches were selected.
+      description: Briefly describe the issue and which patches were enabled.
     validations:
       required: true
 

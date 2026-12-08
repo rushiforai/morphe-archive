@@ -1,3 +1,19 @@
+## [0.1.34](https://github.com/desumax/visual-settings-editor/compare/v0.1.33...v0.1.34) (2026-12-07)
+
+### ✨ New Features
+
+* settings toggles change 15% slower when switching ([55fd8ee](https://github.com/desumax/visual-settings-editor/commit/55fd8eecab49f67a1bebf813d35b4ab6398278c3))
+* Video scale button has a story cycling Default, Stretch and Zoom, and shows its button when turned on ([d8a0927](https://github.com/desumax/visual-settings-editor/commit/d8a0927f39ec69ac669ce1ce9aed468ee152fe4a))
+
+### 🐛 Bug Fixes
+
+* a short settings list stretches smoothly when scrolled past its end instead of hitching (Player menu and every tab) ([b19ab6f](https://github.com/desumax/visual-settings-editor/commit/b19ab6fb702be1f929a2f73d4ff2474e9f047369))
+* cards locked by a setting in another tab stay listed with their Needs line and button (Player menu's YouTube's entries) ([00a3540](https://github.com/desumax/visual-settings-editor/commit/00a35409306a19f23a48168a7f97fadcc4a74aba))
+* Glass menus and the OpenRouter and MyMemory settings are no longer always locked in the preview ([8e72f3b](https://github.com/desumax/visual-settings-editor/commit/8e72f3b8623978342b82f5bfcc586fddfeef3205))
+* lock lines in the app name the settings they need instead of Parent setting must be enabled ([6530614](https://github.com/desumax/visual-settings-editor/commit/6530614cbba57d37af15096ccd367984bade8dd4))
+* pressing an option grid's empty cell or scrolling over option pills no longer moves the glass ([8f01932](https://github.com/desumax/visual-settings-editor/commit/8f01932c54337e143d64c90efd516f98648dd545))
+* the blurred toast at the bottom no longer changes its blur after it comes in ([91c01dd](https://github.com/desumax/visual-settings-editor/commit/91c01dd9524ea2aabbebafb10e59dfbf6ef33438))
+
 ## [0.1.33](https://github.com/desumax/visual-settings-editor/compare/v0.1.32...v0.1.33) (2026-12-07)
 
 ### ✨ New Features

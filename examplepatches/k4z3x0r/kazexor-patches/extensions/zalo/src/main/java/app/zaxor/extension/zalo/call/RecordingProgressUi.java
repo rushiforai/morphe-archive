@@ -135,11 +135,10 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         }
     }
 
-    /** The call ended: show the card, also when processing started as a chip during the call. */
+    /** The call ended: draw again, so an error held back during the call can open the card. */
     static void onCallEnded() {
         MAIN.post(() -> {
             if (RecordingProgress.INSTANCE.jobs().isEmpty()) return;
-            INSTANCE.mode = MODE_CARD;
             INSTANCE.render();
         });
     }
@@ -188,15 +187,15 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
                 return;
             }
             Activity activity = resumed.get();
-            if (mode == MODE_NONE) {
-                // Stopped during the call: start small so the call buttons stay free.
-                mode = activity != null && CallScreen.isForeground(activity) ? MODE_CHIP : MODE_CARD;
-            }
+            // Start small: the screen stays clean, and the call buttons stay free. A tap opens the card.
+            if (mode == MODE_NONE) mode = MODE_CHIP;
             scheduleDismiss(jobs);
             if (activity == null || activity.isFinishing() || !enabled(activity)) {
                 detach();
                 return;
             }
+            // An error opens the card once, but not over the call buttons; hidden again, it stays a chip.
+            if (!CallScreen.isForeground(activity) && RecordingProgress.takeNewErrors(jobs)) mode = MODE_CARD;
             if (!attach(activity)) return;
             bars.clear();
             percents.clear();

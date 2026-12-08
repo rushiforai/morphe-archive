@@ -1,0 +1,1169 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 83,
+            "start": 82
+          },
+          "note": "Documentation describes first-party Firebase Analytics and Google Measurement event dispatch.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and supported version.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-001",
+      "implementationId": "firebase-analytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "646cbe93a6f8371a9de24148dbe355e775ef8f7db757e82bc199c856a9b4d7b9",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 84,
+            "start": 84
+          },
+          "note": "Documentation describes Firebase Crashlytics and the internal crash wrapper.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and supported version.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-002",
+      "implementationId": "firebase-crashlytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "29fd968d96c0d9808d30545493b565196945f15d9b28ba45dd42b4abc9939fa8",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 85,
+            "start": 85
+          },
+          "note": "Documentation describes Firebase Performance and In-App Messaging.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and supported version.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-003",
+      "implementationId": "firebase-performance",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "03b675da0a7ea71b6caf6b8078ea8824159787dad45e77895339795761ba6621",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "identifiers",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 86,
+            "start": 86
+          },
+          "note": "Documentation describes Google Play Advertising ID consumption by Google Measurement.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and supported version.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-004",
+      "implementationId": "google-advertising-id",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "cb53f7588c651d6b72f72e1215f5510bcd34dc4ab98cde445ebe4b61ee854e9a",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "marketing",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 88,
+            "start": 88
+          },
+          "note": "Documentation describes Iterable marketing automation event and profile APIs.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and supported version.",
+          "path": "docs/geocaching/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-005",
+      "implementationId": "iterable",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "7de0be84d6fb931159188c5a88a92952e2107a57c492b6fde89715366a37c5f3",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Static inspection of the exact original APKM with the pinned apk-lab catalog; no dynamic execution, patch application or runtime observation.",
+      "artifact": {
+        "artifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+        "packageName": "com.groundspeak.geocaching.intro",
+        "signerDigest": "7f000458070a8272e5960f2b3c9d3348372f31b0e600c86af34fc06e85f8db8c",
+        "splitSet": [
+          {
+            "kind": "base",
+            "name": null,
+            "sha256": "098ae98da74c900202306e41fe1785cb6899ef93b154459cdff4fc767bb7ee29"
+          },
+          {
+            "kind": "split",
+            "name": "config.ar",
+            "sha256": "f3b7cb132f66ec49b649a168a223ef2ad4dc376dcb8ee1f14f95afd40227ffba"
+          },
+          {
+            "kind": "split",
+            "name": "config.arm64_v8a",
+            "sha256": "b7d77d272a47064c96d19902a892bf8c1084f0dd255500ed05bacf578f7add58"
+          },
+          {
+            "kind": "split",
+            "name": "config.de",
+            "sha256": "9b82c957f974be85bcba8df39bec226c21e9d59125dde4d37d4233e7d76660db"
+          },
+          {
+            "kind": "split",
+            "name": "config.en",
+            "sha256": "6bc8b25f30d17bb151cbaf4063d3de2807e43910c1c426b0d85dc70cfe100d62"
+          },
+          {
+            "kind": "split",
+            "name": "config.es",
+            "sha256": "42f83c7d0046a7724e9524bd572652510f4d20ca106ce0603546d030f6af98f1"
+          },
+          {
+            "kind": "split",
+            "name": "config.et",
+            "sha256": "f0cbf4516c8194276f3937b89497f6e93649f197de53f1d7e3698ba4d8ee0aef"
+          },
+          {
+            "kind": "split",
+            "name": "config.fi",
+            "sha256": "5f096e62dbcfd0d2b6d22e34c9a621328c031a357342ea86e1e589676926ed17"
+          },
+          {
+            "kind": "split",
+            "name": "config.fr",
+            "sha256": "47d2e9dea25839a5567f3230feac2f737014909ad48e026e7f0751527625dfb9"
+          },
+          {
+            "kind": "split",
+            "name": "config.hi",
+            "sha256": "5d62529ac6b96bac3d67c6afb0309303755d5408ae9f4de6ba68a16bcf8142b1"
+          },
+          {
+            "kind": "split",
+            "name": "config.hu",
+            "sha256": "eeacb3ee7062d848054002f7a3058c5b363496eb777e0a568e713f99d99a15fa"
+          },
+          {
+            "kind": "split",
+            "name": "config.in",
+            "sha256": "e2ea049cc7706a22908a31ff261c6dd848eae6a51402e285b55e51920c4d05d2"
+          },
+          {
+            "kind": "split",
+            "name": "config.it",
+            "sha256": "0c83ea8720c50d770c109cc34b7ab49d207dff5acf53329487d2aef951c931eb"
+          },
+          {
+            "kind": "split",
+            "name": "config.ja",
+            "sha256": "d412d15a2af91f28d329e91377c03080dc26ffe021cff5578966d9f9d7058902"
+          },
+          {
+            "kind": "split",
+            "name": "config.ko",
+            "sha256": "0c9ef1fc343d922dd9ff0e738fe4a2abc266aa457477875457140f73b2d8f54e"
+          },
+          {
+            "kind": "split",
+            "name": "config.ms",
+            "sha256": "b4604c6d6399ec829ca5f207e96fcdb3003c193af1853a057d7519dcac337405"
+          },
+          {
+            "kind": "split",
+            "name": "config.nl",
+            "sha256": "7576c4915f0900125e4ec8b15b4de0ef43dfe4c3c265d7e835bf14c0eaf27cda"
+          },
+          {
+            "kind": "split",
+            "name": "config.pl",
+            "sha256": "b962700cea5d878ba891716babbb3fa0d0a396aa9ed6cbc412a95426d6aab27d"
+          },
+          {
+            "kind": "split",
+            "name": "config.pt",
+            "sha256": "44c32ed2daa8eb2c261244e99da50296faab55d3848e381c19135c424a73d35d"
+          },
+          {
+            "kind": "split",
+            "name": "config.ru",
+            "sha256": "bec41b5550a91c35695dfb543df9f817cf18c4cc317f19e5acfd962b47996f8d"
+          },
+          {
+            "kind": "split",
+            "name": "config.sv",
+            "sha256": "b6c3d2a3e81d3e338521a30285f44755308e63eb4d229f645842563f6bddcb30"
+          },
+          {
+            "kind": "split",
+            "name": "config.th",
+            "sha256": "b085305da982500abf4b2307853d42f69fe57bc570181852edc7772ecae63e81"
+          },
+          {
+            "kind": "split",
+            "name": "config.tr",
+            "sha256": "9ddd550f351aa676febeb5845c9d5f23568f9151de988da477dc350fba9d885a"
+          },
+          {
+            "kind": "split",
+            "name": "config.uk",
+            "sha256": "a6571ca142897a813cf6baedcbf14700ba9cccebc3aeb17980100f1018e18b2e"
+          },
+          {
+            "kind": "split",
+            "name": "config.vi",
+            "sha256": "0fa5c094e69e04f3c151a9994a45d4705e8dae0570423d17062f84b105497711"
+          },
+          {
+            "kind": "split",
+            "name": "config.xxxhdpi",
+            "sha256": "47ab57f09225d8fee9a81203bff35d4ce6b19308e435f4fc92f9496b7be4a6c3"
+          },
+          {
+            "kind": "split",
+            "name": "config.zh",
+            "sha256": "f9ea0cd12df92538f1520511aa40564356e8443e90364a1ce896af65d842df71"
+          }
+        ],
+        "unresolved": [],
+        "variant": "APKM",
+        "versionCode": 1541,
+        "versionName": "10.24.0"
+      },
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The catalog selector matched the original artifact surface for this exact package and version; the finding is static presence, not behavior or mitigation evidence.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "digest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Exact original APKM bytes acquired by the operator.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "type": "original-artifact-digest"
+        },
+        {
+          "asOf": "2026-12-07",
+          "digest": "7ffb22fcd45c1dfc61c4dd3b1b2a760f117ee04e64807739af95103e889de541",
+          "inputArtifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Sanitized static-presence report for the exact acquired artifact.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "scope": "Static presence scan of the exact original APKM using the pinned apk-lab catalog; no patch application or network observation.",
+          "type": "sanitized-report-digest"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-006",
+      "implementationId": "facebook-app-events",
+      "observedAt": "2026-12-07T16:48:16.348Z",
+      "party": "third-party",
+      "presence": "static-detected",
+      "recordedAt": "2026-12-07T16:48:16.348Z",
+      "scopeFingerprint": "bfff73fb4d145ec0da6fb0956cf1fbc481d5d7ad6846b54f0faf111a976fe021",
+      "supersedes": [],
+      "toolRevision": "apk-lab"
+    },
+    {
+      "analysisScope": "Static inspection of the exact original APKM with the pinned apk-lab catalog; no dynamic execution, patch application or runtime observation.",
+      "artifact": {
+        "artifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+        "packageName": "com.groundspeak.geocaching.intro",
+        "signerDigest": "7f000458070a8272e5960f2b3c9d3348372f31b0e600c86af34fc06e85f8db8c",
+        "splitSet": [
+          {
+            "kind": "base",
+            "name": null,
+            "sha256": "098ae98da74c900202306e41fe1785cb6899ef93b154459cdff4fc767bb7ee29"
+          },
+          {
+            "kind": "split",
+            "name": "config.ar",
+            "sha256": "f3b7cb132f66ec49b649a168a223ef2ad4dc376dcb8ee1f14f95afd40227ffba"
+          },
+          {
+            "kind": "split",
+            "name": "config.arm64_v8a",
+            "sha256": "b7d77d272a47064c96d19902a892bf8c1084f0dd255500ed05bacf578f7add58"
+          },
+          {
+            "kind": "split",
+            "name": "config.de",
+            "sha256": "9b82c957f974be85bcba8df39bec226c21e9d59125dde4d37d4233e7d76660db"
+          },
+          {
+            "kind": "split",
+            "name": "config.en",
+            "sha256": "6bc8b25f30d17bb151cbaf4063d3de2807e43910c1c426b0d85dc70cfe100d62"
+          },
+          {
+            "kind": "split",
+            "name": "config.es",
+            "sha256": "42f83c7d0046a7724e9524bd572652510f4d20ca106ce0603546d030f6af98f1"
+          },
+          {
+            "kind": "split",
+            "name": "config.et",
+            "sha256": "f0cbf4516c8194276f3937b89497f6e93649f197de53f1d7e3698ba4d8ee0aef"
+          },
+          {
+            "kind": "split",
+            "name": "config.fi",
+            "sha256": "5f096e62dbcfd0d2b6d22e34c9a621328c031a357342ea86e1e589676926ed17"
+          },
+          {
+            "kind": "split",
+            "name": "config.fr",
+            "sha256": "47d2e9dea25839a5567f3230feac2f737014909ad48e026e7f0751527625dfb9"
+          },
+          {
+            "kind": "split",
+            "name": "config.hi",
+            "sha256": "5d62529ac6b96bac3d67c6afb0309303755d5408ae9f4de6ba68a16bcf8142b1"
+          },
+          {
+            "kind": "split",
+            "name": "config.hu",
+            "sha256": "eeacb3ee7062d848054002f7a3058c5b363496eb777e0a568e713f99d99a15fa"
+          },
+          {
+            "kind": "split",
+            "name": "config.in",
+            "sha256": "e2ea049cc7706a22908a31ff261c6dd848eae6a51402e285b55e51920c4d05d2"
+          },
+          {
+            "kind": "split",
+            "name": "config.it",
+            "sha256": "0c83ea8720c50d770c109cc34b7ab49d207dff5acf53329487d2aef951c931eb"
+          },
+          {
+            "kind": "split",
+            "name": "config.ja",
+            "sha256": "d412d15a2af91f28d329e91377c03080dc26ffe021cff5578966d9f9d7058902"
+          },
+          {
+            "kind": "split",
+            "name": "config.ko",
+            "sha256": "0c9ef1fc343d922dd9ff0e738fe4a2abc266aa457477875457140f73b2d8f54e"
+          },
+          {
+            "kind": "split",
+            "name": "config.ms",
+            "sha256": "b4604c6d6399ec829ca5f207e96fcdb3003c193af1853a057d7519dcac337405"
+          },
+          {
+            "kind": "split",
+            "name": "config.nl",
+            "sha256": "7576c4915f0900125e4ec8b15b4de0ef43dfe4c3c265d7e835bf14c0eaf27cda"
+          },
+          {
+            "kind": "split",
+            "name": "config.pl",
+            "sha256": "b962700cea5d878ba891716babbb3fa0d0a396aa9ed6cbc412a95426d6aab27d"
+          },
+          {
+            "kind": "split",
+            "name": "config.pt",
+            "sha256": "44c32ed2daa8eb2c261244e99da50296faab55d3848e381c19135c424a73d35d"
+          },
+          {
+            "kind": "split",
+            "name": "config.ru",
+            "sha256": "bec41b5550a91c35695dfb543df9f817cf18c4cc317f19e5acfd962b47996f8d"
+          },
+          {
+            "kind": "split",
+            "name": "config.sv",
+            "sha256": "b6c3d2a3e81d3e338521a30285f44755308e63eb4d229f645842563f6bddcb30"
+          },
+          {
+            "kind": "split",
+            "name": "config.th",
+            "sha256": "b085305da982500abf4b2307853d42f69fe57bc570181852edc7772ecae63e81"
+          },
+          {
+            "kind": "split",
+            "name": "config.tr",
+            "sha256": "9ddd550f351aa676febeb5845c9d5f23568f9151de988da477dc350fba9d885a"
+          },
+          {
+            "kind": "split",
+            "name": "config.uk",
+            "sha256": "a6571ca142897a813cf6baedcbf14700ba9cccebc3aeb17980100f1018e18b2e"
+          },
+          {
+            "kind": "split",
+            "name": "config.vi",
+            "sha256": "0fa5c094e69e04f3c151a9994a45d4705e8dae0570423d17062f84b105497711"
+          },
+          {
+            "kind": "split",
+            "name": "config.xxxhdpi",
+            "sha256": "47ab57f09225d8fee9a81203bff35d4ce6b19308e435f4fc92f9496b7be4a6c3"
+          },
+          {
+            "kind": "split",
+            "name": "config.zh",
+            "sha256": "f9ea0cd12df92538f1520511aa40564356e8443e90364a1ce896af65d842df71"
+          }
+        ],
+        "unresolved": [],
+        "variant": "APKM",
+        "versionCode": 1541,
+        "versionName": "10.24.0"
+      },
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The catalog selector matched the original artifact surface for this exact package and version; the finding is static presence, not behavior or mitigation evidence.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "digest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Exact original APKM bytes acquired by the operator.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "type": "original-artifact-digest"
+        },
+        {
+          "asOf": "2026-12-07",
+          "digest": "7ffb22fcd45c1dfc61c4dd3b1b2a760f117ee04e64807739af95103e889de541",
+          "inputArtifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Sanitized static-presence report for the exact acquired artifact.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "scope": "Static presence scan of the exact original APKM using the pinned apk-lab catalog; no patch application or network observation.",
+          "type": "sanitized-report-digest"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-007",
+      "implementationId": "firebase-analytics",
+      "observedAt": "2026-12-07T16:48:16.348Z",
+      "party": "third-party",
+      "presence": "static-detected",
+      "recordedAt": "2026-12-07T16:48:16.348Z",
+      "scopeFingerprint": "eb62fd64e9bef20cce04c1c57081865f14e71e461881ef9893bd42451993dbc8",
+      "supersedes": [],
+      "toolRevision": "apk-lab"
+    },
+    {
+      "analysisScope": "Static inspection of the exact original APKM with the pinned apk-lab catalog; no dynamic execution, patch application or runtime observation.",
+      "artifact": {
+        "artifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+        "packageName": "com.groundspeak.geocaching.intro",
+        "signerDigest": "7f000458070a8272e5960f2b3c9d3348372f31b0e600c86af34fc06e85f8db8c",
+        "splitSet": [
+          {
+            "kind": "base",
+            "name": null,
+            "sha256": "098ae98da74c900202306e41fe1785cb6899ef93b154459cdff4fc767bb7ee29"
+          },
+          {
+            "kind": "split",
+            "name": "config.ar",
+            "sha256": "f3b7cb132f66ec49b649a168a223ef2ad4dc376dcb8ee1f14f95afd40227ffba"
+          },
+          {
+            "kind": "split",
+            "name": "config.arm64_v8a",
+            "sha256": "b7d77d272a47064c96d19902a892bf8c1084f0dd255500ed05bacf578f7add58"
+          },
+          {
+            "kind": "split",
+            "name": "config.de",
+            "sha256": "9b82c957f974be85bcba8df39bec226c21e9d59125dde4d37d4233e7d76660db"
+          },
+          {
+            "kind": "split",
+            "name": "config.en",
+            "sha256": "6bc8b25f30d17bb151cbaf4063d3de2807e43910c1c426b0d85dc70cfe100d62"
+          },
+          {
+            "kind": "split",
+            "name": "config.es",
+            "sha256": "42f83c7d0046a7724e9524bd572652510f4d20ca106ce0603546d030f6af98f1"
+          },
+          {
+            "kind": "split",
+            "name": "config.et",
+            "sha256": "f0cbf4516c8194276f3937b89497f6e93649f197de53f1d7e3698ba4d8ee0aef"
+          },
+          {
+            "kind": "split",
+            "name": "config.fi",
+            "sha256": "5f096e62dbcfd0d2b6d22e34c9a621328c031a357342ea86e1e589676926ed17"
+          },
+          {
+            "kind": "split",
+            "name": "config.fr",
+            "sha256": "47d2e9dea25839a5567f3230feac2f737014909ad48e026e7f0751527625dfb9"
+          },
+          {
+            "kind": "split",
+            "name": "config.hi",
+            "sha256": "5d62529ac6b96bac3d67c6afb0309303755d5408ae9f4de6ba68a16bcf8142b1"
+          },
+          {
+            "kind": "split",
+            "name": "config.hu",
+            "sha256": "eeacb3ee7062d848054002f7a3058c5b363496eb777e0a568e713f99d99a15fa"
+          },
+          {
+            "kind": "split",
+            "name": "config.in",
+            "sha256": "e2ea049cc7706a22908a31ff261c6dd848eae6a51402e285b55e51920c4d05d2"
+          },
+          {
+            "kind": "split",
+            "name": "config.it",
+            "sha256": "0c83ea8720c50d770c109cc34b7ab49d207dff5acf53329487d2aef951c931eb"
+          },
+          {
+            "kind": "split",
+            "name": "config.ja",
+            "sha256": "d412d15a2af91f28d329e91377c03080dc26ffe021cff5578966d9f9d7058902"
+          },
+          {
+            "kind": "split",
+            "name": "config.ko",
+            "sha256": "0c9ef1fc343d922dd9ff0e738fe4a2abc266aa457477875457140f73b2d8f54e"
+          },
+          {
+            "kind": "split",
+            "name": "config.ms",
+            "sha256": "b4604c6d6399ec829ca5f207e96fcdb3003c193af1853a057d7519dcac337405"
+          },
+          {
+            "kind": "split",
+            "name": "config.nl",
+            "sha256": "7576c4915f0900125e4ec8b15b4de0ef43dfe4c3c265d7e835bf14c0eaf27cda"
+          },
+          {
+            "kind": "split",
+            "name": "config.pl",
+            "sha256": "b962700cea5d878ba891716babbb3fa0d0a396aa9ed6cbc412a95426d6aab27d"
+          },
+          {
+            "kind": "split",
+            "name": "config.pt",
+            "sha256": "44c32ed2daa8eb2c261244e99da50296faab55d3848e381c19135c424a73d35d"
+          },
+          {
+            "kind": "split",
+            "name": "config.ru",
+            "sha256": "bec41b5550a91c35695dfb543df9f817cf18c4cc317f19e5acfd962b47996f8d"
+          },
+          {
+            "kind": "split",
+            "name": "config.sv",
+            "sha256": "b6c3d2a3e81d3e338521a30285f44755308e63eb4d229f645842563f6bddcb30"
+          },
+          {
+            "kind": "split",
+            "name": "config.th",
+            "sha256": "b085305da982500abf4b2307853d42f69fe57bc570181852edc7772ecae63e81"
+          },
+          {
+            "kind": "split",
+            "name": "config.tr",
+            "sha256": "9ddd550f351aa676febeb5845c9d5f23568f9151de988da477dc350fba9d885a"
+          },
+          {
+            "kind": "split",
+            "name": "config.uk",
+            "sha256": "a6571ca142897a813cf6baedcbf14700ba9cccebc3aeb17980100f1018e18b2e"
+          },
+          {
+            "kind": "split",
+            "name": "config.vi",
+            "sha256": "0fa5c094e69e04f3c151a9994a45d4705e8dae0570423d17062f84b105497711"
+          },
+          {
+            "kind": "split",
+            "name": "config.xxxhdpi",
+            "sha256": "47ab57f09225d8fee9a81203bff35d4ce6b19308e435f4fc92f9496b7be4a6c3"
+          },
+          {
+            "kind": "split",
+            "name": "config.zh",
+            "sha256": "f9ea0cd12df92538f1520511aa40564356e8443e90364a1ce896af65d842df71"
+          }
+        ],
+        "unresolved": [],
+        "variant": "APKM",
+        "versionCode": 1541,
+        "versionName": "10.24.0"
+      },
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The catalog selector matched the original artifact surface for this exact package and version; the finding is static presence, not behavior or mitigation evidence.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "digest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Exact original APKM bytes acquired by the operator.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "type": "original-artifact-digest"
+        },
+        {
+          "asOf": "2026-12-07",
+          "digest": "7ffb22fcd45c1dfc61c4dd3b1b2a760f117ee04e64807739af95103e889de541",
+          "inputArtifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Sanitized static-presence report for the exact acquired artifact.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "scope": "Static presence scan of the exact original APKM using the pinned apk-lab catalog; no patch application or network observation.",
+          "type": "sanitized-report-digest"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-008",
+      "implementationId": "firebase-crashlytics",
+      "observedAt": "2026-12-07T16:48:16.348Z",
+      "party": "third-party",
+      "presence": "static-detected",
+      "recordedAt": "2026-12-07T16:48:16.348Z",
+      "scopeFingerprint": "a6a568dee0203f10c58bcdbc8579d401a7dc145501e06e165fbf1a216c442056",
+      "supersedes": [],
+      "toolRevision": "apk-lab"
+    },
+    {
+      "analysisScope": "Static inspection of the exact original APKM with the pinned apk-lab catalog; no dynamic execution, patch application or runtime observation.",
+      "artifact": {
+        "artifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+        "packageName": "com.groundspeak.geocaching.intro",
+        "signerDigest": "7f000458070a8272e5960f2b3c9d3348372f31b0e600c86af34fc06e85f8db8c",
+        "splitSet": [
+          {
+            "kind": "base",
+            "name": null,
+            "sha256": "098ae98da74c900202306e41fe1785cb6899ef93b154459cdff4fc767bb7ee29"
+          },
+          {
+            "kind": "split",
+            "name": "config.ar",
+            "sha256": "f3b7cb132f66ec49b649a168a223ef2ad4dc376dcb8ee1f14f95afd40227ffba"
+          },
+          {
+            "kind": "split",
+            "name": "config.arm64_v8a",
+            "sha256": "b7d77d272a47064c96d19902a892bf8c1084f0dd255500ed05bacf578f7add58"
+          },
+          {
+            "kind": "split",
+            "name": "config.de",
+            "sha256": "9b82c957f974be85bcba8df39bec226c21e9d59125dde4d37d4233e7d76660db"
+          },
+          {
+            "kind": "split",
+            "name": "config.en",
+            "sha256": "6bc8b25f30d17bb151cbaf4063d3de2807e43910c1c426b0d85dc70cfe100d62"
+          },
+          {
+            "kind": "split",
+            "name": "config.es",
+            "sha256": "42f83c7d0046a7724e9524bd572652510f4d20ca106ce0603546d030f6af98f1"
+          },
+          {
+            "kind": "split",
+            "name": "config.et",
+            "sha256": "f0cbf4516c8194276f3937b89497f6e93649f197de53f1d7e3698ba4d8ee0aef"
+          },
+          {
+            "kind": "split",
+            "name": "config.fi",
+            "sha256": "5f096e62dbcfd0d2b6d22e34c9a621328c031a357342ea86e1e589676926ed17"
+          },
+          {
+            "kind": "split",
+            "name": "config.fr",
+            "sha256": "47d2e9dea25839a5567f3230feac2f737014909ad48e026e7f0751527625dfb9"
+          },
+          {
+            "kind": "split",
+            "name": "config.hi",
+            "sha256": "5d62529ac6b96bac3d67c6afb0309303755d5408ae9f4de6ba68a16bcf8142b1"
+          },
+          {
+            "kind": "split",
+            "name": "config.hu",
+            "sha256": "eeacb3ee7062d848054002f7a3058c5b363496eb777e0a568e713f99d99a15fa"
+          },
+          {
+            "kind": "split",
+            "name": "config.in",
+            "sha256": "e2ea049cc7706a22908a31ff261c6dd848eae6a51402e285b55e51920c4d05d2"
+          },
+          {
+            "kind": "split",
+            "name": "config.it",
+            "sha256": "0c83ea8720c50d770c109cc34b7ab49d207dff5acf53329487d2aef951c931eb"
+          },
+          {
+            "kind": "split",
+            "name": "config.ja",
+            "sha256": "d412d15a2af91f28d329e91377c03080dc26ffe021cff5578966d9f9d7058902"
+          },
+          {
+            "kind": "split",
+            "name": "config.ko",
+            "sha256": "0c9ef1fc343d922dd9ff0e738fe4a2abc266aa457477875457140f73b2d8f54e"
+          },
+          {
+            "kind": "split",
+            "name": "config.ms",
+            "sha256": "b4604c6d6399ec829ca5f207e96fcdb3003c193af1853a057d7519dcac337405"
+          },
+          {
+            "kind": "split",
+            "name": "config.nl",
+            "sha256": "7576c4915f0900125e4ec8b15b4de0ef43dfe4c3c265d7e835bf14c0eaf27cda"
+          },
+          {
+            "kind": "split",
+            "name": "config.pl",
+            "sha256": "b962700cea5d878ba891716babbb3fa0d0a396aa9ed6cbc412a95426d6aab27d"
+          },
+          {
+            "kind": "split",
+            "name": "config.pt",
+            "sha256": "44c32ed2daa8eb2c261244e99da50296faab55d3848e381c19135c424a73d35d"
+          },
+          {
+            "kind": "split",
+            "name": "config.ru",
+            "sha256": "bec41b5550a91c35695dfb543df9f817cf18c4cc317f19e5acfd962b47996f8d"
+          },
+          {
+            "kind": "split",
+            "name": "config.sv",
+            "sha256": "b6c3d2a3e81d3e338521a30285f44755308e63eb4d229f645842563f6bddcb30"
+          },
+          {
+            "kind": "split",
+            "name": "config.th",
+            "sha256": "b085305da982500abf4b2307853d42f69fe57bc570181852edc7772ecae63e81"
+          },
+          {
+            "kind": "split",
+            "name": "config.tr",
+            "sha256": "9ddd550f351aa676febeb5845c9d5f23568f9151de988da477dc350fba9d885a"
+          },
+          {
+            "kind": "split",
+            "name": "config.uk",
+            "sha256": "a6571ca142897a813cf6baedcbf14700ba9cccebc3aeb17980100f1018e18b2e"
+          },
+          {
+            "kind": "split",
+            "name": "config.vi",
+            "sha256": "0fa5c094e69e04f3c151a9994a45d4705e8dae0570423d17062f84b105497711"
+          },
+          {
+            "kind": "split",
+            "name": "config.xxxhdpi",
+            "sha256": "47ab57f09225d8fee9a81203bff35d4ce6b19308e435f4fc92f9496b7be4a6c3"
+          },
+          {
+            "kind": "split",
+            "name": "config.zh",
+            "sha256": "f9ea0cd12df92538f1520511aa40564356e8443e90364a1ce896af65d842df71"
+          }
+        ],
+        "unresolved": [],
+        "variant": "APKM",
+        "versionCode": 1541,
+        "versionName": "10.24.0"
+      },
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The catalog selector matched the original artifact surface for this exact package and version; the finding is static presence, not behavior or mitigation evidence.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "digest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Exact original APKM bytes acquired by the operator.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "type": "original-artifact-digest"
+        },
+        {
+          "asOf": "2026-12-07",
+          "digest": "7ffb22fcd45c1dfc61c4dd3b1b2a760f117ee04e64807739af95103e889de541",
+          "inputArtifactDigest": "3cb974af111b47f7a193d48f0c24416f0e1c5478d9aac0fa6e3bf979b5f916b1",
+          "kind": "artifact-static",
+          "note": "Sanitized static-presence report for the exact acquired artifact.",
+          "retention": {
+            "accessPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 29,
+                "start": 22
+              },
+              "note": "Raw artifacts are retained outside the insights dataset under operator custody; access is authorized and re-verifiable.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            },
+            "custodian": "Aidan (operator)",
+            "retainedUntil": null,
+            "retentionPolicyRef": {
+              "asOf": "2026-12-07",
+              "commit": "8b7aa651a47dd13f98ae6a8628390d79cf1183d2",
+              "kind": "documented-source",
+              "lines": {
+                "end": 74,
+                "start": 65
+              },
+              "note": "Retention policy for original artifact and sanitized report evidence.",
+              "path": "insights/adr/ADR-0006-privacy-and-redaction.md",
+              "type": "git-blob"
+            }
+          },
+          "scope": "Static presence scan of the exact original APKM using the pinned apk-lab catalog; no patch application or network observation.",
+          "type": "sanitized-report-digest"
+        }
+      ],
+      "id": "obs-com-groundspeak-geocaching-intro-10.24.0-009",
+      "implementationId": "firebase-performance",
+      "observedAt": "2026-12-07T16:48:16.348Z",
+      "party": "third-party",
+      "presence": "static-detected",
+      "recordedAt": "2026-12-07T16:48:16.348Z",
+      "scopeFingerprint": "4bd85d1fc33913acf1e486c62794b771cba6c79aee5b251d19568b98f7086f30",
+      "supersedes": [],
+      "toolRevision": "apk-lab"
+    }
+  ],
+  "packageName": "com.groundspeak.geocaching.intro",
+  "schemaVersion": 1,
+  "versionCode": null,
+  "versionName": "10.24.0"
+}

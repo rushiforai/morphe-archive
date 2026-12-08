@@ -138,7 +138,14 @@ final class LocketPhotoEditorDialog extends Dialog {
     private int activeColor = PALETTE[0];
     private float brushWidthFactor = BRUSH_WIDTH_FACTORS[1]; // normalized to canvas width
 
-    private final List<Object> undoHistory = new ArrayList<>(); // DrawStroke | MosaicRect | TextStamp
+    private final List<Object> undoHistory = new ArrayList<>(); // DrawStroke | MosaicRect | TextStamp | StickerItem
+    private final java.util.concurrent.ExecutorService stickerWorker =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "LocketEditorSticker");
+                t.setDaemon(true);
+                return t;
+            });
+    private volatile boolean dismissed;
 
     LocketPhotoEditorDialog(Activity activity, LocketTheme theme, File initialFile) {
         super(activity, android.R.style.Theme_Translucent_NoTitleBar);
@@ -156,13 +163,28 @@ final class LocketPhotoEditorDialog extends Dialog {
 
     @Override
     public void dismiss() {
+        dismissed = true;
+        stickerWorker.shutdown();
         LocketPatchesEntry.unregisterDialog(this);
         super.dismiss();
+        for (Object op : undoHistory) {
+            recycleStickerIfNeeded(op);
+        }
+        undoHistory.clear();
         workingBitmap = null;
         sourceBitmap = null;
         if (stagedFile != null && stagedFile.exists()) {
             //noinspection ResultOfMethodCallIgnored
             stagedFile.delete();
+        }
+    }
+
+    private static void recycleStickerIfNeeded(Object op) {
+        if (op instanceof LocketStickerEngine.StickerItem) {
+            Bitmap png = ((LocketStickerEngine.StickerItem) op).customPng;
+            if (png != null && !png.isRecycled()) {
+                png.recycle();
+            }
         }
     }
 
@@ -256,7 +278,8 @@ final class LocketPhotoEditorDialog extends Dialog {
         styleToolChip(undoChip, false);
         undoChip.setOnClickListener(v -> {
             if (!undoHistory.isEmpty()) {
-                undoHistory.remove(undoHistory.size() - 1);
+                Object removed = undoHistory.remove(undoHistory.size() - 1);
+                recycleStickerIfNeeded(removed);
                 rebuildWorkingBitmap();
             }
         });
@@ -264,6 +287,9 @@ final class LocketPhotoEditorDialog extends Dialog {
         TextView clearChip = buildToolChip(LocketI18n.tr("🗑 Xóa", "🗑 Clear"));
         styleToolChip(clearChip, false);
         clearChip.setOnClickListener(v -> {
+            for (Object op : undoHistory) {
+                recycleStickerIfNeeded(op);
+            }
             undoHistory.clear();
             rebuildWorkingBitmap();
         });
@@ -313,8 +339,44 @@ final class LocketPhotoEditorDialog extends Dialog {
             widthChips.add(wChip);
         }
         LinearLayout.LayoutParams swRowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        swRowLp.bottomMargin = theme.dp(14);
+        swRowLp.bottomMargin = theme.dp(10);
         content.addView(swatchRow, swRowLp);
+
+        // Wave 13: Interactive Film/VN Sticker Pack & Transparent PNG Cutout Importer strip
+        if (LocketStickerEngine.isFeatureActive()) {
+            android.widget.HorizontalScrollView stScroll = new android.widget.HorizontalScrollView(hostActivity);
+            stScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout stRow = new LinearLayout(hostActivity);
+            stRow.setOrientation(LinearLayout.HORIZONTAL);
+
+            TextView pngBtn = buildToolChip(LocketI18n.tr("🖼️ +PNG", "🖼️ +PNG"));
+            styleToolChip(pngBtn, true);
+            pngBtn.setOnClickListener(v -> launchStickerPngPicker());
+            LinearLayout.LayoutParams pngLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pngLp.rightMargin = theme.dp(6);
+            stRow.addView(pngBtn, pngLp);
+
+            for (int i = 0; i < LocketStickerEngine.BUILTIN_STICKERS.length; i++) {
+                final int idx = i;
+                TextView stChip = buildToolChip(LocketStickerEngine.BUILTIN_STICKERS[i][1]);
+                styleToolChip(stChip, false);
+                stChip.setOnClickListener(v -> {
+                    LocketStickerEngine.StickerItem item = LocketStickerEngine.createBuiltinSticker(idx);
+                    undoHistory.add(item);
+                    rebuildWorkingBitmap();
+                });
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                clp.rightMargin = theme.dp(5);
+                stRow.addView(stChip, clp);
+            }
+            stScroll.addView(stRow);
+            LinearLayout.LayoutParams sslp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sslp.bottomMargin = theme.dp(10);
+            content.addView(stScroll, sslp);
+        }
 
         // Bottom buttons: Pick Photo | Export to DCIM/Locket
         LinearLayout bottomRow = new LinearLayout(hostActivity);
@@ -401,11 +463,20 @@ final class LocketPhotoEditorDialog extends Dialog {
                  FileOutputStream fos = new FileOutputStream(dst)) {
                 if (is == null) return null;
                 byte[] buf = new byte[16384];
+                long total = 0L;
                 int r;
                 while ((r = is.read(buf)) != -1) {
+                    total += r;
+                    if (total > 24L * 1024L * 1024L) {
+                        throw new IOException("Image exceeds 24 MB safety limit");
+                    }
                     fos.write(buf, 0, r);
                 }
                 fos.flush();
+            } catch (Throwable t) {
+                //noinspection ResultOfMethodCallIgnored
+                dst.delete();
+                throw t;
             }
             return dst.length() > 64L ? dst : null;
         } catch (Throwable t) {
@@ -433,15 +504,27 @@ final class LocketPhotoEditorDialog extends Dialog {
                 .show();
     }
 
-    /** Applies all Mosaic blur blocks, freehand strokes, and text stamps onto a clean copy of sourceBitmap. */
-    private void rebuildWorkingBitmap() {
+    private void rebuildWorkingBitmapExcluding(Object excludedOp) {
         if (sourceBitmap == null || sourceBitmap.isRecycled()) {
             return;
         }
-        workingBitmap = renderComposition(sourceBitmap, undoHistory);
+        if (excludedOp == null) {
+            workingBitmap = renderComposition(sourceBitmap, undoHistory);
+        } else {
+            List<Object> filtered = new ArrayList<>(undoHistory.size());
+            for (Object op : undoHistory) {
+                if (op != excludedOp) filtered.add(op);
+            }
+            workingBitmap = renderComposition(sourceBitmap, filtered);
+        }
         if (canvasView != null) {
             canvasView.invalidate();
         }
+    }
+
+    /** Applies all Mosaic blur blocks, freehand strokes, and text stamps onto a clean copy of sourceBitmap. */
+    private void rebuildWorkingBitmap() {
+        rebuildWorkingBitmapExcluding(null);
     }
 
     /** Pure composition helper rendering mosaic regions, doodle paths & stamps cleanly at any resolution. */
@@ -506,9 +589,48 @@ final class LocketPhotoEditorDialog extends Dialog {
                 c.translate(cx - maxTextW * 0.5f, cy - textBlockH * 0.5f);
                 layout.draw(c);
                 c.restore();
+            } else if (op instanceof LocketStickerEngine.StickerItem) {
+                LocketStickerEngine.drawSticker(c, (LocketStickerEngine.StickerItem) op, w, h, false);
             }
         }
         return out;
+    }
+
+    private void launchStickerPngPicker() {
+        if (dismissed || stickerWorker.isShutdown()) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.setType("image/*");
+        LocketResultActivity.launch(hostActivity, intent, (code, data) -> {
+            if (dismissed || stickerWorker.isShutdown() || code != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            final InputStream openedIn;
+            try {
+                openedIn = hostActivity.getContentResolver().openInputStream(data.getData());
+            } catch (Throwable ignored) {
+                return;
+            }
+            if (openedIn == null) return;
+            stickerWorker.execute(() -> {
+                Bitmap png = null;
+                try (InputStream in = openedIn) {
+                    png = LocketStickerEngine.decodeStickerStream(in, 512);
+                } catch (Throwable ignored) {
+                }
+                final Bitmap decoded = png;
+                if (decoded == null) return;
+                hostActivity.runOnUiThread(() -> {
+                    if (dismissed || !isShowing() || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                        if (!decoded.isRecycled()) decoded.recycle();
+                        return;
+                    }
+                    LocketStickerEngine.StickerItem item = new LocketStickerEngine.StickerItem(
+                            "png_" + System.currentTimeMillis(), "PNG", 0, 0, decoded, 0.5f, 0.45f, 1.0f, 0f);
+                    undoHistory.add(item);
+                    rebuildWorkingBitmap();
+                });
+            });
+        });
     }
 
     /** Real block-average pixelation on [bmp] within normalized rectangle [normRect] for privacy redaction. */
@@ -692,6 +814,23 @@ final class LocketPhotoEditorDialog extends Dialog {
         private boolean draggingMosaic;
         private TextStamp draggingStamp;
         private float stampOrigNx, stampOrigNy;
+        private LocketStickerEngine.StickerItem activeSticker;
+        private float stickerLastX, stickerLastY;
+        private float pinchLastDist;
+        private float pinchLastAngle;
+
+        private LocketStickerEngine.StickerItem hitTestSticker(float nx, float ny) {
+            for (int i = undoHistory.size() - 1; i >= 0; i--) {
+                Object op = undoHistory.get(i);
+                if (op instanceof LocketStickerEngine.StickerItem) {
+                    LocketStickerEngine.StickerItem st = (LocketStickerEngine.StickerItem) op;
+                    if (LocketStickerEngine.hitTest(st, nx, ny)) {
+                        return st;
+                    }
+                }
+            }
+            return null;
+        }
 
         private TextStamp hitTestStamp(float nx, float ny) {
             for (int i = undoHistory.size() - 1; i >= 0; i--) {
@@ -725,6 +864,31 @@ final class LocketPhotoEditorDialog extends Dialog {
             if (workingBitmap != null && !workingBitmap.isRecycled()) {
                 canvas.drawBitmap(workingBitmap, null, new Rect(0, 0, vw, vh), bmpPaint);
             }
+            if (activeSticker != null) {
+                LocketStickerEngine.drawSticker(canvas, activeSticker, vw, vh, true);
+            }
+            if (draggingStamp != null) {
+                TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                tp.setTextSize(Math.max(18f, vw * 0.044f));
+                tp.setTypeface(Typeface.DEFAULT_BOLD);
+                tp.setColor(Color.WHITE);
+                float tw = Math.min(vw * 0.78f, tp.measureText(draggingStamp.text));
+                float pillW = tw + vw * 0.072f;
+                float pillH = tp.getTextSize() + vh * 0.036f;
+                float cx = Math.max(pillW * 0.5f + vw * 0.03f, Math.min(vw - pillW * 0.5f - vw * 0.03f, vw * draggingStamp.normX));
+                float cy = Math.max(pillH * 0.5f + vh * 0.03f, Math.min(vh - pillH * 0.5f - vh * 0.03f, vh * draggingStamp.normY));
+                RectF pill = new RectF(cx - pillW * 0.5f, cy - pillH * 0.5f, cx + pillW * 0.5f, cy + pillH * 0.5f);
+                Paint pBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+                pBg.setColor(0xC8141418);
+                canvas.drawRoundRect(pill, pillH * 0.5f, pillH * 0.5f, pBg);
+                Paint pBd = new Paint(Paint.ANTI_ALIAS_FLAG);
+                pBd.setStyle(Paint.Style.STROKE);
+                pBd.setStrokeWidth(Math.max(2f, vw * 0.004f));
+                pBd.setColor((draggingStamp.accentColor & 0x00FFFFFF) | 0xDD000000);
+                canvas.drawRoundRect(pill, pillH * 0.5f, pillH * 0.5f, pBd);
+                tp.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText(draggingStamp.text, cx, cy + tp.getTextSize() * 0.35f, tp);
+            }
             if (activeNormPath != null) {
                 canvas.save();
                 canvas.scale(vw, vh);
@@ -752,23 +916,79 @@ final class LocketPhotoEditorDialog extends Dialog {
             float ny = Math.max(0f, Math.min(1f, event.getY() / (float) vh));
 
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                LocketStickerEngine.StickerItem hitSticker = hitTestSticker(nx, ny);
+                if (hitSticker != null) {
+                    activeSticker = hitSticker;
+                    stickerLastX = nx;
+                    stickerLastY = ny;
+                    pinchLastDist = 0f;
+                    // Bake background once excluding activeSticker so 60-120Hz drags only invalidate()!
+                    rebuildWorkingBitmapExcluding(activeSticker);
+                    return true;
+                }
                 TextStamp hit = hitTestStamp(nx, ny);
                 if (hit != null) {
                     draggingStamp = hit;
                     stampOrigNx = hit.normX;
                     stampOrigNy = hit.normY;
+                    rebuildWorkingBitmapExcluding(draggingStamp);
                     return true;
                 }
+            }
+            if (activeSticker != null) {
+                int act = event.getActionMasked();
+                if (act == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() >= 2) {
+                    float dx = event.getX(1) - event.getX(0);
+                    float dy = event.getY(1) - event.getY(0);
+                    pinchLastDist = (float) Math.hypot(dx, dy);
+                    pinchLastAngle = (float) Math.toDegrees(Math.atan2(dy, dx));
+                    return true;
+                }
+                if (act == MotionEvent.ACTION_POINTER_UP) {
+                    pinchLastDist = 0f;
+                    int liftedIdx = event.getActionIndex();
+                    int remIdx = (liftedIdx == 0 && event.getPointerCount() > 1) ? 1 : 0;
+                    stickerLastX = Math.max(0f, Math.min(1f, event.getX(remIdx) / (float) vw));
+                    stickerLastY = Math.max(0f, Math.min(1f, event.getY(remIdx) / (float) vh));
+                    return true;
+                }
+                if (act == MotionEvent.ACTION_MOVE) {
+                    if (event.getPointerCount() >= 2) {
+                        float dx = event.getX(1) - event.getX(0);
+                        float dy = event.getY(1) - event.getY(0);
+                        float dist = (float) Math.hypot(dx, dy);
+                        float ang = (float) Math.toDegrees(Math.atan2(dy, dx));
+                        float scaleF = (pinchLastDist > 12f && dist > 12f) ? (dist / pinchLastDist) : 1f;
+                        float dRot = pinchLastDist > 12f ? (ang - pinchLastAngle) : 0f;
+                        activeSticker.applyTransformDelta(0f, 0f, scaleF, dRot);
+                        pinchLastDist = dist;
+                        pinchLastAngle = ang;
+                    } else {
+                        activeSticker.applyTransformDelta(nx - stickerLastX, ny - stickerLastY, 1f, 0f);
+                        stickerLastX = nx;
+                        stickerLastY = ny;
+                    }
+                    invalidate();
+                    return true;
+                }
+                if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                    activeSticker = null;
+                    pinchLastDist = 0f;
+                    rebuildWorkingBitmap();
+                    return true;
+                }
+                return true;
             }
             if (draggingStamp != null) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_MOVE:
                         draggingStamp.normX = Math.max(0.08f, Math.min(0.92f, nx));
                         draggingStamp.normY = Math.max(0.08f, Math.min(0.92f, ny));
-                        rebuildWorkingBitmap();
+                        invalidate();
                         return true;
                     case MotionEvent.ACTION_UP:
                         draggingStamp = null;
+                        rebuildWorkingBitmap();
                         return true;
                     case MotionEvent.ACTION_CANCEL:
                         draggingStamp.normX = stampOrigNx;

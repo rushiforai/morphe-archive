@@ -37,6 +37,7 @@ val fullScreenReplyPatch =
                     title = "Full-screen reply",
                     summary =
                     "Replies open in the older full-screen editor that shows the comment you're replying to. Tap Quote under it to quote the whole comment, or select part of it and tap Quote. Image cropping isn't available there. Restart Reddit after changing this.",
+                    aiHint = "Use the classic comment box to read parent text and quote lines while typing",
                     default = false,
                 ),
             )

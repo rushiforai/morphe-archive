@@ -58,8 +58,8 @@ private fun fakeShow(opened: String, closed: String, earned: String? = null): St
  */
 @Suppress("unused")
 val removeYodo1AdsAndAnalyticsPatch = patch(
-    name = "Remove Yodo1 ads and analytics",
-    description = "Suppresses Yodo1 MAS banners, interstitials, rewarded videos, app-open ads (including SDK init preloads), and stops the bundled ThinkingData analytics tracker (c1.yodo1.com). Rewarded flows still grant their in-game reward.",
+    name = "Disable ads and tracking",
+    description = "Blocks all ads (while still granting in-game rewards) and disables bundled analytics tracking.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WRESTLINGREVOLUTION)

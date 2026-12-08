@@ -68,6 +68,8 @@ reporter's symptom, so the next person doesn't re-check it.
 * Commit as `fyfixCOM <pashakeren100@gmail.com>`.
 * `gradle.properties` holds the single version; `patches-bundle.json` is generated, never hand-edited.
 * Releases are tagged `vX.Y.Z`; CI builds, signs (`.github/workflows/build.yml`), and publishes on tag push.
+  Keep an encrypted offline backup of `MORPHE_SIGNING_KEY` outside CI/build machines — losing it prevents
+  Morphe Manager from verifying subsequent updates under `morphe-signing.pub`.
   `scripts/release.sh <version>` does the whole sequence in order and stops at the first failed check.
 * `0.1.x` is for fixes to this Discord build. A new Discord version is `0.2.0` and needs its own patch port — see
   `README.md` for what a port touches.

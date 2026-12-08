@@ -34,35 +34,55 @@ public final class BackupManager {
         "discord_", "lichess_cookie", "lichess_token", "lichess_oauth"
     };
 
-    private static final Set<String> ALLOWED_EXACT_KEYS = new HashSet<>(Arrays.asList(
+    private static final Set<String> FLOAT_KEYS = new HashSet<>(Arrays.asList(
+        "lichess_puzzle_rating", "lichess_puzzle_deviation", "lichess_puzzle_volatility"
+    ));
+
+    private static final Set<String> STRING_SET_KEYS = new HashSet<>(Arrays.asList(
+        "home_hidden_tiles_v2", "home_hidden_sections_v2", "studio_favorites"
+    ));
+
+    private static final Set<String> INT_KEYS = new HashSet<>(Arrays.asList(
+        "x0r_sound_volume_pct", "x0r_orientation_mode", "x0r_target_hz",
+        "x0r_night_dim_percent", "x0r_night_start_hour", "x0r_night_end_hour",
+        "x0r_tilt_guard_minutes", "x0r_tilt_max_games", "x0r_font_scale_pct",
+        "lichess_puzzle_target", "lichess_puzzle_solved", "lichess_puzzle_failed",
+        "bridge_threads", "bridge_hash",
+        "board_dark", "board_light", "accent_color",
+        "review_depth", "review_depth_laptop", "review_engines",
+        "stockfish_depth", "stockfish_lines", "stockfish_elo",
+        "studio_custom_accent", "studio_corner_dp"
+    ));
+
+    private static final Set<String> STRING_KEYS = new HashSet<>(Arrays.asList(
+        "x0r_language", "x0r_sound_pack", "x0r_dark_palette",
+        "x0r_local_title_username", "x0r_local_title_badge",
+        "lichess_review_method", "lichess_puzzle_history",
+        "review_mode", "home_tile_order_v2", "tabs_order", "tabs_shown",
+        "stockfish_api_provider",
+        "studio_theme_mode", "studio_preset", "studio_density",
+        "studio_icon_style", "studio_surface_style", "studio_anim_mode", "studio_recent"
+    ));
+
+    private static final Set<String> BOOL_KEYS = new HashSet<>(Arrays.asList(
         Features.GAME_REVIEW, Features.STOCKFISH, Features.GREAT_MOVES, Features.COMPUTER_REVIEW,
-        Features.NETWORK_SCAN, Features.CLOUD_EVAL, Features.LICHESS_PUZZLES, Features.PGN_EXPORT,
+        Features.NETWORK_SCAN, Features.CLOUD_EVAL, Features.OPENING_EXPLORER, Features.LICHESS_PUZZLES, Features.PGN_EXPORT,
         Features.ARROWS, Features.ARROWS_REVIEWS, Features.COORDINATES, Features.BLINDFOLD,
         Features.SPEAK_MOVES, Features.ARCADE, Features.SHORT_TIME_CONTROLS, Features.ZEN_MODE,
-        Features.KEEP_SCREEN_ON, Features.DOUBLE_BACK_EXIT, Features.AUDIO_CONTROL, Features.HAPTIC_CONTROL,
+        Features.KEEP_SCREEN_ON, Features.DOUBLE_BACK_EXIT, Features.AUDIO_CONTROL, Features.SOUND_PACKS, Features.HAPTIC_CONTROL,
         Features.SESSION_STATS, Features.AMOLED, Features.CURATED_PALETTES, Features.ACCENT,
         Features.BOARD_COLORS, Features.CUSTOM_HOME, Features.CUSTOM_TABS, Features.HIDE_PREMIUM,
         Features.LIMIT_TOASTS, Features.NO_ADS, Features.NO_RATING_PROMPTS, Features.HIGH_REFRESH_RATE,
         Features.NIGHT_DIMMER, Features.DISPLAY_CONTROLS, Features.TYPOGRAPHY, Features.LOCAL_CUSTOM_TITLE,
         Features.BLOCK_TELEMETRY, Features.SANITIZE_LINKS, Features.DISCORD, Features.QUICK_MENU,
         Features.CRASH_HANDLER, Features.LOGS, Features.CACHE_MANAGER,
-        "x0r_language", "x0r_sound_volume_pct", "x0r_dark_palette", "x0r_orientation_mode",
-        "x0r_immersive_fullscreen", "x0r_target_hz", "x0r_local_title_username", "x0r_local_title_badge",
-        "x0r_night_dim_percent", "x0r_night_warm_filter", "x0r_night_scheduled", "x0r_night_start_hour",
-        "x0r_night_end_hour", "x0r_tilt_guard_minutes", "x0r_font_scale_pct", "x0r_high_contrast_coords",
-        "x0r_zen_hide_ratings", "x0r_zen_hide_chat", "x0r_zen_hide_league", "lichess_review_method"
-    ));
-
-    private static final String[] ALLOWED_PREFIXES = {
-        "board_", "home_", "tabs_", "arcade_", "accent_", "stockfish_", "review_", "puzzle_", "lichess_puzzle_", "speak_"
-    };
-
-    private static final Set<String> FLOAT_KEYS = new HashSet<>(Arrays.asList(
-        "lichess_puzzle_rating", "lichess_puzzle_deviation", "lichess_puzzle_volatility"
-    ));
-
-    private static final Set<String> STRING_SET_KEYS = new HashSet<>(Arrays.asList(
-        "home_hidden_tiles_v2", "home_hidden_sections_v2"
+        "x0r_immersive_fullscreen", "x0r_night_warm_filter", "x0r_night_scheduled",
+        "x0r_high_contrast_coords", "x0r_zen_hide_ratings", "x0r_zen_hide_chat",
+        "x0r_zen_hide_league", "x0r_zen_hide_clocks", "x0r_zen_hide_identity",
+        "board_app_theme", "speak_coordinates", "speak_notation", "review_great",
+        "stockfish_arrows", "stockfish_bar", "stockfish_hide_opponent_arrows",
+        "stockfish_threat_arrow", "stockfish_mate_announcement",
+        "studio_use_custom_accent", "studio_header_gradient", "studio_haptics"
     ));
 
     private BackupManager() {}
@@ -81,11 +101,11 @@ public final class BackupManager {
 
     public static boolean isAllowedBackupKey(String key) {
         if (isSensitiveKey(key) || key.startsWith("_") || key.length() > 128) return false;
-        if (ALLOWED_EXACT_KEYS.contains(key)) return true;
-        for (String prefix : ALLOWED_PREFIXES) {
-            if (key.startsWith(prefix)) return true;
-        }
-        return false;
+        return BOOL_KEYS.contains(key)
+                || INT_KEYS.contains(key)
+                || FLOAT_KEYS.contains(key)
+                || STRING_KEYS.contains(key)
+                || STRING_SET_KEYS.contains(key);
     }
 
     public static String exportJson() {
@@ -137,7 +157,30 @@ public final class BackupManager {
             Object val = data.get(k);
             if (FLOAT_KEYS.contains(k)) {
                 if (val instanceof Number) {
-                    out.put(k, ((Number) val).floatValue());
+                    double dv = ((Number) val).doubleValue();
+                    float fv = (float) dv;
+                    if (Double.isFinite(dv) && Float.isFinite(fv)) {
+                        out.put(k, fv);
+                    }
+                }
+            } else if (INT_KEYS.contains(k)) {
+                if (val instanceof Integer) {
+                    out.put(k, val);
+                } else if (val instanceof Long) {
+                    long lv = (Long) val;
+                    if (lv >= Integer.MIN_VALUE && lv <= Integer.MAX_VALUE) out.put(k, (int) lv);
+                }
+            } else if (BOOL_KEYS.contains(k)) {
+                if (val instanceof Boolean) {
+                    out.put(k, val);
+                }
+            } else if (STRING_KEYS.contains(k)) {
+                if (val instanceof String && ((String) val).length() <= 4096) {
+                    if (app.zaxor.extension.chess.ChessI18n.PREF_LANGUAGE.equals(k)) {
+                        out.put(k, app.zaxor.aurora.AuroraI18n.normalizeMode((String) val));
+                    } else {
+                        out.put(k, val);
+                    }
                 }
             } else if (STRING_SET_KEYS.contains(k)) {
                 if (val instanceof JSONArray) {
@@ -152,9 +195,6 @@ public final class BackupManager {
                     }
                     out.put(k, set);
                 }
-            } else if (val instanceof Boolean || val instanceof Integer || val instanceof Long || val instanceof String || val instanceof Double) {
-                if (val instanceof String && ((String) val).length() > 4096) continue;
-                out.put(k, val);
             }
         }
         return out;
@@ -166,6 +206,7 @@ public final class BackupManager {
         Map<String, Object> parsed = parseBackupJson(json);
         SharedPreferences.Editor ed = prefs.edit();
         int count = 0;
+        String importedLang = null;
         for (Map.Entry<String, Object> e : parsed.entrySet()) {
             String k = e.getKey();
             Object v = e.getValue();
@@ -174,15 +215,26 @@ public final class BackupManager {
             else if (v instanceof Integer) { ed.putInt(k, (Integer) v); count++; }
             else if (v instanceof Long) { ed.putLong(k, (Long) v); count++; }
             else if (v instanceof Double) { ed.putFloat(k, ((Double) v).floatValue()); count++; }
-            else if (v instanceof String) { ed.putString(k, (String) v); count++; }
+            else if (v instanceof String) {
+                ed.putString(k, (String) v);
+                if (app.zaxor.extension.chess.ChessI18n.PREF_LANGUAGE.equals(k)) {
+                    importedLang = (String) v;
+                }
+                count++;
+            }
             else if (v instanceof Set<?>) {
-                @SuppressWarnings("unchecked")
-                Set<String> s = (Set<String>) v;
-                ed.putStringSet(k, s);
+                Set<String> strSet = new HashSet<>();
+                for (Object item : (Set<?>) v) {
+                    if (item instanceof String) strSet.add((String) item);
+                }
+                ed.putStringSet(k, strSet);
                 count++;
             }
         }
-        ed.apply();
+        ed.commit();
+        if (importedLang != null) {
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(importedLang);
+        }
         return count;
     }
 
@@ -191,7 +243,7 @@ public final class BackupManager {
         if (prefs == null) return;
         SharedPreferences.Editor ed = prefs.edit();
         for (String key : prefs.getAll().keySet()) {
-            if (!isSensitiveKey(key)) ed.remove(key);
+            if (isAllowedBackupKey(key)) ed.remove(key);
         }
         ed.apply();
     }

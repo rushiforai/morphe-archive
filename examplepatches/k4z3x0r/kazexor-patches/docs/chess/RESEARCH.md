@@ -21,7 +21,7 @@
 ### Version Distinction
 - **Latest Official Stable APK**: `4.10.33-googleplay` (`versionCode 280151`)
 - **Latest External Provider Support**: `4.10.33-googleplay` (`hyzor/hyzor-morphe-patches` PR #123 on `dev`), `4.10.31-googleplay` (`quwi26`), `4.10.29-googleplay` (`ImNoammm`, `PrathxmOp`), `4.10.27-googleplay` (`salmanbappi`), `4.10.17-googleplay` (`VenusIsJaded`)
-- **Latest Verified Supported APK in KazeXor Patches**: **`4.10.33-googleplay`** (`45/45` default patches + `4/4` opt-in patches = `49/49` validated with Morphe `--validate`)
+- **Latest Verified Supported APK in KazeXor Patches**: **`4.10.33-googleplay`** (`47/47` default patches + `4/4` opt-in patches = `51/51` validated with Morphe `--validate`)
 
 ---
 
@@ -70,7 +70,9 @@ Decompilation of the verified `4.10.33-googleplay` base APK (`com.chess.apk`) co
    - Class: `Landroidx/appcompat/app/AppCompatActivity;`
    - Hook: `attachBaseContext(Landroid/content/Context;)V` invokes `TypographyAccessibility.wrapBaseContext(Context)` using a delta-only `Configuration` (preserving locales & dynamic orientation/screenSize/`uiMode` while applying `fontScale` `0.85x–1.35x` before `AppCompatDelegate` and Jetpack Compose `LocalDensity` initialize).
 10. **Shared Lightweight Board Position Hook (`boardPositionHookPatch`, internal `default = false`)**:
-    - Extracted from `stockfishPatch` so `Speak coordinates & move notation (TTS)`, `Post-game FEN & Lichess export`, and `Lichess Cloud Eval & Syzygy Tablebase` all receive live classic + V2 `ChessBoardView.setPosition(...)` updates standalone without requiring the 80 MB `Stockfish analysis` binary download.
+    - Extracted from `stockfishPatch` so `Speak coordinates & move notation (TTS)`, `Post-game FEN & Lichess export`, `Offline ECO opening identifier & Masters Explorer`, and `Lichess Cloud Eval & Syzygy Tablebase` all receive live classic + V2 `ChessBoardView.setPosition(...)` updates standalone without requiring the 80 MB `Stockfish analysis` binary download.
+11. **Custom Synthesized Board Sound Packs (`Custom board sound packs`)**:
+    - Structurally scans `Lcom/chess/soundandhaptics/impl/sound/` and performs 1-for-1 `replaceInstruction` on `AssetManager.openFd(String)` (`1` site), `SoundPool.load(AssetFileDescriptor, int)` (`1` site), and `SoundPool.load(String, int)` (`2` sites) to classify each Chess.com `soundId` (`move`, `capture`, `check`, `castle`, `promote`, `game-end`, `illegal`) and play 6 live-switchable pure-Java 44.1 kHz 16-bit PCM WAV acoustic packs (`Stock`, `Wooden OTB`, `Lichess Crisp`, `Marble Clack`, `Soft Felt`, `Retro 8-bit`) via `AudioHapticsControl.play(...)` with zero restart and zero external media bloat.
 
 ---
 

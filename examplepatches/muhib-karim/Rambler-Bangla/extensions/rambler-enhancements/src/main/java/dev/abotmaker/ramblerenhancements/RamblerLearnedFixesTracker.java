@@ -42,6 +42,21 @@ import java.util.List;
  */
 public final class RamblerLearnedFixesTracker {
     private static final String TAG = "RamblerEnhancements";
+    private static volatile Handler cachedToastMainHandler;
+
+    private static void postMainToast(Runnable show) {
+        Looper mainLooper = Looper.getMainLooper();
+        if (Looper.myLooper() == mainLooper) {
+            show.run();
+        } else {
+            Handler h = cachedToastMainHandler;
+            if (h == null || h.getLooper() != mainLooper) {
+                h = new Handler(mainLooper);
+                cachedToastMainHandler = h;
+            }
+            h.post(show);
+        }
+    }
 
     /** How long a dictated span stays under observation. */
     public static final long EDIT_WINDOW_MS = 60_000L;
@@ -131,11 +146,7 @@ public final class RamblerLearnedFixesTracker {
                 }
             };
             try {
-                if (Looper.myLooper() == Looper.getMainLooper()) {
-                    show.run();
-                } else {
-                    new Handler(Looper.getMainLooper()).post(show);
-                }
+                postMainToast(show);
             } catch (Throwable err) {
                 logWarningSafely("Failed to post auto-learned toast", err);
             }

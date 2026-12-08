@@ -2,8 +2,22 @@
 
 ## Unreleased
 
+### New
+
+- `Settings language` is a new row under Appearance on the App tab. Pick one of the nine languages the settings come in, and HushMessenger's screens and its own messages switch to it while Messenger keeps its own. It starts on `Same as Messenger`. Saved choice files leave it out, so a phone you restore them on keeps its own pick. Refs #281.
+- Photos, voice messages and videos kept in the message log have Save and Delete buttons now. Save writes the file wherever you pick, and Delete takes it out of the log with an Undo right there in case you tapped it by mistake. A playing voice message or video also gets a bar you can drag to jump around in it. Refs #289.
+
+### Changed and fixed
+
+- The message log's `Unsent` filter shows from the start now. It used to turn up only after something had been unsent, so it looked like it was missing. Refs #272.
+- `See-through tab bar` on Frosted really blurs the chats behind the floating tab bar now, on Android 12 and newer. Before, Frosted was only the most solid of the four levels. Refs #277.
+- The `Facebook package to open` option of `Clone install under another package name` gives HushFacebook's clone (com.facebook.katana.hush) as its example now. The old example didn't match it. Refs #283.
+- With `Translucent chat bars` on, going back from a themed chat to the chat list no longer leaves the chat's color behind the status bar until you scroll. Refs #279.
+- The patches are built with Morphe patcher 2.8.2 now, the one that comes with Morphe Manager 2.10.2 and Morphe Desktop 2.6.3. Manager won't load a bundle made with a newer patcher than its own, so update Manager to 2.10.2 or newer (or Desktop to 2.6.3) before you add this release.
+
 ### Checks
 
+- For developers, the build runs on Gradle 9.9.3, outside the four Gradle security advisories published on November 19, and on the Morphe settings plugin 2.2.0, which brings the Android Gradle plugin 9.5.3. Bouncy Castle is 1.87 everywhere the build pulls it in. Plugin 2.2.0 stamps the list of patch classes it adds to the bundle with the clock, so `buildAndroid` puts every entry back on the manifest's fixed time and two builds of one commit still come out the same.
 - For developers, the release script now waits up to 8 minutes for GitHub to serve the new source index. Right after the push, GitHub's raw copy can stay on the old one for about 5 minutes.
 
 ## 0.32.0 (2026-11-29)

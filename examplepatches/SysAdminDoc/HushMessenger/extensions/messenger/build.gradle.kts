@@ -227,8 +227,8 @@ dependencies {
 
 dependencyLocking { lockAllConfigurations() }
 
-// Robolectric and the Android test tooling bring Bouncy Castle 1.85 and 1.79 into the test graphs.
-// See gradle/libs.versions.toml for the advisories and why 1.86.
+// Robolectric and the Android test tooling ask for older Bouncy Castle releases in the test graphs.
+// See gradle/libs.versions.toml for the advisories and why the pinned release.
 val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
 configurations.configureEach {
     resolutionStrategy.eachDependency {

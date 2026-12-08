@@ -29,6 +29,13 @@ final class GboardSpacebarLogoColorPickerView extends View {
     private final RectF hue = new RectF();
     private final float density;
     private final float[] hsv = {210f, 0.72f, 0.96f};
+    private final float[] hueScratch = {0f, 1f, 1f};
+    private final RectF cachedPlaneBounds = new RectF();
+    private final RectF cachedHueBounds = new RectF();
+    private Shader valueShader;
+    private Shader hueShader;
+    private Shader planeShader;
+    private float cachedPlaneHue = Float.NaN;
     private Listener listener;
     private boolean draggingHue;
     private boolean draggingPlane;
@@ -73,15 +80,29 @@ final class GboardSpacebarLogoColorPickerView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         try {
-            int hueColor = Color.HSVToColor(new float[] {hsv[0], 1f, 1f});
-            Shader saturation = new LinearGradient(plane.left, plane.top, plane.right, plane.top,
-                    Color.WHITE, hueColor, Shader.TileMode.CLAMP);
-            Shader value = new LinearGradient(plane.left, plane.top, plane.left, plane.bottom,
-                    Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP);
-            paint.setShader(new ComposeShader(saturation, value, PorterDuff.Mode.MULTIPLY));
+            if (valueShader == null || !cachedPlaneBounds.equals(plane)) {
+                cachedPlaneBounds.set(plane);
+                valueShader = new LinearGradient(plane.left, plane.top, plane.left, plane.bottom,
+                        Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP);
+                planeShader = null;
+                cachedPlaneHue = Float.NaN;
+            }
+            if (planeShader == null || Float.compare(cachedPlaneHue, hsv[0]) != 0) {
+                hueScratch[0] = hsv[0];
+                int hueColor = Color.HSVToColor(hueScratch);
+                Shader saturation = new LinearGradient(plane.left, plane.top, plane.right, plane.top,
+                        Color.WHITE, hueColor, Shader.TileMode.CLAMP);
+                planeShader = new ComposeShader(saturation, valueShader, PorterDuff.Mode.MULTIPLY);
+                cachedPlaneHue = hsv[0];
+            }
+            if (hueShader == null || !cachedHueBounds.equals(hue)) {
+                cachedHueBounds.set(hue);
+                hueShader = new LinearGradient(hue.left, hue.top, hue.right, hue.top,
+                        HUE_COLORS, null, Shader.TileMode.CLAMP);
+            }
+            paint.setShader(planeShader);
             canvas.drawRoundRect(plane, dp(12), dp(12), paint);
-            paint.setShader(new LinearGradient(hue.left, hue.top, hue.right, hue.top,
-                    HUE_COLORS, null, Shader.TileMode.CLAMP));
+            paint.setShader(hueShader);
             canvas.drawRoundRect(hue, dp(12), dp(12), paint);
             paint.setShader(null);
             drawIndicator(canvas, plane.left + hsv[1] * plane.width(),

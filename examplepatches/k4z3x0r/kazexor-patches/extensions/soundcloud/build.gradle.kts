@@ -28,6 +28,9 @@ val packageSoundCloudStubs by tasks.registering(Jar::class) {
 
 android {
     namespace = "app.zaxor.extension.soundcloud"
+    sourceSets {
+        getByName("main") { java.directories.add("../../shared-ui/src/main/java") }
+    }
     buildFeatures {
         buildConfig = true
     }

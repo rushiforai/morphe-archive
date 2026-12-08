@@ -62,34 +62,39 @@ internal val steerHookPatch = bytecodePatch(
     dependsOn(sharedExtensionPatch)
 
     execute {
-        // 26.47 renames the whole directions chain; keep the 26.44 values as the default.
+        // 26.47 and 26.49 rename the whole directions chain; keep the 26.44 values as the default.
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val BUILDER_A = if (is2647) "Lxqc;" else BUILDER
-        val PARAMS_A = if (is2647) "Lyhi;" else PARAMS
-        val FETCHER_A = if (is2647) "Lwav;" else FETCHER
-        val CONTROLLER_A = if (is2647) "Lwss;" else CONTROLLER
-        val REQUEST_RECORD_A = if (is2647) "Lwrm;" else REQUEST_RECORD
-        val SESSION_A = if (is2647) "Lwsi;" else SESSION
-        val RECORD_FACTORY_A = if (is2647) "Lwsh;" else RECORD_FACTORY
-        val REQUEST_A = if (is2647) "Lcqwk;" else REQUEST
-        val REQUEST_BODY_A = if (is2647) "Lcqwc;" else REQUEST_BODY
-        val RESPONSE_A = if (is2647) "Lyer;" else RESPONSE
-        val TRIP_A = if (is2647) "Lcres;" else TRIP
-        val TRIP_MODE_A = if (is2647) "Lcjqs;" else TRIP_MODE
-        val POLYLINE_A = if (is2647) "Lbjws;" else POLYLINE
-        val POINT_A = if (is2647) "Lbjwm;" else POINT
-        val LAT_LNG_A = if (is2647) "Lbjwf;" else LAT_LNG
-        val VIA_A = if (is2647) "Lygl;" else VIA
-        val OPTIONS_A = if (is2647) "Lcqwh;" else "Lcqjz;"
-        val OPTIONS_BODY_A = if (is2647) "Lcjqm;" else "Lcjfo;"
-        val BODY_LIST_A = if (is2647) "Lcnou;" else "Lcncl;"
-        val SESSION_KEY_A = if (is2647) "Layuh;" else "Layje;"
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val viaHasSecondInt = is2647 || is2649
+        val BUILDER_A = when { is2649 -> "Lxsv;"; is2647 -> "Lxqc;"; else -> BUILDER }
+        val PARAMS_A = when { is2649 -> "Lykg;"; is2647 -> "Lyhi;"; else -> PARAMS }
+        val FETCHER_A = when { is2649 -> "Lwdt;"; is2647 -> "Lwav;"; else -> FETCHER }
+        val CONTROLLER_A = when { is2649 -> "Lwvn;"; is2647 -> "Lwss;"; else -> CONTROLLER }
+        val REQUEST_RECORD_A = when { is2649 -> "Lwuh;"; is2647 -> "Lwrm;"; else -> REQUEST_RECORD }
+        val SESSION_A = when { is2649 -> "Lwvd;"; is2647 -> "Lwsi;"; else -> SESSION }
+        val RECORD_FACTORY_A = when { is2649 -> "Lwvc;"; is2647 -> "Lwsh;"; else -> RECORD_FACTORY }
+        val REQUEST_A = when { is2649 -> "Lcqzl;"; is2647 -> "Lcqwk;"; else -> REQUEST }
+        val REQUEST_BODY_A = when { is2649 -> "Lcqzd;"; is2647 -> "Lcqwc;"; else -> REQUEST_BODY }
+        val RESPONSE_A = when { is2649 -> "Lyho;"; is2647 -> "Lyer;"; else -> RESPONSE }
+        val TRIP_A = when { is2649 -> "Lcrhu;"; is2647 -> "Lcres;"; else -> TRIP }
+        val TRIP_MODE_A = when { is2649 -> "Lcjty;"; is2647 -> "Lcjqs;"; else -> TRIP_MODE }
+        val POLYLINE_A = when { is2649 -> "Lbkbe;"; is2647 -> "Lbjws;"; else -> POLYLINE }
+        val POINT_A = when { is2649 -> "Lbkaz;"; is2647 -> "Lbjwm;"; else -> POINT }
+        val LAT_LNG_A = when { is2649 -> "Lbkas;"; is2647 -> "Lbjwf;"; else -> LAT_LNG }
+        val VIA_A = when { is2649 -> "Lyjk;"; is2647 -> "Lygl;"; else -> VIA }
+        val OPTIONS_A = when { is2649 -> "Lcqzi;"; is2647 -> "Lcqwh;"; else -> "Lcqjz;" }
+        val OPTIONS_BODY_A = when { is2649 -> "Lcjts;"; is2647 -> "Lcjqm;"; else -> "Lcjfo;" }
+        val BODY_LIST_A = when { is2649 -> "Lcnry;"; is2647 -> "Lcnou;"; else -> "Lcncl;" }
+        val SESSION_KEY_A = when { is2649 -> "Layzp;"; is2647 -> "Layuh;"; else -> "Layje;" }
         // The request builder: its loop over the parameters' pass-through list.
         val builder = (mutableClassDefBy(BUILDER_A).methods.singleOrNull {
-            it.name == "d" && it.returnType == (if (is2647) "Lcnnx;" else "Lcnbo;") &&
+            it.name == "d" && it.returnType == (when { is2649 -> "Lcnrb;"; is2647 -> "Lcnnx;"; else -> "Lcnbo;" }) &&
                 it.parameterTypes.map { t -> t.toString() } ==
-                (if (is2647) listOf(PARAMS_A, "Lcqwq;", "Ljava/util/List;", "Lcqwi;", "Z")
-                else listOf(PARAMS_A, "Lcqki;", "Ljava/util/List;", "Lcqka;", "Z"))
+                (when {
+                    is2649 -> listOf(PARAMS_A, "Lcqzr;", "Ljava/util/List;", "Lcqzj;", "Z")
+                    is2647 -> listOf(PARAMS_A, "Lcqwq;", "Ljava/util/List;", "Lcqwi;", "Z")
+                    else -> listOf(PARAMS_A, "Lcqki;", "Ljava/util/List;", "Lcqka;", "Z")
+                })
         }) ?: throw PatchException("steer: request builder not found")
         val read = builder.implementation!!.instructions.withIndex().filter { (_, i) ->
             i.opcode == Opcode.IGET_OBJECT && ((i as ReferenceInstruction).reference as FieldReference).let {
@@ -169,8 +174,8 @@ internal val steerHookPatch = bytecodePatch(
             """
                 new-instance v0, $LAT_LNG_A
                 invoke-direct { v0, p0, p1, p2, p3 }, $LAT_LNG_A-><init>(DD)V
-                ${if (is2647) "const/16 v1, 0xc8" else ""}
-                invoke-static { v0, p4${if (is2647) ", v1" else ""} }, $VIA_A->a($LAT_LNG_A${if (is2647) "II" else "I"})$VIA_A
+                ${if (viaHasSecondInt) "const/16 v1, 0xc8" else ""}
+                invoke-static { v0, p4${if (viaHasSecondInt) ", v1" else ""} }, $VIA_A->a($LAT_LNG_A${if (viaHasSecondInt) "II" else "I"})$VIA_A
                 move-result-object v0
                 return-object v0
             """,

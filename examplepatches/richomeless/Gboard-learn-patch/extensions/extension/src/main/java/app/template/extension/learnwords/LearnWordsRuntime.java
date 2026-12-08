@@ -116,6 +116,24 @@ public final class LearnWordsRuntime {
         return STORE.size();
     }
 
+    /** Learned words with how many times each was typed, most used first: {String word, Integer count}. */
+    public static List<Object[]> learnedWordsWithCounts() {
+        List<Object[]> out = new ArrayList<>();
+        for (WordIndex.Entry entry : STORE.snapshot()) {
+            out.add(new Object[] {entry.display, entry.count});
+        }
+        return out;
+    }
+
+    /** The learned words as plain text, most used first (for the "View learned words" screen). */
+    public static List<String> learnedWordsList() {
+        List<String> out = new ArrayList<>();
+        for (WordIndex.Entry entry : STORE.snapshot()) {
+            out.add(entry.display);
+        }
+        return out;
+    }
+
     /** All learned words as a JSON backup. */
     public static String exportLearnedWords() throws org.json.JSONException {
         return WordBackup.toJson(STORE.snapshot());
@@ -310,7 +328,7 @@ public final class LearnWordsRuntime {
         }
         candidateClass = sample.getClass();
         ClassLoader loader = candidateClass.getClassLoader();
-        builderClass = Class.forName("owr", true, loader);
+        builderClass = Class.forName("ozj", true, loader);
         fText = candidateClass.getDeclaredField("a");
         fText.setAccessible(true);
         fSlot = candidateClass.getDeclaredField("l");

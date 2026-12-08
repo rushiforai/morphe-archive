@@ -2,7 +2,7 @@
 // In-app mode, part 2 (loaded after boot.js). Every change the editor stores is sent to Morphe's
 // own settings; Back and Restart go to the app.
 import "./app-pre.js"; import "./boot.js"; // run first: the files keep their old order (tools/esm/convert.js)
-import { INAPP } from "./env.js";
+import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
@@ -11,10 +11,13 @@ import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store,
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
-import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching,
-  openResult, commit, commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog,
-  leaveHost, restartDialog, pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys,
-  flushWarning } from "./list.js";
+import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker } from "./list.js";
+import { setPicker } from "./list-menu.js";
+import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
+import { searching, openResult, commit, commitAnswer } from "./list-search.js";
+import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
+  pendingDialog } from "./list-popups.js";
+import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
@@ -31,30 +34,30 @@ if (INAPP) {
     changedPrefs.clear();
     fileSave();
     if (!Object.keys(PREF).length) return;
-    if (!started) { started = true; window.__snapCat && window.__snapCat(); carryPending(); return; }
-    if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
+    if (!started) { started = true; ext.snapCat && ext.snapCat(); carryPending(); return; }
+    if (MorpheApp.preview && keys.length && ext.simAnswer) setTimeout(ext.simAnswer, SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
-      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list.js)
+      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
-      try { if (sure) MorpheApp.setConfirmed(__morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(__morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
+      try { if (sure) MorpheApp.setConfirmed(ext.morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(ext.morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
     }
   };
   // Changes saved earlier that still wait for a restart (Morphe keeps the values YouTube runs with):
   // they count as changed from the start, so the restart prompt on leaving lists them again, and
-  // window.__pendingAtOpen holds them for the prompt shown when the editor opens.
-  window.__pendingAtOpen = [];
+  // pendingAtOpen holds them for the prompt shown when the editor opens.
+  const pendingAtOpen = [];
   function carryPending() {
     let p = {};
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = __editorKey(mk); if (k in PREF) { baseline[k] = p[mk]; __pendingAtOpen.push(k); } }
-    if (__pendingAtOpen.length) { renderBar(); pendingDialog(__pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
+    if (pendingAtOpen.length) { renderBar(); pendingDialog(pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
   }
   // Leaving with "Save for later": the values are already saved; Morphe keeps the list for next time.
   window.savePendingForLater = () => {
-    const o = {}; for (const k of pendingRestart()) o[__morpheKey(k)] = baseline[k];
+    const o = {}; for (const k of pendingRestart()) o[ext.morpheKey(k)] = baseline[k];
     try { MorpheApp.savePending(JSON.stringify(o)); } catch (e) { /* older app */ }
   };
   // "Reset": every change waiting for a restart goes back to the value YouTube runs with.
@@ -66,7 +69,7 @@ if (INAPP) {
   };
   // Morphe kept another value (a confirmation was declined, or the value was refused).
   window.morpheSetValue = (k, json) => {
-    k = __editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
+    k = ext.editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
     if (!(k in PREF)) return;
     try { loadPrefs({ [k]: JSON.parse(json) }); } catch (e) { return; }
     afterGlides(commit);
@@ -75,23 +78,23 @@ if (INAPP) {
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the
   // availability rule (which reads the native value, see applyLive) locks it.
   const catalogueParentsOk = classicParentsOk;
-  // The guess (Max, Dec 2: Channel tab filter opened only once its parent's toggle had landed, about 0.6 s after the
+  // The guess (Channel tab filter opened only once its parent's toggle had landed, about 0.6 s after the
   // tap, in the App view and on the phone; Morphe's answer is waited for, and the redraw then waits for the glide):
   // a change that turns the catalogue's verdict on a row (its rule and parents) around unlocks or locks that row at
   // once, in the same redraw as the tap, as the web preview does. Morphe's answer still has the last word: where it
   // agrees nothing is drawn again, where it differs the row follows it. A row the catalogue reads wrongly on this build
   // keeps Morphe's value until a change turns the catalogue's verdict on it.
-  const catNow = k => { const r = (window.__catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, ruleVal); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
+  const catNow = k => { const r = (ext.catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, ruleVal); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
   const ansCat = {}; // the catalogue's verdict on each row when Morphe last answered
   const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
-  const snapCat = () => { for (const k in __liveAvail) ansCat[k] = catNow(k); };
-  window.__snapCat = snapCat;
-  window.__availLive = k => (__liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : __liveAvail[k] !== false);
-  override("classicParentsOk", k => (__liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
+  const snapCat = () => { for (const k in ext.liveAvail) ansCat[k] = catNow(k); };
+  ext.snapCat = snapCat;
+  ext.availLive = k => (ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
+  override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   window.morpheAvailability = map => {
-    const shown = k => [__availLive(k), classicParentsOk(k)].join();
-    const before = {}; for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) before[k] = shown(k); }
-    for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) __liveAvail[k] = map[mk]; }
+    const shown = k => [ext.availLive(k), classicParentsOk(k)].join();
+    const before = {}; for (const mk in map) { const k = ext.editorKey(mk); if (k in ext.liveAvail) before[k] = shown(k); }
+    for (const mk in map) { const k = ext.editorKey(mk); if (k in ext.liveAvail) ext.liveAvail[k] = map[mk]; }
     snapCat();
     const changed = Object.keys(before).some(k => before[k] !== shown(k));
     if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)
@@ -100,20 +103,20 @@ if (INAPP) {
   // every saved change (store.save above) (the phone's answer comes back through the bridge a moment later)
   const SIM_ANSWER_MS = 120;
   if (MorpheApp.preview) {
-    const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], ruleVal) && catalogueParentsOk(k)); return m; };
-    window.__simAnswer = () => window.morpheAvailability(simMap());
-    window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; snapCat(); };
+    const simMap = () => { const m = {}; for (const k in ext.simRules || {}) m[k] = !!(evalRule(ext.simRules[k], ruleVal) && catalogueParentsOk(k)); return m; };
+    ext.simAnswer = () => window.morpheAvailability(simMap());
+    ext.simSeed = () => { for (const [k, v] of Object.entries(simMap())) ext.liveAvail[k] = v; snapCat(); };
     // a value set without a save (the checks set values straight) gets its answer too, once per change: on the phone
     // every change is saved, and Morphe answers each
     let simSeen = "", simDue = 0;
     (function simWatch() {
       const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(V(k))).join("|") : "";
-      if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; window.__simAnswer(); }, SIM_ANSWER_MS); }
+      if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; ext.simAnswer(); }, SIM_ANSWER_MS); }
       if (!sig) simSeen = "";
       requestAnimationFrame(simWatch);
     })();
   }
-  // The leave and reopen prompts (restartDialog, pendingDialog in list.js) run Morphe's own actions here.
+  // The leave and reopen prompts (restartDialog, pendingDialog in list-popups.js) run Morphe's own actions here.
   leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
   leaveHost.saveForLater = () => { savePendingForLater(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };
   leaveHost.reset = leaving => { resetPendingChanges(); if (leaving) { try { MorpheApp.close(); } catch (e) { /* ignore */ } } else snack("Changes reset"); };
@@ -124,12 +127,12 @@ if (INAPP) {
   // says whether the menu is the page, and nav.go moves the state and writes its <html> classes.
   const pickerToggle = setPicker;
   const menuTitle = document.createElement("div");
-  menuTitle.className = "menutitle"; menuTitle.setAttribute("aria-hidden", "true"); // no title (Max, Nov 30); it stays as the space that keeps Reset order at the right
+  menuTitle.className = "menutitle"; menuTitle.setAttribute("aria-hidden", "true"); // no title; it stays as the space that keeps Reset order at the right
   $("secPill").before(menuTitle);
   // Reset order (list.js, shown while the menu is open) sits between the title and search
   menuTitle.after($("barOrd"));
   $("secPill").onclick = null; $("secPill").removeAttribute("aria-haspopup"); $("secPill").tabIndex = -1;
-  // One owner for every motion between the menu page and a screen (Max, Nov 28: App > Miscellaneous, Back,
+  // One owner for every motion between the menu page and a screen (App > Miscellaneous, Back,
   // then Browsing quickly flashed the main menu over the new screen, and the opening animation was skipped).
   // The screen's growth took its card from the press recorded at pointerdown (cardTap). A tap that landed
   // while the Back motion was still finishing had no card (the menu behind a sliding screen takes no
@@ -160,7 +163,7 @@ if (INAPP) {
   const menuPart = x => (x && x.closest ? x.closest("#picker button, #picker [data-sec], #picker [data-group], #picker input, #picker a, #picker label") : null);
   // From the moment a Back swipe is let go the menu is the page, also where the old screen still slides
   // over it: a quick tap is aimed at the card that is about to be there.
-  // A press does not end the motion (Max's phone, Nov 28, recorded with the trace: it did, so the old
+  // A press does not end the motion (the phone, recorded with the trace: it did, so the old
   // screen vanished in one step and the plain menu, with its own top bar, was drawn for as long as the finger
   // was down, one frame, before the next screen began to grow: the flash). The motion goes on under the
   // finger; when the finger lifts, the click ends it, is aimed, and starts the growth in the same step, so
@@ -237,8 +240,8 @@ if (INAPP) {
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
-    if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list.js)
-    if (!on && window.__drawBehind) window.__drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
+    if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list-changes.js)
+    if (!on && ext.drawBehind) ext.drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
     stopGrow(); // a screen still growing out of its card is in place at once
     if ($("picker")._pop) $("picker")._pop.finish(); // and so is a menu still growing out of the Back arrow
     // the card just tapped, before the menu goes: its screen grows out of it (cardGrow)
@@ -261,12 +264,12 @@ if (INAPP) {
     // underneath). Closing: the menu doesn't shrink into a button, the screen grows from its card instead.
     pickerToggle(on, on ? (src === undefined ? null : src) : null);
     // the menu growing out of the Back arrow grows over the screen, which stays drawn under it until the menu
-    // covers it (Max's phone, Nov 30, recorded: the screen went at once, an empty frame, then the menu grew)
+    // covers it (the phone, recorded: the screen went at once, an empty frame, then the menu grew)
     const pop = on && $("picker")._pop;
     if (pop) { growPop = pop; nav.go("menuGrow", "out of " + (src.id || "a button")); pop.finished.catch(() => {}).then(() => { if (nav.is("menuGrow") && growPop === pop) nav.go("menu", "its growth ended"); /* (unless a newer one runs) */ }); }
     $("app").style.setProperty("--abh", document.querySelector(".appbar").offsetHeight + "px");
     // The top bar's parts that have just appeared fade in: with the screen's growth when there is one (they
-    // stood there at full strength while the screen was still unseen), else over a few frames. On Max's phone
+    // stood there at full strength while the screen was still unseen), else over a few frames. On the phone
     // (Nov 28, recorded) a part shown at once was sometimes drawn half-made on its first frame, as a
     // blurred blob without its icon; at no strength that frame is not seen.
     if (arrow && bm) {
@@ -285,7 +288,7 @@ if (INAPP) {
   }
   const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7, GROW_STEPS = 24, CUT_END = .94;
   let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
-  // A card opens its screen the way a popup opens from its button (Max, Nov 25: "cards on the main menu also
+  // A card opens its screen the way a popup opens from its button ("cards on the main menu also
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
   // place and with its round corners, and grows to the whole page with the soft spring while the menu stays
   // still underneath. Going back stays the Back swipe (or the arrow).
@@ -299,7 +302,7 @@ if (INAPP) {
       if (p.y >= limit) out.push(el); else if (depth < 2 && p.y + hh > limit) walk(el, depth + 1); } };
     walk($("list"), 0); out.forEach(el => el.classList.add("growlater")); return out;
   }
-  // How a card opens on this device (Max, Dec 3: "the glass intensity gets automatically adjusted ... the output of
+  // How a card opens on this device ("the glass intensity gets automatically adjusted ... the output of
   // this decision can also influence this part of the drawing work by performing cheapening tricks on lower end
   // devices"; he chose all levels). It follows the glass level the page already picked for the device (layout.js,
   // glassTier, lowered when frames are slow) in every design, and the low-end device check:
@@ -320,7 +323,7 @@ if (INAPP) {
     if (ed._grow) ed._grow.cancel();
     nav.go("growing", "out of its card");
     const lvl = growLevel(), app = $("app"); app.dataset.grow = lvl; // (app.css: what rests while it grows)
-    // Max, Nov 26 evening: the top two cards began their growth at the top edge of the menu, not at their
+    // the top two cards began their growth at the top edge of the menu, not at their
     // own. The screen started at the card's width but at its own tall shape, centred on the card: far taller
     // than the card, so over the top cards it ran past the menu's top (and past the bottom over the lowest).
     // It now starts as the card exactly: scaled to the card's width, centred on it, and cut to the card's
@@ -330,11 +333,11 @@ if (INAPP) {
     const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
     const cut = Math.max(0, (h - r.height / k / s0) / 2) / h; // (the share of the screen's height cut off at the top and at the bottom)
     ed.style.transformOrigin = "50% 50%";
-    // The card's shape is not a clip that changes every frame (Max, Dec 1: "opening most of the cards appears
+    // The card's shape is not a clip that changes every frame ("opening most of the cards appears
     // sluggish"; the emulator, measured: the rounded clip-path made the WebView raster the whole screen again at
     // every frame of the growth, 33 to 50 ms frames). Only transforms and opacity move; the cut ends a little
     // before the growth (CUT_END) so the soft spring's overshoot past the end does not open a gap.
-    // Max, Dec 3 (card opens still hitch, App on its Snackbar tab most): the content's stretch (#scroller scaleY up to
+    // (card opens still hitch, App on its Snackbar tab most): the content's stretch (#scroller scaleY up to
     // about 2) made the WebView draw it again and again at new sizes while it grew (headless: twice the raster work
     // of the same growth without it; the emulator: 2.5 times the GPU images on a later App open). The card's shape
     // is now cut by two clips that only slide: the screen (overflow, its bottom corners) slides up by half the cut and
@@ -353,12 +356,12 @@ if (INAPP) {
         opacity: Math.min(1, p / .22) });
       kfSc.push({ offset: p, transform: `translateY(${2 * t}px)` });
     }
-    // The corners stay the card's own size for the whole growth, so they are drawn once (Max, Dec 2: still not smooth;
+    // The corners stay the card's own size for the whole growth, so they are drawn once (still not smooth;
     // the emulator, measured: the corners opening out frame by frame made the WebView paint and raster the screen
     // again at every frame, about 200 ms of GPU work per open, 33 to 117 ms frames). They go when it ends. (The top
     // two on the content's clip, the bottom two on the screen.)
     if (lvl !== "low") ed.style.borderRadius = sc.style.borderRadius = rad + "px";
-    // Max, Dec 3 ("229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load
+    // ("229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load
     // immediately after it ends"): the list below the first screen was drawn too, while the screen grew (headless:
     // the list's layer was most of each open's raster work, Watch page 176 of 261 tiles, though the growth shows the
     // top of the screen only). The parts of the list that start below the screen are left undrawn until it ends.
@@ -366,19 +369,19 @@ if (INAPP) {
     const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
     const clip = motion.play(sc, "clip", kfSc, timing);
     a._clip = clip;
-    // Max, Nov 26 (every card: "animates open and then pops/flashes"). The new screen is drawn in the same
+    // (every card: "animates open and then pops/flashes"). The new screen is drawn in the same
     // moment, so the first frame came late and the growth was already halfway (46% -> 82% in one frame):
     // it now waits, as the card, until the first frame is drawn and starts from there.
     __trace.mark("grow", `waits as the card at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     a.pause(); clip.pause(); bar.forEach(x => x.pause());
     liquidSync(0); // the new screen's glass, dealt now while it waits as the card (layout.js liquidSoon waits for the end)
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.forEach(x => x.play()); if (ed._grow === a) { a.play(); clip.play(); __trace.mark("grow", "plays"); covered(); } }));
-    // Max's phone, Nov 29 (recorded with debug off, then traced): a tap within about 0.6 s of a Back showed
+    // (recorded with debug off, then traced): a tap within about 0.6 s of a Back showed
     // the whole menu for one frame near the end of the growth. At about 92% the WebView makes a new mask for
     // the screen's card-shaped clip, and after a Back it was sometimes drawn before it was ready: for that
     // frame the screen was not drawn and the menu under it showed through. By GROWN_AT the screen covers the
     // menu, which then is put away (html.grown, app.css), so nothing is left to show through.
-    // Max, Dec 3 (the preview's top two corners flashed twice next to its rounded top): the soft spring takes the
+    // (the preview's top two corners flashed twice next to its rounded top): the soft spring takes the
     // screen past the whole page and back, so its round corners came into view once on the way out and once on the
     // way back, and after GROWN_AT the menu behind them is put away, so they showed the black page under it. The
     // corners now go square as soon as the screen first reaches the page's whole width (it is the page's size then,
@@ -403,12 +406,12 @@ if (INAPP) {
   const searchOpen = openResult;
   override("openResult", k => { const s = nav.menu && sectionOf(k); if (s && s !== section) quickSection(s); setMenu(false); searchOpen(k); });
 
-  // Leaving the editor (Max, Nov 25: "too abrupt", the window went white and then animated): the editor
+  // Leaving the editor ("too abrupt", the window went white and then animated): the editor
   // shrinks a little and fades into the dark background first, and the app then closes Morphe's settings
   // over a dark screen (WebEditorDialog.leaveSettings). A Back swipe on the menu page (leavePeek below)
   // follows the finger the same way before it lets go.
   const phone = $("app"); // (#phone and #devwrap are pinned with transform: none !important in app.css)
-  // Timing (Max, Dec 5: "match the official YouTube app navigation timing"): YouTube opens and closes its screens with
+  // Timing ("match the official YouTube app navigation timing"): YouTube opens and closes its screens with
   // Android's own activity motion (frameworks/base core/res/res/anim activity_open_enter / activity_close_exit): the
   // move runs 450 ms on fast_out_extra_slow_in, and the screen fades in 50 to 133 ms in (out 35 to 118 ms in on
   // closing), linearly. The editor keeps its own shape (it grows from 90% with round corners, shrinks back on
@@ -446,12 +449,15 @@ if (INAPP) {
     const a = motion.play(phone, "inout", [{ transform: AWAY.transform, borderRadius: AWAY.borderRadius }, { transform: "scale(1)", borderRadius: "0px" }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN });
     motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
-    a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; };
+    a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; drawBehindSoon(); };
   };
-  window.__inoutTiming = { MOVE_MS, FADE_IN, FADE_OUT, EXTRA_SLOW_IN }; // (the checks read it)
+  // The screen behind the menu (its preview and list, boot.js) is drawn once the editor has grown in, never during
+  // the growth: drawn 400 ms after ready it landed in the growth's last frames as one 66-100 ms frame (phone rounds
+  // entry2 to entry4, Dec 7), once the app began showing the editor a few frames after ready.
+  const drawBehindSoon = () => setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, 60);
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
-    if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list.js)
+    if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list-changes.js)
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };
@@ -467,11 +473,11 @@ if (INAPP) {
   // Action rows (import / export, export logs, links...): a tap runs Morphe's own row, so its
   // dialog or screen opens exactly as in the regular settings. Search results lead to them too.
   const runAction = k => { try { MorpheApp.action(k); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
-  window.__morpheAction = runAction;
-  // Import / Export opens as one of the editor's dialogs, in the editor's design and motion (Max, Nov 25:
-  // Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
+  ext.morpheAction = runAction;
+  // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
+  // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
-  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list.js ACTION_ROWS run)
+  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list-dialogs.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
   // imported text on Save (AbstractPreferenceFragment.importSettingsText, Setting.importFromJSON),
   // and Morphe may add more such rows. When the editor gets the screen back after one (its dialog or a
@@ -482,7 +488,7 @@ if (INAPP) {
   // app calls morpheReloadValues itself once it has noted them.
   // A simple dialog of Morphe's own (a row's "Reset?", a value to type), opened by one of its rows: the app
   // keeps it open but unseen and hands its title, texts, fields and buttons over, and the editor shows it as
-  // one of its own dialogs, growing out of the row that was tapped (Max, Nov 28: "Videos hidden, all time"
+  // one of its own dialogs, growing out of the row that was tapped ("Videos hidden, all time"
   // opened a plain white box; every such box should follow the redesign). A button here presses Morphe's
   // button with what was typed, so Morphe's own code does the work; leaving the dialog cancels Morphe's.
   // Returns true: the app shows Morphe's dialog itself when the page does not answer.
@@ -513,13 +519,13 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = __editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = ext.editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = __editorKey(mk); if (k in PREF) baseline[k] = p[mk]; }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF) baseline[k] = p[mk]; }
     if (any) commit(); else if (pendingRestart().length !== had) renderBar();
   };
   const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); };
@@ -527,13 +533,13 @@ if (INAPP) {
   document.addEventListener("visibilitychange", backFromAction);
   document.addEventListener("click", e => {
     const row = e.target.closest("#list [data-row]");
-    if (!row || !__liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
-    // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now": Max,
-    // Dec 2, Custom font file): the tap goes on as on any locked card, which says what unlocks it
+    if (!row || !ext.liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
+    // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now":
+    // Custom font file): the tap goes on as on any locked card, which says what unlocks it
     if (!parentsOk(row.dataset.row)) return;
     e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
   }, true);
-  // Back swipe, iOS-like (Max, Nov 24, every design): while the Back gesture is held on a screen, the
+  // Back swipe, iOS-like (every design): while the Back gesture is held on a screen, the
   // screen follows the finger sideways with a shadow on its edge, and the card menu comes in behind it
   // from a little to the side (parallax) and brightens. Letting go slides the screen the rest of the way
   // and the menu takes over; swiping back in springs it back (--spring). The app forwards the system
@@ -548,10 +554,10 @@ if (INAPP) {
   const peekW = () => (peek && peek.w) || ed.offsetWidth || innerWidth;
   // f: how far the screen has gone (0 = in place, 1 = gone)
   // the screen's own top bar parts (its icon, Reset, Original / Morphe) leave with the screen: they fade as it
-  // slides away, on the same clock, the way they fade in with its growth (Max, Nov 30: on Back they stood still
+  // slides away, on the same clock, the way they fade in with its growth (on Back they stood still
   // for the whole slide and then swapped in one step)
   const barParts = () => [...document.querySelectorAll(".appbar .secpill, .appbar #btnReset, .appbar .seg")];
-  // ...and the menu's own top bar comes in on that clock (Max, Nov 30: leaving a card, the main menu's bar
+  // ...and the menu's own top bar comes in on that clock (leaving a card, the main menu's bar
   // changed out of time with the slide; the phone: search jumped to the right edge in one frame after it).
   // barMorph holds the bar in the screen's layout (.barmorph, app.css) while search moves to where the menu
   // puts it and Reset order fades in at its menu place; at f = 1 it looks exactly like the menu's bar, which
@@ -560,7 +566,7 @@ if (INAPP) {
   // Where the menu puts them is worked out from the bar alone (search last at its right edge, Reset order just
   // before it, both centred in the bar), with the class on the bar only: trying the menu's layout on the
   // whole page (classes on html) restyled every row of the screen at the swipe's first frame, a hitch at the
-  // start of every Back on a long screen (Max, Nov 30: the App card, also when swiping slowly).
+  // start of every Back on a long screen (the App card, also when swiping slowly).
   const barMorphStart = () => {
     barMorphEnd();
     const bar = document.querySelector(".appbar"), sr = $("btnSearch"), o = $("barOrd");
@@ -579,7 +585,7 @@ if (INAPP) {
     bm = { sr, o, bar, dx: (s1 - s0.left) / k, base: +os.opacity || 1, fades: f && bk ? [o, f] : [o] }; bm.fades.forEach(x => { x._bmBase = +getComputedStyle(x).opacity || 1; }); /* each from its own look: a greyed Reset order stays greyed */
     sr.style.transition = "none"; bm.fades.forEach(x => { x.style.transition = "none"; }); // it follows the finger itself (its press spring made it trail)
   };
-  // The screen's parts and the menu's parts take turns, never both at once (Max, Dec 1: "top bar animation is
+  // The screen's parts and the menu's parts take turns, never both at once ("top bar animation is
   // broken when leaving a card back to main menu"; the emulator, recorded: Disable redesign faded in over the
   // half-faded screen pill at the same place, Reset order over Original / Morphe, and search slid over Reset
   // while it was still there, three labels stacked for 5 frames). The screen's parts are gone by BAR_OUT of
@@ -620,7 +626,7 @@ if (INAPP) {
     if (typeof x === "number" && isFinite(x)) return Math.min(1, Math.max(0, (peek.edge === 1 ? peek.x - x : x - peek.x) / peekW()));
     return Math.min(1, Math.max(0, p)) * .45; // an older app: the progress only
   };
-  // Back to the plain page in one frame, with nothing transitioning (Max, Nov 24: a back swipe started and
+  // Back to the plain page in one frame, with nothing transitioning (a back swipe started and
   // then cancelled flashed the screen, and a see-through copy of the menu faded out over it: the menu went
   // back above the screen while its closing fade, and its cards' fades, still ran). closeMenu: the menu
   // behind is put away at once (a cancelled swipe); otherwise it stays as the page (the swipe went through).
@@ -778,6 +784,6 @@ if (INAPP) {
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
   requestAnimationFrame(() => requestAnimationFrame(() => {
     try { MorpheApp.ready(); } catch (e) { /* older app */ }
-    setTimeout(() => { if (window.__drawBehind) window.__drawBehind(); }, 400);
+    setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)
   }));
 }

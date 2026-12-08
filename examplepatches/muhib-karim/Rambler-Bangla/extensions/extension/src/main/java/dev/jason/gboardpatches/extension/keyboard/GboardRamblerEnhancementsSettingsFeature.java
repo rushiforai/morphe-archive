@@ -34,6 +34,13 @@ public final class GboardRamblerEnhancementsSettingsFeature
     }
 
     @Override
+    public String getEntryBadge(Context context) {
+        android.content.SharedPreferences prefs = GboardRamblerKeyboardPrefs.preferencesOrNull(context);
+        boolean banglaOn = prefs == null || prefs.getBoolean("pref_rambler_bangla_enabled", true);
+        return banglaOn ? "Bangla ON" : "Hub";
+    }
+
+    @Override
     public int getEntryIcon() {
         return GboardPatchesIcons.TRANSLATE;
     }

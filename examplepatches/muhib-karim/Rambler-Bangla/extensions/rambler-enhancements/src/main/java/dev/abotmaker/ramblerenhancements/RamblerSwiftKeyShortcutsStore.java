@@ -33,6 +33,7 @@ public final class RamblerSwiftKeyShortcutsStore {
         public final String trigger;
         public final String expansion;
         public final boolean pinned;
+        final String lowerTrigger;
 
         public Shortcut(String trigger, String expansion) {
             this(trigger, expansion, false);
@@ -42,6 +43,7 @@ public final class RamblerSwiftKeyShortcutsStore {
             this.trigger = trigger;
             this.expansion = expansion;
             this.pinned = pinned;
+            this.lowerTrigger = trigger == null ? null : trigger.toLowerCase(Locale.US);
         }
     }
 
@@ -59,6 +61,7 @@ public final class RamblerSwiftKeyShortcutsStore {
 
     private static final Object LOCK = new Object();
     private static Map<String, Shortcut> cachedShortcuts;
+    private static volatile List<Shortcut> cachedSnapshot;
     private static boolean cacheLoaded;
     private static SharedPreferences cachedPrefs;
     private static boolean cacheLoadedFromFallbackDe;
@@ -82,7 +85,17 @@ public final class RamblerSwiftKeyShortcutsStore {
     public static List<Shortcut> readShortcuts(Context context) {
         synchronized (LOCK) {
             ensureLoadedLocked(context);
-            return new ArrayList<Shortcut>(cachedShortcuts.values());
+            List<Shortcut> snapshot = cachedSnapshot;
+            if (snapshot == null) {
+                if (cachedShortcuts.isEmpty()) {
+                    snapshot = Collections.emptyList();
+                } else {
+                    snapshot = Collections.unmodifiableList(
+                            new ArrayList<Shortcut>(cachedShortcuts.values()));
+                }
+                cachedSnapshot = snapshot;
+            }
+            return snapshot;
         }
     }
 
@@ -146,6 +159,7 @@ public final class RamblerSwiftKeyShortcutsStore {
                     ? explicitPinned.booleanValue()
                     : (existing != null && existing.pinned);
             cachedShortcuts.put(key, new Shortcut(trigger, expansion, pinned));
+            cachedSnapshot = null;
             persistLocked(context, false);
             return true;
         }
@@ -166,6 +180,7 @@ public final class RamblerSwiftKeyShortcutsStore {
                 return false;
             }
             cachedShortcuts.put(key, new Shortcut(existing.trigger, existing.expansion, pinned));
+            cachedSnapshot = null;
             return persistLocked(context, true);
         }
     }
@@ -240,6 +255,7 @@ public final class RamblerSwiftKeyShortcutsStore {
             if (cachedShortcuts.remove(key) == null) {
                 return false;
             }
+            cachedSnapshot = null;
             persistLocked(context, false);
             return true;
         }
@@ -251,6 +267,7 @@ public final class RamblerSwiftKeyShortcutsStore {
         }
         synchronized (LOCK) {
             cachedShortcuts = new LinkedHashMap<String, Shortcut>();
+            cachedSnapshot = Collections.emptyList();
             cacheLoaded = true;
             cachedPrefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
             cacheLoadedFromFallbackDe = false;
@@ -265,6 +282,7 @@ public final class RamblerSwiftKeyShortcutsStore {
         }
         synchronized (LOCK) {
             cachedShortcuts = new LinkedHashMap<String, Shortcut>();
+            cachedSnapshot = null;
             cacheLoaded = true;
             cachedPrefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
             cacheLoadedFromFallbackDe = false;
@@ -293,6 +311,7 @@ public final class RamblerSwiftKeyShortcutsStore {
     static void resetCacheForTesting() {
         synchronized (LOCK) {
             cachedShortcuts = null;
+            cachedSnapshot = null;
             cacheLoaded = false;
             cachedPrefs = null;
             cacheLoadedFromFallbackDe = false;
@@ -375,39 +394,64 @@ public final class RamblerSwiftKeyShortcutsStore {
             return null;
         }
         String lowerToken = token.toLowerCase(Locale.US);
-        List<Shortcut> exactPinned = new ArrayList<Shortcut>(2);
-        List<Shortcut> exactUnpinned = new ArrayList<Shortcut>(2);
-        List<Shortcut> prefixPinned = new ArrayList<Shortcut>(4);
-        List<Shortcut> prefixUnpinned = new ArrayList<Shortcut>(4);
-        for (Shortcut s : shortcuts) {
+        int tokenLen = lowerToken.length();
+        List<Shortcut> exactPinned = null;
+        List<Shortcut> exactUnpinned = null;
+        List<Shortcut> prefixPinned = null;
+        List<Shortcut> prefixUnpinned = null;
+        int total = 0;
+        for (int i = 0, n = shortcuts.size(); i < n; i++) {
+            Shortcut s = shortcuts.get(i);
             if (s == null || s.trigger == null || s.expansion == null) {
                 continue;
             }
-            String lowerTrig = s.trigger.toLowerCase(Locale.US);
+            String lowerTrig = s.lowerTrigger != null
+                    ? s.lowerTrigger
+                    : s.trigger.toLowerCase(Locale.US);
             if (lowerTrig.equals(lowerToken)) {
                 if (s.pinned) {
+                    if (exactPinned == null) {
+                        exactPinned = new ArrayList<Shortcut>(2);
+                    }
                     exactPinned.add(s);
                 } else {
+                    if (exactUnpinned == null) {
+                        exactUnpinned = new ArrayList<Shortcut>(2);
+                    }
                     exactUnpinned.add(s);
                 }
-            } else if (lowerToken.length() >= 2 && lowerTrig.startsWith(lowerToken)) {
+                total++;
+            } else if (tokenLen >= 2 && lowerTrig.startsWith(lowerToken)) {
                 if (s.pinned) {
+                    if (prefixPinned == null) {
+                        prefixPinned = new ArrayList<Shortcut>(4);
+                    }
                     prefixPinned.add(s);
                 } else {
+                    if (prefixUnpinned == null) {
+                        prefixUnpinned = new ArrayList<Shortcut>(4);
+                    }
                     prefixUnpinned.add(s);
                 }
+                total++;
             }
         }
-        int total = exactPinned.size() + exactUnpinned.size()
-                + prefixPinned.size() + prefixUnpinned.size();
         if (total == 0) {
             return null;
         }
         List<Shortcut> combined = new ArrayList<Shortcut>(Math.min(maxResults, total));
-        appendUpTo(combined, exactPinned, maxResults);
-        appendUpTo(combined, exactUnpinned, maxResults);
-        appendUpTo(combined, prefixPinned, maxResults);
-        appendUpTo(combined, prefixUnpinned, maxResults);
+        if (exactPinned != null) {
+            appendUpTo(combined, exactPinned, maxResults);
+        }
+        if (exactUnpinned != null) {
+            appendUpTo(combined, exactUnpinned, maxResults);
+        }
+        if (prefixPinned != null) {
+            appendUpTo(combined, prefixPinned, maxResults);
+        }
+        if (prefixUnpinned != null) {
+            appendUpTo(combined, prefixUnpinned, maxResults);
+        }
         return new ActiveMatch(token, token.length(), combined);
     }
 
@@ -542,6 +586,7 @@ public final class RamblerSwiftKeyShortcutsStore {
             return;
         }
         cachedShortcuts = new LinkedHashMap<String, Shortcut>();
+        cachedSnapshot = null;
         cacheLoaded = true;
         cachedPrefs = prefs;
         cacheLoadedFromFallbackDe = !ceAvailable;

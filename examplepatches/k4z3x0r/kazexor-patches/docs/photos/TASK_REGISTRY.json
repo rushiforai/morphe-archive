@@ -1,0 +1,33 @@
+{
+  "app": "Google Photos",
+  "brand": "Photos X0R",
+  "package": "com.google.android.apps.photos",
+  "clone_package": "com.google.android.apps.photos.x0r",
+  "target_version": "8.3.0.1035852144",
+  "target_version_code": 52801740,
+  "target_apk_sha256": "581bbebc6f99754a9406ab3f73bf10dba8d0294539ab7300a37f478cd67f7249",
+  "patch_count": 30,
+  "feature_count": 29,
+  "default_enabled_count": 20,
+  "status": "VERIFIED_DUAL_DEVICE_AUDITED",
+  "devices_verified": [
+    {
+      "serial": "127.0.0.1:16544",
+      "model": "ASUS_AI2205_A",
+      "sdk": 32,
+      "abi": "x86_64",
+      "non_root": true,
+      "configs": ["ConfigB_Stock27", "ConfigC_Clone30"],
+      "fatals": 0
+    },
+    {
+      "serial": "49d8c506",
+      "model": "22081212G",
+      "sdk": 35,
+      "abi": "arm64-v8a",
+      "configs": ["ConfigC_Clone30_ARM64"],
+      "stock_untouched": "8.2.1.1030128190",
+      "fatals": 0
+    }
+  ]
+}

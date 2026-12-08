@@ -183,6 +183,11 @@ public final class ConversationMenuRegistry {
         return false;
     }
 
+    /** Baked to {@code true} by {@code LocalMessageReminderPatch} when applied. */
+    public static boolean isRemindersPatchApplied() {
+        return false;
+    }
+
     private static volatile boolean defaultsRegistered;
 
     /** Best-effort display title extractor from a Zalo conversation row model, falling back to convId. */
@@ -216,6 +221,7 @@ public final class ConversationMenuRegistry {
                 if (isChatExporterPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ChatExporter", "registerConversationMenu");
                 if (isSendGuardPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ConfirmSendGuard", "registerConversationMenu");
                 if (isPerContactSoundPatchApplied()) tryRegister("app.zaxor.extension.zalo.sound.PerContactSounds", "registerConversationMenu");
+                if (isRemindersPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.MessageReminders", "registerConversationMenu");
             } finally {
                 defaultsRegistered = true;
             }

@@ -1,0 +1,45 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "diagnostics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 20,
+            "start": 9
+          },
+          "note": "Documented patch, target version and removeTracking option.",
+          "path": "docs/adobe-reader/patches.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-adobe-reader-001",
+      "metadataSha256": null,
+      "optionPredicate": [
+        {
+          "key": "removeTracking",
+          "value": true
+        }
+      ],
+      "packageName": "com.adobe.reader",
+      "patchId": "Remove Ads and Tracking",
+      "recordedAt": "2026-11-27T08:39:10Z",
+      "scopeNote": "Documentation describes removeTracking as targeting Firebase Performance. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "26.9.2.50367",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.adobe.reader",
+  "schemaVersion": 1
+}

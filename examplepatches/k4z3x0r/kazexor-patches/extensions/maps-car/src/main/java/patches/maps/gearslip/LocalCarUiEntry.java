@@ -132,10 +132,20 @@ public final class LocalCarUiEntry {
     public void onStop(){started=false;}
     public void onConfigurationChanged(Configuration configuration){
         Resources resources=decorContext.getResources();DisplayMetrics metrics=new DisplayMetrics();metrics.setTo(resources.getDisplayMetrics());
-        try{android.view.Display display=decorContext.getDisplay();if(display!=null)display.getRealMetrics(metrics);}catch(UnsupportedOperationException noDisplay){/* JVM/application contexts have no display. */}
+        try{android.view.Display display=resolveDisplayCompat(decorContext);if(display!=null)display.getRealMetrics(metrics);}catch(Throwable noDisplay){/* JVM/application contexts or API 29 contexts without display. */}
         if(configuration.densityDpi>0){metrics.densityDpi=configuration.densityDpi;metrics.density=configuration.densityDpi/160f;metrics.scaledDensity=metrics.density*(configuration.fontScale>0?configuration.fontScale:1);}
         resources.updateConfiguration(configuration,metrics);
         root.dispatchConfigurationChanged(configuration);root.requestLayout();
+    }
+    private static android.view.Display resolveDisplayCompat(android.content.Context ctx){
+        if(android.os.Build.VERSION.SDK_INT>=30){return ctx.getDisplay();}
+        Object wm=ctx.getSystemService(android.content.Context.WINDOW_SERVICE);
+        if(wm instanceof android.view.WindowManager){
+            @SuppressWarnings("deprecation")
+            android.view.Display d=((android.view.WindowManager)wm).getDefaultDisplay();
+            return d;
+        }
+        return null;
     }
     public void onSaveInstanceState(Bundle state){
         state.putBoolean("appContentFocusable",content.getDescendantFocusability()!=ViewGroup.FOCUS_BLOCK_DESCENDANTS);

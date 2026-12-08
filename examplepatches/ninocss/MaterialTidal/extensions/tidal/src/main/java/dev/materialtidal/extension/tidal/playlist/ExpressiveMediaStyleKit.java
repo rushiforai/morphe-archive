@@ -8,12 +8,15 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
@@ -40,6 +43,10 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.core.view.ViewCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -49,6 +56,11 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import dev.materialtidal.extension.tidal.cache.CoverPaletteCache;
+import dev.materialtidal.extension.tidal.cache.DynamicCacheConfig;
+import dev.materialtidal.extension.tidal.cache.DynamicCacheRegistry;
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
+import dev.materialtidal.extension.tidal.theme.ExpressiveBlurKit;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
@@ -63,6 +75,7 @@ public final class ExpressiveMediaStyleKit {
     private static final WeakHashMap<View, Boolean> ROUNDED_ROW_ARTWORK = new WeakHashMap<>();
     private static final WeakHashMap<View, Integer> STYLED_CLEAN_ROW_ACCENT = new WeakHashMap<>();
     private static final WeakHashMap<View, ViewGroup> CONNECTED_PRESS_ROWS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> STYLED_COLLECTION_PAGES = new WeakHashMap<>();
 
     // Cached resource & reflection handles
     private static String cachedDlSpacePkg;
@@ -115,6 +128,7 @@ public final class ExpressiveMediaStyleKit {
         private final Runnable onUpdated;
         private ValueAnimator animator;
         private Drawable lastDrawable;
+        private String mediaKey;
         private boolean destroyed;
         private boolean firstApplied;
         private Runnable onFirstApplied;
@@ -122,6 +136,11 @@ public final class ExpressiveMediaStyleKit {
         public PaletteTransitionController(Runnable onUpdated) {
             this.onUpdated = onUpdated;
             copyPalette(active, target);
+        }
+
+        /** Optional stable media/cover identifier for O(1) palette cache lookups. */
+        public void setMediaKey(String mediaKey) {
+            this.mediaKey = mediaKey;
         }
 
         /** Invoked once, right after the first (non-animated) cover/Monet palette was applied. */
@@ -135,9 +154,34 @@ public final class ExpressiveMediaStyleKit {
             }
             lastDrawable = drawable;
 
-            if (MaterialYouConfig.getPlaylistAccentMode() == MaterialYouConfig.PLAYLIST_ACCENT_MONET) {
+            int accentMode = MaterialYouConfig.getPlaylistAccentMode();
+            if (accentMode == MaterialYouConfig.PLAYLIST_ACCENT_MONET) {
                 animateTo(buildMonetPalette());
                 return;
+            }
+
+            final boolean usePaletteCache = DynamicCacheConfig.isPaletteCacheEnabled();
+            final String fullCacheKey;
+            if (usePaletteCache) {
+                String coverKey = (mediaKey != null && !mediaKey.isEmpty())
+                        ? mediaKey
+                        : CoverPaletteCache.fingerprintDrawable(drawable);
+                fullCacheKey = CoverPaletteCache.buildCacheKey(
+                        DynamicCacheRegistry.getThemeGeneration(),
+                        accentMode,
+                        coverKey
+                );
+                int[] cached = CoverPaletteCache.get(fullCacheKey);
+                if (cached != null) {
+                    DynamicCacheRegistry.recordPaletteHit();
+                    animateTo(paletteFromIntArray(cached));
+                    return;
+                }
+                if (fullCacheKey != null) {
+                    DynamicCacheRegistry.recordPaletteMiss();
+                }
+            } else {
+                fullCacheKey = null;
             }
 
             final Bitmap sample = createPaletteSampleBitmap(drawable);
@@ -148,6 +192,9 @@ public final class ExpressiveMediaStyleKit {
             ART_COLOR_EXECUTOR.execute(() -> {
                 try {
                     ExpressivePalette derived = derivePaletteFromSample(sample);
+                    if (fullCacheKey != null) {
+                        CoverPaletteCache.put(fullCacheKey, paletteToIntArray(derived), true);
+                    }
                     MAIN_HANDLER.post(() -> {
                         if (!destroyed) {
                             try {
@@ -644,6 +691,44 @@ public final class ExpressiveMediaStyleKit {
         dst.onSurfaceVariant = src.onSurfaceVariant;
         dst.outlineVariant = src.outlineVariant;
         dst.atmosphericTint = src.atmosphericTint;
+    }
+
+    private static int[] paletteToIntArray(ExpressivePalette p) {
+        return new int[]{
+                p.surfaceBase,
+                p.surfaceContainer,
+                p.surfaceContainerHigh,
+                p.primaryAccent,
+                p.onPrimary,
+                p.shuffleBg,
+                p.shuffleFg,
+                p.secondaryTileBg,
+                p.secondaryActiveBg,
+                p.secondaryOutline,
+                p.onSurface,
+                p.onSurfaceVariant,
+                p.outlineVariant,
+                p.atmosphericTint
+        };
+    }
+
+    private static ExpressivePalette paletteFromIntArray(int[] arr) {
+        ExpressivePalette p = new ExpressivePalette();
+        p.surfaceBase = arr[0];
+        p.surfaceContainer = arr[1];
+        p.surfaceContainerHigh = arr[2];
+        p.primaryAccent = arr[3];
+        p.onPrimary = arr[4];
+        p.shuffleBg = arr[5];
+        p.shuffleFg = arr[6];
+        p.secondaryTileBg = arr[7];
+        p.secondaryActiveBg = arr[8];
+        p.secondaryOutline = arr[9];
+        p.onSurface = arr[10];
+        p.onSurfaceVariant = arr[11];
+        p.outlineVariant = arr[12];
+        p.atmosphericTint = arr[13];
+        return p;
     }
 
     public static void lerpPalette(ExpressivePalette a, ExpressivePalette b, float t, ExpressivePalette out) {
@@ -1239,6 +1324,22 @@ public final class ExpressiveMediaStyleKit {
      * deliberately leaving {@code title} text color and typeface untouched so TIDAL's default
      * active-track highlight ({@code PlaybackTitleTextView}) remains native.
      */
+    private static String cachedTitlePkg;
+    private static int cachedIdTitle;
+
+    private static int getTitleId(Context ctx) {
+        if (ctx == null) {
+            return 0;
+        }
+        String pkg = ctx.getPackageName();
+        if (pkg != null && pkg.equals(cachedTitlePkg)) {
+            return cachedIdTitle;
+        }
+        cachedTitlePkg = pkg;
+        cachedIdTitle = getId(ctx, "title");
+        return cachedIdTitle;
+    }
+
     public static void styleCleanTrackRow(
             View itemView,
             ExpressivePalette palette,
@@ -1251,9 +1352,12 @@ public final class ExpressiveMediaStyleKit {
             return;
         }
 
-        if (!Boolean.TRUE.equals(ROUNDED_ROW_ARTWORK.get(itemView))) {
-            View rowArt = findView(itemView, idArtwork);
-            if (rowArt != null) {
+        View rowArt = findView(itemView, idArtwork);
+        if (rowArt != null) {
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                ExpressiveCoverShapeViews.attachTrackCover(
+                        rowArt, itemView, getTitleId(itemView.getContext()), idArtistName, density);
+            } else if (!Boolean.TRUE.equals(ROUNDED_ROW_ARTWORK.get(itemView))) {
                 setShapeableImageCornerRadiusIfSquare(rowArt, dpf(density, 12f), density);
                 ROUNDED_ROW_ARTWORK.put(itemView, Boolean.TRUE);
             }
@@ -1303,7 +1407,7 @@ public final class ExpressiveMediaStyleKit {
         }
     }
 
-    /** Styles a list/grid collection view (My Albums / My Artists) with Monet surfaces & rounded square cards. */
+    /** Styles a list/grid collection view (My Albums / My Artists / My Mixes / Videos / Downloads) with Monet top glow, edge-to-edge toolbar, progressive blur, and expressive cards. */
     public static void styleCollectionListPage(
             View rootView,
             ViewGroup toolbar,
@@ -1318,20 +1422,18 @@ public final class ExpressiveMediaStyleKit {
         float density = ctx.getResources().getDisplayMetrics().density;
         ExpressivePalette palette = buildMonetPalette();
 
-        rootView.setBackgroundColor(palette.surfaceBase);
-        if (recyclerView != null) {
-            recyclerView.setBackgroundColor(palette.surfaceBase);
-        }
         if (toolbar != null) {
-            toolbar.setBackgroundColor(palette.surfaceBase);
+            toolbar.setBackgroundColor(Color.TRANSPARENT);
+            toolbar.setElevation(0f);
             tintToolbarMenuAndNav(toolbar, palette.onSurface);
             for (int i = 0; i < toolbar.getChildCount(); i++) {
                 View child = toolbar.getChildAt(i);
                 if (child instanceof TextView) {
                     TextView tv = (TextView) child;
                     tv.setTextColor(palette.onSurface);
-                    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+                    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
                     tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+                    tv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
                 }
             }
         }
@@ -1346,21 +1448,69 @@ public final class ExpressiveMediaStyleKit {
             contentLoadingProgressBar.setIndeterminateTintList(ColorStateList.valueOf(palette.primaryAccent));
         }
 
-        if (recyclerView instanceof ViewGroup) {
+        if (Boolean.TRUE.equals(STYLED_COLLECTION_PAGES.get(rootView))) {
+            return;
+        }
+        STYLED_COLLECTION_PAGES.put(rootView, Boolean.TRUE);
+
+        attachCollectionSubpageEdgeToEdgeAndBlur(
+                rootView, toolbar, recyclerView, horizontalProgressBar, contentLoadingProgressBar, density);
+
+        if (toolbar != null) {
+            final ViewGroup tb = toolbar;
+            attachToolbarChromeAutoRefresh(tb, () -> {
+                ExpressivePalette live = buildMonetPalette();
+                tintToolbarMenuAndNav(tb, live.onSurface);
+                for (int i = 0; i < tb.getChildCount(); i++) {
+                    View c = tb.getChildAt(i);
+                    if (c instanceof TextView) {
+                        TextView tv = (TextView) c;
+                        tv.setTextColor(live.onSurface);
+                        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+                        tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+                    }
+                }
+            });
+            tb.post(() -> {
+                ExpressivePalette live = buildMonetPalette();
+                tintToolbarMenuAndNav(tb, live.onSurface);
+            });
+        }
+
+        if (recyclerView instanceof RecyclerView) {
             final int idArtwork = getId(ctx, "artwork");
             final int idAlbumArtwork = getId(ctx, "albumArtwork");
             final int idCover = getId(ctx, "cover");
+            final int idImage = getId(ctx, "image");
+            final RecyclerView rv = (RecyclerView) recyclerView;
+            rv.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+                @Override
+                public void onChildViewAttachedToWindow(View child) {
+                    if (child == null) {
+                        return;
+                    }
+                    styleCollectionRowChild(child, density, idArtwork, idAlbumArtwork, idCover, idImage);
+                }
+
+                @Override
+                public void onChildViewDetachedFromWindow(View child) {
+                }
+            });
+            for (int i = 0; i < rv.getChildCount(); i++) {
+                styleCollectionRowChild(rv.getChildAt(i), density, idArtwork, idAlbumArtwork, idCover, idImage);
+            }
+        } else if (recyclerView instanceof ViewGroup) {
+            final int idArtwork = getId(ctx, "artwork");
+            final int idAlbumArtwork = getId(ctx, "albumArtwork");
+            final int idCover = getId(ctx, "cover");
+            final int idImage = getId(ctx, "image");
             final ViewGroup vg = (ViewGroup) recyclerView;
             vg.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
                 @Override
                 public void onChildViewAdded(View parent, View child) {
-                    if (child == null) {
-                        return;
+                    if (child != null) {
+                        styleCollectionRowChild(child, density, idArtwork, idAlbumArtwork, idCover, idImage);
                     }
-                    // Safely rounds square album artwork while leaving circular artist avatars intact
-                    roundChildArtworkSafe(child, idArtwork, dpf(density, 14f), density);
-                    roundChildArtworkSafe(child, idAlbumArtwork, dpf(density, 14f), density);
-                    roundChildArtworkSafe(child, idCover, dpf(density, 14f), density);
                 }
 
                 @Override
@@ -1370,16 +1520,346 @@ public final class ExpressiveMediaStyleKit {
         }
     }
 
+    private static void attachCollectionSubpageEdgeToEdgeAndBlur(
+            View rootView,
+            ViewGroup toolbar,
+            View recyclerView,
+            ProgressBar horizontalProgressBar,
+            ProgressBar contentLoadingProgressBar,
+            float density
+    ) {
+        Context ctx = rootView.getContext();
+        int actionBarPx = dp(density, 56f);
+        TypedValue tv = new TypedValue();
+        if (ctx.getTheme().resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
+            int resolved = TypedValue.complexToDimensionPixelSize(tv.data, ctx.getResources().getDisplayMetrics());
+            if (resolved > 0) {
+                actionBarPx = resolved;
+            }
+        }
+        final int finalActionBarPx = actionBarPx;
+        final int[] statusBarInset = new int[]{Math.round(resolveStatusBarInsetPx(rootView, density))};
+        final int[] lastGlowInset = new int[]{-1};
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, null);
+        resetSubpageTopMarginAndPadding(rootView, true);
+        if (toolbar != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(toolbar, null);
+            toolbar.setOnApplyWindowInsetsListener(null);
+            resetSubpageTopMarginAndPadding(toolbar, false);
+        }
+
+        final View fallbackScrimView;
+        final View blurAnchorView;
+        final ExpressiveBlurKit.ExpressiveToolbarBlurView toolbarBlurView;
+        final ColorDrawable fallbackBg = new ColorDrawable(MaterialYouColorEngine.getSurfaceBase());
+        fallbackBg.setAlpha(0);
+
+        boolean canSetupConstraintBlur = rootView instanceof ViewGroup
+                && toolbar != null
+                && recyclerView instanceof RecyclerView
+                && rootView.getClass().getName().contains("ConstraintLayout");
+
+        if (canSetupConstraintBlur) {
+            ViewGroup rootGroup = (ViewGroup) rootView;
+            RecyclerView rv = (RecyclerView) recyclerView;
+            int initH = finalActionBarPx + statusBarInset[0];
+
+            removeFromParent(rv);
+            ViewGroup.MarginLayoutParams rvLp = createSubpageConstraintParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, true);
+            rvLp.topMargin = 0;
+            rootGroup.addView(rv, 0, rvLp);
+            rv.setBackgroundColor(Color.TRANSPARENT);
+            rv.setClipToPadding(false);
+
+            fallbackScrimView = new View(ctx);
+            fallbackScrimView.setBackground(fallbackBg);
+            blurAnchorView = new View(ctx);
+            blurAnchorView.setWillNotDraw(true);
+            toolbarBlurView = new ExpressiveBlurKit.ExpressiveToolbarBlurView(ctx);
+
+            int idx = 1;
+            removeFromParent(toolbar);
+            rootGroup.addView(fallbackScrimView, idx++,
+                    createSubpageConstraintParams(ViewGroup.LayoutParams.MATCH_PARENT, initH, false));
+            rootGroup.addView(blurAnchorView, idx++,
+                    createSubpageConstraintParams(ViewGroup.LayoutParams.MATCH_PARENT, initH, false));
+            rootGroup.addView(toolbarBlurView, idx++,
+                    createSubpageConstraintParams(ViewGroup.LayoutParams.MATCH_PARENT, initH, false));
+            rootGroup.addView(toolbar, idx,
+                    createSubpageConstraintParams(ViewGroup.LayoutParams.MATCH_PARENT, initH, false));
+
+            if (horizontalProgressBar != null) {
+                horizontalProgressBar.bringToFront();
+            }
+            if (contentLoadingProgressBar != null) {
+                contentLoadingProgressBar.bringToFront();
+            }
+            View placeholder = findView(rootView, getId(ctx, "placeholderView"));
+            if (placeholder != null) {
+                placeholder.setBackgroundColor(Color.TRANSPARENT);
+                placeholder.bringToFront();
+            }
+
+            toolbarBlurView.attach(rootGroup, blurAnchorView, rv);
+
+            final int[] scrollY = new int[]{0};
+            final float blurSpanPx = Math.max(1f, dpf(density, 48f));
+            rv.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrolled(RecyclerView recycler, int dx, int dy) {
+                    scrollY[0] = Math.max(0, scrollY[0] + dy);
+                    if (!recycler.canScrollVertically(-1)) {
+                        scrollY[0] = 0;
+                    }
+                    float collapse = clamp01(scrollY[0] / blurSpanPx);
+                    float bgFrac = smoothstep(0.05f, 1.0f, collapse);
+                    boolean useBlur = ExpressiveBlurKit.isHardwareBlurSupported()
+                            && MaterialYouConfig.isExpressiveBlurEnabled()
+                            && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+                    int surfaceBase = MaterialYouColorEngine.getSurfaceBase();
+                    toolbarBlurView.updateAppearance(useBlur ? bgFrac : 0f, surfaceBase);
+                    fallbackBg.setColor(surfaceBase);
+                    fallbackBg.setAlpha(useBlur ? 0 : Math.round(bgFrac * 255f));
+                }
+            });
+        } else {
+            fallbackScrimView = null;
+            blurAnchorView = null;
+            toolbarBlurView = null;
+        }
+
+        final Runnable applyInsetsLayout = () -> {
+            int resolved = Math.round(resolveStatusBarInsetPx(rootView, density));
+            if (resolved > 0) {
+                statusBarInset[0] = resolved;
+            }
+            int insetPx = statusBarInset[0];
+            if (insetPx != lastGlowInset[0] || rootView.getBackground() == null) {
+                lastGlowInset[0] = insetPx;
+                rootView.setBackground(createSubpageTopGlowBackground(insetPx + dp(density, 180f)));
+            }
+            int totalH = finalActionBarPx + insetPx;
+            if (toolbar != null) {
+                resetSubpageTopMarginAndPadding(toolbar, false);
+                ViewGroup.LayoutParams tlp = toolbar.getLayoutParams();
+                if (tlp != null && tlp.height != totalH) {
+                    tlp.height = totalH;
+                    toolbar.setLayoutParams(tlp);
+                }
+                if (toolbar.getMinimumHeight() != finalActionBarPx) {
+                    toolbar.setMinimumHeight(finalActionBarPx);
+                }
+                int padSide = dp(density, 12f);
+                if (toolbar.getPaddingStart() != padSide
+                        || toolbar.getPaddingTop() != insetPx
+                        || toolbar.getPaddingEnd() != padSide
+                        || toolbar.getPaddingBottom() != 0) {
+                    toolbar.setPaddingRelative(padSide, insetPx, padSide, 0);
+                }
+            }
+            if (fallbackScrimView != null) {
+                setSubpageViewHeight(fallbackScrimView, totalH);
+                setSubpageViewHeight(blurAnchorView, totalH);
+                setSubpageViewHeight(toolbarBlurView, totalH);
+            }
+            if (recyclerView instanceof RecyclerView) {
+                RecyclerView rv = (RecyclerView) recyclerView;
+                int padTop = totalH + dp(density, 4f);
+                int padBottom = Math.max(rv.getPaddingBottom(), dp(density, 16f));
+                if (rv.getPaddingTop() != padTop || rv.getPaddingBottom() != padBottom) {
+                    rv.setPaddingRelative(rv.getPaddingStart(), padTop, rv.getPaddingEnd(), padBottom);
+                }
+            }
+        };
+
+        applyInsetsLayout.run();
+        rootView.setOnApplyWindowInsetsListener((v, insets) -> {
+            resetSubpageTopMarginAndPadding(v, true);
+            if (toolbar != null) {
+                resetSubpageTopMarginAndPadding(toolbar, false);
+            }
+            int top = insets.getInsets(WindowInsets.Type.statusBars()).top;
+            if (top > 0 && top != statusBarInset[0]) {
+                statusBarInset[0] = top;
+                applyInsetsLayout.run();
+            }
+            return insets;
+        });
+        rootView.post(() -> {
+            applyInsetsLayout.run();
+            rootView.requestApplyInsets();
+        });
+    }
+
+    private static Drawable createSubpageTopGlowBackground(final int glowHeightPx) {
+        return new Drawable() {
+            private final Paint basePaint = new Paint();
+            private final Paint glowPaint = new Paint();
+            private int cachedStart;
+            private int cachedEnd;
+            private int cachedWidth = -1;
+            private int cachedGlowH = -1;
+            private LinearGradient cachedShader;
+
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                if (b.isEmpty()) {
+                    return;
+                }
+                int surfaceBase = MaterialYouColorEngine.getSurfaceBase();
+                int glowTop = MaterialYouColorEngine.getHomeAmbientGlowTopColor(
+                        MaterialYouConfig.getEffectiveHomeAmbientGlow());
+                basePaint.setColor(surfaceBase);
+                canvas.drawRect(b, basePaint);
+                if (glowTop == surfaceBase || glowHeightPx <= 0) {
+                    return;
+                }
+                int h = Math.min(b.height(), glowHeightPx);
+                if (cachedShader == null
+                        || cachedStart != glowTop
+                        || cachedEnd != surfaceBase
+                        || cachedWidth != b.width()
+                        || cachedGlowH != h) {
+                    cachedShader = new LinearGradient(
+                            b.left, b.top, b.left, b.top + h,
+                            glowTop, surfaceBase, Shader.TileMode.CLAMP);
+                    cachedStart = glowTop;
+                    cachedEnd = surfaceBase;
+                    cachedWidth = b.width();
+                    cachedGlowH = h;
+                }
+                glowPaint.setShader(cachedShader);
+                canvas.drawRect(b.left, b.top, b.right, b.top + h, glowPaint);
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                basePaint.setAlpha(alpha);
+                glowPaint.setAlpha(alpha);
+            }
+
+            @Override
+            public void setColorFilter(ColorFilter colorFilter) {
+                basePaint.setColorFilter(colorFilter);
+                glowPaint.setColorFilter(colorFilter);
+            }
+
+            @Override
+            public int getOpacity() {
+                return PixelFormat.OPAQUE;
+            }
+        };
+    }
+
+    private static void resetSubpageTopMarginAndPadding(View v, boolean clearPaddingTop) {
+        if (v == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams && ((ViewGroup.MarginLayoutParams) lp).topMargin != 0) {
+            ((ViewGroup.MarginLayoutParams) lp).topMargin = 0;
+            v.setLayoutParams(lp);
+        }
+        if (clearPaddingTop && v.getPaddingTop() != 0) {
+            v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
+        }
+    }
+
+    private static void removeFromParent(View v) {
+        if (v != null && v.getParent() instanceof ViewGroup) {
+            ((ViewGroup) v.getParent()).removeView(v);
+        }
+    }
+
+    private static void setSubpageViewHeight(View v, int targetH) {
+        if (v == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && lp.height != targetH) {
+            lp.height = targetH;
+            v.setLayoutParams(lp);
+        }
+    }
+
+    private static ViewGroup.MarginLayoutParams createSubpageConstraintParams(
+            int width,
+            int height,
+            boolean matchBottom
+    ) {
+        try {
+            Class<?> clpClass = Class.forName("androidx.constraintlayout.widget.ConstraintLayout$LayoutParams");
+            Constructor<?> ctor = clpClass.getConstructor(int.class, int.class);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) ctor.newInstance(width, height);
+            setSubpageIntField(clpClass, lp, "topToTop", 0);
+            setSubpageIntField(clpClass, lp, "topToBottom", -1);
+            setSubpageIntField(clpClass, lp, "startToStart", 0);
+            setSubpageIntField(clpClass, lp, "endToEnd", 0);
+            setSubpageIntField(clpClass, lp, "bottomToBottom", matchBottom ? 0 : -1);
+            return lp;
+        } catch (Throwable ignored) {
+            return new ViewGroup.MarginLayoutParams(width, height);
+        }
+    }
+
+    private static void setSubpageIntField(Class<?> cls, Object target, String fieldName, int value) {
+        try {
+            Field f = cls.getField(fieldName);
+            f.setInt(target, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void styleCollectionRowChild(
+            View child,
+            float density,
+            int idArtwork,
+            int idAlbumArtwork,
+            int idCover,
+            int idImage
+    ) {
+        roundChildArtworkSafe(child, idArtwork, dpf(density, 14f), density);
+        roundChildArtworkSafe(child, idAlbumArtwork, dpf(density, 14f), density);
+        roundChildArtworkSafe(child, idCover, dpf(density, 14f), density);
+        roundChildArtworkSafe(child, idImage, dpf(density, 14f), density);
+        if (child.isClickable() && child.getForeground() == null) {
+            ExpressivePalette live = buildMonetPalette();
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.RECTANGLE);
+            mask.setCornerRadius(dpf(density, 16f));
+            mask.setColor(0xFFFFFFFF);
+            RippleDrawable ripple = new RippleDrawable(
+                    ColorStateList.valueOf(MaterialYouColorEngine.withAlpha(live.primaryAccent, 0x26)),
+                    null,
+                    mask
+            );
+            child.setForeground(new InsetDrawable(ripple, dp(density, 6f), dp(density, 2f), dp(density, 6f), dp(density, 2f)));
+        }
+        MaterialYouColorEngine.adaptSubtreeForLightMode(child);
+    }
+
     private static void roundChildArtworkSafe(View itemRoot, int id, float radiusPx, float density) {
         View art = findView(itemRoot, id);
         if (art != null) {
-            setShapeableImageCornerRadiusIfSquare(art, radiusPx, density);
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                ExpressiveCoverShapeViews.attachCollectionCover(
+                        art, itemRoot, getTitleId(itemRoot.getContext()), density);
+            } else {
+                setShapeableImageCornerRadiusIfSquare(art, radiusPx, density);
+            }
         }
     }
 
     // ---- Interaction & Reflection Helpers ----
 
     public static void attachSpringPressEffect(View view) {
+        attachSpringPressEffect(view, null);
+    }
+
+    public static void attachSpringPressEffect(View view, final Runnable onTapUp) {
         if (view == null) {
             return;
         }
@@ -1404,6 +1884,9 @@ public final class ExpressiveMediaStyleKit {
                         .setDuration(220L)
                         .setInterpolator(new OvershootInterpolator(1.6f))
                         .start();
+                if (action == MotionEvent.ACTION_UP && onTapUp != null) {
+                    onTapUp.run();
+                }
             }
             return false;
         });
@@ -1587,51 +2070,56 @@ public final class ExpressiveMediaStyleKit {
         }
     }
 
+    /** Returns {@code true} if {@code imageView} is a {@code ShapeableImageView} with a circular shape. */
+    public static boolean isCircularShapeableImage(View imageView, float density) {
+        if (imageView == null) {
+            return false;
+        }
+        try {
+            ensureShapeReflection(imageView.getClass());
+            if (getShapeAppearanceMethod == null || getTopLeftCornerSizeMethod == null) {
+                return false;
+            }
+            Object model = getShapeAppearanceMethod.invoke(imageView);
+            if (model == null) {
+                return false;
+            }
+            Object cornerSize = getTopLeftCornerSizeMethod.invoke(model);
+            if (cornerSize != null) {
+                if (cornerSize.getClass().getName().contains("RelativeCornerSize")) {
+                    return true;
+                }
+                if (getCornerSizeRectFMethod != null) {
+                    // Probe at 100x100 so 50% RelativeCornerSize (50px >= 40px) is detected even when obfuscated or pre-layout.
+                    Object probeObj = getCornerSizeRectFMethod.invoke(cornerSize, new RectF(0f, 0f, 100f, 100f));
+                    if (probeObj instanceof Float && ((Float) probeObj) >= 40f) {
+                        return true;
+                    }
+                    float w = imageView.getWidth() > 0 ? imageView.getWidth() : dpf(density, 56f);
+                    float h = imageView.getHeight() > 0 ? imageView.getHeight() : dpf(density, 56f);
+                    Object szObj = getCornerSizeRectFMethod.invoke(cornerSize, new RectF(0f, 0f, w, h));
+                    if (szObj instanceof Float) {
+                        float existingR = (Float) szObj;
+                        if (existingR >= Math.min(w, h) * 0.40f) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /**
      * Rounds {@code ShapeableImageView} corners only if its current shape is NOT circular
      * (i.e. skips 50% {@code RelativeCornerSize} / circular artist avatars).
      */
     public static void setShapeableImageCornerRadiusIfSquare(View imageView, float radiusPx, float density) {
-        if (imageView == null) {
+        if (imageView == null || isCircularShapeableImage(imageView, density)) {
             return;
         }
-        try {
-            ensureShapeReflection(imageView.getClass());
-            if (getShapeAppearanceMethod == null || withCornerSizeFloatMethod == null || setShapeAppearanceMethod == null) {
-                return;
-            }
-            Object model = getShapeAppearanceMethod.invoke(imageView);
-            if (model == null) {
-                return;
-            }
-            if (getTopLeftCornerSizeMethod != null) {
-                Object cornerSize = getTopLeftCornerSizeMethod.invoke(model);
-                if (cornerSize != null) {
-                    if (cornerSize.getClass().getName().contains("RelativeCornerSize")) {
-                        return;
-                    }
-                    if (getCornerSizeRectFMethod != null) {
-                        // Probe at 100x100 so 50% RelativeCornerSize (50px >= 40px) is detected even when obfuscated or pre-layout.
-                        Object probeObj = getCornerSizeRectFMethod.invoke(cornerSize, new RectF(0f, 0f, 100f, 100f));
-                        if (probeObj instanceof Float && ((Float) probeObj) >= 40f) {
-                            return;
-                        }
-                        float w = imageView.getWidth() > 0 ? imageView.getWidth() : dpf(density, 56f);
-                        float h = imageView.getHeight() > 0 ? imageView.getHeight() : dpf(density, 56f);
-                        Object szObj = getCornerSizeRectFMethod.invoke(cornerSize, new RectF(0f, 0f, w, h));
-                        if (szObj instanceof Float) {
-                            float existingR = (Float) szObj;
-                            if (existingR >= Math.min(w, h) * 0.40f) {
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-            Object updated = withCornerSizeFloatMethod.invoke(model, radiusPx);
-            setShapeAppearanceMethod.invoke(imageView, updated);
-        } catch (Throwable ignored) {
-        }
+        setShapeableImageCornerRadius(imageView, radiusPx);
     }
 
     private static void ensureShapeReflection(Class<?> sivCls) {

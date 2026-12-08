@@ -51,6 +51,10 @@ extension {
 android {
     namespace = "app.zaxor.extension.threads"
 
+    sourceSets {
+        getByName("main") { java.directories.add("../../shared-ui/src/main/java") }
+    }
+
     defaultConfig {
         minSdk = 28
     }

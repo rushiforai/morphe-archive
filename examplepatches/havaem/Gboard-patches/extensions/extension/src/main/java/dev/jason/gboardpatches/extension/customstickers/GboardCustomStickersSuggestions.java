@@ -54,10 +54,16 @@ public final class GboardCustomStickersSuggestions {
         return preferences != null && preferences.getBoolean(PREF_ENABLED, true);
     }
 
-    /** Stickers tagged with {@code word}, from packs shown in the keyboard. Never throws. */
-    public static List<Match> find(Context context, String word) {
+    /**
+     * Stickers tagged with {@code word}, from packs shown in the keyboard, whose image type the
+     * field takes ({@code accepted} is {@link EditorInfo#contentMimeTypes}). Never throws.
+     */
+    public static List<Match> find(Context context, String word, String[] accepted) {
         try {
-            if (normalize(word).length() < MIN_WORD_LENGTH) return Collections.emptyList();
+            if (accepted == null || accepted.length == 0
+                    || normalize(word).length() < MIN_WORD_LENGTH) {
+                return Collections.emptyList();
+            }
             List<GboardCustomStickersStore.Pack> shown = new ArrayList<>();
             for (GboardCustomStickersStore.Pack pack : GboardCustomStickersStore.load(context)) {
                 if (!pack.tags.isEmpty() && !Boolean.FALSE.equals(
@@ -65,7 +71,9 @@ public final class GboardCustomStickersSuggestions {
                     shown.add(pack);
                 }
             }
-            return match(shown, word);
+            List<Match> matches = match(shown, word);
+            matches.removeIf(found -> !accepts(accepted, mimeOf(found.fileName)));
+            return matches;
         } catch (Throwable failure) {
             Log.w(TAG, "Failed to match sticker tags", failure);
             return Collections.emptyList();

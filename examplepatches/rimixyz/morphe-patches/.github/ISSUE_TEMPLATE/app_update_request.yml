@@ -1,0 +1,59 @@
+name: 🔄 App update request
+description: Request a version bump for an already supported app (including One-off / As-is apps)
+title: "bump: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Heads-up:** Even for apps listed under **One-off / As-is**, I may still update them if the change is quick or if I start using the app again — no fixed schedules or guarantees.
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options:
+        - 17TRACK
+        - Auto Clicker
+        - Auto Clicker (for Games)
+        - CleanX
+        - Daylio
+        - Easy Voice Recorder
+        - HabitNow
+        - Libra Weight Manager
+        - Lollipop Screen Recorder
+        - MyTherapy
+        - New Star Soccer
+        - Notisave
+        - POCO Launcher
+        - Recover Deleted Messages
+        - Retro Bowl
+        - The Couple (Days in Love)
+        - The Day Before
+        - Video Downloader
+        - Wrestling Revolution
+        - XRecorder
+        - YourLife Simulator
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: target_version
+    attributes:
+      label: Requested APK version
+      placeholder: "e.g. 4.19.0"
+    validations:
+      required: true
+
+  - type: input
+    id: store_link
+    attributes:
+      label: Play Store or APKMirror link (optional)
+      placeholder: "https://play.google.com/store/apps/details?id=..."
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Mention what changed in the new version or if an existing patch stopped applying cleanly.

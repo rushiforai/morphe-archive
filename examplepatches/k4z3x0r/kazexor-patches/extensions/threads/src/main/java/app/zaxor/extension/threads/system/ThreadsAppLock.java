@@ -75,6 +75,7 @@ public final class ThreadsAppLock {
 
     private static volatile int startedActivities;
     private static volatile long backgroundedAtMs = -1L;
+    private static volatile long lockoutUntilElapsedMs = 0L;
     private static volatile boolean unlockedInSession;
     private static volatile WeakReference<AlertDialog> activeDialog;
     private static volatile CancellationSignal biometricCancel;
@@ -245,17 +246,31 @@ public final class ThreadsAppLock {
 
     /** Remaining lockout cooldown in milliseconds (0 when PIN entry is allowed). */
     public static long lockoutRemainingMs() {
-        long until = ThreadsX0rSettings.APP_LOCK_LOCKOUT_UNTIL_MS.savedValue();
-        if (until <= 0L) return 0L;
-        long now = System.currentTimeMillis();
-        long rem = until - now;
-        if (rem <= 0L) return 0L;
-        // Clamp against extreme clock rollback (> 10 minutes) so legitimate user isn't locked forever.
-        if (rem > 600_000L) {
-            ThreadsX0rSettings.APP_LOCK_LOCKOUT_UNTIL_MS.save(now + 300_000L);
-            return 300_000L;
+        long monoRem = 0L;
+        if (lockoutUntilElapsedMs > 0L) {
+            try {
+                long monoNow = android.os.SystemClock.elapsedRealtime();
+                if (monoNow > 0L) {
+                    long r = lockoutUntilElapsedMs - monoNow;
+                    if (r > 0L && r <= 600_000L) monoRem = r;
+                    else if (r <= 0L) lockoutUntilElapsedMs = 0L;
+                }
+            } catch (Throwable ignored) {
+            }
         }
-        return rem;
+        long until = ThreadsX0rSettings.APP_LOCK_LOCKOUT_UNTIL_MS.savedValue();
+        long wallRem = 0L;
+        if (until > 0L) {
+            long now = System.currentTimeMillis();
+            long rem = until - now;
+            if (rem > 600_000L) {
+                ThreadsX0rSettings.APP_LOCK_LOCKOUT_UNTIL_MS.save(now + 300_000L);
+                wallRem = 300_000L;
+            } else if (rem > 0L) {
+                wallRem = rem;
+            }
+        }
+        return Math.max(monoRem, wallRem);
     }
 
     static long recordFailedAttempt() {
@@ -268,11 +283,20 @@ public final class ThreadsAppLock {
         else if (step == 1L) cooldownMs = 60_000L;
         else if (step == 2L) cooldownMs = 120_000L;
         else cooldownMs = 300_000L;
+        lockoutUntilElapsedMs = SystemClock.elapsedRealtime() + cooldownMs;
         ThreadsX0rSettings.APP_LOCK_LOCKOUT_UNTIL_MS.save(System.currentTimeMillis() + cooldownMs);
+        try {
+            long monoNow = android.os.SystemClock.elapsedRealtime();
+            if (monoNow > 0L) {
+                lockoutUntilElapsedMs = monoNow + cooldownMs;
+            }
+        } catch (Throwable ignored) {
+        }
         return cooldownMs;
     }
 
     static void resetBruteForceState() {
+        lockoutUntilElapsedMs = 0L;
         try {
             if (ThreadsX0rSettings.APP_LOCK_FAILED_ATTEMPTS.savedValue() != 0L) {
                 ThreadsX0rSettings.APP_LOCK_FAILED_ATTEMPTS.save(0L);
@@ -471,7 +495,51 @@ public final class ThreadsAppLock {
                     .setCancelable(false)
                     .create();
             dialog.setOwnerActivity(activity);
-            dialog.setOnKeyListener((d1, keyCode, event) -> keyCode == android.view.KeyEvent.KEYCODE_BACK);
+            dialog.setOnKeyListener((d1, keyCode, event) -> {
+                if (keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                    if (event != null && event.getAction() == android.view.KeyEvent.ACTION_UP
+                            && !activity.isFinishing() && !activity.isDestroyed()) {
+                        try {
+                            activity.moveTaskToBack(true);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            });
+            if (Build.VERSION.SDK_INT >= 33) {
+                try {
+                    Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+                    Object dispatcher = android.app.Dialog.class.getMethod("getOnBackInvokedDispatcher").invoke(dialog);
+                    if (dispatcher != null) {
+                        final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+                        Object cb = java.lang.reflect.Proxy.newProxyInstance(
+                                cbClass.getClassLoader(),
+                                new Class<?>[]{cbClass},
+                                (proxy, method, args) -> {
+                                    String name = method.getName();
+                                    if ("onBackInvoked".equals(name)) {
+                                        Activity a = hostRef.get();
+                                        if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                                            try {
+                                                a.moveTaskToBack(true);
+                                            } catch (Throwable ignored) {
+                                            }
+                                        }
+                                        return null;
+                                    }
+                                    if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                                    if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                                    if ("toString".equals(name)) return "ThreadsAppLockBackGuard";
+                                    return null;
+                                });
+                        dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass)
+                                .invoke(dispatcher, 1000000, cb);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
 
             unlockBtn.setOnClickListener(v -> {
                 long rem = lockoutRemainingMs();
@@ -499,18 +567,31 @@ public final class ThreadsAppLock {
             bioBtn.setOnClickListener(v -> triggerBiometric(activity, errorText,
                     () -> completeUnlock(activity, "unlocked with biometrics")));
 
-            dialog.show();
             Window w = dialog.getWindow();
             if (w != null) {
                 w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 w.setBackgroundDrawable(new ColorDrawable(0xFF0A0A0D));
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                try {
+                    dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                            android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,
+                            () -> {
+                                try { activity.moveTaskToBack(true); } catch (Throwable ignored) {}
+                            });
+                } catch (Throwable ignored) {}
+            }
+            dialog.show();
+            if (w != null) {
                 w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             }
             activeDialog = new WeakReference<>(dialog);
             HookStatus.counted(FamilyNames.APP_LOCK, "lock screen shown");
 
-            triggerBiometric(activity, errorText,
-                    () -> completeUnlock(activity, "unlocked with biometrics"));
+            if (lockoutRemainingMs() == 0L) {
+                triggerBiometric(activity, errorText,
+                        () -> completeUnlock(activity, "unlocked with biometrics"));
+            }
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.APP_LOCK, "lock overlay", t);
             Logger.printException(() -> "App Lock: failed to display lock overlay — failing closed", t);
@@ -524,6 +605,15 @@ public final class ThreadsAppLock {
     }
 
     private static void triggerBiometric(Activity activity, TextView errorText, Runnable onSucceeded) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        long rem = lockoutRemainingMs();
+        if (rem > 0L) {
+            if (errorText != null) {
+                errorText.setText(L10n.f("Too many attempts. Try again in %1$d seconds.",
+                        Math.max(1L, (rem + 999L) / 1000L)));
+            }
+            return;
+        }
         try {
             cancelBiometric();
             CancellationSignal signal = new CancellationSignal();
@@ -541,6 +631,7 @@ public final class ThreadsAppLock {
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                     if (biometricCancel != signal) return;
                     biometricCancel = null;
+                    if (lockoutRemainingMs() > 0L || activity.isFinishing() || activity.isDestroyed()) return;
                     if (onSucceeded != null) onSucceeded.run();
                 }
 
@@ -597,9 +688,9 @@ public final class ThreadsAppLock {
                     .setNegativeButton(L10n.t(activity, "Cancel"), null)
                     .create();
             dialog.setOnDismissListener(dlg -> cancelBiometric());
-            dialog.show();
             Window w = dialog.getWindow();
             if (w != null) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            dialog.show();
 
             Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             if (ok != null) {
@@ -678,9 +769,9 @@ public final class ThreadsAppLock {
                     .setPositiveButton(L10n.t(context, "Save"), null)
                     .setNegativeButton(L10n.t(context, "Cancel"), null)
                     .create();
-            dialog.show();
             Window w = dialog.getWindow();
             if (w != null) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            dialog.show();
 
             Button saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             if (saveBtn != null) {

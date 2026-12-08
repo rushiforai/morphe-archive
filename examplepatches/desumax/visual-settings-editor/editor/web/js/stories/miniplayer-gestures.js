@@ -10,10 +10,10 @@ import { ico7, row7, big7, nav7, feed7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ miniplayer gestures (scenarios)
 const miniDev = () => `${playerArea(3)}<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;transition:all .55s var(--ease)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #333"></div>`;
-// Drag and drop (Max, Nov 28: "doesn't actually do a snap to corner"): YouTube's modern miniplayer follows the
+// Drag and drop ("doesn't actually do a snap to corner"): YouTube's modern miniplayer follows the
 // finger anywhere and, let go, settles into the nearest corner of the screen (Morphe's MiniplayerPatch only
 // switches that drag on or off: getMiniplayerDragAndDrop). Off, the finger slides over it and it stays put.
-// No sentences in the phones (Max, Nov 25: redrawn animations carry none).
+// No sentences in the phones (redrawn animations carry none).
 scen("miniplayer", "miniplayer_disable_drag_and_drop", (box, disabled) => {
   box.innerHTML = device("port", miniDev());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = box.querySelector(".mp2"); const W = dev.clientWidth, H = dev.clientHeight;
@@ -63,11 +63,11 @@ scen("miniplayer", "miniplayer_disable_horizontal_reposition", (box, on) => {
   at(1850, () => { t.f.classList.remove("show"); const v = t.dev.querySelector(".dv-video"); if (v) v.style.background = ART[5]; if (!on) t.back(); toast7(t.dev, on ? "Stays tucked at the edge" : "Back in its corner", "30%"); });
   return on ? "It stays tucked away while you move around" : "It pops back out to its corner (stock)";
 });
-// Docked miniplayer (MinimalMiniplayerPatch DOCKED, BAR_MARGIN; Max, Dec 2: "no animation?"): the minimal bar
+// Docked miniplayer (MinimalMiniplayerPatch DOCKED, BAR_MARGIN; "no animation?"): the minimal bar
 // miniplayer floats over the page, a margin off the navigation bar and the screen's sides, with rounded corners
 // (glass, when Glass miniplayer is on); docked, it moves down onto the navigation bar and out to both sides,
 // square. The phone starts with the other choice and glides to the picked one, once, when the card is
-// selected: a toggle or the next round of the loop draws each phone in its own state at once (Max, Dec 2: "why
+// selected: a toggle or the next round of the loop draws each phone in its own state at once ("why
 // does the animation restart/reset every toggle...there's no use for it", scAgain)
 scen("miniplayer", "miniplayer_docked", (box, on) => {
   const glass = !!VE("morphe_miniplayer_glass"), r = glass || !VE("morphe_miniplayer_disable_rounded_corners") ? 5 : 0;
@@ -86,7 +86,7 @@ scen("miniplayer", "miniplayer_swipe_up_expand", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = dev.querySelector(".mb7"), v = dev.querySelector(".mbv7"); const W = dev.clientWidth, H = dev.clientHeight;
   at(150, () => fingerTo(f, W * .5, H - 25)); at(400, () => fingerTo(f, W * .5, H * .3, 500));
   // the opened player is a whole watch page: title, channel row with Subscribe, action pills, the next videos
-  // (Max, Nov 29: the space under the video was an empty grey block)
+  // (the space under the video was an empty grey block)
   const pill = t => `<span class="pl7" style="flex:none;padding:2.5px 5px;border-radius:7px;background:#272727;font-size:5.5px">${t}</span>`;
   m.insertAdjacentHTML("beforeend", `<div class="wp7" style="position:absolute;left:0;right:0;top:${W * 9 / 16}px;padding:4px 5px;display:flex;flex-direction:column;gap:4px;opacity:0;transition:opacity .35s var(--ease) .2s">`
     + `<div style="font-size:7px;font-weight:600;line-height:1.2">Lo-fi beats to build a cabin to</div><div style="font-size:5.5px;color:#aaa">1.2M views · 3 days ago</div>`

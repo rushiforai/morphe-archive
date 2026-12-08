@@ -77,6 +77,29 @@ final class MessageLogClip {
         }
     }
 
+    /**
+     * #289: where the clip kept under [name] is and how long it runs, in milliseconds, or null when it isn't the one
+     * playing.
+     */
+    static synchronized int[] progress(String name) {
+        if (!playing(name)) return null;
+        try {
+            return new int[] {playing.getCurrentPosition(), playing.getDuration()};
+        } catch (IllegalStateException released) {
+            return null;
+        }
+    }
+
+    /** Moves the clip kept under [name] to [millis] in, if it's the one playing. */
+    static synchronized void seek(String name, int millis) {
+        if (!playing(name)) return;
+        try {
+            playing.seekTo(Math.max(0, millis));
+        } catch (IllegalStateException released) {
+            // It ended as the bar was dragged.
+        }
+    }
+
     /** Stops whatever is playing and tells whoever started it. Safe to call when nothing is. */
     static void stop() {
         MediaPlayer player;

@@ -46,6 +46,7 @@ internal object PatchId {
     const val CUSTOM_SOUNDS = "custom-sounds"
     const val CUSTOMIZE_NAVIGATION_TABS = "customize-navigation-tabs"
     const val DRIVE_BACKUP_VIA_MICROG = "drive-backup-via-microg"
+    const val GOOGLE_MAPS_VIA_MICROG = "google-maps-via-microg"
     const val FIX_VIDEO_CALL_VOLUME = "fix-video-call-volume"
     const val HIDE_BUSINESS_BOX_IN_MESSAGES = "hide-business-box-in-messages"
     const val HIDE_MEDIA_BOX_IN_MESSAGES = "hide-media-box-in-messages"
@@ -160,6 +161,9 @@ internal object PatchId {
     const val OFFLINE_CHAT_EXPORTER = "offline-chat-exporter"
     const val CONFIRM_SEND_GUARD = "confirm-send-guard"
     const val PER_CONTACT_SOUNDS = "per-contact-sounds"
+    const val LOCAL_MESSAGE_REMINDERS = "local-message-reminders"
+    const val MEDIA_INFO = "media-info"
+    const val CHAT_FOCUS_READER = "chat-focus-reader"
 }
 
 private class BugLogRegistry {

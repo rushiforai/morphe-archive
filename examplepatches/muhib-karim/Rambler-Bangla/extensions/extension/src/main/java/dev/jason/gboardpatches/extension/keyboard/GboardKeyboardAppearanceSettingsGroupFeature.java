@@ -26,7 +26,7 @@ public final class GboardKeyboardAppearanceSettingsGroupFeature
     private final GboardFeatureGroup delegate;
 
     public GboardKeyboardAppearanceSettingsGroupFeature(Context context) {
-        delegate = new GboardFeatureGroup(
+        delegate = GboardFeatureGroup.withSubSections(
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_appearance_title),
                 GboardSettingsText.get(context,
@@ -39,12 +39,27 @@ public final class GboardKeyboardAppearanceSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
-                        new GboardAmoledDarkKeyboardSettingsFeature(context),
-                        new GboardFrostedGlassSettingsFeature(context),
-                        new GboardCustomThemeSettingsFeature(context),
-                        new GboardRoundedKeyboardSettingsFeature(context),
-                        new GboardSpacebarLogoSettingsFeature(context),
-                        new GboardEmojiSizeSettingsFeature(context)));
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_surface_themes),
+                                Arrays.asList(
+                                        new GboardAmoledDarkKeyboardSettingsFeature(context),
+                                        new GboardFrostedGlassSettingsFeature(context),
+                                        new GboardCustomThemeSettingsFeature(context),
+                                        new GboardRoundedKeyboardSettingsFeature(context))),
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_branding_emoji_font),
+                                Arrays.asList(
+                                        new GboardSpacebarLogoSettingsFeature(context),
+                                        new GboardEmojiSizeSettingsFeature(context),
+                                        new GboardEmojiExtrasSettingsFeature(context),
+                                        new GboardGoogleSansSettingsFeature(context)))));
+    }
+
+    @Override
+    public String getEntryBadge(Context context) {
+        return delegate.getEntryBadge(context);
     }
 
     @Override

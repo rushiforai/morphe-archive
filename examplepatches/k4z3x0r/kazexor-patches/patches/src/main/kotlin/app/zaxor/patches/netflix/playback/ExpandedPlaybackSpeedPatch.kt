@@ -208,8 +208,8 @@ val expandedPlaybackSpeedPatch = bytecodePatch(
         if (sessionApplyHooked == 0) {
             throw PatchException("Netflix playback session setPlayWhenReady hook not found for $sessionIface")
         }
-        if (sliderHooked == 0 && selectorCaptureHooked == 0) {
-            throw PatchException("Netflix speed slider / selector hooks not found")
+        if (sliderHooked == 0) {
+            throw PatchException("Netflix Compose speed slider ceiling hook not found (selectorCaptureHooked=$selectorCaptureHooked)")
         }
     }
 }

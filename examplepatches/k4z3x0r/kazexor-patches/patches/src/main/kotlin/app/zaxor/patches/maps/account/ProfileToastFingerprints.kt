@@ -93,3 +93,25 @@ internal object ProfileClickLegacyFingerprint2647 : Fingerprint(
         methodCall(definingClass = "Lbwex;", name = "close", opcode = Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
     ),
 )
+
+/** 26.49 shared dispatcher `Lopi.onClick`: row holder `opj`, action trace `bwjl`, profile opener `bbur`. */
+internal object ProfileClickLegacyFingerprint2649 : Fingerprint(
+    name = "onClick",
+    parameters = listOf("Landroid/view/View;"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lopi;", name = "a"),
+        opcode(Opcode.MOVE_OBJECT, MatchAfterImmediately()),
+        checkCast("Lopj;", location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lopj;", name = "n", location = MatchAfterImmediately()),
+        string("YourProfileActionSpecClicked", location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lbwjl;", name = "a", opcode = Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        checkCast("Lopj;", location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lopj;", name = "h", location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lcrko;", name = "a", opcode = Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        checkCast("Lbbur;", location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lbbur;", name = "a", opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lbwhm;", name = "close", opcode = Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
+    ),
+)

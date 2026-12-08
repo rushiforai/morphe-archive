@@ -19,6 +19,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.zaxor.patches.maps.navigation.voiceSynthesisRouterPatch
 import app.zaxor.patches.maps.shared.Constants.COMPATIBILITY_MAPS
@@ -134,9 +135,12 @@ internal fun acceptMapsSystemEngine() {
                         ((instructions[at] as? ReferenceInstruction)?.reference as? StringReference)?.string == "com.google.android.tts"
                     } &&
                     (maxOf(0, index - 8) until index).any { at ->
-                        val ref = (instructions[at] as? ReferenceInstruction)?.reference?.toString()
-                        ref == "Lbnak;->a()Ljava/lang/String;" || ref == "Lbmts;->a()Ljava/lang/String;" ||
-                            ref == "Lbnib;->a()Ljava/lang/String;"
+                        val mRef = (instructions[at] as? ReferenceInstruction)?.reference as? MethodReference
+                        mRef != null && mRef.name == "a" && mRef.returnType == "Ljava/lang/String;" &&
+                            mRef.parameterTypes.isEmpty() &&
+                            context.classDefByOrNull(mRef.definingClass)?.fields?.any { f ->
+                                f.type == "Landroid/speech/tts/TextToSpeech;"
+                            } == true
                     }
             }
             if (calls.isNotEmpty()) {

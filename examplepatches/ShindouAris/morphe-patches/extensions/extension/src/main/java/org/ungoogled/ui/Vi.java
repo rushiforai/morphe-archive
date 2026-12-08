@@ -22,6 +22,11 @@ public final class Vi {
     static {
         // Pages and rows.
         p("Customization", "Tùy chỉnh");
+        p("Export debug logs", "Xuất log debug");
+        p("Save the last minute of Maps logs as a ZIP file", "Lưu log của Maps trong 1 phút gần nhất thành tệp ZIP");
+        p("Preparing debug logs…", "Đang thu thập log debug…");
+        p("Debug logs saved", "Đã lưu log debug");
+        p("Could not export debug logs", "Không thể xuất log debug");
         p("Power Saving Options", "Tùy chọn tiết kiệm pin");
         p("Speeding chime", "Chuông cảnh báo quá tốc độ");
         p("UI", "Giao diện");

@@ -3,6 +3,7 @@
 
 package app.zaxor.patches.messenger
 
+import app.zaxor.patches.messenger.ads.disableAudienceNetworkPatch
 import app.zaxor.patches.messenger.ads.hideAdContextBannerPatch
 import app.zaxor.patches.messenger.ads.hideAiStickersPatch
 import app.zaxor.patches.messenger.ads.hideAiSummariesPatch
@@ -14,6 +15,7 @@ import app.zaxor.patches.messenger.ads.hideInboxAdsPatch
 import app.zaxor.patches.messenger.ads.hideInboxPromotionsPatch
 import app.zaxor.patches.messenger.ads.hideSuggestedRepliesPatch
 import app.zaxor.patches.messenger.ads.removeMetaAiPatch
+import app.zaxor.patches.messenger.ads.removeQuickSnapPatch
 import app.zaxor.patches.messenger.appearance.allowLandscapePatch
 import app.zaxor.patches.messenger.appearance.amoledDarkThemePatch
 import app.zaxor.patches.messenger.appearance.blurBehindMenusPatch
@@ -48,6 +50,7 @@ import app.zaxor.patches.messenger.appearance.useSystemEmojiPatch
 import app.zaxor.patches.messenger.conversations.autoReplyPatch
 import app.zaxor.patches.messenger.conversations.biggerChatPreviewPatch
 import app.zaxor.patches.messenger.conversations.boldItalicTextPatch
+import app.zaxor.patches.messenger.conversations.chatFocusTimerPatch
 import app.zaxor.patches.messenger.conversations.chatPreviewLongPressPatch
 import app.zaxor.patches.messenger.conversations.customizeMessageActionsPatch
 import app.zaxor.patches.messenger.conversations.disableDisappearingSwipePatch
@@ -61,6 +64,7 @@ import app.zaxor.patches.messenger.conversations.messageLogExportPatch
 import app.zaxor.patches.messenger.conversations.openLinksExternallyPatch
 import app.zaxor.patches.messenger.conversations.pinMoreChatsPatch
 import app.zaxor.patches.messenger.conversations.playSoundInOpenChatPatch
+import app.zaxor.patches.messenger.conversations.quickReplyTemplatesPatch
 import app.zaxor.patches.messenger.conversations.quicksnapSelectAllPatch
 import app.zaxor.patches.messenger.conversations.scheduledMessagesPatch
 import app.zaxor.patches.messenger.conversations.searchSavedMessagesPatch
@@ -309,6 +313,8 @@ class MessengerExtensionSyncTest {
         hideChatMenuItemsPatch,
         hideProfileMenuItemsPatch,
         messageLogExportPatch,
+        quickReplyTemplatesPatch,
+        chatFocusTimerPatch,
         // Appearance, Navigation & Themes (31)
         amoledDarkThemePatch,
         materialYouThemePatch,
@@ -349,6 +355,9 @@ class MessengerExtensionSyncTest {
         stopMqttTelemetryPatch,
         stopPhoneIdSyncPatch,
         spoofPackageVersionPatch,
+        // Wave M Superset (+2)
+        disableAudienceNetworkPatch,
+        removeQuickSnapPatch,
     )
 
     private fun resolveRepoRoot(): File {
@@ -361,8 +370,8 @@ class MessengerExtensionSyncTest {
     }
 
     @Test
-    fun `all 163 Messenger patches have unique names and target com_facebook_orca`() {
-        assertEquals(163, allPatches.size)
+    fun `all 167 Messenger patches have unique names and target com_facebook_orca`() {
+        assertEquals(167, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)
@@ -512,6 +521,8 @@ class MessengerExtensionSyncTest {
             MessengerFeatureId.HIDE_CHAT_MENU_ITEMS,
             MessengerFeatureId.HIDE_PROFILE_MENU_ITEMS,
             MessengerFeatureId.MESSAGE_LOG_EXPORT,
+            MessengerFeatureId.QUICK_REPLY_TEMPLATES,
+            MessengerFeatureId.CHAT_FOCUS_TIMER,
             // Appearance (31)
             MessengerFeatureId.AMOLED_DARK_THEME,
             MessengerFeatureId.MATERIAL_YOU_THEME,
@@ -552,8 +563,10 @@ class MessengerExtensionSyncTest {
             MessengerFeatureId.STOP_MQTT_TELEMETRY,
             MessengerFeatureId.STOP_PHONEID_SYNC,
             MessengerFeatureId.SPOOF_PACKAGE_VERSION,
+            MessengerFeatureId.DISABLE_AUDIENCE_NETWORK,
+            MessengerFeatureId.REMOVE_QUICKSNAP,
         )
-        assertEquals(162, kotlinIds.size)
+        assertEquals(166, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerPatchFeature.java")
@@ -574,6 +587,8 @@ class MessengerExtensionSyncTest {
             "MessengerSettings.java",
             "MessengerSignature.java",
             "MessengerMessageLog.java",
+            "MessengerQuickTemplates.java",
+            "MessengerFocusTimer.java",
             "MessengerMediaHelpers.java",
             "MessengerQuicksnapHelpers.java",
             "MessengerCloneCompat.java",
@@ -631,11 +646,31 @@ class MessengerExtensionSyncTest {
             "onPresenceItemCreated",
             "onTypingBroadcast",
             "registerChatSeenMethod",
+            "onChatSeenBroadcast",
             "recordHeldChatSeen",
             "recordHeldE2eeMarker",
+            "registerSdkThreadMapping",
+            "shouldSuppressModularMarkRead",
+            "hasHeldReadForThread",
             "onConfirmedReadWatermark",
             "onComponentHostDispatchDraw",
         ).forEach { assertTrue(privContacts.contains(it), "MessengerPrivacyAndContactsHelpers missing $it") }
+
+        val privSafety = File(javaDir, "MessengerPrivacySafetyHelpers.java").readText()
+        listOf(
+            "evaluateLocalReadComparison",
+            "overrideCommunityThreadUnread",
+            "overrideThreadUnread",
+            "interceptMarkThreads",
+            "onUnreadBadgeUpdate",
+            "adjustUnreadBadgeCount",
+            "onChatViewOpened",
+            "markThreadLocallyReadManual",
+            "registerInboxSupplier",
+            "registerInboxCoordinator",
+            "setInboxRefreshMethodName",
+            "setSummaryTimestampFields",
+        ).forEach { assertTrue(privSafety.contains(it), "MessengerPrivacySafetyHelpers missing $it") }
 
         val inboxChat = File(javaDir, "MessengerInboxAndChatHelpers.java").readText()
         listOf(

@@ -13,7 +13,7 @@ SCENES.player = () => {
   // As in HidePlayerOverlayButtonsPatch: Control buttons background opacity is the alpha of the round
   // background behind each control button and of the time pill (30 = YouTube's own), and Hide control
   // buttons background removes those backgrounds. Player overlay opacity is the alpha of the dark scrim
-  // over the video (CustomPlayerOverlayOpacityPatch), not of the buttons (Max, Nov 28: correctness pass).
+  // over the video (CustomPlayerOverlayOpacityPatch), not of the buttons (correctness pass).
   const bgHidden = !!V("morphe_hide_player_control_buttons_background");
   const shade = bgHidden ? 0 : slid("morphe_player_control_buttons_background_opacity") / 100;
   const op = slid("morphe_player_overlay_opacity") / 100;
@@ -25,17 +25,17 @@ SCENES.player = () => {
     ["save_to_watch_later_button", I("clock")], ["playlist_panel_button", I("plist")], ["play_all_button", I("queue")],
     ["fullscreen_video_scale_button", I("crop")], ["video_delay_button_overlay", `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`], ["external_downloader_overlay_button", I("dl")],
     // Morphe 2.5's two: Replay slower (ReplayVideoButton) and Ghost mode's button (GhostPlayButton, only while Ghost mode is
-    // on), both PlayerOverlayButton.addButton, in the bottom row left of Fullscreen like the others (Max, Dec 6: turned on,
+    // on), both PlayerOverlayButton.addButton, in the bottom row left of Fullscreen like the others (turned on,
     // Show Replay slower button showed its button nowhere in the preview, only in its story)
     ["replay_video_button", I("restart")], ["ghost_play_player_button", I("ghost")],
   ];
-  // (the Video delay button shows the delay itself as its text, VideoDelayDialogButton: String.valueOf(VIDEO_DELAY); Max,
-  // Dec 3, engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
+  // (the Video delay button shows the delay itself as its text, VideoDelayDialogButton: String.valueOf(VIDEO_DELAY);
+  // engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
   const ALSO = { video_delay_button_overlay: "video_delay" };
   const btn = ([k, ic], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(ALSO[k] ? { also: ALSO[k] } : {}) });
   // Where Morphe adds each button: these with addTopControl, in the top row beside the video title (youtube_controls_layout,
   // left of the top buttons; still so on 21.47), the rest with addPlayerBottomButton in the bottom row, left of Fullscreen
-  // (Max, Dec 3, engine+ round 1: found by reading Morphe's code)
+  // (engine+ round 1: found by reading Morphe's code)
   const TOP = new Set(["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]);
   // (Ghost mode's button is there only while Ghost mode is on: not offered in the tray without it)
   const can = k => k !== "ghost_play_player_button" || !!V("morphe_ghost_play_enabled"), has = k => can(k) && shown("morphe_" + k);

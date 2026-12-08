@@ -4,6 +4,8 @@ import app.aapam.patches.cred.manifest.manifestFixPatch
 import app.aapam.patches.cred.shared.AppInitActivityValidationFingerprint
 import app.aapam.patches.cred.shared.CardSecurityCoroutineFingerprint
 import app.aapam.patches.cred.shared.Constants
+import app.aapam.patches.cred.shared.CredVisaSdkGetInstanceFingerprint
+import app.aapam.patches.cred.shared.DexGuardSecurityResultToStringFingerprint
 import app.aapam.patches.cred.shared.MinkasuRootCheckFingerprint
 import app.aapam.patches.cred.shared.TapAndPayFragmentFactoryFingerprint
 import app.aapam.patches.cred.shared.WibmoInstalledAppsFingerprint
@@ -14,7 +16,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.aapam.patches.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
@@ -70,6 +74,19 @@ val credPatch = bytecodePatch(
                         )
                     }
                     "isRooted" -> method.returnEarly(false)
+                }
+                val insns = method.instructionsOrNull ?: return@forEach
+                val rootFieldIndices = insns.withIndex().mapNotNull { (idx, ins) ->
+                    if (ins.opcode == Opcode.IPUT_BOOLEAN &&
+                        ((ins as? ReferenceInstruction)?.reference as? FieldReference)?.name == "isRooted"
+                    ) {
+                        idx to (ins as OneRegisterInstruction).registerA
+                    } else {
+                        null
+                    }
+                }
+                rootFieldIndices.asReversed().forEach { (idx, reg) ->
+                    method.addInstructions(idx, "const/16 v$reg, 0x0")
                 }
             }
         }
@@ -335,6 +352,37 @@ val credPatch = bytecodePatch(
                         method.returnEarly(null)
                     method.returnType == "V" && method.name != "<init>" ->
                         method.returnEarly()
+                }
+            }
+        }
+
+        // 10. Zero out DexGuard security check result flags (root, hook, emulator, clone, apk/cert tamper)
+        DexGuardSecurityResultToStringFingerprint.classDefOrNull?.let { classDef ->
+            val resultClass = mutableClassDefBy(classDef)
+            resultClass.methods.firstOrNull {
+                it.name == "<init>" && it.parameterTypes.map { p -> p.toString() } == listOf("Z", "Z", "Z", "Z", "Z", "Z")
+            }?.addInstructions(
+                1,
+                """
+                    return-void
+                """,
+            )
+        }
+
+        // 11. Stub CredVisaSDK device security check to always return true
+        CredVisaSdkGetInstanceFingerprint.methodOrNull?.instructionsOrNull?.firstNotNullOfOrNull { ins ->
+            if (ins.opcode == Opcode.INVOKE_INTERFACE) {
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                if (ref != null && ref.returnType == "Z" && ref.parameterTypes.isEmpty()) ref else null
+            } else {
+                null
+            }
+        }?.let { securityMethodRef ->
+            classDefForEach { classDef ->
+                if (classDef.interfaces.contains(securityMethodRef.definingClass)) {
+                    mutableClassDefBy(classDef).methods
+                        .firstOrNull { it.name == securityMethodRef.name && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+                        ?.returnEarly(true)
                 }
             }
         }

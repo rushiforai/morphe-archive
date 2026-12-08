@@ -79,12 +79,19 @@ public final class MapsDisplayControl {
         if (mode != ORIENT_AUTO) {
             int target = toActivityInfoOrientation(mode);
             if (activity.getRequestedOrientation() != target) {
-                activity.setRequestedOrientation(target);
+                try {
+                    activity.setRequestedOrientation(target);
+                } catch (IllegalStateException ignored) {
+                    return;
+                }
             }
             ORIENTATION_OWNED.put(activity, Boolean.TRUE);
             ZaxorMapsPrefs.recordHit("display.orientation");
-        } else if (Boolean.TRUE.equals(ORIENTATION_OWNED.remove(activity))) {
-            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        } else if (Boolean.TRUE.equals(ORIENTATION_OWNED.get(activity))) {
+            try {
+                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                ORIENTATION_OWNED.remove(activity);
+            } catch (IllegalStateException ignored) {}
         }
     }
 

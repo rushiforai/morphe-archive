@@ -3,9 +3,9 @@
 
 # Hooks T1 and T2 pass each context menu's frozen item list here, with the menu's CollectionTrack or
 # CollectionArtist, just before the menu model (Lp/bjn;) is built from it. They get back a copy with
-# one Spotify menu item (Lp/ygn;) per {id, title} that ExtensionMenus gives, with Encore's trash icon,
-# or the original list when there is nothing to add or anything fails. Hook M1's PlaylistMenuProvider
-# builds its item with item too.
+# one Spotify menu item (Lp/ygn;) per {id, title} that ExtensionMenus gives, with Encore's trash icon
+# (tune for the "more" item), or the original list when there is nothing to add or anything fails.
+# Hook M1's PlaylistMenuProvider builds its item with item too.
 
 .method public static track(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;
     .locals 1
@@ -73,8 +73,9 @@
     return-object p0
 .end method
 
-# The Spotify menu item for p0, {id, title}, with the icon p3, whose tap MenuAction hands to
-# ExtensionMenus with p1 as the menu's target, for MenuAction's menu p2. Callers catch what it throws.
+# The Spotify menu item for p0, {id, title}, with the icon p3 (the "more" item's is tune), whose tap
+# MenuAction hands to ExtensionMenus with p1 as the menu's target, for MenuAction's menu p2. Callers
+# catch what it throws.
 # Lp/ygn; takes exactly one title (the String, with titleRes null) and one icon. Its action is new
 # Lp/xgn;(new Lp/ngn;(1), null, vgn, MenuAction, 0x12), built through the synthetic constructor like
 # Spotify's own items (Lp/umj1;->c): mask 0x12 gives the default wgn and the empty map, and vgn, which
@@ -92,6 +93,15 @@
     aget-object v9, p0, v0
     const/4 v0, 0x1
     aget-object v8, p0, v0
+
+    # ExtensionMenus' "more" item, which opens the ports' actions, gets Encore's tune icon instead of
+    # the menu's own.
+    const-string v0, "more"
+    invoke-virtual {v0, v9}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :icon
+    sget-object p3, Lp/scz;->c:Lp/scz;
+    :icon
 
     # v0 the action, built from v0 to v5: this, category, wgn, analytics, function, default mask.
     new-instance v0, Lp/xgn;

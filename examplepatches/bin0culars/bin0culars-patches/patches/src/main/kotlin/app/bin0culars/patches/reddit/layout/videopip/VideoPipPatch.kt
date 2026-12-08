@@ -143,6 +143,7 @@ val videoPipPatch =
                     section = BinocularsModsSection.MEDIA,
                     title = "Picture-in-picture for videos",
                     summary = "Leave the app while a full-screen video is playing and it keeps playing in a small window.",
+                    aiHint = "Keep watching clips in a floating mini player while using other apps",
                     default = true,
                 ),
             )
@@ -152,6 +153,7 @@ val videoPipPatch =
                     section = BinocularsModsSection.MEDIA,
                     title = "Background playback",
                     summary = "When you leave the app and no small window opens, a playing full-screen video keeps its sound going. Pause it from the notification.",
+                    aiHint = "Keep listening to video audio when minimized or with the screen locked",
                     default = false,
                 ),
             )
@@ -161,6 +163,7 @@ val videoPipPatch =
                     section = BinocularsModsSection.MEDIA,
                     title = "Skip NSFW videos",
                     summary = "NSFW videos pause as usual when you leave the app: no small window and no background playback.",
+                    aiHint = "Stop 18+ adult clips from staying on screen or playing audio when leaving",
                     default = false,
                 ),
             )

@@ -3,6 +3,7 @@
 
 package app.zaxor.patches.soundcloud.system
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.soundcloud.settings.soundCloudSettingsMenuPatch
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.CATEGORY_SYSTEM
@@ -10,6 +11,7 @@ import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.COMPATIBILITY_SOU
 import app.zaxor.patches.soundcloud.shared.SoundCloudFeatureId
 import app.zaxor.patches.soundcloud.shared.ensureSoundCloudLifecycleHooked
 import app.zaxor.patches.soundcloud.shared.markSoundCloudFeatureApplied
+import org.w3c.dom.Element
 
 @Suppress("unused")
 val soundCloudAppLockPatch = patch(
@@ -22,6 +24,18 @@ val soundCloudAppLockPatch = patch(
     dependsOn(soundCloudSettingsMenuPatch)
 
     execute {
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            val perms = manifest.getElementsByTagName("uses-permission")
+            val exists = (0 until perms.length).any { i ->
+                (perms.item(i) as? Element)?.getAttribute("android:name") == "android.permission.USE_BIOMETRIC"
+            }
+            if (!exists) {
+                val perm = doc.createElement("uses-permission")
+                perm.setAttribute("android:name", "android.permission.USE_BIOMETRIC")
+                manifest.appendChild(perm)
+            }
+        }
         markSoundCloudFeatureApplied(SoundCloudFeatureId.APP_LOCK)
         ensureSoundCloudLifecycleHooked()
     }

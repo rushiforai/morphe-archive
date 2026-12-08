@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * делает украинский язык загружать русский словарь. Остальные языки не затронуты.
  */
 internal object LocalizationFileFingerprint : Fingerprint(
-    definingClass = "Lmgk;",
+    definingClass = "Lqgk;",
     name = "a",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Ljava/lang/String;",
@@ -35,7 +35,7 @@ internal object LocalizationFileFingerprint : Fingerprint(
  */
 @Suppress("unused")
 val russianLocalizationPatch = patch(
-    name = "14 Ukrainian to Russian language",
+    name = "11 Ukrainian to Russian language",
     description = "При выбранном украинском языке загружает русский словарь: " +
             "localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale).",
     default = true,

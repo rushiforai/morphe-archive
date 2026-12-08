@@ -269,6 +269,28 @@ const unreactSettledErrors = [
   "channel_not_found",
 ];
 
+// Room lookup outcomes that mean the room is gone or inaccessible, rather than
+// a transient failure worth retrying. Slack returns `rooms_unauthorized_room`
+// for unknown or inaccessible rooms; the others are defensive.
+const roomInfoSettledErrors = [
+  "rooms_unauthorized_room",
+  "room_not_found",
+  "invalid_room",
+  "missing_room",
+];
+
+const maxCachedActiveCalls = 500;
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function nonEmptyString(value: unknown) {
+  return typeof value === "string" && value ? value : undefined;
+}
+
 export function companionChannelName(channelId: string, suffix?: string) {
   return `huddlefm-${channelId.toLowerCase()}${suffix ? `-${suffix}` : ""}`;
 }
@@ -295,6 +317,10 @@ export class SlackHuddleAdapter {
   private reconnectUrl?: string;
   private onEvent?: (event: HuddleEvent) => void;
   private publicChannels = new Map<string, Promise<boolean>>();
+  // Active call IDs observed over the realtime socket, keyed by
+  // `${channelId}:${threadTs}`, used as hints to verify with
+  // screenhero.rooms.info without scanning thread history.
+  private activeCallsByThread = new Map<string, string>();
   // Fired after every successful (re)connect, so consumers can resync state
   // for events the previous socket may have dropped.
   onConnected?: () => void;
@@ -373,6 +399,7 @@ export class SlackHuddleAdapter {
           this.reconnectUrl = message.url;
         try {
           const normalized = normalizeRealtimeEvent(message);
+          this.trackRealtimeRoom(message, normalized);
           if (normalized) this.onEvent?.(normalized);
         } catch (err) {
           log.warn(
@@ -602,14 +629,193 @@ export class SlackHuddleAdapter {
     return channelManagerIds(result);
   }
 
-  async activeHuddleRoom(channelId: string, threadTs: string) {
-    const replies = await this.api("conversations.replies", {
-      channel: channelId,
-      ts: threadTs,
-      limit: "1",
-      inclusive: "true",
-    });
-    return activeHuddleRoom(replies, threadTs);
+  async activeHuddleRoom(
+    channelId: string,
+    threadTs: string,
+    options?: { callId?: string; userId?: string },
+  ) {
+    const checkedCallIds = new Set<string>();
+    const checkCall = async (
+      callId: string,
+      expectedThreadTs?: string,
+    ): Promise<ActiveHuddleRoom | undefined> => {
+      if (checkedCallIds.has(callId)) return;
+      checkedCallIds.add(callId);
+      const info = checked(
+        "screenhero.rooms.info",
+        await this.roomInfo(callId),
+        roomInfoSettledErrors,
+      );
+      const room = activeRoomFromInfo(info, channelId, expectedThreadTs);
+      if (room) {
+        const infoRoom = record(info.room);
+        const cacheThreadTs =
+          expectedThreadTs ??
+          nonEmptyString(infoRoom?.thread_root_ts) ??
+          nonEmptyString(infoRoom?.canvas_thread_ts) ??
+          threadTs;
+        if (cacheThreadTs)
+          this.rememberActiveCall(channelId, cacheThreadTs, room.callId);
+        return room;
+      }
+      if (threadTs) {
+        const key = `${channelId}:${threadTs}`;
+        if (this.activeCallsByThread.get(key) === callId)
+          this.activeCallsByThread.delete(key);
+      }
+      return;
+    };
+
+    // When the caller already knows the call ID (auto-join or restore), check
+    // it authoritatively against the channel without requiring threadTs to
+    // match, and let transient errors propagate so auto-rejoin can retry.
+    if (options?.callId) {
+      const room = await checkCall(options.callId);
+      if (room) return room;
+    }
+
+    const cachedCallId = threadTs
+      ? this.activeCallsByThread.get(`${channelId}:${threadTs}`)
+      : undefined;
+    if (cachedCallId) {
+      try {
+        const room = await checkCall(cachedCallId, threadTs);
+        if (room) return room;
+      } catch (err) {
+        log.warn(
+          {
+            event: "cached_huddle_lookup_failed",
+            channelId,
+            threadTs,
+            callId: cachedCallId,
+            err,
+          },
+          "Cached huddle lookup failed; falling back",
+        );
+      }
+    }
+
+    // Fast path for ordinary top-level huddle threads (1 call, works even when
+    // the cache is cold and the mentioning user is not in the huddle).
+    if (threadTs) {
+      const replies = await this.api("conversations.replies", {
+        channel: channelId,
+        ts: threadTs,
+        limit: "1",
+        inclusive: "true",
+      });
+      const rootRoom = activeHuddleRoom(replies, threadTs);
+      if (rootRoom) {
+        this.rememberActiveCall(channelId, threadTs, rootRoom.callId);
+        return rootRoom;
+      }
+    }
+
+    // Cold-cache fallback for huddles started inside an existing thread (whose
+    // top message is not an active huddle_thread), resolved in O(1) via the
+    // actor's active huddle call ID instead of paging through replies. On a
+    // cold cache, a non-participant has no huddle_state_call_id and won't match
+    // until a realtime event warms the cache.
+    if (options?.userId && threadTs) {
+      try {
+        const userInfo = await this.api(
+          "users.info",
+          { user: options.userId },
+          ["user_not_found"],
+        );
+        const userCallId = userHuddleCallId(userInfo);
+        if (userCallId) {
+          const room = await checkCall(userCallId, threadTs);
+          if (room) return room;
+        }
+      } catch (err) {
+        log.warn(
+          {
+            event: "user_huddle_lookup_failed",
+            channelId,
+            threadTs,
+            userId: options.userId,
+            err,
+          },
+          "User profile huddle lookup failed",
+        );
+      }
+    }
+
+    return;
+  }
+
+  private rememberActiveCall(
+    channelId: string,
+    threadTs: string,
+    callId: string,
+  ) {
+    if (!channelId || !threadTs || !callId) return;
+    const key = `${channelId}:${threadTs}`;
+    this.activeCallsByThread.delete(key);
+    this.activeCallsByThread.set(key, callId);
+    if (this.activeCallsByThread.size > maxCachedActiveCalls) {
+      const oldest = this.activeCallsByThread.keys().next().value;
+      if (oldest) this.activeCallsByThread.delete(oldest);
+    }
+  }
+
+  private forgetActiveCall(callId: string) {
+    for (const [key, value] of this.activeCallsByThread) {
+      if (value === callId) this.activeCallsByThread.delete(key);
+    }
+  }
+
+  private trackRealtimeRoom(raw: unknown, normalized?: HuddleEvent) {
+    if (normalized?.type === "HuddleStarted") {
+      this.rememberActiveCall(
+        normalized.channelId,
+        normalized.threadTs,
+        normalized.callId,
+      );
+      return;
+    }
+    if (normalized?.type === "HuddleEnded") {
+      this.forgetActiveCall(normalized.callId);
+      return;
+    }
+    const event = record(raw);
+    if (!event) return;
+    if (event.type !== "sh_room_join" && event.type !== "sh_room_update")
+      return;
+    const room = record(event.room);
+    const huddle = record(event.huddle);
+    if (!room && !huddle) return;
+    const callId =
+      nonEmptyString(event.call_id) ??
+      nonEmptyString(room?.call_id) ??
+      nonEmptyString(room?.id) ??
+      nonEmptyString(huddle?.id);
+    if (!callId) return;
+    const endedAt = Number(room?.date_end ?? huddle?.date_end ?? 0);
+    if (
+      room?.has_ended === true ||
+      huddle?.has_ended === true ||
+      (Number.isFinite(endedAt) && endedAt > 0)
+    ) {
+      this.forgetActiveCall(callId);
+      return;
+    }
+    const threadTs =
+      nonEmptyString(room?.thread_root_ts) ??
+      nonEmptyString(room?.canvas_thread_ts) ??
+      nonEmptyString(huddle?.thread_root_ts) ??
+      nonEmptyString(huddle?.canvas_thread_ts);
+    const channels = Array.isArray(room?.channels)
+      ? room.channels
+      : Array.isArray(huddle?.channels)
+        ? huddle.channels
+        : undefined;
+    if (!threadTs || !channels) return;
+    for (const channelId of channels) {
+      if (typeof channelId === "string" && channelId)
+        this.rememberActiveCall(channelId, threadTs, callId);
+    }
   }
 
   async react(channelId: string, messageTs: string, name: string) {
@@ -677,6 +883,7 @@ export class SlackHuddleAdapter {
     );
     if (!response.ok) throw new Error(`rooms.join HTTP ${response.status}`);
     const joined = normalizeJoinResponse(await response.json());
+    this.rememberActiveCall(channelId, joined.uiThreadTs, joined.huddleCallId);
     log.info(
       {
         event: "join_completed",
@@ -708,6 +915,7 @@ export class SlackHuddleAdapter {
     );
     if (joined.huddleCallId !== callId)
       throw new Error("screenhero.rooms.info returned the wrong huddle");
+    this.rememberActiveCall(channelId, joined.uiThreadTs, joined.huddleCallId);
     log.info(
       {
         event: "invite_join_completed",
@@ -839,14 +1047,28 @@ export function normalizeRealtimeEvent(raw: unknown): HuddleEvent | undefined {
         };
       return;
     }
-    // Slack posts a huddle's thread root in its channel as the huddle starts.
-    if (
+    // Slack posts a huddle message as it starts: a top-level "huddle_thread"
+    // when it opens a new thread, or a "thread_broadcast" with a huddle room
+    // object when it starts inside an existing thread (including one from an
+    // earlier huddle).
+    const room = record(event.room);
+    const metadata = record(event.metadata);
+    const isTopLevelHuddle =
       subtype === "huddle_thread" &&
+      (!event.thread_ts || event.thread_ts === event.ts);
+    const isThreadBroadcastHuddle =
+      subtype === "thread_broadcast" &&
+      Boolean(room) &&
+      (!room?.call_family || room.call_family === "huddle") &&
+      (!metadata?.event_type ||
+        metadata.event_type === "slack_system.huddle.started") &&
+      (room?.call_family === "huddle" ||
+        metadata?.event_type === "slack_system.huddle.started");
+    if (
+      (isTopLevelHuddle || isThreadBroadcastHuddle) &&
       channelId &&
-      typeof event.ts === "string" &&
-      (!event.thread_ts || event.thread_ts === event.ts)
+      typeof event.ts === "string"
     ) {
-      const room = event.room as Record<string, unknown> | undefined;
       const endedAt = Number(room?.date_end ?? 0);
       if (
         !room ||
@@ -856,6 +1078,12 @@ export function normalizeRealtimeEvent(raw: unknown): HuddleEvent | undefined {
         (Number.isFinite(endedAt) && endedAt > 0)
       )
         return;
+      const threadTs = isTopLevelHuddle
+        ? event.ts
+        : (nonEmptyString(event.thread_ts) ??
+          nonEmptyString(room.thread_root_ts) ??
+          nonEmptyString(room.canvas_thread_ts) ??
+          event.ts);
       const creator =
         typeof room.created_by === "string"
           ? room.created_by
@@ -865,7 +1093,7 @@ export function normalizeRealtimeEvent(raw: unknown): HuddleEvent | undefined {
       return {
         type: "HuddleStarted",
         channelId,
-        threadTs: event.ts,
+        threadTs,
         callId: room.id,
         ...(creator ? { creatorUserId: creator } : {}),
         participantIds: participantIds(room.participants),
@@ -923,6 +1151,44 @@ export function activeHuddleRoom(
     return;
   if (typeof room.id !== "string" || !room.id) return;
   return { callId: room.id, participantIds: participantIds(room.participants) };
+}
+
+/**
+ * Extracts the active huddle room from a screenhero.rooms.info response when it
+ * is still live and belongs to the given channel (and thread root, when
+ * provided).
+ */
+export function activeRoomFromInfo(
+  raw: unknown,
+  channelId: string,
+  threadTs?: string,
+): ActiveHuddleRoom | undefined {
+  const root = object(raw, "screenhero.rooms.info response");
+  if (root.ok !== true) return;
+  const room = record(root.room);
+  if (!room) return;
+  const endedAt = Number(room.date_end ?? 0);
+  if (room.has_ended === true || (Number.isFinite(endedAt) && endedAt > 0))
+    return;
+  if (typeof room.id !== "string" || !room.id) return;
+  if (!Array.isArray(room.channels) || !room.channels.includes(channelId))
+    return;
+  if (threadTs) {
+    const threadRootTs = nonEmptyString(room.thread_root_ts);
+    const canvasThreadTs = nonEmptyString(room.canvas_thread_ts);
+    if (threadRootTs !== threadTs && canvasThreadTs !== threadTs) return;
+  }
+  return { callId: room.id, participantIds: participantIds(room.participants) };
+}
+
+/** Extracts the active huddle call ID from a users.info response, if any. */
+export function userHuddleCallId(raw: unknown): string | undefined {
+  const root = object(raw, "users.info response");
+  if (root.ok !== true) return;
+  const user = record(root.user);
+  const profile = record(user?.profile);
+  if (!profile || profile.huddle_state !== "in_a_huddle") return;
+  return nonEmptyString(profile.huddle_state_call_id);
 }
 
 /**

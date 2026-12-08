@@ -24,3 +24,7 @@ updates:
     target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      # Gradle 9.9.3 breaks the app.morphe.patches 1.3.4 settings plugin
+      # ("Cannot set a fallback for a provider using a null value"); bump the wrapper by hand
+      - dependency-name: "gradle-wrapper"

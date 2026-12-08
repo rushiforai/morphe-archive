@@ -2,7 +2,7 @@
 
 How a Rambler Bangla release is built, verified, signed, and published.
 
-## Release checklist (`v37.2.0` Morphe Suite)
+## Release checklist (`v40.1.0` Morphe 2.6 Suite)
 
 1. **Bump version & sync metadata:**
    - Update `version` in `gradle.properties`.
@@ -42,13 +42,13 @@ How a Rambler Bangla release is built, verified, signed, and published.
        --tests "dev.jason.gboardpatches.extension.swiftkey.*"
      ```
 
-   - Patch a verified Gboard `18.5.4.993608717-release-arm64-v8a` base APK with `morphe-cli` (`60/60` patches applied cleanly).
+   - Patch a verified Gboard `18.5.4.993608717-release-arm64-v8a` base APK with `morphe-cli` (`v2.6.3`, `68/68` patches applied cleanly).
    - Verify generated `patches-list.json` matches the built patch inventory, check `classes*.dex` for zero duplicate class definitions, and confirm zero personal/private strings in both `.mpp` and DEX outputs.
    - Wait for `.github/workflows/ci.yml` and `.github/workflows/tests.yml` to turn green, then merge the PR.
 4. **Sign & publish the GitHub Release:**
    - Create a **draft** GitHub Release tagged `v<version>` on `main` with clean public release notes.
    - Upload `patches-<version>.mpp` and the unsigned patched APK as `input.apk`.
-   - Dispatch `.github/workflows/private-test-build.yml` against `main` with `draft_tag`, `input_asset=input.apk`, and `output_name=RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`. That workflow verifies the maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`), aligns and signs the APK, deletes `input.apk`, and generates `SHA256SUMS.txt`.
+   - Dispatch `.github/workflows/private-test-build.yml` against `main` with `draft_tag`, `input_asset=input.apk`, and `output_name=RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`. That workflow verifies the maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`), aligns (16 KiB `.so` page alignment) and signs the APK, deletes `input.apk`, and generates `SHA256SUMS.txt`.
    - Confirm all 3 assets (`RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`, `patches-<version>.mpp`, `SHA256SUMS.txt`) are present on the draft, publish the release (`draft: false`), and verify HTTP 200 downloads + `SHA256SUMS.txt` digest resolution.
 5. **Post-release manifest sync PR:**
    - Set `"created_at"` in `patches-bundle.json` to the exact UTC `published_at` timestamp (without trailing `Z`) of the published GitHub Release and merge via PR.

@@ -72,9 +72,10 @@ public final class GboardDeveloperOptionsSettingsFeature
     @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host == null ? null : host.getContext();
         return new GboardPatchesSettingsContract.Screen(
                 entryTitle,
-                "Gboard",
+                GboardSettingsText.get(ctx, R.string.gboard_patches_header_badge),
                 entryTitle,
                 entrySummary,
                 Collections.emptyList());

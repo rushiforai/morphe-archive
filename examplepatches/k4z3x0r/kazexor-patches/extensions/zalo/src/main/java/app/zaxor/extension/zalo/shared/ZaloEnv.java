@@ -143,21 +143,69 @@ public final class ZaloEnv {
         return current instanceof Activity ? (Activity) current : null;
     }
 
+    private static java.util.Locale primaryConfigLocale(Context context) {
+        if (context == null) return null;
+        try {
+            android.content.res.Configuration cfg = context.getResources().getConfiguration();
+            android.os.LocaleList list = cfg.getLocales();
+            if (list != null && !list.isEmpty()) {
+                return list.get(0);
+            }
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
+
+    public static boolean isTurkish(Context context) {
+        String override = "";
+        if (context != null) {
+            try {
+                override = app.zaxor.extension.zalo.settings.ZaxorPrefs.languageOverride(context);
+            } catch (RuntimeException ignored) { }
+        }
+        app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(override.isEmpty() ? app.zaxor.aurora.AuroraI18n.LANG_AUTO : override);
+        if ("tr".equals(override)) return true;
+        if ("vi".equals(override) || "en".equals(override)) return false;
+        // Keep Auto mode mutually exclusive with Zalo's explicit in-app language (x8s.b).
+        try {
+            Object language = Class.forName("x8s").getField("b").get(null);
+            if ("vi".equals(language) || "en".equals(language)) return false;
+            if ("tr".equals(language)) return true;
+        } catch (ReflectiveOperationException | SecurityException ignored) { }
+        java.util.Locale locale = primaryConfigLocale(context);
+        if (locale != null && locale.getLanguage() != null && !locale.getLanguage().isEmpty()) {
+            return "tr".equalsIgnoreCase(locale.getLanguage());
+        }
+        java.util.Locale fallback = java.util.Locale.getDefault();
+        return fallback != null && "tr".equalsIgnoreCase(fallback.getLanguage());
+    }
+
+    /** Translates English UI labels to Turkish when Turkish mode is active for Zalo X0R. */
+    public static String localizeIfTurkish(Context context, String text) {
+        if (text == null || text.isEmpty()) return text;
+        if (!isTurkish(context)) return text;
+        return app.zaxor.aurora.AuroraI18n.translateEnToTr(text);
+    }
+
     public static boolean isVietnamese(Patch caller, Context context) {
+        if (context != null) {
+            try {
+                String override = app.zaxor.extension.zalo.settings.ZaxorPrefs.languageOverride(context);
+                app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(
+                    override.isEmpty() ? app.zaxor.aurora.AuroraI18n.LANG_AUTO : override);
+                if ("vi".equals(override)) return true;
+                if ("en".equals(override) || "tr".equals(override)) return false;
+            } catch (RuntimeException ignored) { }
+        }
         try {
             Object language = Class.forName("x8s").getField("b").get(null);
             if ("vi".equals(language)) return true;
-            if ("en".equals(language)) return false;
+            if ("en".equals(language) || "tr".equals(language)) return false;
         } catch (ReflectiveOperationException | SecurityException failure) {
             ZaxorLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable (x8s.b), using system locale", failure);
         }
-        if (context != null) {
-            try {
-                java.util.Locale locale = context.getResources().getConfiguration().locale;
-                if (locale != null && locale.getLanguage() != null && !locale.getLanguage().isEmpty()) {
-                    return "vi".equalsIgnoreCase(locale.getLanguage());
-                }
-            } catch (RuntimeException ignored) { }
+        java.util.Locale locale = primaryConfigLocale(context);
+        if (locale != null && locale.getLanguage() != null && !locale.getLanguage().isEmpty()) {
+            return "vi".equalsIgnoreCase(locale.getLanguage());
         }
         java.util.Locale fallback = java.util.Locale.getDefault();
         return fallback != null && "vi".equalsIgnoreCase(fallback.getLanguage());

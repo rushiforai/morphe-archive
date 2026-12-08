@@ -1,5 +1,5 @@
 {
-  "version": "0.4.2",
+  "version": "0.4.4",
   "patches": [
     {
       "name": "Restore Gemini UI Flags (microG)",
@@ -443,7 +443,7 @@
     },
     {
       "name": "Google App Manifest Tweaks",
-      "description": "Updates app display name to 'Google (Morphe)', grants microG package visibility, removes split restrictions, and disables crash receiver conflicts.",
+      "description": "Updates app display name to 'Google (Morphe)', sets microG spoof metadata (compatible with microG RE 7.5.0+), grants microG package visibility, removes split restrictions, and disables crash receiver conflicts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -491,7 +491,7 @@
     },
     {
       "name": "MicroG Account Permissions",
-      "description": "Explains microG account permissions before requesting them (Korean, Japanese, English) and respects Not now.",
+      "description": "Explains microG account permissions before requesting them (Korean, Japanese, English), respects Not now, and syncs Android 8+ microG account visibility for multi-account switching.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -32,6 +32,7 @@ val disableRefreshOnBackPatch =
                     section = FEED,
                     title = "Back exits without refreshing",
                     summary = "Pressing back on Home no longer scrolls to the top and reloads. Press back twice to leave Reddit.",
+                    aiHint = "Close the app directly with back instead of jumping up and losing your spot",
                     default = false,
                 ),
             )

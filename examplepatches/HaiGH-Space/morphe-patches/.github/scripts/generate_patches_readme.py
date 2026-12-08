@@ -265,19 +265,36 @@ def versions_line(targets):
     return "**Supported versions:** " + " ".join(f"`{escape(label)}`" for label in labels)
 
 
+def nowrap(text):
+    """Prevent line wrapping in GitHub Markdown table cells using non-breaking spaces/hyphens."""
+    return text.replace(" ", "&nbsp;").replace("-", "&#8209;")
+
+
 def index_row(index, app_name, package_name, count, labels):
     """One row of the compact README index table."""
-    app_cell = f"[**{escape(app_name, quote=False)}**](PATCHES.md#{app_anchor(app_name, package_name)})"
+    app_cell = f'<a href="PATCHES.md#{app_anchor(app_name, package_name)}"><strong>{nowrap(escape(app_name, quote=False))}</strong></a>'
     icon = app_icon(package_name, 24)
     if icon:
-        app_cell = f"{icon} {app_cell}"
-    version_cell = ", ".join(f"`{escape(label)}`" for label in labels) if labels else "—"
+        app_cell = f"{icon}&nbsp;{app_cell}"
+    version_cell = (
+        ",&nbsp;".join(f"<code>{nowrap(escape(label))}</code>" for label in labels)
+        if labels
+        else "—"
+    )
     package_cell = (
-        f"[`{escape(package_name, quote=False)}`]({play_store_link(package_name)})"
+        f'<a href="{play_store_link(package_name)}"><code>{escape(package_name, quote=False)}</code></a>'
         if package_name
         else "—"
     )
-    return f"| {index} | {app_cell} | {count} | {version_cell} | {package_cell} |"
+    return (
+        f"  <tr>\n"
+        f"    <td>{index}</td>\n"
+        f"    <td>{app_cell}</td>\n"
+        f"    <td>{count}</td>\n"
+        f"    <td>{version_cell}</td>\n"
+        f"    <td>{package_cell}</td>\n"
+        f"  </tr>"
+    )
 
 
 def build_readme_section():
@@ -288,8 +305,17 @@ def build_readme_section():
         f"**{total} patches** across **{len(sorted_packages)} apps**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)",
         "",
-        "| # | App | Patches | Version | Package |",
-        "|---|---|---|---|---|",
+        "<table>",
+        "  <thead>",
+        "    <tr>",
+        "      <th>#</th>",
+        "      <th>App</th>",
+        "      <th>Patches</th>",
+        "      <th>Version</th>",
+        '      <th width="260">Package</th>',
+        "    </tr>",
+        "  </thead>",
+        "  <tbody>",
     ]
 
     for index, (package_name, entry) in enumerate(sorted_packages, start=1):
@@ -307,6 +333,7 @@ def build_readme_section():
     if universal:
         lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
 
+    lines.extend(["  </tbody>", "</table>"])
     return "\n".join(lines)
 
 

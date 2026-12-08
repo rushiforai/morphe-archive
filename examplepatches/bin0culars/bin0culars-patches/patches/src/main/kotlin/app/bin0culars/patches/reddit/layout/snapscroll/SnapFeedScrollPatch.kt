@@ -161,6 +161,7 @@ val snapFeedScrollPatch = patch(
                 section = BinocularsModsSection.FEED,
                 title = "Snap scrolling: one post per flick",
                 summary = "Each flick glides to the top of the next or previous post. Slow drags scroll as usual. Not in the tablet grid feed.",
+                aiHint = "Lock scrolling so each swipe lands cleanly on the next card",
                 default = false,
             ),
         )

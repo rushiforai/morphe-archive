@@ -40,7 +40,6 @@ cargo test --locked --manifest-path tools/apk-lab/Cargo.toml
 - Use a stable Rust toolchain and the locked manifests; never add an unlisted runtime dependency without a lockfile update.
 - External JADX/Apktool/smali/Morphe/apkeep binaries must come from `apk-lab setup` and `tools.lock.json`; preserve URL/version/SHA-256 pinning.
 - Android SDK tools resolve through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or root `local.properties`; Build Tools 36.0.0 is the compatibility baseline.
-- No Python runtime, package manager, or script participates in build, test, or command execution.
 
 ## Code Patterns
 
@@ -95,6 +94,25 @@ cargo run --locked --quiet --manifest-path tools/apk-lab/Cargo.toml --bin apk-la
 ```
 
 Targeted tools: `asm`, `il2cpp`, `unity`, `inspect-code`, `validate-smali`, `res`, `strings`, `manifest`, and `fixtures`. Prefer them over one-off extraction or assembly scripts.
+
+## Insights Artifact Evidence
+
+`apk-lab insights` produces deterministic static evidence for the `insights/` research dataset. It reuses the canonical archive and inspection path; it never executes the target, observes traffic, or proves a patch works.
+
+```bash
+cargo run --locked --quiet --manifest-path tools/apk-lab/Cargo.toml --bin apk-lab -- insights scan path/to/app.apkm --json
+cargo run --locked --quiet --manifest-path tools/apk-lab/Cargo.toml --bin apk-lab -- insights evidence path/to/app.apkm \
+  --target ID --package com.example.app --version 1.2.3 [--variant VALUE] [--candidate-revision <40-hex>] --json
+cargo run --locked --quiet --manifest-path tools/apk-lab/Cargo.toml --bin apk-lab -- insights verify path/to/evidence.json --artifact path/to/app.apkm --json
+```
+
+`compare` and `report` operate on recorded evidence documents; run `apk-lab insights <command> --help` for their flags.
+
+- A scan labels a catalog match `candidate` until the implementation exists in the reviewed registry (`insights/registry/implementations.json`); only then is it `reviewed-static-presence`. `notDetected` covers evaluated catalog signatures only, never a global "not installed" claim.
+- Evidence documents record package/version/code identity, artifact and split digests, signer, catalog/tool identity, evaluated scope, and limitations. `verify` recomputes the document digest and catalog digest; with `--artifact` it also re-inspects bytes and checks target identity.
+- Evidence is static presence only. It is not runtime, traffic, device, or patch-effect evidence, and a successful patch check does not prove suppression of data collection.
+- Never commit proprietary artifacts, extracted code, raw dumps, secrets, or private paths. Raw artifacts stay outside Git; the review engine consumes evidence documents through its configured `artifacts.evidencePath`.
+- Keep insights inspection inside the managed workspace rules above; do not create ad hoc extraction directories, and do not weaken archive/path safety checks for research.
 
 ## Compatibility Contract
 

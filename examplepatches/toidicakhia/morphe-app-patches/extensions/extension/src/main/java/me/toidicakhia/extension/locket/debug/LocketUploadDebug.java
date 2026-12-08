@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
@@ -38,7 +37,7 @@ public final class LocketUploadDebug {
                 ? "Uploading " + formatSize(size)
                 : "Uploading file (size unavailable)";
         lastUpload = message;
-        Log.i(TAG, message + " -> " + storageUrl);
+        LocketLogger.i(TAG, message + " -> " + storageUrl);
 
         Context context = LocketSettings.getAppContext();
         if (context == null) {

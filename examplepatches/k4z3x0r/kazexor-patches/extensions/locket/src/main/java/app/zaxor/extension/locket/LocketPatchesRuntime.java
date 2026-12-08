@@ -110,16 +110,6 @@ public final class LocketPatchesRuntime {
                     detailBuf.append("RewindScheduleJsonCodec=<len=").append(rewindScheduleJson.length()).append('>');
                 }
             }
-            if (feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
-                String musicJson = LocketMusicSpoofer.buildActiveJson();
-                values.put("song_title", musicJson);
-                if (detailBuf != null) {
-                    if (detailBuf.length() > 0) {
-                        detailBuf.append(", ");
-                    }
-                    detailBuf.append("song_title=<len=").append(musicJson.length()).append('>');
-                }
-            }
             if (feature == LocketPatchFeature.VIETNAMESE_CAPTION_PRESETS
                     || feature == LocketPatchFeature.POLL_STREAK_ZODIAC_CAPTIONS
                     || feature == LocketPatchFeature.GRANULAR_CAPTION_FILTERS) {

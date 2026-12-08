@@ -1,4 +1,4 @@
-# Messenger X0R — Complete Patch Catalog (`163` Modular Patches • Wave E5.1 & Studio v5)
+# Messenger X0R — Complete Patch Catalog (`167` Modular Patches • Wave M & Studio v5)
 
 > 🇻🇳 Xem bản hướng dẫn 100% Tiếng Việt tại [`HUONG_DAN_VI.md`](HUONG_DAN_VI.md).
 
@@ -189,9 +189,9 @@ Target: **Facebook Messenger (`com.facebook.orca`)** — Verified on `589.0.0.11
 | 137 | **Keep & replay Quicksnap & View Once** | ON | Blocks local and server mark-seen / expiration calls for Quicksnap (consumption repo + GraphQL FBQuicksnapMarkSeenMutation) and View Once media across Classic, GraphQL, and E2EE MSYS chats so snaps can be replayed indefinitely without notifying the sender. [Toggle in Settings: Live] |
 | 138 | **Keep unsent messages** | ON | Intercepts ACTION_REVOKE_MESSAGE intents to prevent message removal and flags recalled message IDs in the Messenger X0R Message Log. [Toggle in Settings: Live] |
 | 139 | **Live captions on calls** | ON | Pipes far-end call audio into Android 13+ on-device SpeechRecognizer to render live real-time captions during voice and video calls without root. [Toggle in Settings: Restart] |
-| 140 | **Mark as read button in chat** | ON | Integrates manual Mark-as-Read replay with the chat title bar so you can send Seen for a single conversation on demand while Hide read receipts stays active. [Toggle in Settings: Live] |
+| 140 | **Mark as read button in chat** | ON | Adds a floating blue checkmark button in chat: single-tap marks the conversation read locally (clearing bold text and badge counts without sending Seen), and long-press opens a confirmation dialog before sending a held remote Seen receipt while Hide read receipts is active. [Toggle in Settings: Live] |
 | 141 | **Mark as read stays on this phone** | ON | Clears bold unread indicators and unread badge counts locally on your phone when tapping Mark as read without notifying the sender, persisting across restarts and resetting on new messages or Mark as unread. [Toggle in Settings: Live] |
-| 142 | **Mark chats read locally when opened** | ON | Marks conversations read locally on your phone (clearing bold text and badge counts) whenever Hide read receipts holds back Seen on chat open. [Toggle in Settings: Live] |
+| 142 | **Mark chats read locally when opened** | ON | Automatically marks conversations read locally on your phone (clearing bold text and badge counts via live inbox refresh and debounced badge recount) whenever a chat is opened, without sending Seen when Hide read receipts is active. [Toggle in Settings: Live] |
 | 143 | **Message log** | ON | Captures incoming messages (including muted chats) locally inside app-private storage with searchable viewer & unsent badges inside Messenger X0R. [Toggle in Settings: Live] |
 | 144 | **Notify for restricted chats** | ON | Delivers notifications for restricted contacts while keeping your active status and read receipts hidden from them. [Toggle in Settings: Live] |
 | 145 | **Quiet incoming calls** | ON | Silences incoming call ringtones, vibration, and full-screen pop-ups while keeping Answer/Decline in the notification shade. [Toggle in Settings: Live] |

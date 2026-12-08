@@ -77,9 +77,10 @@ final class VaultStore extends SQLiteOpenHelper {
         }
     }
 
-    void enqueue(Item item) {
+    /** Adds {@code item} unless it is already uploaded or queued; true when it was added. */
+    boolean enqueue(Item item) {
         SQLiteDatabase db = getWritableDatabase();
-        if (isUploaded(item.owner, item.gid)) return;
+        if (isUploaded(item.owner, item.gid)) return false;
         ContentValues values = new ContentValues();
         values.put("owner", item.owner);
         values.put("gid", item.gid);
@@ -88,7 +89,7 @@ final class VaultStore extends SQLiteOpenHelper {
         values.put("type", item.type);
         values.put("msg_ts", item.msgTs);
         values.put("enqueued", item.enqueued);
-        db.insertWithOnConflict("queue", null, values, SQLiteDatabase.CONFLICT_IGNORE);
+        return db.insertWithOnConflict("queue", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1;
     }
 
     /** Pending, downloading and ready rows whose retry time has come, oldest message first. */

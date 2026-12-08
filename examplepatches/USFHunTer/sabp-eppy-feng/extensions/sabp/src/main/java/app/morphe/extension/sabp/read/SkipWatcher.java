@@ -12,6 +12,7 @@ public final class SkipWatcher {
     }
 
     private double last = -1;
+    private double from = -1;
 
     /**
      * @param maxStep the most the position moves in one tick of normal playback (seconds)
@@ -21,7 +22,13 @@ public final class SkipWatcher {
         double prev = last;
         last = pos;
         if (!playing || prev < 0 || pos < 0 || pos <= prev || pos - prev > maxStep) return null;
+        from = prev;
         return passages.startingBetween(prev, pos);
+    }
+
+    /** Where playback ran from for the crossing {@link #update} last returned (book seconds). */
+    public double from() {
+        return from;
     }
 
     public void reset() {

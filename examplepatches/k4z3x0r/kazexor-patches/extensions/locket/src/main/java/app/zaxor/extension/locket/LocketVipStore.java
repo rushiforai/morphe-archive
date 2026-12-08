@@ -265,12 +265,221 @@ public final class LocketVipStore {
                     continue;
                 }
                 String url = item.downloadUrl();
-                if (url != null && url.startsWith("http")) {
+                if (isSafeHttpsUrl(url)) {
                     pending.add(item);
                 }
             }
         }
         return pending;
+    }
+
+    private static final int MAX_VIP_REDIRECTS = 3;
+    private static final long MAX_VIP_DOWNLOAD_BYTES = 64L * 1024L * 1024L;
+
+    static boolean isSafeHttpsUrl(String raw) {
+        if (raw == null || raw.isEmpty() || raw.length() > 2048) {
+            return false;
+        }
+        for (int i = 0; i < raw.length(); i++) {
+            if (raw.charAt(i) <= 0x20) {
+                return false;
+            }
+        }
+        try {
+            URL u = new URL(raw);
+            if (!"https".equalsIgnoreCase(u.getProtocol())) {
+                return false;
+            }
+            if (u.getUserInfo() != null && !u.getUserInfo().isEmpty()) {
+                return false;
+            }
+            int port = u.getPort();
+            if (port != -1 && port != 443) {
+                return false;
+            }
+            String host = u.getHost();
+            if (host == null || host.isEmpty() || host.startsWith("[")) {
+                return false;
+            }
+            String lower = host.toLowerCase(Locale.US);
+            while (lower.endsWith(".")) {
+                lower = lower.substring(0, lower.length() - 1);
+            }
+            int lastDot = lower.lastIndexOf('.');
+            if (lastDot <= 0 || lower.startsWith(".") || lower.contains("..")) {
+                return false;
+            }
+            String tld = lower.substring(lastDot + 1);
+            // Require a real DNS TLD (alphabetic or punycode); rejects decimal/octal/hex IPv4 literals.
+            if (!isValidDnsTld(tld)) {
+                return false;
+            }
+            if (lower.equals("localhost")
+                    || lower.endsWith(".localhost")
+                    || lower.endsWith(".local")
+                    || lower.endsWith(".internal")
+                    || lower.endsWith(".arpa")
+                    || lower.endsWith(".nip.io")
+                    || lower.endsWith(".sslip.io")
+                    || lower.endsWith(".xip.io")) {
+                return false;
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isValidDnsTld(String tld) {
+        if (tld == null || tld.length() < 2 || tld.length() > 63) {
+            return false;
+        }
+        if (tld.startsWith("xn--")) {
+            if (tld.length() <= 4) return false;
+            for (int i = 4; i < tld.length(); i++) {
+                char c = tld.charAt(i);
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        for (int i = 0; i < tld.length(); i++) {
+            char c = tld.charAt(i);
+            if (c < 'a' || c > 'z') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static boolean isPublicAddress(java.net.InetAddress addr) {
+        if (addr == null
+                || addr.isAnyLocalAddress()
+                || addr.isLoopbackAddress()
+                || addr.isLinkLocalAddress()
+                || addr.isSiteLocalAddress()
+                || addr.isMulticastAddress()) {
+            return false;
+        }
+        byte[] b = addr.getAddress();
+        if (b == null) return false;
+        if (b.length == 4) {
+            return isPublicIpv4Bytes(b[0] & 0xFF, b[1] & 0xFF, b[2] & 0xFF);
+        }
+        if (b.length == 16) {
+            // Reject IPv6 ULA fc00::/7, link-local fe80::/10, and transition/special ranges
+            // (NAT64 64:ff9b::/96, 6to4 2002::/16, Teredo 2001:0000::/32, IPv4-compatible ::/96)
+            int b0 = b[0] & 0xFF;
+            int b1 = b[1] & 0xFF;
+            int b2 = b[2] & 0xFF;
+            int b3 = b[3] & 0xFF;
+            if ((b0 & 0xFE) == 0xFC) return false;
+            if (b0 == 0xFE && (b1 & 0xC0) == 0x80) return false;
+            if (b0 == 0x20 && b1 == 0x02) return false; // 2002::/16 6to4
+            if (b0 == 0x20 && b1 == 0x01 && b2 == 0x00 && b3 == 0x00) return false; // 2001::/32 Teredo
+            if (b0 == 0x00 && b1 == 0x64 && b2 == 0xFF && b3 == 0x9B) return false; // 64:ff9b::/96 NAT64
+            // Reject IPv4-mapped (::ffff:a.b.c.d) & IPv4-compatible (::/96) IPv6
+            boolean first10Zero = true;
+            for (int i = 0; i < 10; i++) {
+                if (b[i] != 0) {
+                    first10Zero = false;
+                    break;
+                }
+            }
+            if (first10Zero) {
+                int b10 = b[10] & 0xFF;
+                int b11 = b[11] & 0xFF;
+                if (b10 == 0x00 && b11 == 0x00) {
+                    return false; // ::/96 (loopback/unspecified/IPv4-compatible)
+                }
+                if (b10 == 0xFF && b11 == 0xFF) {
+                    return isPublicIpv4Bytes(b[12] & 0xFF, b[13] & 0xFF, b[14] & 0xFF);
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isPublicIpv4Bytes(int o0, int o1, int o2) {
+        if (o0 == 0 || o0 == 10 || o0 == 127 || o0 >= 224) return false;
+        if (o0 == 100 && (o1 & 0xC0) == 64) return false; // 100.64.0.0/10 CGNAT/Tailscale
+        if (o0 == 169 && o1 == 254) return false;         // 169.254.0.0/16 Link-local
+        if (o0 == 172 && o1 >= 16 && o1 <= 31) return false; // 172.16.0.0/12 RFC1918
+        if (o0 == 192 && o1 == 168) return false;         // 192.168.0.0/16 RFC1918
+        if (o0 == 192 && o1 == 0 && o2 == 0) return false; // 192.0.0.0/24 IETF protocol
+        if (o0 == 198 && (o1 == 18 || o1 == 19)) return false; // 198.18.0.0/15 benchmark
+        return true;
+    }
+
+    static boolean isResolvedHostPublic(String host) {
+        if (host == null || host.isEmpty()) return false;
+        try {
+            java.net.InetAddress[] resolved = java.net.InetAddress.getAllByName(host);
+            if (resolved == null || resolved.length == 0) return false;
+            for (java.net.InetAddress a : resolved) {
+                if (!isPublicAddress(a)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Opens an HTTPS GET connection with strict per-hop RFC 1123 host + public-IP SSRF validation
+     * and manual redirect handling (instanceFollowRedirects=false). Caller must disconnect().
+     */
+    static HttpURLConnection openSafeHttpsGet(
+            String rawUrl,
+            String userAgent,
+            String acceptHeader,
+            int connectTimeoutMs,
+            int readTimeoutMs,
+            int maxRedirects
+    ) throws IOException {
+        String currentUrl = rawUrl;
+        for (int hop = 0; hop <= Math.max(0, maxRedirects); hop++) {
+            if (!isSafeHttpsUrl(currentUrl)) {
+                throw new IOException("Blocked unsafe or non-HTTPS URL");
+            }
+            URL hopUrl = new URL(currentUrl);
+            if (!isResolvedHostPublic(hopUrl.getHost())) {
+                throw new IOException("Blocked non-public resolved host");
+            }
+            HttpURLConnection conn = (HttpURLConnection) hopUrl.openConnection();
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod("GET");
+            if (userAgent != null && !userAgent.isEmpty()) {
+                conn.setRequestProperty("User-Agent", userAgent);
+            }
+            if (acceptHeader != null && !acceptHeader.isEmpty()) {
+                conn.setRequestProperty("Accept", acceptHeader);
+            }
+            int code;
+            try {
+                code = conn.getResponseCode();
+            } catch (IOException | RuntimeException e) {
+                conn.disconnect();
+                throw e;
+            }
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new IOException("Redirect without Location header");
+                }
+                currentUrl = new URL(hopUrl, loc).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new IOException("Too many redirects");
     }
 
     private static boolean downloadAndSaveVipMoment(
@@ -282,7 +491,7 @@ public final class LocketVipStore {
             return false;
         }
         String mediaUrl = item.downloadUrl();
-        if (mediaUrl == null || !mediaUrl.startsWith("http")) {
+        if (!isSafeHttpsUrl(mediaUrl)) {
             return false;
         }
         boolean isVideo = item.isVideo();
@@ -293,24 +502,94 @@ public final class LocketVipStore {
         String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(dateMs));
         String fileName = "Locket_VIP_" + authorTag + "_" + ts + "_" + shortHash(item.uid) + ext;
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(mediaUrl).openConnection();
-        conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        conn.setReadTimeout(READ_TIMEOUT_MS);
-        conn.setInstanceFollowRedirects(true);
-        conn.setRequestMethod("GET");
+        String currentUrl = mediaUrl;
+        HttpURLConnection conn = null;
         try {
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) {
+            int code = -1;
+            for (int hop = 0; hop <= MAX_VIP_REDIRECTS; hop++) {
+                if (!isSafeHttpsUrl(currentUrl)) {
+                    return false;
+                }
+                URL hopUrl = new URL(currentUrl);
+                if (!isResolvedHostPublic(hopUrl.getHost())) {
+                    return false;
+                }
+                conn = (HttpURLConnection) hopUrl.openConnection();
+                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                conn.setReadTimeout(READ_TIMEOUT_MS);
+                conn.setInstanceFollowRedirects(false);
+                conn.setRequestMethod("GET");
+                code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (loc == null || loc.isEmpty()) {
+                        return false;
+                    }
+                    currentUrl = new URL(new URL(currentUrl), loc).toString();
+                    continue;
+                }
+                break;
+            }
+            if (conn == null || code < 200 || code >= 300) {
                 return false;
             }
-            try (InputStream in = conn.getInputStream()) {
+            long contentLength = conn.getContentLengthLong();
+            if (contentLength > MAX_VIP_DOWNLOAD_BYTES) {
+                return false;
+            }
+            try (InputStream in = new BoundedInputStream(conn.getInputStream(), MAX_VIP_DOWNLOAD_BYTES)) {
                 if (Build.VERSION.SDK_INT >= 29) {
                     return saveViaMediaStore(ctx, in, fileName, mime, isVideo, dateMs, useSubfolder);
                 }
                 return saveViaLegacyDir(ctx, in, fileName, mime, isVideo, dateMs, useSubfolder);
             }
         } finally {
-            conn.disconnect();
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
+    private static final class BoundedInputStream extends InputStream {
+        private final InputStream delegate;
+        private long remaining;
+
+        BoundedInputStream(InputStream delegate, long maxBytes) {
+            this.delegate = delegate;
+            this.remaining = maxBytes;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (remaining <= 0L) {
+                int extra = delegate.read();
+                if (extra == -1) return -1;
+                throw new IOException("VIP download exceeded byte cap");
+            }
+            int b = delegate.read();
+            if (b >= 0) remaining--;
+            return b;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            if (len == 0) return 0;
+            if (remaining <= 0L) {
+                int extra = delegate.read();
+                if (extra == -1) return -1;
+                throw new IOException("VIP download exceeded byte cap");
+            }
+            int toRead = (int) Math.min(len, remaining);
+            int n = delegate.read(b, off, toRead);
+            if (n > 0) remaining -= n;
+            return n;
+        }
+
+        @Override
+        public void close() throws IOException {
+            delegate.close();
         }
     }
 
@@ -396,8 +675,14 @@ public final class LocketVipStore {
             }
         }
         File outFile = new File(dir, fileName);
-        try (FileOutputStream fos = new FileOutputStream(outFile)) {
-            copyBounded(in, fos);
+        try {
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                copyBounded(in, fos);
+            }
+        } catch (IOException ex) {
+            //noinspection ResultOfMethodCallIgnored
+            outFile.delete();
+            throw ex;
         }
         if (dateMs > 0L) {
             //noinspection ResultOfMethodCallIgnored
@@ -414,8 +699,8 @@ public final class LocketVipStore {
         int n;
         while ((n = in.read(buf)) != -1) {
             total += n;
-            if (total > MAX_MEDIA_BYTES) {
-                throw new IOException("VIP media exceeded 80 MB safety limit");
+            if (total > MAX_VIP_DOWNLOAD_BYTES) {
+                throw new IOException("VIP media exceeded 64 MB safety limit");
             }
             out.write(buf, 0, n);
         }

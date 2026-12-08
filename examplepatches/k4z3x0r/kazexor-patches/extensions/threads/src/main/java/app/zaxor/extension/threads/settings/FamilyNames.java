@@ -81,6 +81,10 @@ public final class FamilyNames {
     public static final String CONFIRM_POST_ACTIONS = "Confirm before Like & Repost";
     public static final String CONSCIOUS_USAGE_GATE = "Conscious usage gate & daily timer";
 
+    // Threads X0R Wave J (2 patches)
+    public static final String GRAYSCALE_READING_MODE = "Grayscale monochrome reading mode";
+    public static final String LOCAL_NOTES_VAULT = "Local draft & thread notes vault";
+
     private FamilyNames() {
     }
 }

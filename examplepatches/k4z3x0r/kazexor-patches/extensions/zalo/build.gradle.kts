@@ -5,6 +5,11 @@ extension {
 android {
     namespace = "app.zaxor.extension.zalo"
 
+    sourceSets {
+        getByName("main") { java.directories.add("../../shared-ui/src/main/java") }
+        getByName("test") { java.directories.add("../../shared-ui/src/test/java") }
+    }
+
     // Plain JVM tests for Android-free extension logic (bug-log, rich text, vault, settings, etc.).
     testOptions {
         unitTests.isReturnDefaultValues = true

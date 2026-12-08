@@ -31,6 +31,7 @@ val anonymousBrowsingPatch = patch(
                 section = BinocularsModsSection.PRIVACY,
                 title = "Account switcher private mode",
                 summary = "Which private mode the account switcher offers. Reddit default lets Reddit decide. Takes effect the next time you open the account switcher.",
+                aiHint = "Pick whether the profile menu shows Anonymous Browsing or Incognito",
                 choices = listOf(
                     BinocularsModsChoice("reddit", "Reddit default"),
                     BinocularsModsChoice("anonymous", "Anonymous Browsing"),

@@ -16,9 +16,14 @@ import android.view.animation.PathInterpolator;
  * its own track, thumb and state colours that have to be fought with tint lists.
  */
 public final class ToggleView extends View {
-    private static final float TRACK_WIDTH_DP = 56f;
-    private static final float TRACK_HEIGHT_DP = 32f;
-    private static final float THUMB_DP = 26f;
+    /**
+     * The switch reads as small next to a 64dp row with an 18sp title, so the track grew and the
+     * thumb with it. The thumb stays smaller than the track by enough that the ring the disabled
+     * state shows around it is still visible.
+     */
+    private static final float TRACK_WIDTH_DP = 64f;
+    private static final float TRACK_HEIGHT_DP = 38f;
+    private static final float THUMB_DP = 30f;
     private static final long ANIMATION_MS = 140L;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

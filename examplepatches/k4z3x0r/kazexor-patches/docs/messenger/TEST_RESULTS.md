@@ -1,6 +1,21 @@
 # Messenger X0R — Automated & Real-Device Verification Results (`163` Modular Patches • Wave E5.1 & Studio v5)
 
-All test results below are bound strictly to the final verified **163-patch Messenger X0R Wave E5.1** suite + **Studio v5 Bento & Liquid Glass Hub** (100% zero stubs — unviable `ShowRemoveContactPatch` cleanly removed under Section 27; dual-audited `APPROVE — NO BLOCKERS` + `SECURITY AUDIT PASS`).
+All test results below are bound strictly to the final verified **Messenger X0R** suite + **Studio v5 Bento & Liquid Glass Hub** (100% zero stubs).
+
+## 0A. BUG-032 Local Read Receipts, Blue Checkmark & Persistent Badge Fix (`v1.65.1`)
+
+| Metric | Verified Value |
+| :--- | :--- |
+| **Target Messenger Version** | `com.facebook.orca` `589.0.0.118.98` (`versionCode 347826165`, `minSdk 28`, `targetSdk 37`) |
+| **Default-128 APK (`messenger-589-x0r-default.apk`)** | `120,113,694` bytes — SHA-256 `C46D73B77463D7A4BA1CD289575B5A18A06A8B5B5D41AEBAD2BFA672B8C8284E` (`apksigner RC=0`, `dexdump 21/21 PASS`, `d8 --min-api 28 RC=0`) |
+| **Clone APK (`messenger-589-x0r-clone.apk`, `com.facebook.orca.x0r`)** | `120,113,694` bytes — SHA-256 `48FBF272A7AF9E1B98213342B43E8D91BF5E649CCFF40D6A3A6EDD6992B8D0F5` (`apksigner RC=0`, `dexdump 21/21 PASS`, `d8 --min-api 28 RC=0`) |
+| **4 Isolated Single-Patch APKs (`--exclusive`)** | `only-auto-local-read` (`225CF6EF...`), `only-mark-read-button` (`45C43B8B...`), `only-local-read-state` (`9361C700...`), `only-hide-read-receipts` (`23DE83C3...`) — all `apksigner RC=0`, `dexdump 21/21 PASS`, `d8 RC=0` |
+| **Static, Unit, Contract & Quality Gates** | `:extensions:messenger:test` (`24/24 PASS`, incl. `ValueEqualSummary` identity-settling regression), `:patches:test` (16 DEX bridge assertions), `:patches:checkAndroidApi` (AnimalSniffer API 26 `0` violations), `portfolio_quality_gate.py --strict-warnings` (`blockers=0, warnings=0`), `d8` SDK validation across Android 7 (`android-24`), 15 (`android-35`), 16 (`android-36`), 17 (`android-37.2`), and 18 (`android-38.0-beta1`) (`5/5 RC=0`) |
+| **Non-Root Android 12 (`127.0.0.1:16544`, SDK 32, `SU=NO_SU`)** | **`A12_NONROOT_ALL_PASS=True` + `39/39` Real ART Hook Tests PASS**: Full Default-128 + all 4 isolated single-patch APKs installed non-root, ART `verify` PASS, `applied=127, safeMode=false`, live search (`"read locally"` → 3 default-ON switches; `"blue checkmark"` → 1 default-ON switch), toggle OFF/ON persisted across `am force-stop`; `LocalReadArtVerifier` Phase 1 + Phase 2 (fresh ART process cold restart) **39/39 PASS** directly executing patched `OpaqueParcelable`, `X.2k2.A0K` (1-on-1, Group, Community `A0N=3`, identity DiffUtil settling, +180s clock skew, new incoming message), `X.4xT.A00`, `X.XtC.zaxorGuardModularMarkRead`, `X.8BK.zaxorInterceptMarkRead/Unread`, blue checkmark single-tap (zero remote Seen), `UnreadBadge` (`3→1`), Master Pause, server resync, and all-OFF stock restoration |
+| **Physical ARM64 Android 15 (`49d8c506`, SDK 35)** | **`A15_UPGRADE_AND_REAL_ART_PASS=True` (`39/39` PASS)**: Rebuilt `com.facebook.orca` & `com.facebook.orca.x0r` installed + ART `verify` PASS, Settings UI/search/default-ON/force-stop persistence PASS, live Frida verification of `INBOX_SUPPLIERS`, `INBOX_COORDINATORS`, `LX/7Wh;.A0D`, and all 39/39 real ART Phase 1 + Phase 2 bytecode-hook checks PASS (`0` fatals/VerifyErrors/ANRs) |
+| **Remaining Limitation** | Live over-the-network two-account Meta-server messaging between two distinct logged-in Facebook accounts was not executed because `com.facebook.orca` had no second test account logged in on the device during this session; user approved shipping `v1.65.1` with this documented cleanly. |
+
+---
 
 ## 0. Wave E5.1 Verified Build & Non-Root E2E (`163` Patches • `5DB8BB8D...`)
 

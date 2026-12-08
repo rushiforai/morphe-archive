@@ -2,6 +2,7 @@ package dev.jason.gboardpatches.extension.keyboard;
 
 import android.content.Context;
 import dev.jason.gboardpatches.extension.keypresshaptics.GboardKeypressHapticsSettingsFeature;
+import dev.jason.gboardpatches.extension.learnwords.GboardLearnedWordsSettingsFeature;
 
 import java.util.Arrays;
 import java.util.List;
@@ -10,8 +11,10 @@ import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsSettingsFeature;
 import dev.jason.gboardpatches.extension.calculator.GboardCalculatorSettingsFeature;
 import dev.jason.gboardpatches.extension.cursortrackpad.GboardCursorTrackpadSettingsFeature;
+import dev.jason.gboardpatches.extension.dictationcleaner.GboardDictationCleanerSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature;
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSettingsFeature;
+import dev.jason.gboardpatches.extension.micunblock.GboardMicUnblockSettingsFeature;
 import dev.jason.gboardpatches.extension.ocr.GboardOcrSettingsFeature;
 import dev.jason.gboardpatches.extension.quickinsert.GboardQuickInsertSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
@@ -19,6 +22,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.shiftdelete.GboardShiftDeleteSettingsFeature;
+import dev.jason.gboardpatches.extension.smartpair.GboardSmartPairSettingsFeature;
 import dev.jason.gboardpatches.extension.swipedismiss.GboardSwipeDismissSettingsFeature;
 import dev.jason.gboardpatches.extension.toolbar.GboardToolbarHotkeysSettingsFeature;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettingsFeature;
@@ -54,6 +58,10 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardSwipeDismissSettingsFeature(context),
                         new GboardKeypressHapticsSettingsFeature(context),
                         new GboardShiftDeleteSettingsFeature(context),
+                        new GboardSmartPairSettingsFeature(context),
+                        new GboardMicUnblockSettingsFeature(context),
+                        new GboardDictationCleanerSettingsFeature(context),
+                        new GboardLearnedWordsSettingsFeature(context),
                         new GboardToolbarHotkeysSettingsFeature(context)));
     }
 

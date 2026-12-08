@@ -313,6 +313,7 @@ private fun enableProfileButton() {
             section = NAVIGATION,
             title = "Profile button in top bar",
             summary = "Removes You from the navigation bar and shows your avatar in the Home top bar. Restart Reddit to apply.",
+            aiHint = "Move your account icon back to the upper corner to free bottom space",
             default = false,
             group = NAV_BUTTONS,
         ),

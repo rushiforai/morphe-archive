@@ -52,7 +52,7 @@ internal object GameAnalysisPermissionsGetCanViewCoachCommentaryFingerprint : Fi
 internal object GameAnalysisRepositoryGetGameAnalysisFingerprint : Fingerprint(
     definingClass = "Lcom/chess/gamereview/repository/GameAnalysisRepositoryImpl;",
     custom = { method, _ ->
-        method.parameterTypes.size in 7..8 &&
+        method.parameterTypes.size in 7..10 &&
             method.parameterTypes.contains("Lcom/chess/entities/AnalysisDepth;") &&
             method.parameterTypes.contains("Lcom/chess/entities/AnalysisEngine;")
     },

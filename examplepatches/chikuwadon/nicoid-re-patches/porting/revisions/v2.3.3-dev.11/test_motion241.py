@@ -38,13 +38,25 @@ class MotionContract(unittest.TestCase):
         self.assertEqual(cast_guard(cast).replace("0x2ca1","0x2ca0"),cast)
         self.assertEqual(16925-11425,5500)
     def test_source_audit_alignment(self):
-        root=HERE.parents[2]
-        for prefix in ("patches/src/main","porting/revisions/v2.3.0-release/patch-implementation"):
-            legacy=(root/prefix/"java/app/nicoid/patches/LegacyOkHttpPrune262.java").read_text()
-            cast=(root/prefix/"kotlin/app/nicoid/patches/LateCastIntegration.kt").read_text()
-            self.assertEqual(legacy.count('"Le/e/a/TabMotion241;"'),1)
-            self.assertIn("names.size()!=11425||sdk!=527||baseCount(names)!=11414",legacy)
-            self.assertIn("baseCount(map.keySet())!=16914||!ALL.equals(baseHash(map.keySet()))",legacy)
-            self.assertIn("classMap.size == 11425 && sdk.size == 527",cast)
-            self.assertIn("classMap.size == 11425 - remove.size + payload.size - replacing.size",cast)
+        source=HERE.parents[2]/"porting/revisions/v2.3.0-release/patch-implementation"
+        legacy=(source/"java/app/nicoid/patches/LegacyOkHttpPrune262.java").read_text()
+        cast=(source/"kotlin/app/nicoid/patches/LateCastIntegration.kt").read_text()
+        self.assertEqual(legacy.count('"Le/e/a/TabMotion241;"'),1)
+        self.assertIn("names.size()!=11425||sdk!=527||baseCount(names)!=11414",legacy)
+        self.assertIn("baseCount(map.keySet())!=16914||!ALL.equals(baseHash(map.keySet()))",legacy)
+        self.assertIn("classMap.size == 11425 && sdk.size == 527",cast)
+        self.assertIn("classMap.size == 11425 - remove.size + payload.size - replacing.size",cast)
+
+    def test_current_cast_cleanup_contract(self):
+        source=HERE.parents[2]/"patches/src/main"
+        legacy=(source/"java/app/nicoid/patches/LegacyOkHttpPrune262.java").read_text()
+        cast=(source/"kotlin/app/nicoid/patches/LateCastIntegration.kt").read_text()
+        self.assertEqual(legacy.count('"Le/e/a/TabMotion241;"'),1)
+        self.assertIn("baseCount(map.keySet())!=16914||!ALL.equals(baseHash(map.keySet()))",legacy)
+        for size in (11414,11496,11808,12490,12546):
+            self.assertIn(f"case {size}: expected=",legacy)
+        self.assertIn("sdk!=527||!isCastInventory(names)",legacy)
+        self.assertIn("check(sdk.size == 527)",cast)
+        self.assertIn("classMap.size == previousSize - remove.size + payload.size - replacing.size",cast)
+
 if __name__=="__main__":unittest.main()

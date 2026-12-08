@@ -1,0 +1,38 @@
+{
+  "documentType": "observations",
+  "schemaVersion": 1,
+  "packageName": "com.adobe.reader",
+  "versionName": "26.9.2.50367",
+  "versionCode": 1932150367,
+  "observations": [
+    {
+      "id": "obs-com-adobe-reader-26.9.2.50367-001",
+      "artifact": null,
+      "implementationId": "firebase-performance",
+      "category": "diagnostics",
+      "party": "third-party",
+      "presence": "documented",
+      "analysisScope": "Historical repository documentation only; no artifact was examined for this fixture.",
+      "confidenceRationale": "The pinned documentation names Firebase Performance; this is not artifact verification.",
+      "toolRevision": null,
+      "catalogRevision": null,
+      "observedAt": null,
+      "recordedAt": "2026-11-27T00:00:00Z",
+      "author": "Fixture author",
+      "evidence": [
+        {
+          "type": "docs-path",
+          "path": "docs/adobe-reader/architecture.md",
+          "commit": "9e0021385134bc5ba41e3b5a0a9c21b10df460ed",
+          "lines": { "start": 7, "end": 17 },
+          "kind": "documented-source",
+          "asOf": "2026-10-21",
+          "note": "Historical documentation identifies package, version, version code, and Firebase Performance; no artifact verification is asserted."
+        }
+      ],
+      "supersedes": [],
+      "scopeFingerprint": "a5e36661c6033e6cc2cdee3a9b22b063c4fd5093ca9c6325cb937697c5880a20"
+    }
+  ],
+  "decisions": []
+}

@@ -51,9 +51,12 @@ public final class ExpressiveOverlayView extends View {
     private int trailColor = 0x992F6BFF;
     private long lastStepMs;
     private boolean animating;
+    private final Context appContext;
 
     public ExpressiveOverlayView(Context context) {
         super(context);
+        Context application = context.getApplicationContext();
+        appContext = application != null ? application : context;
         setClickable(false);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -66,6 +69,8 @@ public final class ExpressiveOverlayView extends View {
 
     public void onTouchPoint(float x, float y, boolean emitBurst) {
         if (snapshot == null || !snapshot.enabled) return;
+        ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(appContext);
+        if (thermal == ExpressiveThermalGuard.Tier.PAUSED) return;
         long now = SystemClock.uptimeMillis();
         if (snapshot.touchTrailEnabled) {
             synchronized (trail) {
@@ -75,13 +80,20 @@ public final class ExpressiveOverlayView extends View {
                 }
             }
         }
-        if (emitBurst && snapshot.particlesEnabled) {
-            emitParticles(x, y, 14, snapshot.particleColor);
+        if (emitBurst && snapshot.particlesEnabled
+                && ExpressiveThermalGuard.particlesAllowed(thermal)) {
+            emitParticles(x, y, 14, snapshot.particleColor, true);
         }
         ensureAnimating();
     }
 
     public void emitParticles(float x, float y, int count, int baseColor) {
+        emitParticles(x, y, count, baseColor,
+                ExpressiveThermalGuard.particlesAllowed(appContext));
+    }
+
+    private void emitParticles(float x, float y, int count, int baseColor, boolean allowed) {
+        if (!allowed) return;
         long now = SystemClock.uptimeMillis();
         int color = baseColor != 0 ? baseColor : 0xFFFFB74D;
         synchronized (particles) {
@@ -118,8 +130,24 @@ public final class ExpressiveOverlayView extends View {
         super.onDraw(canvas);
         if (snapshot == null || !snapshot.enabled) {
             animating = false;
+            setAlpha(0f);
             return;
         }
+        ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(appContext);
+        if (thermal == ExpressiveThermalGuard.Tier.PAUSED) {
+            animating = false;
+            synchronized (trail) {
+                trail.clear();
+            }
+            synchronized (particles) {
+                particles.clear();
+            }
+            setAlpha(0f);
+            return;
+        }
+        setAlpha(1f);
+        int fps = ExpressiveThermalGuard.targetFps(thermal);
+        boolean particlesAllowed = ExpressiveThermalGuard.particlesAllowed(thermal);
         long now = SystemClock.uptimeMillis();
         float dt = Math.min(0.05f, Math.max(0.001f, (now - lastStepMs) / 1000f));
         lastStepMs = now;
@@ -147,28 +175,38 @@ public final class ExpressiveOverlayView extends View {
             paint.setShader(null);
         }
 
-        // Step and draw particles
+        // Step and draw particles. ECO clears them; PAUSED already returned above.
         synchronized (particles) {
-            Iterator<Particle> it = particles.iterator();
-            while (it.hasNext()) {
-                Particle p = it.next();
-                long age = now - p.bornMs;
-                if (age > PARTICLE_LIFETIME_MS) {
-                    it.remove();
-                    continue;
+            if (!particlesAllowed) {
+                particles.clear();
+            } else {
+                Iterator<Particle> it = particles.iterator();
+                while (it.hasNext()) {
+                    Particle p = it.next();
+                    long age = now - p.bornMs;
+                    if (age > PARTICLE_LIFETIME_MS) {
+                        it.remove();
+                        continue;
+                    }
+                    hasActive = true;
+                    p.vy += 460f * dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    float frac = 1f - (age / (float) PARTICLE_LIFETIME_MS);
+                    paint.setColor(ExpressiveConfig.Snapshot.withAlpha(p.color, frac));
+                    canvas.drawCircle(p.x, p.y, p.radius * (0.4f + 0.6f * frac), paint);
                 }
-                hasActive = true;
-                p.vy += 460f * dt;
-                p.x += p.vx * dt;
-                p.y += p.vy * dt;
-                float frac = 1f - (age / (float) PARTICLE_LIFETIME_MS);
-                paint.setColor(ExpressiveConfig.Snapshot.withAlpha(p.color, frac));
-                canvas.drawCircle(p.x, p.y, p.radius * (0.4f + 0.6f * frac), paint);
             }
         }
 
         if (hasActive) {
-            postInvalidateOnAnimation();
+            long frameMs = 1000L / Math.max(1, fps);
+            long spent = SystemClock.uptimeMillis() - now;
+            if (spent < frameMs) {
+                postInvalidateDelayed(frameMs - spent);
+            } else {
+                postInvalidateOnAnimation();
+            }
         } else {
             animating = false;
         }

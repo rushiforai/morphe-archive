@@ -30,11 +30,21 @@ public final class RamblerFlagRuntime {
     // Custom instructions
     public static final String CUSTOM_INSTRUCTION_FLAG =
             "agentic_dictation_enable_custom_instruction";
+    public static final String EXPERIMENTAL_INSTRUCTIONS_PER_LOCALE_FLAG =
+            "experimental_instructions_per_locale";
 
-    // Personal dictionary (UserFeatureCache MUSE_STATS)
+    // Personal dictionary (UserFeatureCache MUSE_STATS) & biasing accuracy
     public static final String SHOW_DICTIONARY_SETTINGS_FLAG = "show_rambler_dict_settings";
     public static final String SHOW_CLEAR_ALL_FLAG = "show_clear_all_corrected_words_settings";
     public static final String SEND_WORDS_FLAG = "enable_user_contact_biasing";
+    public static final String EXPERIMENTAL_BIASING_INSTRUCTIONS_FLAG =
+            "enable_experimental_instructions_for_biasing";
+    public static final String EXPERIMENTAL_INSTRUCTIONS_AS_USER_PREFS_FLAG =
+            "experimental_instructions_as_user_preferences";
+    public static final String DUAL_STREAM_BIASING_ARBITRATION_FLAG =
+            "enable_dual_stream_biasing_arbitration";
+    public static final String WINDOW_PHONETIC_ARBITRATION_FLAG =
+            "enable_window_phonetic_arbitration";
     public static final String FEATURE_CACHE_FLAG = "enable_user_feature_cache";
     public static final String USER_FEATURE_CACHE_FEATURES_FLAG =
             "enabled_user_feature_cache_features";
@@ -60,8 +70,14 @@ public final class RamblerFlagRuntime {
     public static final String SELECTED_TEXT_ONLY_FLAG =
             "jetson_send_only_selected_text_if_present";
     public static final String RESELECT_AFTER_EDIT_FLAG = "jetson_reselect_after_edit";
+    public static final String POSITION_CURSOR_AFTER_LAST_DIFF_FLAG =
+            "jetson_position_cursor_after_last_diff";
     public static final String SURROUNDING_TEXT_LIMIT_FLAG =
             "jetson_surrounding_text_length_limit";
+
+    // Undo / transcript revert
+    public static final String PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG =
+            "rambler_preserve_rewritten_text_on_revert";
 
     // App context
     public static final String APP_CONTEXT_FLAG = "agentic_dictation_enable_app_info_context";
@@ -85,6 +101,8 @@ public final class RamblerFlagRuntime {
     private static final AtomicBoolean PREF_LISTENER_ATTACHED = new AtomicBoolean(false);
     private static final ThreadLocal<Boolean> SYNCING_NATIVE_OVERRIDE =
             new ThreadLocal<Boolean>();
+    private static final ThreadLocal<Boolean> SUPPRESS_PREF_LISTENER_REFRESH =
+            new ThreadLocal<Boolean>();
 
     private static volatile Context applicationContext;
     private static volatile String activePackageName;
@@ -95,6 +113,11 @@ public final class RamblerFlagRuntime {
     private static volatile Boolean appendOnlyOverrideForTesting;
     private static volatile Boolean cursorEditingOverrideForTesting;
     private static volatile Boolean reselectAfterEditOverrideForTesting;
+    private static volatile Boolean smartCursorAfterEditOverrideForTesting;
+    private static volatile Boolean preserveTranscriptOnUndoOverrideForTesting;
+    private static volatile Boolean strictBiasingGuardOverrideForTesting;
+    private static volatile Boolean dualStreamArbitrationOverrideForTesting;
+    private static volatile String perLocaleInstructionsOverrideForTesting;
     private static volatile Boolean appContextOverrideForTesting;
     private static volatile Boolean autoParallelRetryOverrideForTesting;
     private static volatile Integer maxSessionSecondsOverrideForTesting;
@@ -144,7 +167,11 @@ public final class RamblerFlagRuntime {
         if (!GBOARD_LISTENER_ATTACHED.get()) {
             try {
                 if (RamblerEnhancementsSettings.registerGboardToggleListener(
-                        context, RamblerFlagRuntime::refreshLiveFlags)) {
+                        context, () -> {
+                            if (!Boolean.TRUE.equals(SUPPRESS_PREF_LISTENER_REFRESH.get())) {
+                                refreshLiveFlags();
+                            }
+                        })) {
                     GBOARD_LISTENER_ATTACHED.set(true);
                 }
             } catch (Throwable ignored) {
@@ -164,7 +191,8 @@ public final class RamblerFlagRuntime {
                 return;
             }
             SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
-                if (RamblerEnhancementsSettings.isLiveToggleKey(key)) {
+                if (RamblerEnhancementsSettings.isLiveToggleKey(key)
+                        && !Boolean.TRUE.equals(SUPPRESS_PREF_LISTENER_REFRESH.get())) {
                     refreshLiveFlags();
                 }
             };
@@ -191,6 +219,26 @@ public final class RamblerFlagRuntime {
         reselectAfterEditOverrideForTesting = enabled;
     }
 
+    static void setSmartCursorAfterEditOverrideForTesting(Boolean enabled) {
+        smartCursorAfterEditOverrideForTesting = enabled;
+    }
+
+    static void setPreserveTranscriptOnUndoOverrideForTesting(Boolean enabled) {
+        preserveTranscriptOnUndoOverrideForTesting = enabled;
+    }
+
+    static void setStrictBiasingGuardOverrideForTesting(Boolean enabled) {
+        strictBiasingGuardOverrideForTesting = enabled;
+    }
+
+    static void setDualStreamArbitrationOverrideForTesting(Boolean enabled) {
+        dualStreamArbitrationOverrideForTesting = enabled;
+    }
+
+    static void setPerLocaleInstructionsOverrideForTesting(String wireValue) {
+        perLocaleInstructionsOverrideForTesting = wireValue;
+    }
+
     static void setAppContextOverrideForTesting(Boolean enabled) {
         appContextOverrideForTesting = enabled;
     }
@@ -208,6 +256,11 @@ public final class RamblerFlagRuntime {
         appendOnlyOverrideForTesting = null;
         cursorEditingOverrideForTesting = null;
         reselectAfterEditOverrideForTesting = null;
+        smartCursorAfterEditOverrideForTesting = null;
+        preserveTranscriptOnUndoOverrideForTesting = null;
+        strictBiasingGuardOverrideForTesting = null;
+        dualStreamArbitrationOverrideForTesting = null;
+        perLocaleInstructionsOverrideForTesting = null;
         appContextOverrideForTesting = null;
         autoParallelRetryOverrideForTesting = null;
         maxSessionSecondsOverrideForTesting = null;
@@ -217,6 +270,7 @@ public final class RamblerFlagRuntime {
         cachedNativeOverrideWriter = null;
         livePrefListener = null;
         SYNCING_NATIVE_OVERRIDE.remove();
+        SUPPRESS_PREF_LISTENER_REFRESH.remove();
         CONTEXT_HYDRATED.set(false);
         GBOARD_LISTENER_ATTACHED.set(false);
         PREF_LISTENER_ATTACHED.set(false);
@@ -303,6 +357,71 @@ public final class RamblerFlagRuntime {
         return RamblerEnhancementsSettings.readReselectAfterEditEnabled(resolveContext());
     }
 
+    public static boolean isSmartCursorAfterEditEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+            return false;
+        }
+        Boolean override = smartCursorAfterEditOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(resolveContext());
+    }
+
+    public static boolean isPreserveTranscriptOnUndoEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                && !RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+            return false;
+        }
+        Boolean override = preserveTranscriptOnUndoOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(resolveContext());
+    }
+
+    public static boolean isStrictBiasingGuardEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+            return false;
+        }
+        if (!isUseDictionaryWordsEnabled()) {
+            return false;
+        }
+        Boolean override = strictBiasingGuardOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(resolveContext());
+    }
+
+    public static boolean isDualStreamArbitrationEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+            return false;
+        }
+        if (!isUseDictionaryWordsEnabled()) {
+            return false;
+        }
+        Boolean override = dualStreamArbitrationOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(resolveContext());
+    }
+
+    public static String getPerLocaleInstructionsWireValue() {
+        if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
+            return "";
+        }
+        String override = perLocaleInstructionsOverrideForTesting;
+        if (override != null) {
+            return override;
+        }
+        return RamblerCustomInstructionRules.buildExperimentalInstructionsPerLocale(
+                resolveContext());
+    }
+
     public static boolean isAppContextEnabled() {
         if (!RamblerDynamicConfig.FEATURE_APP_CONTEXT) {
             return false;
@@ -378,6 +497,17 @@ public final class RamblerFlagRuntime {
                         ? enableBoolean(rawValue)
                         : rawValue;
 
+            case EXPERIMENTAL_INSTRUCTIONS_PER_LOCALE_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof String) {
+                    String wire = getPerLocaleInstructionsWireValue();
+                    return wire.isEmpty() ? rawValue : wire;
+                }
+                return rawValue;
+
             case SHOW_DICTIONARY_SETTINGS_FLAG:
             case SHOW_CLEAR_ALL_FLAG:
             case FEATURE_CACHE_FLAG:
@@ -418,6 +548,30 @@ public final class RamblerFlagRuntime {
                 }
                 return rawValue;
 
+            case EXPERIMENTAL_BIASING_INSTRUCTIONS_FLAG:
+            case EXPERIMENTAL_INSTRUCTIONS_AS_USER_PREFS_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isStrictBiasingGuardEnabled());
+                }
+                return rawValue;
+
+            case DUAL_STREAM_BIASING_ARBITRATION_FLAG:
+            case WINDOW_PHONETIC_ARBITRATION_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isDualStreamArbitrationEnabled());
+                }
+                return rawValue;
+
             case SURROUNDING_TEXT_LIMIT_FLAG:
                 if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
                     return rawValue;
@@ -453,6 +607,27 @@ public final class RamblerFlagRuntime {
                     return Boolean.valueOf(
                             isReselectAfterEditEnabled()
                                     && (isCursorEditingEnabled() || isAppendOnlyEnabled()));
+                }
+                return rawValue;
+
+            case POSITION_CURSOR_AFTER_LAST_DIFF_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isSmartCursorAfterEditEnabled());
+                }
+                return rawValue;
+
+            case PRESERVE_REWRITTEN_TEXT_ON_REVERT_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isPreserveTranscriptOnUndoEnabled());
                 }
                 return rawValue;
 
@@ -500,6 +675,40 @@ public final class RamblerFlagRuntime {
 
             default:
                 return rawValue;
+        }
+    }
+
+    static void runWithoutPrefListenerRefresh(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        Boolean previous = SUPPRESS_PREF_LISTENER_REFRESH.get();
+        SUPPRESS_PREF_LISTENER_REFRESH.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            if (previous == null) {
+                SUPPRESS_PREF_LISTENER_REFRESH.remove();
+            } else {
+                SUPPRESS_PREF_LISTENER_REFRESH.set(previous);
+            }
+        }
+    }
+
+    static void runWhileSyncingNativeOverride(Runnable action) {
+        if (action == null) {
+            return;
+        }
+        Boolean previous = SYNCING_NATIVE_OVERRIDE.get();
+        SYNCING_NATIVE_OVERRIDE.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            if (previous == null) {
+                SYNCING_NATIVE_OVERRIDE.remove();
+            } else {
+                SYNCING_NATIVE_OVERRIDE.set(previous);
+            }
         }
     }
 

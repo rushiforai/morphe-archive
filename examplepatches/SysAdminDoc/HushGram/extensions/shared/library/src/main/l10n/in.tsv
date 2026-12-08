@@ -1160,8 +1160,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	Baterai
 Stop the background heartbeat	Hentikan detak latar belakang
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram membangunkan ponselmu setiap satu atau dua menit, termasuk saat layar mati, hanya untuk mencatat bahwa ia masih berjalan. Ini menghentikannya. Pesan, notifikasi, dan semua yang kamu lihat tidak terpengaruh.
-Stop the analytics upload alarm	Hentikan alarm unggah analitik
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram memasang alarm yang membangunkan ponselmu untuk mengirim data penggunaannya lima menit kemudian. Ini menghentikan alarm itu. Data dikirim saat kamu memakai aplikasi berikutnya.
+Skip the upload wake-up	Lewati alarm bangun untuk unggahan
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram memasang alarm yang membangunkan ponselmu lima menit kemudian untuk mengirim data penggunaannya. Ini hanya melewati alarm bangun itu. Instagram tetap mengirim data yang sama saat kamu memakai aplikasi berikutnya.
 Stop background feed refresh	Hentikan penyegaran feed di latar belakang
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Kira-kira setiap setengah jam, Instagram membangunkan ponselmu untuk mengunduh feed lebih dulu. Ini menghentikannya. Feed dimuat saat kamu membuka aplikasi, dan pesan serta notifikasi tetap masuk.
 Stop background photo scans	Hentikan pemindaian foto di latar belakang
@@ -1567,7 +1567,7 @@ Hide AI-labeled reels	Sembunyikan reel berlabel AI
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Menghilangkan reel yang membawa label AI milik Instagram. Reel tanpa label itu tetap ada, meski dibuat dengan AI.
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	Sembunyikan label AI di bawah nama
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Menghapus info AI, label profil buatan AI, Diterjemahkan dengan AI, dan kredit Meta AI dari baris di bawah nama pada reel dan postingan. Lagu dan tempat tetap ada.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	Menghapus info AI, label profil buatan AI, Diterjemahkan dengan AI, dan kredit Meta AI dari baris di bawah nama pada reel dan postingan, serta tawaran Terjemahkan dengan AI dari keterangan. Lagu dan tempat tetap ada.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	Simpan semua halaman tanpa bertanya
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Pada carousel, ikon unduh menyimpan semua halamannya sekaligus tanpa bertanya. Foto dengan musik disimpan sebagai foto.
@@ -2797,7 +2797,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	Biarkan reel di atas panel lain
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Suka dan putar, Bagikan, dan menu Lainnya terbuka sebagian di reel, seperti komentarnya, dengan reel tetap diputar di atasnya.
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Suka dan putar, Bagikan, dan menu Lainnya terbuka sebagian di reel, seperti komentarnya, dengan reel di atasnya. Saat Suka dan putar atau Bagikan terbuka, reel tetap diputar.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Sembunyikan pesan kunci kecepatan
 # context: Summary of Hide the speed lock message (#702)
@@ -2856,13 +2856,13 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	Tampilkan tombol jeda dulu
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Ketukan di video yang sedang diputar menampilkan tombol jeda dan video tetap diputar. Ketuk tombol itu untuk menjedanya. Ketukan di tempat lain selama tombol itu tampil membuka video di Reels, kecuali Ketukan di video feed tetap di feed aktif.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	Ketukan di video yang sedang diputar menampilkan tombol jeda dan video tetap diputar. Ketuk tombol itu untuk menjedanya. Ketukan di tempat lain selama tombol itu tampil membuka video di Reels, meski Ketukan di video feed tetap di feed aktif.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Ketukan pada reel yang sedang diputar menampilkan tombol jeda dan reel tetap diputar. Ketuk tombolnya untuk menjedanya. Ketukan di tempat lain saat tombol tampil akan menghilangkannya. Jika Ketukan pada reel diatur ke Bisukan, ketukan akan membisukan reel.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	Tombol mengambang saat tekan lama
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Tekan lama pada reel menjedanya dan menampilkan tombol bulat di sekitar jarimu sebagai ganti menu Instagram. Ketuk salah satunya untuk menggunakannya. Ketuk di tempat lain atau tekan Kembali untuk menutupnya. Saat tombol ditutup, reel diputar lagi, kecuali kamu sudah menjedanya sebelumnya. Menu yang berisi lebih dari yang bisa ditampilkan tombol akan terbuka seperti biasa.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Tekan lama pada reel menjedanya dan menampilkan tombol bulat di sekitar jarimu sebagai ganti menu Instagram. Ketuk salah satunya untuk menggunakannya, atau tetap tekan, geser jarimu ke salah satunya lalu lepaskan. Ketuk di tempat lain atau tekan Kembali untuk menutupnya, atau geser jarimu menjauh dari tombol sebelum melepaskannya. Saat tombol ditutup, reel diputar lagi, kecuali kamu sudah menjedanya sebelumnya. Menu yang berisi lebih dari yang bisa ditampilkan tombol akan terbuka seperti biasa.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Laporkan
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3757,3 +3757,103 @@ A reel you open from Search or Explore plays with the tab bar under it, and its 
 No menu on a long press	Tanpa menu saat tekan lama
 # context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
 Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	Menahan reel tidak lagi membuka menu Instagram. Menahan tepinya tetap memutarnya di 2x, dan Tombol mengambang saat tekan lama tetap menampilkan tombolnya saat aktif.
+# context: Layout page, title of the switch that plays reels and feed videos on a SurfaceView so frames are timed by the screen (#868)
+Smoother video playback	Pemutaran video lebih mulus
+# context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
+Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	Memutar reel dan video feed di lapisan yang waktunya diatur sendiri oleh layar, jadi lebih sedikit frame yang terlewat atau tampil dua kali. Video HDR mungkin tampak lebih terang. Sakelar yang mengubah tampilan video, seperti kaca, blur, cahaya sekitar, Sudut membulat pada kiriman, dan Matikan peningkatan kecerahan HDR, butuh tampilan biasa, jadi selama salah satunya aktif, video tetap di sana.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	Font-mu di stiker
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	Stiker lokasi, sebutan, dan tagar yang kamu tambahkan memakai font pertama di Font ceritamu. Ponselmu menggambarnya ke dalam cerita, jadi penonton juga melihat font itu.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	Sembunyikan cincin sorotan
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Menampilkan sorotan di profil tanpa cincin, jadi cerita baru di dalamnya tidak memberinya warna. Sampulnya tetap ada.
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	Info AI
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Baris Meta AI
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	Kekuatan bayangan
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	Font-mu di postingan yang dibagikan
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Nama pada postingan yang kamu bagikan ke ceritamu memakai font pertama di Font ceritamu. Ponselmu menggambarnya ke dalam cerita, jadi penonton juga melihat font itu.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	Buka Akun dulu di hasil pencarian
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Hasil pencarian terbuka di tab Akun, bukan Untuk Anda. Tab lainnya tetap bisa dibuka dengan satu ketukan.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	Tetap putar reels saat keluar dari jendela
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	Reel yang diputar di jendela kecil Instagram tetap berputar saat kamu membukanya lagi di layar penuh. Reel yang kamu jeda di jendela tetap dijeda.
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Setelan balon Android
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Membuka halaman balon Android untuk Instagram. Balon chat hanya muncul setelah balon diizinkan di sana.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	Lewati perkenalan Peta
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram menganggap perkenalan Peta sudah dilihat, jadi tidak muncul saat kamu membuka Pesan atau Peta. Peta tetap bisa dibuka.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Menampilkan feed Anda secara buram di bawah bilah atas Beranda, seperti kaca buram. Pesan, Jelajahi, dan profil juga buram lembut tepat di bawah bilah atasnya.
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	Notifikasi singkat di atas bilah tab
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Pesan singkat HushGram sendiri, seperti "Tersimpan", muncul tepat di atas bilah tab dan tampil seperti bilah itu. Dengan "Bilah tab kaca" aktif, pesannya berupa kaca, dan saat nonaktif memakai warna bilah. Layar tanpa bilah tab dan pesan Instagram sendiri tetap di tempat biasanya.
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Bilah status tembus pandang di Reels
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reel diputar sampai ke belakang jam, bukan di bawah strip hitam, dengan bayangan lembut di bagian atas agar jam tetap mudah dibaca. Bilah atas Reels tetap di bawah jam. Saat "Reels layar penuh" menyembunyikan bilah status, itu yang didahulukan.
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	Garis tepi di sekitar bilah pesan
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Menggambar garis yang jelas di sekeliling bilah pesan chat, agar tetap menonjol di atas tema chat yang ramai atau foto yang terang.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	Tepi lebih terang pada menu kaca
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Memberi menu kaca tepi yang lebih terang dan lebar, agar menu gelap tidak menyatu dengan layar hitam.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Dialog kaca
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Dialog milik HushGram sendiri, seperti yang bertanya sebelum daftar dimuat ulang atau panggilan dimulai, terbuka di atas kaca membulat yang sama dengan menu.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	Tetap tampilkan reel akun tersembunyi
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	Reel dan video dari akun tersembunyimu tetap muncul di Beranda, sedangkan foto dan carousel-nya tetap disembunyikan. Tarik Beranda ke bawah untuk menyegarkan setelah mengubahnya.
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	Tetap tampilkan foto dan carousel akun tersembunyi
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Foto dan carousel dari akun tersembunyimu tetap muncul di Beranda, sedangkan reel dan videonya tetap disembunyikan. Tarik Beranda ke bawah untuk menyegarkan setelah mengubahnya.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Tombol Tertarik di reel
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Menaruh ikon Tertarik di atas Tidak tertarik di samping reel, jadi satu ketukan melakukan hal yang sama dengan Tertarik di menunya.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Buka Reels di Mengikuti
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Tab Reels terbuka di Mengikuti, seperti yang dilakukan Instagram saat mengingat pilihanmu. Pilih Mengikuti di sana sekali dulu. Kamu tetap bisa beralih kembali di bagian atas.
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Nama dan keterangan reel dengan warna aksen
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Nama pembuat dan keterangan pada reel memakai warna yang kamu pilih, bukan putih. Pilih Kustom di atas untuk warna apa pun. Mulai ulang Instagram untuk melihat perubahannya.
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	Tombol tanggal di hasil pencarian
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	Menambahkan tombol kalender di bagian atas hasil pencarian. Pilih hari Dari dan Sampai di sana untuk menyalakan Saring hasil pencarian menurut tanggal, atau Tanggal berapa pun untuk mematikannya.
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	Tanggal berapa pun
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	Cari lagi untuk melihat perubahannya.
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	Tombol putar ulang di akhir
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Video feed atau reel yang berhenti di bingkai terakhirnya menampilkan tombol putar ulang bulat di tengahnya. Ketuk untuk menonton lagi dari awal.
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	Putar ulang
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Jangan sarankan di menu reel
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Menambahkan Jangan sarankan postingan dari akun ini di atas Tidak tertarik di menu yang dibuka tiga titik reel. Ketukan menjalankan Tidak tertarik, lalu memilih opsi Instagram sendiri untuk berhenti menyarankan akun itu di pertanyaan berikutnya.
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	Jangan sarankan postingan dari akun ini

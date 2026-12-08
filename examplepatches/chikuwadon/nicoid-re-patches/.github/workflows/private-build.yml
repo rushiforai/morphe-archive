@@ -4,6 +4,11 @@ on:
   push:
     branches: [dev, 'audit/**', 'feature/bulk-video-list-actions', 'v2.0.0-dev']
   workflow_dispatch:
+    inputs:
+      reproduce_v241:
+        description: Also reproduce the fixed v2.4.1 development baseline
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -1311,8 +1316,41 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  v241-candidate:
+  dev-mpp:
     if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+      - name: Verify patched Java 25 runtime
+        run: python3 .github/scripts/verify-java25-cspu.py
+      - name: Verify performance report parsing
+        run: python3 porting/quality-audit/test_device_metrics.py
+      - name: Build and verify development candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/build-dev-mpp.sh "$RUNNER_TEMP/dev-mpp-inputs" "$RUNNER_TEMP/dev-mpp-output"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.candidate.outputs.artifact }}
+          path: ${{ steps.candidate.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  v241-candidate:
+    if: github.ref == 'refs/heads/dev' && github.event_name == 'workflow_dispatch' && inputs.reproduce_v241
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -1326,7 +1364,7 @@ jobs:
           check-latest: true
       - name: Verify patched Java 25 runtime
         run: python3 .github/scripts/verify-java25-cspu.py
-      - name: Build and verify development candidate
+      - name: Reproduce the fixed development baseline
         run: bash porting/revisions/v2.4.1-dev.1/build_candidate.sh "$RUNNER_TEMP/v241-inputs" "$RUNNER_TEMP/nicoid-re-v2.4.1-dev.10.mpp" 2.4.1-dev.10
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1561,3 +1599,41 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  verify-v243-candidate:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reproduce and verify the approved development artifact
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/v243"
+          mkdir -p "$w"
+          curl -fLsS --retry 3 https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.4.2/patches-2.4.2.mpp -o "$w/base.mpp"
+          python3 porting/revisions/v2.3.0-release/tools/prepare_ci.py "$w" --smali-only
+          python3 - "$w" <<'PY'
+          import runpy
+          import sys
+          from pathlib import Path
+
+          work = Path(sys.argv[1])
+          revisions = Path("porting/revisions")
+          dev1 = work / "dev1.mpp"
+          runpy.run_path(str(revisions / "v2.4.3-dev.1/build_candidate.py"))["build"](
+              work / "base.mpp", None, work / "smali", dev1
+          )
+          runpy.run_path(str(revisions / "v2.4.3-dev.2/build_candidate.py"))["build"](
+              dev1, work / "smali", work / "nicoid-re-v2.4.3-dev.2.mpp"
+          )
+          PY
+          echo "21909c0d45fa8bcc1de50c61dc55179185dbca5eb5a4a743e26451a201643449  $w/nicoid-re-v2.4.3-dev.2.mpp" | sha256sum -c -
+          python3 .github/scripts/verify_android_mpp.py "$w/nicoid-re-v2.4.3-dev.2.mpp" 2.4.3-dev.2
+          python3 .github/scripts/verify_runtime_inventory.py "$w/nicoid-re-v2.4.3-dev.2.mpp" 2.4.3-dev.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nicoid-re-v2.4.3-dev.2-mpp
+          path: ${{ runner.temp }}/v243/nicoid-re-v2.4.3-dev.2.mpp
+          if-no-files-found: error

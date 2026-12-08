@@ -1083,7 +1083,7 @@ object Diagnostics {
         var fgsRunning = false
         var fgsType = "none"
         try {
-            val fgsManager = Class.forName("vb.c")
+            val fgsManager = Class.forName("ke.c")
             val refField = fgsManager.getDeclaredField("b")
             refField.isAccessible = true
             val ref = refField.get(null) as? WeakReference<*>

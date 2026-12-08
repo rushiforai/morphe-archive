@@ -1,0 +1,79 @@
+// extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosMicroGNotice.java
+// Java / Android API 26+ / MicroG-RE 7.5 non-root setup & hidden-account diagnostic guidance
+
+package app.zaxor.extension.photos;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.widget.Toast;
+
+@SuppressWarnings("unused")
+public final class PhotosMicroGNotice {
+
+    public static final String MICROG_RE_PACKAGE = "app.revanced.android.gms";
+    public static final String MICROG_ALT_PACKAGE = "app.morphe.android.gms";
+    public static final String MICROG_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
+
+    private PhotosMicroGNotice() {
+    }
+
+    public static boolean isMicroGInstalled(Context context) {
+        if (context == null) return false;
+        PackageManager pm = context.getPackageManager();
+        for (String pkg : new String[]{MICROG_RE_PACKAGE, MICROG_ALT_PACKAGE}) {
+            try {
+                pm.getPackageInfo(pkg, 0);
+                return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    public static String buildGuidanceText(Context context) {
+        boolean installed = isMicroGInstalled(context);
+        boolean patchedMicroG = PhotosSettings.isApplied(PhotosPatchFeature.GMSCORE_SUPPORT);
+        if (PhotosI18n.isVietnamese()) {
+            return "Trạng thái GmsCore / MicroG-RE:\n"
+                    + "• Gói vá GmsCore: " + (patchedMicroG ? "Đã tích hợp" : "Chưa bật (đang dùng Play Services gốc)") + "\n"
+                    + "• MicroG-RE (" + MICROG_RE_PACKAGE + "): " + (installed ? "Đã cài đặt" : "Chưa cài trên máy") + "\n\n"
+                    + "Khắc phục nếu không thấy tài khoản Google (MicroG-RE 7.5+):\n"
+                    + "1. Mở ứng dụng MicroG-RE.\n"
+                    + "2. Vào Tài khoản → Quyền riêng tư → bật 'Cho phép ứng dụng tìm tài khoản'.\n"
+                    + "3. Tắt tối ưu pin cho MicroG-RE và mở lại Photos X0R.\n\n"
+                    + "Lưu ý minh bạch: Photos X0R không giả mạo thiết bị Pixel hay vượt hạn mức lưu trữ trả phí Google One.";
+        }
+        return "GmsCore / MicroG-RE Status:\n"
+                + "• GmsCore patch: " + (patchedMicroG ? "Integrated" : "Not selected (using stock Play Services)") + "\n"
+                + "• MicroG-RE (" + MICROG_RE_PACKAGE + "): " + (installed ? "Installed" : "Not installed") + "\n\n"
+                + "If your Google account is hidden (MicroG-RE 7.5+):\n"
+                + "1. Open MicroG-RE.\n"
+                + "2. Go to Accounts → Privacy → enable 'Allow apps to find accounts'.\n"
+                + "3. Disable battery optimization for MicroG-RE and reopen Photos X0R.\n\n"
+                + "Honest boundary: Photos X0R never spoofs Pixel models or bypasses paid Google One storage quotas.";
+    }
+
+    public static void openMicroGSettingsOrDownload(Activity activity) {
+        if (activity == null) return;
+        try {
+            PackageManager pm = activity.getPackageManager();
+            for (String pkg : new String[]{MICROG_RE_PACKAGE, MICROG_ALT_PACKAGE}) {
+                Intent launch = pm.getLaunchIntentForPackage(pkg);
+                if (launch != null) {
+                    activity.startActivity(launch);
+                    return;
+                }
+            }
+            Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse(MICROG_DOWNLOAD_URL));
+            web.addCategory(Intent.CATEGORY_BROWSABLE);
+            activity.startActivity(web);
+        } catch (Throwable e) {
+            Toast.makeText(activity,
+                    PhotosI18n.t("Unable to open MicroG-RE", "Không thể mở MicroG-RE"),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+}

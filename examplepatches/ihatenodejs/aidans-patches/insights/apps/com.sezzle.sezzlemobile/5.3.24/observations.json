@@ -1,0 +1,741 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 73,
+            "start": 73
+          },
+          "note": "AppLovin MAX React Native package and SDK.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-001",
+      "implementationId": "applovin-max",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "46b20f3fb6c6d675d6eb1d9ca1bd37b69741651872df9137ea2305bddfc48064",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 74,
+            "start": 74
+          },
+          "note": "Google Mobile Ads React Native package and MobileAds.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-002",
+      "implementationId": "google-mobile-ads",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "fbd4d5e699058fa2d7a13756f54232ac6f7565f9eb30e0b23f642fa21b7c6407",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 75,
+            "start": 75
+          },
+          "note": "Rokt layout and React Native module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-003",
+      "implementationId": "rokt",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "50d4f54687e0900ca2a5c97e6cf0ca2aa168c1f033f679fb9a322032ad4e29c8",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 76,
+            "start": 76
+          },
+          "note": "Thanks platform widgets and hooks.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-004",
+      "implementationId": "thanks",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "ae089deb3f15d2719b341dfd1447d7a21f3fcf2505590b2496dea3d0ceccdfd5",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 77,
+            "start": 77
+          },
+          "note": "adjoe Playtime React Native package.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-005",
+      "implementationId": "adjoe",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "63742c1adca74c484d90a945894d1a0513730f873aa2b270d9f1b13e4ea25dff",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "advertising",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 78,
+            "start": 78
+          },
+          "note": "InBrain surveys React Native package.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-006",
+      "implementationId": "inbrain",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "b2bcb888a2e20f07a1f9af671222e325088485beb4731fdd36ed00a47583a4a7",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "attribution",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 79,
+            "start": 79
+          },
+          "note": "AppsFlyer attribution module and library.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-007",
+      "implementationId": "appsflyer",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "d303b46a90e90f30001fd2d5de6b7554dec784afc6852e5af58627962fe04794",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 80,
+            "start": 80
+          },
+          "note": "FullStory session replay module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-008",
+      "implementationId": "fullstory",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "2cb6139669ac128c4f851bc716ca89bf7aa11feae6d3403a5e4472f46a487aaa",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "marketing",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 81,
+            "start": 81
+          },
+          "note": "Braze React bridge and banner manager.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-009",
+      "implementationId": "braze",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "4bf294d1d10ae1e380591a94fce69b8a82a2504b33e2d2aead6a77a104cbc4aa",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 82,
+            "start": 82
+          },
+          "note": "mParticle React Native module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-010",
+      "implementationId": "mparticle",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "7ac6f4f74de20a891373af9fa7859e66140ab4441139a4911d89d49346860066",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 83,
+            "start": 83
+          },
+          "note": "React Native Firebase Analytics module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-011",
+      "implementationId": "firebase-analytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "dd6123b9b350378568912efb4bcca64b252bcd1700d240c5c114c4d7b13b40a1",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 83,
+            "start": 83
+          },
+          "note": "Firebase Performance module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-012",
+      "implementationId": "firebase-performance",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "19f83f1d3ee3a7c74deaf21ab899f746e5dc2ef1b89bbe42554d6c11f72c707f",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 84,
+            "start": 84
+          },
+          "note": "Facebook init provider and App Events logger module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-013",
+      "implementationId": "facebook-app-events",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "e5a6e90036cd1d29e590e8e370298c49bd912a2f25d9bcabd83b8f7d90935dc7",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 85,
+            "start": 85
+          },
+          "note": "AppCenter React Native analytics module.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-014",
+      "implementationId": "appcenter",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "5c84fb64d78d78c51dbeff6ef09102f5b0403d2a86b8bb85a14e0d3a4e2f1319",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "identifiers",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 86,
+            "start": 86
+          },
+          "note": "AdvertisingIdClient Info usage.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-015",
+      "implementationId": "google-advertising-id",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "9747d1ba9201eac873399d2ab3619d6061147a38fbc415da7362b88d5c72fdf8",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "integrity",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 47,
+            "start": 47
+          },
+          "note": "RootBeer integrity checks.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-016",
+      "implementationId": "rootbeer",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "8850350fb800202db4aa2fdf3d0e24691a841ffd556a537d5228dfa4c6818e09",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "integrity",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 48,
+            "start": 48
+          },
+          "note": "JailMonkey root, hook and mock-location checks.",
+          "path": "docs/sezzle/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-sezzle-sezzlemobile-5.3.24-017",
+      "implementationId": "jailmonkey",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "e341626fa92c0a8b57290981acfdcce08c186c506db897b83cc1ab242a02243f",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.sezzle.sezzlemobile",
+  "schemaVersion": 1,
+  "versionCode": 2106,
+  "versionName": "5.3.24"
+}

@@ -42,9 +42,18 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
 
 /**
  * Bottom-sheet modal styled after Locket's {@code AccountManagementSheet}, rendering toggle
@@ -66,19 +75,24 @@ final class LocketPatchesDialog extends Dialog {
         final String primaryText;
         final String subOptionsText;
         final RowGate gate;
+        final LocketPatchFeature feature;
+        final String featureId;
 
         SearchEntry(
                 View rowView,
                 LocketSheetComponents.OptionGroupViews optionGroup,
                 String primaryText,
                 String subOptionsText,
-                RowGate gate
+                RowGate gate,
+                LocketPatchFeature feature
         ) {
             this.rowView = rowView;
             this.optionGroup = optionGroup;
             this.primaryText = primaryText;
             this.subOptionsText = subOptionsText;
             this.gate = gate;
+            this.feature = feature;
+            this.featureId = feature != null ? ("locket_" + feature.name().toLowerCase(Locale.ROOT)) : null;
         }
     }
 
@@ -98,6 +112,8 @@ final class LocketPatchesDialog extends Dialog {
     private final List<View> pauseAffectedRows = new ArrayList<>();
     private final Map<LocketPatchFeature, LocketSheetComponents.OptionGroupViews> featureOptionGroups =
             new EnumMap<>(LocketPatchFeature.class);
+    private final Map<LocketPatchFeature, View> featureRows =
+            new EnumMap<>(LocketPatchFeature.class);
     private final Map<LocketPatchFeature, List<Runnable>> featureOptionRefreshers =
             new EnumMap<>(LocketPatchFeature.class);
     private final List<SearchEntry> searchEntries = new ArrayList<>();
@@ -108,6 +124,8 @@ final class LocketPatchesDialog extends Dialog {
     private ScrollView contentScrollView;
     private EditText searchInput;
     private View searchClearBtn;
+    private FrameLayout smartFilterHost;
+    private String smartFilter = AuroraHubChrome.FILTER_ALL;
     private View emptySearchView;
     private TextView legendView;
     private TextView headerPausedPill;
@@ -150,36 +168,48 @@ final class LocketPatchesDialog extends Dialog {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             window.setBackgroundDrawable(new ColorDrawable(LocketTheme.COLOR_BACKDROP));
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            window.setNavigationBarColor(theme.aurora.bgBottom);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                WindowManager.LayoutParams lp = window.getAttributes();
-                lp.layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                window.setAttributes(lp);
+                try {
+                    WindowManager.LayoutParams lp = window.getAttributes();
+                    if (lp != null) {
+                        // Android 15-18 (API 35-38) enforced edge-to-edge rejects SHORT_EDGES on non-floating windows.
+                        lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                        window.setAttributes(lp);
+                    }
+                } catch (Throwable ignored) { }
             }
+            window.getDecorView();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                window.getDecorView();
                 window.setDecorFitsSystemWindows(false);
-                WindowInsetsController controller = window.getInsetsController();
-                if (controller != null) {
-                    controller.setSystemBarsAppearance(
-                            0,
-                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    );
+                android.view.WindowInsetsController ctrl = window.getInsetsController();
+                if (ctrl != null) {
+                    int navLight = theme.aurora.dark ? 0 : android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(navLight,
+                            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
                 }
-            } else {
-                applyLegacySystemBarColors(window);
             }
+            AuroraMotion.applyHighRefreshRate(window, theme.auroraConfig);
         }
         if (sheetContainer != null) {
-            sheetContainer.setTranslationY(theme.dp(64));
-            sheetContainer.setAlpha(0f);
-            sheetContainer.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(220L)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
+            if (AuroraMotion.isReducedMotion(hostActivity, theme.aurora)) {
+                sheetContainer.setTranslationY(0f);
+                sheetContainer.setAlpha(1f);
+            } else {
+                sheetContainer.setTranslationY(theme.dp(56));
+                sheetContainer.setAlpha(0f);
+                sheetContainer.animate()
+                        .translationY(0f)
+                        .alpha(1f)
+                        .setDuration(AuroraMotion.durationMs(hostActivity, theme.aurora, 260L))
+                        .setInterpolator(AuroraMotion.SPRING_EXPRESSIVE)
+                        .start();
+            }
         }
     }
 
@@ -200,12 +230,6 @@ final class LocketPatchesDialog extends Dialog {
     }
 
     @SuppressWarnings("deprecation")
-    private static void applyLegacySystemBarColors(Window window) {
-        window.setStatusBarColor(0x00000000);
-        window.setNavigationBarColor(LocketTheme.COLOR_SHEET_BG);
-    }
-
-    @SuppressWarnings("deprecation")
     private static int legacyTopInset(WindowInsets insets) {
         return insets.getSystemWindowInsetTop();
     }
@@ -223,6 +247,18 @@ final class LocketPatchesDialog extends Dialog {
 
         LinearLayout sheet = new LinearLayout(hostActivity);
         sheet.setOrientation(LinearLayout.VERTICAL);
+        if (AuroraConfig.hasLanguageModeStored(hostActivity)) {
+            String globalLang = AuroraConfig.getLanguageMode(hostActivity);
+            LocketI18n.Language mapped = LocketI18n.Language.fromId(globalLang);
+            if (mapped != LocketPatchesSettings.getLanguage()) {
+                LocketPatchesSettings.setLanguage(hostActivity, mapped);
+            }
+            // Restore the full 38-locale Aurora language mode so non-Locket locales (e.g. ar/ja/de)
+            // are not clobbered when LocketI18n.Language falls back to AUTO.
+            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(globalLang);
+        }
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(sheet,
+                app.zaxor.aurora.AuroraI18n.resolveForAurora(hostActivity, LocketI18n.isVietnamese()));
         sheet.setClickable(true);
         sheet.setFocusable(true);
         sheet.setFocusableInTouchMode(true);
@@ -260,6 +296,14 @@ final class LocketPatchesDialog extends Dialog {
         sheet.addView(dragHandle);
 
         sheet.addView(buildSearchBar());
+
+        smartFilterHost = new FrameLayout(hostActivity);
+        LinearLayout.LayoutParams sfLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sfLp.leftMargin = theme.dp(16);
+        sfLp.rightMargin = theme.dp(16);
+        sfLp.bottomMargin = theme.dp(8);
+        sheet.addView(smartFilterHost, sfLp);
 
         restartBanner = buildRestartBanner();
         restartBanner.setVisibility(LocketPatchesSettings.isPendingRestart() ? View.VISIBLE : View.GONE);
@@ -348,8 +392,8 @@ final class LocketPatchesDialog extends Dialog {
             View vfRow = ui.addToggleRow(
                     masterCard,
                     "ic_photo_camera",
-                    LocketTheme.COLOR_WHITE,
-                    LocketTheme.COLOR_WHITE_08,
+                    theme.aurora.textPrimary,
+                    AuroraTokens.withAlpha(theme.aurora.textPrimary, theme.aurora.dark ? 22 : 16),
                     LocketI18n.tr("Biểu tượng trên khung ngắm", "Viewfinder icons"),
                     LocketI18n.tr(
                             "Hiển thị nút công cụ nổi trên camera (lưới, hẹn giờ, micro...)",
@@ -381,14 +425,14 @@ final class LocketPatchesDialog extends Dialog {
                 int iconTint;
                 int iconBg;
                 if (!feature.isToggleable()) {
-                    iconTint = LocketTheme.COLOR_WHITE_60;
-                    iconBg = LocketTheme.COLOR_WHITE_08;
+                    iconTint = theme.aurora.textSecondary;
+                    iconBg = AuroraTokens.withAlpha(theme.aurora.textPrimary, theme.aurora.dark ? 20 : 14);
                 } else if (feature.goldAccent) {
-                    iconTint = LocketTheme.COLOR_GOLD;
-                    iconBg = LocketTheme.COLOR_GOLD_TINT;
+                    iconTint = theme.aurora.accentInk;
+                    iconBg = AuroraTokens.withAlpha(theme.aurora.accent, theme.aurora.dark ? 38 : 24);
                 } else {
-                    iconTint = LocketTheme.COLOR_WHITE;
-                    iconBg = LocketTheme.COLOR_WHITE_08;
+                    iconTint = theme.aurora.textPrimary;
+                    iconBg = AuroraTokens.withAlpha(theme.aurora.textPrimary, theme.aurora.dark ? 20 : 14);
                 }
 
                 final LocketPatchFeature currentFeature = feature;
@@ -411,7 +455,9 @@ final class LocketPatchesDialog extends Dialog {
                             }
                             boolean wasPendingRestart = LocketPatchesSettings.isPendingRestart();
                             LocketPatchesSettings.setEnabled(hostActivity, currentFeature, checked);
+                            AuroraConfig.recordRecent(hostActivity, "locket_" + currentFeature.name().toLowerCase(Locale.ROOT));
                             updateFeatureOptionRowStates(currentFeature);
+                            refreshSmartFilterStrip();
                             refreshConditionalActionRows();
                             if (currentFeature == LocketPatchFeature.APP_CHAT_LOCK
                                     && checked
@@ -447,6 +493,7 @@ final class LocketPatchesDialog extends Dialog {
                 featureRowRef[0] = row;
                 if (feature.isToggleable()) {
                     pauseAffectedRows.add(row);
+                    featureRows.put(feature, row);
                 }
 
                 LocketSheetComponents.OptionGroupViews group = null;
@@ -532,6 +579,19 @@ final class LocketPatchesDialog extends Dialog {
                     featureOptionRefreshers.put(currentFeature, optRefreshers);
                 }
 
+                if (row instanceof LinearLayout) {
+                    LinearLayout rowLayout = (LinearLayout) row;
+                    String fid = "locket_" + feature.name().toLowerCase(Locale.ROOT);
+                    View starBtn = AuroraHubChrome.makeFavoriteStarButton(hostActivity, theme.aurora, fid, () -> {
+                        refreshSmartFilterStrip();
+                        refreshConditionalActionRows();
+                    });
+                    int starIdx = Math.max(1, rowLayout.getChildCount() - 1);
+                    LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(theme.dp(44), theme.dp(44));
+                    slp.rightMargin = theme.dp(2);
+                    rowLayout.addView(starBtn, starIdx, slp);
+                }
+
                 registerSearchEntry(
                         row,
                         group,
@@ -539,7 +599,9 @@ final class LocketPatchesDialog extends Dialog {
                                 + featTitle + " " + featSubtitle + " "
                                 + feature.title + " " + feature.subtitle + " "
                                 + LocketI18n.toggleModeLabel(feature.mode) + " " + feature.mode.label,
-                        optionKeywords.toString()
+                        optionKeywords.toString(),
+                        null,
+                        feature
                 );
 
                 if (feature == LocketPatchFeature.VIETNAMESE_CAPTION_PRESETS) {
@@ -721,12 +783,12 @@ final class LocketPatchesDialog extends Dialog {
                             LocketI18n.tr("Cài đặt địa điểm giả lập tùy chỉnh", "Configure custom spoofed location"),
                             buildSpooferStudioSubtitle(),
                             LocketTheme.COLOR_WHITE,
-                            () -> new LocketOverlaySpooferDialog(hostActivity, theme, () -> {
+                            () -> LocketOverlaySpooferDialog.show(hostActivity, theme, () -> {
                                 if (spooferStudioSubtitle != null) {
                                     spooferStudioSubtitle.setText(buildSpooferStudioSubtitle());
                                 }
                                 updateFeatureOptionRowStates(LocketPatchFeature.WEATHER_LOCATION_SPOOFER);
-                            }).show()
+                            })
                     );
                     View spoofRow = (View) spooferStudioSubtitle.getParent().getParent();
                     registerSearchEntry(
@@ -735,7 +797,7 @@ final class LocketPatchesDialog extends Dialog {
                             LocketI18n.sectionHeader(section) + " " + featTitle + " gia lap dia diem thoi tiet weather location spoofer tokyo paris da lat",
                             "",
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.WEATHER_LOCATION_SPOOFER)
-                                    && LocketPatchesSettings.isActive(LocketPatchFeature.WEATHER_LOCATION_SPOOFER)
+                                    && !LocketPatchesSettings.isPaused()
                     );
                 }
                 if (feature == LocketPatchFeature.PRO_CAMERA_STUDIO) {
@@ -1126,10 +1188,10 @@ final class LocketPatchesDialog extends Dialog {
                             "ic_music_note",
                             LocketTheme.COLOR_GOLD,
                             LocketTheme.COLOR_GOLD_TINT,
-                            LocketI18n.tr("Mở Studio Fake Nhạc Đang Phát", "Open Now Playing Music Studio"),
+                            LocketI18n.tr("Mở Studio Nhạc Đang Phát (Live & Fake)", "Open Now Playing Music Studio (Live & Custom)"),
                             LocketI18n.tr(
-                                    "Chọn 8 bài hit VN/US hoặc tự nhập tên bài hát, ca sĩ, ảnh bìa & Spotify/Apple Music",
-                                    "Pick from 8 hit presets or type custom song title, artist, cover & Spotify/Apple Music badge"
+                                    "Bật quyền đọc nhạc YouTube Music / Spotify / Zing MP3 trực tiếp hoặc chọn 8 bài hit & tự nhập bài hát",
+                                    "Enable live YouTube Music / Spotify / SoundCloud detection or pick from 8 hit presets & custom tracks"
                             ),
                             LocketTheme.COLOR_WHITE,
                             () -> new LocketMusicSpooferDialog(hostActivity, theme, () -> {
@@ -1140,7 +1202,7 @@ final class LocketPatchesDialog extends Dialog {
                     registerSearchEntry(
                             musRow,
                             null,
-                            LocketI18n.sectionHeader(section) + " " + featTitle + " music spotify apple nhac fake song title spoofer studio",
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " music youtube spotify apple soundcloud zing nhac live fake song title spoofer studio",
                             "",
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.MUSIC_CAPTION_SPOOFER)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.MUSIC_CAPTION_SPOOFER)
@@ -1223,6 +1285,236 @@ final class LocketPatchesDialog extends Dialog {
                             "",
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.BURST_PHOTOBOOTH_LIVE)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.BURST_PHOTOBOOTH_LIVE)
+                    );
+                }
+                if (feature == LocketPatchFeature.PRO_COLOR_TONE_STUDIO) {
+                    TextView ctSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎨 Mở Studio Chỉnh Màu Trực Tiếp", "🎨 Open Live Pro Color Tone Studio"),
+                            LocketI18n.tr(
+                                    "Thanh trượt Nhiệt độ, Tương phản, Bão hòa, Matte Fade & xem trước 3D LUT trực tiếp trên Camera",
+                                    "Tune live Temperature, Contrast, Saturation, Matte Fade & live 3D LUT viewfinder preview"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketColorToneDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.PRO_COLOR_TONE_STUDIO);
+                            }).show()
+                    );
+                    View ctRow = (View) ctSub.getParent().getParent();
+                    registerSearchEntry(
+                            ctRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " color tone temp contrast saturation fade live lut viewfinder studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                    );
+                }
+                if (feature == LocketPatchFeature.TEXT_STATUS_STUDIO) {
+                    TextView tsSub = ui.addActionRow(
+                            card,
+                            "ic_edit",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("✍️ Mở Studio Locket Chữ & Tâm Trạng", "✍️ Open Text-Only Locket Status Studio"),
+                            LocketI18n.tr(
+                                    "Đăng Locket chỉ có chữ 1080×1080 với 8 nền đẹp, emoji & nạp thẳng vào màn hình chụp",
+                                    "Create 1080×1080 text quote Lockets across 8 themes and stage directly for your next snap"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketTextStatusDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.TEXT_STATUS_STUDIO);
+                            }).show()
+                    );
+                    View tsRow = (View) tsSub.getParent().getParent();
+                    registerSearchEntry(
+                            tsRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " text status quote note locket chu tam trang studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.TEXT_STATUS_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.TEXT_STATUS_STUDIO)
+                    );
+                }
+                if (feature == LocketPatchFeature.OPTICAL_LENS_FX) {
+                    TextView lfSub = ui.addActionRow(
+                            card,
+                            "ic_photo_camera",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🔭 Mở Studio Ống Kính Fisheye & Xóa Phông", "🔭 Open Optical Lens FX Studio"),
+                            LocketI18n.tr(
+                                    "Xem trước & chỉnh 0.5× Fisheye, Xóa phông Bokeh, Tilt-Shift, Máy phim 1 lần & Cứu ngược sáng HDR",
+                                    "Preview & tune 0.5× Fisheye, Portrait Bokeh, Tilt-Shift, Disposable lens & Backlight HDR"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketLensFxDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.OPTICAL_LENS_FX);
+                            }).show()
+                    );
+                    View lfRow = (View) lfSub.getParent().getParent();
+                    registerSearchEntry(
+                            lfRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " fisheye 0.5x bokeh xoa phong tilt shift disposable hdr lens fx studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.OPTICAL_LENS_FX)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.OPTICAL_LENS_FX)
+                    );
+                }
+                if (feature == LocketPatchFeature.STICKER_OVERLAY_EDITOR) {
+                    TextView stSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🖼️ Mở Trình Chèn Sticker & Ảnh PNG", "🖼️ Open Sticker & PNG Cutout Editor"),
+                            LocketI18n.tr(
+                                    "Mở Photo Editor có sẵn 12 sticker Phim/VN + nhập ảnh PNG kéo-xoay-phóng 2 ngón",
+                                    "Open Photo Editor with 12 Film/VN stickers + SAF transparent PNG pinch-scale/rotate"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketPhotoEditorDialog(hostActivity, theme, null).show()
+                    );
+                    View stRow = (View) stSub.getParent().getParent();
+                    registerSearchEntry(
+                            stRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " sticker meme png cutout washi tape photo editor",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.STICKER_OVERLAY_EDITOR)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.STICKER_OVERLAY_EDITOR)
+                    );
+                }
+                if (feature == LocketPatchFeature.BOOMERANG_SLIDESHOW) {
+                    TextView bmSub = ui.addActionRow(
+                            card,
+                            "ic_videocam",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎞️ Mở Studio Boomerang & Slideshow Reel", "🎞️ Open Boomerang & Photo Reel Studio"),
+                            LocketI18n.tr(
+                                    "Ghép 2–5 ảnh thành Video Ken Burns/Crossfade hoặc tạo Boomerang xuôi-ngược H.264",
+                                    "Encode 2–5 photos into Ken Burns MP4 Reels or turn short clips into Boomerang loops"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketBoomerangDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.BOOMERANG_SLIDESHOW);
+                            }).show()
+                    );
+                    View bmRow = (View) bmSub.getParent().getParent();
+                    registerSearchEntry(
+                            bmRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " boomerang slideshow reel video ken burns mp4 studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.BOOMERANG_SLIDESHOW)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.BOOMERANG_SLIDESHOW)
+                    );
+                }
+                if (feature == LocketPatchFeature.VIDEO_BGM_VOICE_FX) {
+                    TextView vaSub = ui.addActionRow(
+                            card,
+                            "ic_music_note",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎙️ Mở Studio Đổi Giọng & Ghép Nhạc Video", "🎙️ Open Video Voice FX & BGM Mixer"),
+                            LocketI18n.tr(
+                                    "Chọn hiệu ứng đổi giọng Media3 hoặc ghép nhạc nền MP3/M4A với thanh cắt đoạn điệp khúc",
+                                    "Pick live Media3 voice pitch FX or mux custom MP3/M4A BGM tracks with start offset"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketVideoAudioDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.VIDEO_BGM_VOICE_FX);
+                            }).show()
+                    );
+                    View vaRow = (View) vaSub.getParent().getParent();
+                    registerSearchEntry(
+                            vaRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " voice fx chipmunk deep bass bgm mp3 m4a mixer video audio studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_BGM_VOICE_FX)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_BGM_VOICE_FX)
+                    );
+                }
+                if (feature == LocketPatchFeature.LIVE_NOW_PLAYING_SYNC) {
+                    TextView npSub = ui.addActionRow(
+                            card,
+                            "ic_music_note",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎧 Cấp quyền & Kiểm tra Đồng bộ Nhạc Thật", "🎧 Configure Live YouTube Music / Spotify Sync"),
+                            LocketI18n.tr(
+                                    "Mở bảng trạng thái đọc nhạc thật (YouTube Music / ReVanced / Spotify / SoundCloud)",
+                                    "Open live track detector & Notification Access setup for YT Music / Spotify"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketMusicSpooferDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC);
+                            }).show()
+                    );
+                    View npRow = (View) npSub.getParent().getParent();
+                    registerSearchEntry(
+                            npRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " youtube music yt music spotify now playing sync notification access",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC)
+                    );
+                }
+                if (feature == LocketPatchFeature.SCHEDULED_LOCKET_QUEUE) {
+                    TextView sqSub = ui.addActionRow(
+                            card,
+                            "ic_clock",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("⏰ Mở Hàng Đợi Hẹn Giờ Đăng Locket", "⏰ Open Scheduled Locket Queue"),
+                            LocketI18n.tr(
+                                    "Đặt lịch gửi ảnh & chú thích mốc 00:00, 23:00 hoặc lặp hằng ngày để giữ chuỗi",
+                                    "Schedule photos & captions for 00:00, 23:00, or daily streak reminders"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketScheduleDialog(hostActivity, theme, () -> {
+                                updateFeatureOptionRowStates(LocketPatchFeature.SCHEDULED_LOCKET_QUEUE);
+                            }).show()
+                    );
+                    View sqRow = (View) sqSub.getParent().getParent();
+                    registerSearchEntry(
+                            sqRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " schedule hen gio alarm reminder queue streak studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.SCHEDULED_LOCKET_QUEUE)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.SCHEDULED_LOCKET_QUEUE)
+                    );
+                }
+                if (feature == LocketPatchFeature.MOMENT_SEARCH_VAULT) {
+                    TextView svSub = ui.addActionRow(
+                            card,
+                            "ic_search",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🔍 Mở Tìm Kiếm Kho Locket & Két Bí Mật", "🔍 Open Moment Search & Secret Vault"),
+                            LocketI18n.tr(
+                                    "Tìm nhanh mọi chú thích, bạn bè, lọc Video & mở Két Ảnh Bí Mật khóa bằng vân tay",
+                                    "Search cached captions, friends, filter Videos & open Biometric Secret Photo Vault"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> new LocketSearchVaultDialog(hostActivity, theme).show()
+                    );
+                    View svRow = (View) svSub.getParent().getParent();
+                    registerSearchEntry(
+                            svRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " search tim kiem vault ket bi mat biometric hidden photos studio",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.MOMENT_SEARCH_VAULT)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.MOMENT_SEARCH_VAULT)
                     );
                 }
                 if (feature == LocketPatchFeature.HALF_FRAME_DIPTYCH) {
@@ -1603,6 +1895,46 @@ final class LocketPatchesDialog extends Dialog {
         sheet.addView(scrollView);
         backdrop.addView(sheet);
         setContentView(backdrop);
+        refreshSmartFilterStrip();
+    }
+
+    private int countActiveFeatures() {
+        int active = 0;
+        for (LocketPatchFeature f : LocketPatchFeature.values()) {
+            if (LocketPatchesSettings.isApplied(f) && LocketPatchesSettings.isActive(f)) {
+                active++;
+            }
+        }
+        return active;
+    }
+
+    private void refreshSmartFilterStrip() {
+        if (smartFilterHost == null) return;
+        int total = 0;
+        int active = 0;
+        int favsCount = 0;
+        int recentsCount = 0;
+        Set<String> favs = AuroraConfig.getFavorites(hostActivity);
+        Set<String> recents = new HashSet<>(AuroraConfig.getRecents(hostActivity));
+        for (SearchEntry entry : searchEntries) {
+            if (entry.feature == null) continue;
+            total++;
+            if (LocketPatchesSettings.isActive(entry.feature)) active++;
+            if (entry.featureId != null && favs.contains(entry.featureId)) favsCount++;
+            if (entry.featureId != null && recents.contains(entry.featureId)) recentsCount++;
+        }
+        smartFilterHost.removeAllViews();
+        smartFilterHost.addView(AuroraHubChrome.buildSmartFilterStrip(
+                hostActivity, theme.aurora, smartFilter, total, active, favsCount, recentsCount,
+                LocketI18n.isVietnamese(), fid -> {
+                    if (!fid.equals(smartFilter)) {
+                        smartFilter = fid;
+                        refreshSmartFilterStrip();
+                        String curQ = (searchInput != null && searchInput.getText() != null)
+                                ? searchInput.getText().toString() : "";
+                        applySearchFilter(curQ, true);
+                    }
+                }));
     }
 
     private View buildSearchBar() {
@@ -1610,20 +1942,16 @@ final class LocketPatchesDialog extends Dialog {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(theme.dp(12), theme.dp(2), theme.dp(8), theme.dp(2));
-        final GradientDrawable barBg = new GradientDrawable();
-        barBg.setColor(LocketTheme.COLOR_CARD_BG);
-        barBg.setCornerRadius(theme.dp(14));
-        barBg.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_08);
-        bar.setBackground(barBg);
+        bar.setBackground(AuroraGraphics.makeGlassCard(hostActivity, theme.aurora, true, false, 0));
 
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barLp.leftMargin = theme.dp(16);
         barLp.rightMargin = theme.dp(16);
-        barLp.bottomMargin = theme.dp(10);
+        barLp.bottomMargin = theme.dp(6);
         bar.setLayoutParams(barLp);
 
-        final ImageView searchIcon = ui.buildTintedIcon("ic_search", LocketTheme.COLOR_WHITE_50, theme.dp(16));
+        final ImageView searchIcon = ui.buildTintedIcon("ic_search", theme.aurora.textMuted, theme.dp(16));
         if (searchIcon != null) {
             LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(theme.dp(16), theme.dp(16));
             iconLp.rightMargin = theme.dp(10);
@@ -1633,8 +1961,8 @@ final class LocketPatchesDialog extends Dialog {
 
         final EditText input = new EditText(hostActivity);
         input.setHint(LocketI18n.tr("Tìm bản vá, tùy chọn hoặc thao tác...", "Search patches, options, or actions..."));
-        input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
-        input.setTextColor(LocketTheme.COLOR_WHITE);
+        input.setHintTextColor(theme.aurora.textMuted);
+        input.setTextColor(theme.aurora.textPrimary);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         input.setTypeface(theme.fontMedium);
         input.setSingleLine(true);
@@ -1645,12 +1973,11 @@ final class LocketPatchesDialog extends Dialog {
         input.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         input.setOnFocusChangeListener((v, hasFocus) -> {
-            barBg.setStroke(theme.dp(1), hasFocus ? LocketTheme.COLOR_GOLD_STROKE : LocketTheme.COLOR_WHITE_08);
             if (searchIcon != null) {
                 Drawable d = searchIcon.getDrawable();
                 if (d != null) {
                     d.mutate().setColorFilter(
-                            hasFocus ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_WHITE_50,
+                            hasFocus ? theme.aurora.accent : theme.aurora.textMuted,
                             PorterDuff.Mode.SRC_IN
                     );
                 }
@@ -1750,7 +2077,7 @@ final class LocketPatchesDialog extends Dialog {
             String primaryText,
             String subOptionsText
     ) {
-        registerSearchEntry(rowView, optionGroup, primaryText, subOptionsText, null);
+        registerSearchEntry(rowView, optionGroup, primaryText, subOptionsText, null, null);
     }
 
     private void registerSearchEntry(
@@ -1760,12 +2087,23 @@ final class LocketPatchesDialog extends Dialog {
             String subOptionsText,
             RowGate gate
     ) {
+        registerSearchEntry(rowView, optionGroup, primaryText, subOptionsText, gate, null);
+    }
+
+    private void registerSearchEntry(
+            View rowView,
+            LocketSheetComponents.OptionGroupViews optionGroup,
+            String primaryText,
+            String subOptionsText,
+            RowGate gate,
+            LocketPatchFeature feature
+    ) {
         if (rowView == null) {
             return;
         }
         String normPrimary = LocketI18n.normalizeSearch(primaryText);
         String normSub = LocketI18n.normalizeSearch(subOptionsText);
-        searchEntries.add(new SearchEntry(rowView, optionGroup, normPrimary, normSub, gate));
+        searchEntries.add(new SearchEntry(rowView, optionGroup, normPrimary, normSub, gate, feature));
     }
 
     private void registerSearchSection(TextView headerView, LinearLayout card) {
@@ -1812,10 +2150,17 @@ final class LocketPatchesDialog extends Dialog {
 
     private void applySearchFilter(String rawQuery, boolean resetScroll) {
         String trimmed = LocketI18n.normalizeSearch(rawQuery).trim();
-        boolean filtering = !trimmed.isEmpty();
+        boolean queryActive = !trimmed.isEmpty();
+        boolean smartActive = !AuroraHubChrome.FILTER_ALL.equals(smartFilter);
+        boolean filtering = queryActive || smartActive;
         if (searchClearBtn != null) {
-            searchClearBtn.setVisibility(filtering ? View.VISIBLE : View.GONE);
+            searchClearBtn.setVisibility(queryActive ? View.VISIBLE : View.GONE);
         }
+
+        Set<String> favs = AuroraHubChrome.FILTER_FAVORITES.equals(smartFilter)
+                ? AuroraConfig.getFavorites(hostActivity) : null;
+        Set<String> recents = AuroraHubChrome.FILTER_RECENTS.equals(smartFilter)
+                ? new HashSet<>(AuroraConfig.getRecents(hostActivity)) : null;
 
         String[] tokens = tokenizeQuery(trimmed);
         int visibleCount = 0;
@@ -1838,11 +2183,25 @@ final class LocketPatchesDialog extends Dialog {
                 visibleCount++;
                 continue;
             }
-            boolean matchesCombined = matchesAllTokens(entry.primaryText, entry.subOptionsText, tokens);
+            boolean smartOk = true;
+            if (smartActive) {
+                if (entry.feature == null) {
+                    smartOk = false;
+                } else if (AuroraHubChrome.FILTER_ACTIVE.equals(smartFilter)) {
+                    smartOk = LocketPatchesSettings.isActive(entry.feature);
+                } else if (AuroraHubChrome.FILTER_INACTIVE.equals(smartFilter)) {
+                    smartOk = !LocketPatchesSettings.isActive(entry.feature);
+                } else if (AuroraHubChrome.FILTER_FAVORITES.equals(smartFilter)) {
+                    smartOk = entry.featureId != null && favs != null && favs.contains(entry.featureId);
+                } else if (AuroraHubChrome.FILTER_RECENTS.equals(smartFilter)) {
+                    smartOk = entry.featureId != null && recents != null && recents.contains(entry.featureId);
+                }
+            }
+            boolean matchesCombined = smartOk && (!queryActive || matchesAllTokens(entry.primaryText, entry.subOptionsText, tokens));
             if (matchesCombined) {
                 entry.rowView.setVisibility(View.VISIBLE);
                 if (entry.optionGroup != null) {
-                    boolean expandForSubOption = !entry.subOptionsText.isEmpty()
+                    boolean expandForSubOption = queryActive && !entry.subOptionsText.isEmpty()
                             && matchesAnyToken(entry.subOptionsText, tokens);
                     entry.optionGroup.setGroupVisible(true);
                     entry.optionGroup.setSearchExpanded(expandForSubOption);
@@ -1914,56 +2273,46 @@ final class LocketPatchesDialog extends Dialog {
     }
 
     private View buildHeader() {
-        LinearLayout header = new LinearLayout(hostActivity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(theme.dp(20), theme.dp(10), theme.dp(16), theme.dp(14));
+        LinearLayout wrap = new LinearLayout(hostActivity);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(theme.dp(16), theme.dp(6), theme.dp(16), theme.dp(10));
 
-        View logoBadge = ui.buildIconBadge(
-                "ic_locket_logomark", LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT, theme.dp(34), theme.dp(19));
-        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(theme.dp(34), theme.dp(34));
-        logoLp.rightMargin = theme.dp(12);
-        logoBadge.setLayoutParams(logoLp);
-        header.addView(logoBadge);
-
-        TextView title = new TextView(hostActivity);
-        title.setText(LocketI18n.tr("Cài đặt Locket X0R", "Locket X0R"));
-        title.setTextColor(LocketTheme.COLOR_WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
-        title.setTypeface(theme.fontBold);
-        title.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(title);
+        View hero = AuroraHubChrome.buildHeroDashboard(
+                hostActivity,
+                LocketTheme.brandSpec(hostActivity),
+                theme.auroraConfig,
+                theme.aurora,
+                countActiveFeatures(),
+                LocketPatchesSettings.getAppliedPatchCount(),
+                LocketI18n.isVietnamese(),
+                () -> {
+                    dismiss();
+                    LocketPatchesEntry.show(hostActivity);
+                },
+                this::dismiss
+        );
+        wrap.addView(hero);
 
         headerPausedPill = ui.buildPill(
-                LocketI18n.tr("TẠM DỪNG", "PAUSED"),
-                LocketTheme.COLOR_GOLD_TINT,
-                LocketTheme.COLOR_GOLD
+                LocketI18n.tr("ĐANG TẠM DỪNG TẤT CẢ BẢN VÁ", "ALL PATCHES PAUSED"),
+                AuroraTokens.withAlpha(theme.aurora.warning, 42),
+                theme.aurora.warning
         );
         LinearLayout.LayoutParams pausedLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pausedLp.rightMargin = theme.dp(10);
+        pausedLp.topMargin = theme.dp(8);
+        pausedLp.gravity = Gravity.CENTER_HORIZONTAL;
         headerPausedPill.setLayoutParams(pausedLp);
         headerPausedPill.setVisibility(LocketPatchesSettings.isPaused() ? View.VISIBLE : View.GONE);
-        header.addView(headerPausedPill);
-
-        View closeBtn = ui.buildIconBadge(
-                "ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(34), theme.dp(16));
-        closeBtn.setOnClickListener(v -> dismiss());
-        header.addView(closeBtn);
-
-        return header;
+        wrap.addView(headerPausedPill);
+        return wrap;
     }
 
     private View buildRestartBanner() {
         LinearLayout banner = new LinearLayout(hostActivity);
         banner.setOrientation(LinearLayout.HORIZONTAL);
         banner.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(LocketTheme.COLOR_GOLD_BANNER);
-        bg.setCornerRadius(theme.dp(16));
-        bg.setStroke(theme.dp(1), LocketTheme.COLOR_GOLD_STROKE);
-        banner.setBackground(bg);
+        banner.setBackground(AuroraGraphics.makeGlassCard(hostActivity, theme.aurora, true, false, theme.aurora.warning));
         banner.setPadding(theme.dp(14), theme.dp(10), theme.dp(10), theme.dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1974,26 +2323,16 @@ final class LocketPatchesDialog extends Dialog {
 
         TextView label = new TextView(hostActivity);
         label.setText(LocketI18n.tr("Khởi động lại Locket để áp dụng thay đổi", "Restart Locket to apply changes"));
-        label.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
+        label.setTextColor(theme.aurora.textPrimary);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         label.setTypeface(theme.fontSemibold);
         label.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         banner.addView(label);
 
-        TextView btn = new TextView(hostActivity);
-        btn.setText(LocketI18n.tr("Khởi động lại", "Restart"));
-        btn.setTextColor(LocketTheme.COLOR_SHEET_BG);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        btn.setTypeface(theme.fontBold);
-        btn.setPadding(theme.dp(16), theme.dp(7), theme.dp(16), theme.dp(7));
-        GradientDrawable btnBg = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{LocketTheme.COLOR_GOLD_LIGHT, LocketTheme.COLOR_GOLD}
-        );
-        btnBg.setCornerRadius(theme.dp(18));
-        btn.setBackground(btnBg);
-        btn.setOnClickListener(v -> restartApp());
+        TextView btn = AuroraComponents.makeButton(hostActivity, theme.aurora,
+                LocketI18n.tr("Khởi động lại", "Restart"), 0, v -> restartApp());
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         banner.addView(btn);
 
         return banner;
@@ -2052,10 +2391,15 @@ final class LocketPatchesDialog extends Dialog {
 
     private String buildSpooferStudioSubtitle() {
         String loc = LocketPatchesSettings.getExtraString(LocketOverlaySpooferDialog.PREF_SPOOF_LOC_NAME, "Tokyo");
-        return LocketI18n.tr(
-                "Địa điểm tùy chỉnh: " + loc + " — chạm để sửa hoặc chọn nhanh thành phố",
-                "Custom place: " + loc + " — tap to edit or pick a world city preset"
-        );
+        if (loc == null || loc.trim().isEmpty()) {
+            loc = "Tokyo";
+        }
+        boolean enabled = LocketPatchesSettings.isEnabled(LocketPatchFeature.WEATHER_LOCATION_SPOOFER);
+        return (enabled ? "ON" : "OFF") + " \u00B7 " + loc
+                + LocketI18n.tr(
+                        enabled ? " — chạm để bật/tắt hoặc sửa vị trí" : " — chạm để bật hoặc sửa vị trí",
+                        enabled ? " — tap to toggle or edit" : " — tap to enable or edit"
+                );
     }
 
     private String buildVipAutoSaveSubtitle() {
@@ -2175,6 +2519,13 @@ final class LocketPatchesDialog extends Dialog {
     }
 
     private void updateFeatureOptionRowStates(LocketPatchFeature feature) {
+        View parentRow = featureRows.get(feature);
+        if (parentRow != null && feature.isToggleable()) {
+            syncRowToggle(parentRow, LocketPatchesSettings.isEnabled(feature));
+        }
+        if (feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER && spooferStudioSubtitle != null) {
+            spooferStudioSubtitle.setText(buildSpooferStudioSubtitle());
+        }
         LocketSheetComponents.OptionGroupViews group = featureOptionGroups.get(feature);
         if (group == null) {
             return;
@@ -2252,18 +2603,24 @@ final class LocketPatchesDialog extends Dialog {
                         "This erases all locally saved 1-on-1 DM unsent messages and vault cache from disk. Group chat history is unaffected."
                 ))
                 .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
-                .setPositiveButton(LocketI18n.tr("Xóa", "Clear"), (d, which) -> {
-                    LocketUnsentStore.clearAll();
-                    if (clearUnsentSubtitle != null) {
-                        clearUnsentSubtitle.setText(buildClearUnsentSubtitle());
-                    }
-                    showRestartBanner();
-                    Toast.makeText(
-                            hostActivity,
-                            LocketI18n.tr("Đã xóa tin nhắn thu hồi đã lưu", "Cleared saved unsent messages"),
-                            Toast.LENGTH_SHORT
-                    ).show();
-                })
+                .setPositiveButton(LocketI18n.tr("Xóa", "Clear"), (d, which) -> LocketAppLock.authenticateAction(
+                        hostActivity,
+                        LocketI18n.tr("Xác thực để xóa kho tin thu hồi", "Authenticate to clear unsent vault"),
+                        LocketI18n.tr("Xác nhận chủ thiết bị trước khi xóa vĩnh viễn", "Confirm identity before permanent deletion"),
+                        () -> {
+                            LocketUnsentStore.clearAll();
+                            if (clearUnsentSubtitle != null) {
+                                clearUnsentSubtitle.setText(buildClearUnsentSubtitle());
+                            }
+                            showRestartBanner();
+                            Toast.makeText(
+                                    hostActivity,
+                                    LocketI18n.tr("Đã xóa tin nhắn thu hồi đã lưu", "Cleared saved unsent messages"),
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        },
+                        null
+                ))
                 .show();
     }
 
@@ -2407,7 +2764,13 @@ final class LocketPatchesDialog extends Dialog {
                                         ClipboardManager cm = (ClipboardManager) hostActivity
                                                 .getSystemService(Context.CLIPBOARD_SERVICE);
                                         if (cm != null && result.inviteUrl != null) {
-                                            cm.setPrimaryClip(ClipData.newPlainText("Locket Invite", result.inviteUrl));
+                                            ClipData clip = ClipData.newPlainText("Locket Invite", result.inviteUrl);
+                                            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                                                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                                                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                                                clip.getDescription().setExtras(extras);
+                                            }
+                                            cm.setPrimaryClip(clip);
                                             Toast.makeText(
                                                     hostActivity,
                                                     LocketI18n.tr("Đã sao chép link mời", "Copied invite link"),
@@ -2493,7 +2856,7 @@ final class LocketPatchesDialog extends Dialog {
             hostActivity.startActivity(launch);
         }
         hostActivity.finishAffinity();
-        Process.killProcess(Process.myPid());
+        app.zaxor.aurora.AuroraMotion.killProcessCleanly();
     }
 
     private void attachSwipeToDismiss(View handle) {

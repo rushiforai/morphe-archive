@@ -2,8 +2,10 @@ package org.ungoogled.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -21,6 +23,12 @@ import android.widget.Toast;
 import org.ungoogled.car.OverlaySettings;
 import org.ungoogled.car.PhoneSpeedLimit;
 import org.ungoogled.car.WazeModSource;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.time.Instant;
 
 /**
  * "Customization" screen, reached from the account sheet. Laid out like Maps'
@@ -60,6 +68,9 @@ public final class CustomizationActivity extends Activity {
     private boolean dark, black;
     private TextView proxySub;
     private TextView playingMediaSub;
+    private static final int SAVE_DEBUG_LOG = 1;
+    private static final String DEBUG_LOG_FILE = "debug_log_file";
+    private File pendingDebugLog;
 
     private String proxySummary() {
         String effective = Shapes.proxy(this);
@@ -85,6 +96,10 @@ public final class CustomizationActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         Screens.prepare(this);
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            String name = savedInstanceState.getString(DEBUG_LOG_FILE);
+            if (name != null) pendingDebugLog = new File(getCacheDir(), name);
+        }
         // Follow Maps' theme, not the system's: Maps decides dark/light from its own
         // settings_preference/dark_mode (ON | OFF | FOLLOW_SYSTEM), see Shapes.enforceDark.
         black = Shapes.BLACK;
@@ -170,6 +185,83 @@ public final class CustomizationActivity extends Activity {
         section(body, PAGE_AUTO, names(
                 Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "Alert source",
                 Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "xADAS"));
+        if (Shapes.debugLogExportPatched()) {
+            LinearLayout row = rowBase("Export debug logs", "Save the last minute of Maps logs as a ZIP file");
+            row.setOnClickListener(v -> captureDebugLog(row));
+            body.addView(row);
+        }
+    }
+
+    private void captureDebugLog(View row) {
+        if (pendingDebugLog != null) return;
+        row.setEnabled(false);
+        Context app = getApplicationContext();
+        Instant end = Instant.ofEpochMilli(System.currentTimeMillis());
+        Toast.makeText(this, Vi.t("Preparing debug logs…"), Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                File archive = DebugLogExport.capture(app, end);
+                runOnUiThread(() -> {
+                    row.setEnabled(true);
+                    if (isFinishing() || isDestroyed()) {
+                        archive.delete();
+                        return;
+                    }
+                    pendingDebugLog = archive;
+                    Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/zip")
+                            .putExtra(Intent.EXTRA_TITLE, "maps-debug-" + end.toEpochMilli() + ".zip");
+                    try {
+                        startActivityForResult(picker, SAVE_DEBUG_LOG);
+                    } catch (RuntimeException e) {
+                        pendingDebugLog = null;
+                        archive.delete();
+                        reportDebugExportError(app, e);
+                    }
+                });
+            } catch (IOException | InterruptedException | RuntimeException e) {
+                runOnUiThread(() -> {
+                    row.setEnabled(true);
+                    reportDebugExportError(app, e);
+                });
+            }
+        }, "maps-debug-capture").start();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (pendingDebugLog != null) state.putString(DEBUG_LOG_FILE, pendingDebugLog.getName());
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != SAVE_DEBUG_LOG || pendingDebugLog == null) return;
+        File archive = pendingDebugLog;
+        pendingDebugLog = null;
+        Uri destination = result == RESULT_OK && data != null ? data.getData() : null;
+        if (destination == null) {
+            archive.delete();
+            return;
+        }
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            try (OutputStream out = app.getContentResolver().openOutputStream(destination, "wt")) {
+                if (out == null) throw new IOException("Could not open ZIP destination");
+                Files.copy(archive.toPath(), out);
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> reportDebugExportError(app, e));
+                return;
+            } finally {
+                archive.delete();
+            }
+            runOnUiThread(() -> Toast.makeText(app, Vi.t("Debug logs saved"), Toast.LENGTH_SHORT).show());
+        }, "maps-debug-save").start();
+    }
+
+    private static void reportDebugExportError(Context context, Exception error) {
+        android.util.Log.w("UA-Debug", "Exporting debug logs", error);
+        Toast.makeText(context, Vi.t("Could not export debug logs"), Toast.LENGTH_LONG).show();
     }
 
     private void buildWazeSourceRows(LinearLayout body) {
@@ -327,6 +419,7 @@ public final class CustomizationActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (xadasRequest != null) xadasRequest.run();
+        if (isFinishing() && pendingDebugLog != null) pendingDebugLog.delete();
         super.onDestroy();
     }
 

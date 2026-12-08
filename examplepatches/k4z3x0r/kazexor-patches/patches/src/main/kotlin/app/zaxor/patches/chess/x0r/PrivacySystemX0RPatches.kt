@@ -190,6 +190,18 @@ val biometricAppLockPatch = patch(
     dependsOn(settingsPatch)
 
     execute {
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            val perms = manifest.getElementsByTagName("uses-permission")
+            val exists = (0 until perms.length).any { i ->
+                (perms.item(i) as? org.w3c.dom.Element)?.getAttribute("android:name") == "android.permission.USE_BIOMETRIC"
+            }
+            if (!exists) {
+                val perm = doc.createElement("uses-permission")
+                perm.setAttribute("android:name", "android.permission.USE_BIOMETRIC")
+                manifest.appendChild(perm)
+            }
+        }
         markFeaturePatched("biometricLockPatched")
     }
 }

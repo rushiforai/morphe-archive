@@ -28,11 +28,14 @@ public final class ActionView extends TextView {
         setTextColor(stateList(textColor));
         setTypeface(Fonts.face(false));
         setGravity(Gravity.CENTER);
+        // A little taller than a label on its own, but not a block: at 12dp the button read taller
+        // than the panel's own spacing made it look. The horizontal padding stays wider so the
+        // label keeps its breathing room.
         setPadding(
-                Tokens.dp(context, Tokens.SPACE_4),
-                Tokens.dp(context, Tokens.SPACE_2),
-                Tokens.dp(context, Tokens.SPACE_4),
-                Tokens.dp(context, Tokens.SPACE_2));
+                Tokens.dp(context, Tokens.SPACE_6),
+                Tokens.dp(context, Tokens.ACTION_PAD_V_DP),
+                Tokens.dp(context, Tokens.SPACE_6),
+                Tokens.dp(context, Tokens.ACTION_PAD_V_DP));
         setBackground(outline(context, fill));
         setClickable(true);
         setFocusable(true);
@@ -48,7 +51,9 @@ public final class ActionView extends TextView {
      * rectangular mask lets the press colour run past the corners and out of the button.
      */
     public static Drawable outline(Context context, int fill) {
-        int radius = Tokens.dp(context, 1000);
+        // A capsule, named as one: the value is above half any button's height, so GradientDrawable
+        // clamps it to the capsule shape the design wants.
+        int radius = Tokens.dp(context, Tokens.ACTION_RADIUS_DP);
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setCornerRadius(radius);

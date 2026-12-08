@@ -39,6 +39,7 @@ val swipeUpForCommentsPatch =
                     title = "Swipe up for comments",
                     summary =
                     "In the full-screen video player, swiping up opens the comments instead of the next video. Swipe left or right to move to the next video. Restart Reddit after changing this.",
+                    aiHint = "Restore opening replies with an upward drag and move between clips sideways",
                     default = false,
                 ),
             )

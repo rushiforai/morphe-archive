@@ -43,8 +43,24 @@ private fun testConfigDefaultsAndRuntimeOverrides(loader: ClassLoader) {
     check((cfgCls.getMethod("getEffectiveHomeHeaderStyle").invoke(null) as Int) == 1)
     check((cfgCls.getMethod("getEffectiveHomeAmbientGlow").invoke(null) as Int) == 1)
     check((cfgCls.getMethod("getEffectiveHomeArtistShape").invoke(null) as Int) == 1)
+    check(cfgCls.getMethod("isExpressiveCoverShapesEnabled").invoke(null) as Boolean)
+    check(cfgCls.getMethod("isExpressiveCoverSpinEnabled").invoke(null) as Boolean)
     check(!(cfgCls.getMethod("isPlayerWaveformSeekbarEnabled").invoke(null) as Boolean))
     check(!(cfgCls.getMethod("isSyllableLyricsEnabled").invoke(null) as Boolean))
+
+    val optCoverShapes = prefsCls.getField("OPT_EXPRESSIVE_COVER_SHAPES").getInt(null)
+    val optCoverSpin = prefsCls.getField("OPT_EXPRESSIVE_COVER_SPIN").getInt(null)
+    setBool.invoke(null, optCoverShapes, false)
+    check(!(cfgCls.getMethod("isExpressiveCoverShapesEnabled").invoke(null) as Boolean))
+    check(!(cfgCls.getMethod("isExpressiveCoverSpinEnabled").invoke(null) as Boolean)) { "Spin must disable when cover shapes disabled" }
+    setBool.invoke(null, optCoverShapes, true)
+    setBool.invoke(null, optCoverSpin, false)
+    check(cfgCls.getMethod("isExpressiveCoverShapesEnabled").invoke(null) as Boolean)
+    check(!(cfgCls.getMethod("isExpressiveCoverSpinEnabled").invoke(null) as Boolean))
+    clearOpt.invoke(null, optCoverShapes)
+    clearOpt.invoke(null, optCoverSpin)
+    check(cfgCls.getMethod("isExpressiveCoverShapesEnabled").invoke(null) as Boolean)
+    check(cfgCls.getMethod("isExpressiveCoverSpinEnabled").invoke(null) as Boolean)
 
     // Override AMOLED & Theme Mode & Monet Style & Home presets
     val optAmoled = prefsCls.getField("OPT_AMOLED_PURE_BLACK").getInt(null)
@@ -183,5 +199,22 @@ private fun testResetAndClearAndModifiedCount(loader: ClassLoader) {
     check((countIn.invoke(null, intArrayOf(optThresh)) as Int) == 1) {
         "clearOptions must preserve overrides outside the cleared category"
     }
+
+    // DynamicCacheConfig live overrides & reset
+    val cacheCfgCls = loader.loadClass("dev.materialtidal.extension.tidal.cache.DynamicCacheConfig")
+    val optCacheEnabled = prefsCls.getField("OPT_CACHE_ENABLED").getInt(null)
+    val optCacheProfile = prefsCls.getField("OPT_CACHE_PROFILE").getInt(null)
+    val optCacheTabs = prefsCls.getField("OPT_CACHE_TAB_PRESERVATION").getInt(null)
+    check(cacheCfgCls.getMethod("isDynamicCacheEnabled").invoke(null) as Boolean)
+    check((cacheCfgCls.getMethod("getCacheProfile").invoke(null) as Int) == 1)
+    setInt.invoke(null, optCacheProfile, 2)
+    setBool.invoke(null, optCacheTabs, false)
+    check((cacheCfgCls.getMethod("getCacheProfile").invoke(null) as Int) == 2)
+    check(!(cacheCfgCls.getMethod("isTabPreservationEnabled").invoke(null) as Boolean))
+    setBool.invoke(null, optCacheEnabled, false)
+    check(!(cacheCfgCls.getMethod("isPagesAndPlaylistsCacheEnabled").invoke(null) as Boolean))
+
     resetAll.invoke(null)
+    check(cacheCfgCls.getMethod("isDynamicCacheEnabled").invoke(null) as Boolean)
+    check((cacheCfgCls.getMethod("getCacheProfile").invoke(null) as Int) == 1)
 }

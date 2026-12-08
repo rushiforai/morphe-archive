@@ -81,7 +81,8 @@ val fixThirdPartyWidgetsPatch = bytecodePatch(
         classDefForEach { cls ->
             if (cls.methods.any { m ->
                     m.implementation?.instructions?.any {
-                        it.opcode == Opcode.CONST_STRING && it.stringRefOrNull() == "android.permission.BIND_APPWIDGET"
+                        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                            it.stringRefOrNull() == "android.permission.BIND_APPWIDGET"
                     } == true
                 }
             ) {
@@ -95,8 +96,10 @@ val fixThirdPartyWidgetsPatch = bytecodePatch(
                 val insns = m.implementation?.instructions?.toList() ?: continue
                 val targets = mutableListOf<Pair<Int, Int>>()
                 for (i in insns.indices) {
-                    if (insns[i].opcode == Opcode.CONST_STRING && insns[i].stringRefOrNull() == "android.permission.BIND_APPWIDGET") {
-                        val end = minOf(insns.size - 1, i + 4)
+                    if ((insns[i].opcode == Opcode.CONST_STRING || insns[i].opcode == Opcode.CONST_STRING_JUMBO) &&
+                        insns[i].stringRefOrNull() == "android.permission.BIND_APPWIDGET"
+                    ) {
+                        val end = minOf(insns.size - 1, i + 7)
                         for (j in i + 1 until end) {
                             val ref = insns[j].methodRefOrNull()
                             if (ref?.definingClass == "Landroid/content/pm/PackageManager;" &&
@@ -124,7 +127,9 @@ val fixThirdPartyWidgetsPatch = bytecodePatch(
             }
         }
         if (hookedInline == 0) {
-            log.warning("BIND_APPWIDGET permission check not found on this Spotify version; skipping hook.")
+            throw app.morphe.patcher.patch.PatchException(
+                "BIND_APPWIDGET permission check not found on this Spotify version (neither legacy method nor inline checkPermission).",
+            )
         }
     }
 }

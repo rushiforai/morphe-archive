@@ -216,22 +216,22 @@ public enum MessengerPatchFeature {
             "Shows a confirmation dialog before starting an audio or video call so stray taps never ring anyone."
     ),
     LOCAL_READ_STATE(
-            "local_read_state", "msg_local_read_state", false, Section.PRIVACY, false,
+            "local_read_state", "msg_local_read_state", true, Section.PRIVACY, false,
             "Đánh dấu đã đọc chỉ trên máy này", "Mark as read stays on this phone",
             "Bấm Đánh dấu đã đọc ngoài danh sách chat chỉ xóa in đậm và số chưa đọc trên máy mà không gửi báo Đã xem lên máy chủ.",
             "Pressing Mark as read in the chat list clears unread styling and badge counts locally without notifying the sender."
     ),
     MARK_CHATS_READ_LOCALLY(
-            "mark_chats_read_locally", "msg_mark_chats_read_locally", false, Section.PRIVACY, false,
-            "Tự xóa chữ in đậm khi mở xem (vẫn ẩn Đã xem)", "Mark chats read on this phone",
-            "Khi mở đọc một đoạn chat lúc đang bật Ẩn trạng thái đã xem, tự xóa chữ in đậm và số chưa đọc trên máy mà không gửi báo Đã xem.",
-            "Clears the bold unread appearance locally when you open a chat while Hide read receipts is on, without sending Seen."
+            "mark_chats_read_locally", "msg_mark_chats_read_locally", true, Section.PRIVACY, false,
+            "Tự đánh dấu đã đọc cục bộ khi mở chat", "Mark chats read locally when opened",
+            "Tự động đánh dấu đoạn chat đã đọc ngay trên máy (xóa chữ in đậm và giảm số chưa đọc) khi mở xem mà không gửi báo Đã xem lên máy chủ.",
+            "Automatically marks conversations read locally on this phone (clearing bold text and badge counts) when opened, without sending Seen."
     ),
     MARK_READ_BUTTON(
             "mark_read_button", "msg_mark_read_button", true, Section.PRIVACY, false,
-            "Nút gửi Đã xem thủ công trên thanh chat", "Mark as read button",
-            "Thêm biểu tượng phong bì trên thanh đầu khung chat khi đang ẩn Đã xem để bạn tự quyết định lúc nào gửi Đã xem.",
-            "Adds a manual Mark as read envelope button in the chat top bar while Hide read receipts is active."
+            "Nút dấu tích xanh đánh dấu đã đọc cục bộ", "Mark as read button in chat",
+            "Thêm nút dấu tích xanh nổi trong đoạn chat: bấm để đánh dấu đã đọc cục bộ không gửi Đã xem, hoặc nhấn giữ để xác nhận gửi Đã xem lên máy chủ.",
+            "Adds a floating blue checkmark button in chat: tap to mark read locally without sending Seen, or long-press to confirm sending a remote Seen receipt."
     ),
     SPECIAL_CONTACTS(
             "special_contacts", "msg_special_contacts", false, Section.PRIVACY, false,
@@ -763,6 +763,18 @@ public enum MessengerPatchFeature {
             "Thêm nút xuất nhanh toàn bộ hoặc kết quả lọc Nhật ký tin nhắn ra định dạng văn bản TXT và lưu trữ JSON ngoại tuyến.",
             "Adds 1-tap TXT and JSON archive export buttons inside the local Message & Unsent Log modal."
     ),
+    QUICK_REPLY_TEMPLATES(
+            "quick_reply_templates", "msg_quick_reply_templates", true, Section.CONVERSATIONS, false,
+            "Kho mẫu câu trả lời nhanh (Ngoại tuyến)", "Quick reply templates & canned phrases",
+            "Lưu tối đa 32 mẫu câu trả lời nhanh theo thẻ chủ đề, hỗ trợ tìm kiếm tức thì và sao chép 1 chạm vào khay nhớ tạm.",
+            "Stores up to 32 offline reusable reply templates with category tags, instant search, and 1-tap clipboard copy."
+    ),
+    CHAT_FOCUS_TIMER(
+            "chat_focus_timer", "msg_chat_focus_timer", false, Section.CONVERSATIONS, false,
+            "Hẹn giờ tập trung & Nhắc nghỉ mắt khi chat", "Chat focus timer & break reminder",
+            "Theo dõi thời lượng mở Messenger trong ngày hoàn toàn cục bộ và nhắc nhẹ nghỉ mắt khi chạm mốc 15–60 phút.",
+            "Locally tracks active foreground Messenger time today and displays a gentle break reminder after 15–60 minutes."
+    ),
 
     // ── Appearance, Navigation & Themes (31) ────────────────────────────────
     AMOLED_DARK_THEME(
@@ -994,6 +1006,18 @@ public enum MessengerPatchFeature {
             "Chống Google Play tự cập nhật ghi đè", "Spoof package version",
             "Nâng mã phiên bản lên mức tối đa để chặn Google Play ghi đè (giữ nguyên mã gốc khi ứng dụng tự đọc để tránh lỗi).",
             "Raises android:versionCode to block Play Store overwrites while preserving self-reads of the original version code."
+    ),
+    DISABLE_AUDIENCE_NETWORK(
+            "disable_audience_network", null, true, Section.ADS_AI, false,
+            "Vô hiệu hóa SDK quảng cáo Audience Network", "Disable Audience Network",
+            "Tắt hoạt động AudienceNetworkActivity trong tệp kê khai để chặn SDK quảng cáo bên thứ ba tự khởi chạy.",
+            "Disables AudienceNetworkActivity in AndroidManifest.xml so Meta Audience Network ad activities cannot launch."
+    ),
+    REMOVE_QUICKSNAP(
+            "remove_quicksnap", null, true, Section.DECLUTTER, false,
+            "Gỡ bỏ hoàn toàn tính năng QuickSnap / Instants", "Remove QuickSnap",
+            "Ẩn và tắt toàn bộ bề mặt QuickSnap khỏi hộp thư, góc xem nhanh, thanh công cụ, tiện ích và thông báo đẩy (áp dụng tại lúc vá).",
+            "Removes QuickSnap / S'more ephemeral photo sharing from inbox tray, corner peek, toolbar, widgets, and push handlers (applied at patch time)."
     );
 
     public enum Section {

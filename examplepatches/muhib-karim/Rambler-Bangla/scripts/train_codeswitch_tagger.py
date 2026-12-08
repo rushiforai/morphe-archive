@@ -11,7 +11,7 @@ Solves Mixed-Mode (`abc -> বাংলা`) ambiguous homograph & code-switchin
   - "Amar hate time nai" -> "আমার হাতে time নাই" vs "I hate waiting" -> "I hate waiting"
   - "Or nam ki" -> "ওর নাম কি" vs "yes or no" -> "yes or no"
 
-Model format (`RBCS` v1, <=35 KB gzip, <=0.10 MB heap, <0.12 ms/utt, 0 allocations):
+Model format (`RBCS` v2, back-compatible with v1 loader, <=35 KB gzip, <=0.10 MB heap, <0.12 ms/utt, 0 allocations):
   - FNV-1a 32-bit hashed char 2-4-gram weights (`NUM_CHAR_BUCKETS = 8192`, int8 -> float via scale)
   - Context feature weights (dict-class / neighbor / shape features, 128 floats)
   - 2x2 Viterbi transition matrix T[prev_state][curr_state] (EN=0, BN=1)
@@ -58,7 +58,7 @@ ENG_JAVA = (
 )
 
 MAGIC = b"RBCS"
-VERSION = 1  # Keep binary format v1 for drop-in compatibility with GboardRamblerCodeSwitchModel.java
+VERSION = 2  # RBCS v2 adds optional 16-byte BOS/EOS transitions (backward-compatible with GboardRamblerCodeSwitchModel.java)
 NUM_CHAR_BUCKETS = 8192
 MAX_LEX_ENTRIES = 1500
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z']*")
@@ -194,6 +194,18 @@ def load_tier1_banglish() -> dict[str, str]:
         return {}
     src = TIER1_JAVA.read_text(encoding="utf-8")
     out: dict[str, str] = {}
+    gz = re.search(r"GZIP_BASE64_CHUNKS\s*=\s*new\s+String\[\]\s*\{(.*?)\};", src, re.S)
+    if gz:
+        raw = gzip.decompress(base64.b64decode("".join(re.findall(r'"([A-Za-z0-9+/=]+)"', gz.group(1))))).decode("utf-8")
+        for line in raw.splitlines():
+            if "\t" not in line:
+                continue
+            rom_raw, bn_raw = line.split("\t", 1)
+            rom = rom_raw.strip().lower()
+            bn = unicodedata.normalize("NFC", bn_raw.strip())
+            if rom.isalpha() and 2 <= len(rom) <= 20 and bn:
+                out[rom] = bn
+        return out
     for m in re.finditer(r'(?:\\n|")([a-z]+)\\t([^\\n"]+)', src):
         rom = m.group(1).strip().lower()
         bn = unicodedata.normalize("NFC", m.group(2).strip())
@@ -427,6 +439,10 @@ def load_youtube_codemix(
 
 def load_english_words() -> set[str]:
     src = ENG_JAVA.read_text(encoding="utf-8")
+    gz = re.search(r"GZIP_BASE64_CHUNKS\s*=\s*new\s+String\[\]\s*\{(.*?)\};", src, re.S)
+    if gz:
+        raw = gzip.decompress(base64.b64decode("".join(re.findall(r'"([A-Za-z0-9+/=]+)"', gz.group(1))))).decode("ascii")
+        return {w for w in raw.split() if w}
     words = set()
     for m in re.finditer(r'"([a-z][a-z \']*)"', src):
         for w in m.group(1).split():
@@ -576,6 +592,8 @@ def pack_model_blob(
     lex_w: np.ndarray,
     trans: np.ndarray,
     bias: float,
+    start_trans: np.ndarray | None = None,
+    end_trans: np.ndarray | None = None,
 ) -> bytes:
     # Quantize char & lex weights to int8 with separate float32 scales; keep 32 ctx + 4 trans + bias as float32
     char_scale = float(max(1e-6, np.max(np.abs(char_w)) / 127.0))
@@ -609,6 +627,10 @@ def pack_model_blob(
     out += char_q.tobytes()
     out += lex_utf8
     out += sorted_lex_q
+    if VERSION >= 2:
+        st = start_trans if start_trans is not None else np.zeros(2, dtype=np.float32)
+        en = end_trans if end_trans is not None else np.zeros(2, dtype=np.float32)
+        out += struct.pack(">ffff", float(st[0]), float(st[1]), float(en[0]), float(en[1]))
     return bytes(out)
 
 
@@ -650,6 +672,12 @@ def main() -> None:
     ap.add_argument("--youtube-codemix-max", type=int, default=50000)
     ap.add_argument("--en-lines", type=int, default=80000)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--no-crf",
+        action="store_true",
+        help="Disable GPU PyTorch joint Linear-Chain CRF fine-tuning (use sklearn L2 LogReg only)",
+    )
+    ap.add_argument("--crf-epochs", type=int, default=6)
     args = ap.parse_args()
 
     rng = random.Random(args.seed)
@@ -746,16 +774,24 @@ def main() -> None:
             flush=True,
         )
 
-    # 5. Curated hard collision disambiguation examples (high weight so every ambiguous pattern is nailed!)
+    # 5. Split real/synthetic data into strictly disjoint train/dev BEFORE adding curated examples
+    #    (eliminates 25x train/dev leakage so dev accuracy & pure-EN FP are 100% honest!).
+    rng.shuffle(dataset)
+    split = int(len(dataset) * 0.90)
+    train_data = list(dataset[:split])
+    dev_data = list(dataset[split:])
+
+    # Add curated hard collision disambiguation examples STRICTLY to train_data (never dev_data!).
     for seq in CURATED_MIXED_EXAMPLES:
         toks = [t for t, _ in seq]
         labs = [y for _, y in seq]
-        for _ in range(25):
-            dataset.append((toks, labs, 6.0))
+        for _ in range(12):
+            train_data.append((toks, labs, 6.0))
+    rng.shuffle(train_data)
 
-    # Build top-MAX_LEX_ENTRIES lexical table (prioritize all collision words + top frequent words)
+    # Build top-MAX_LEX_ENTRIES lexical table from train_data only (zero dev leakage!)
     word_freq: Counter[str] = Counter()
-    for toks, _, _ in dataset:
+    for toks, _, _ in train_data:
         for t in toks:
             word_freq[t.lower()] += 1
     lex_list = []
@@ -772,12 +808,6 @@ def main() -> None:
             seen.add(w)
     lex_to_idx = {w: i for i, w in enumerate(lex_list)}
     n_feats = NUM_CHAR_BUCKETS + 32 + len(lex_list)
-
-    # Shuffle and split train/dev
-    rng.shuffle(dataset)
-    split = int(len(dataset) * 0.92)
-    train_data = dataset[:split]
-    dev_data = dataset[split:]
 
     # Build sparse design matrix
     rows, cols, vals = [], [], []
@@ -807,9 +837,119 @@ def main() -> None:
 
     weights = clf.coef_[0].astype(np.float32)
     bias = float(clf.intercept_[0])
-    # Transition log-probabilities (scaled gently so strong lexical/contextual evidence wins)
+    # Transition log-probabilities (warm start for joint CRF!)
     trans_probs = trans_counts / trans_counts.sum(axis=1, keepdims=True)
     trans = (0.35 * np.log(trans_probs)).astype(np.float32)
+    start_trans = np.zeros(2, dtype=np.float32)
+    end_trans = np.zeros(2, dtype=np.float32)
+
+    # Joint Linear-Chain CRF training on GPU/CPU via PyTorch (exact forward-algorithm NLL
+    # jointly optimizing emissions W, bias, 2x2 transition matrix, and BOS/EOS transitions!).
+    if not args.no_crf:
+        try:
+            import torch
+            import torch.nn as nn
+
+            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            print(
+                f"Jointly optimizing Linear-Chain CRF (RBCS v2) on {device} "
+                f"({len(train_data)} seqs, {args.crf_epochs} epochs)...",
+                flush=True,
+            )
+            seq_offsets: list[tuple[int, int, float]] = []
+            cursor = 0
+            for toks, labs, wgt in train_data:
+                T = len(toks)
+                if T >= 2:
+                    seq_offsets.append((cursor, T, float(wgt)))
+                cursor += T
+
+            w_param = nn.Parameter(torch.tensor(weights, dtype=torch.float32, device=device))
+            b_param = nn.Parameter(torch.tensor(bias, dtype=torch.float32, device=device))
+            t_param = nn.Parameter(torch.tensor(trans, dtype=torch.float32, device=device))
+            st_param = nn.Parameter(torch.zeros(2, dtype=torch.float32, device=device))
+            en_param = nn.Parameter(torch.zeros(2, dtype=torch.float32, device=device))
+            opt = torch.optim.AdamW([
+                {"params": [w_param, b_param], "lr": 1.2e-2, "weight_decay": 2e-4},
+                {"params": [t_param, st_param, en_param], "lr": 2.5e-2, "weight_decay": 1e-3},
+            ])
+            sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, args.crf_epochs))
+
+            by_len: dict[int, list[tuple[int, float]]] = {}
+            for st_off, T, wgt in seq_offsets:
+                by_len.setdefault(T, []).append((st_off, wgt))
+
+            for ep in range(args.crf_epochs):
+                total_loss = 0.0
+                total_w = 0.0
+                len_keys = list(by_len.keys())
+                rng.shuffle(len_keys)
+                for T in len_keys:
+                    items = by_len[T]
+                    rng.shuffle(items)
+                    for b0 in range(0, len(items), 512):
+                        chunk = items[b0 : b0 + 512]
+                        B = len(chunk)
+                        row_ids = np.empty(B * T, dtype=np.int64)
+                        y_batch = np.empty((B, T), dtype=np.int64)
+                        w_batch = np.empty(B, dtype=np.float32)
+                        for bi_idx, (off, wgt) in enumerate(chunk):
+                            row_ids[bi_idx * T : (bi_idx + 1) * T] = np.arange(off, off + T)
+                            y_batch[bi_idx] = y_train[off : off + T]
+                            w_batch[bi_idx] = wgt
+
+                        sub_X = X_train[row_ids].tocoo()
+                        sp_idx = torch.tensor(
+                            np.vstack((sub_X.row, sub_X.col)), dtype=torch.long, device=device
+                        )
+                        sp_val = torch.tensor(sub_X.data, dtype=torch.float32, device=device)
+                        sp_mat = torch.sparse_coo_tensor(
+                            sp_idx, sp_val, size=(B * T, n_feats), device=device
+                        )
+                        y_t = torch.tensor(y_batch, dtype=torch.long, device=device)
+                        sw_t = torch.tensor(w_batch, dtype=torch.float32, device=device)
+
+                        opt.zero_grad(set_to_none=True)
+                        em_flat = torch.sparse.mm(sp_mat, w_param.unsqueeze(1)).squeeze(1) + b_param
+                        em = em_flat.view(B, T)
+                        emit = torch.stack((-0.5 * em, 0.5 * em), dim=-1)
+
+                        gold_emit = emit.gather(2, y_t.unsqueeze(2)).squeeze(2).sum(dim=1)
+                        gold_trans = (
+                            st_param[y_t[:, 0]]
+                            + t_param[y_t[:, :-1], y_t[:, 1:]].sum(dim=1)
+                            + en_param[y_t[:, -1]]
+                        )
+                        gold_score = gold_emit + gold_trans
+
+                        alpha = emit[:, 0, :] + st_param.unsqueeze(0)
+                        for step in range(1, T):
+                            scores = alpha.unsqueeze(2) + t_param.unsqueeze(0) + emit[:, step, :].unsqueeze(1)
+                            alpha = torch.logsumexp(scores, dim=1)
+                        log_z = torch.logsumexp(alpha + en_param.unsqueeze(0), dim=1)
+                        nll = (log_z - gold_score) * sw_t
+                        loss = nll.sum() / sw_t.sum().clamp_min(1.0)
+                        loss.backward()
+                        torch.nn.utils.clip_grad_norm_([w_param, b_param, t_param, st_param, en_param], 5.0)
+                        opt.step()
+                        total_loss += float(nll.sum().item())
+                        total_w += float(sw_t.sum().item())
+                sched.step()
+                print(
+                    f"  CRF epoch {ep + 1}/{args.crf_epochs}: avg_nll={total_loss / max(1.0, total_w):.4f} "
+                    f"trans={t_param.detach().cpu().numpy().round(3).tolist()} "
+                    f"bos={st_param.detach().cpu().numpy().round(3).tolist()} "
+                    f"eos={en_param.detach().cpu().numpy().round(3).tolist()}",
+                    flush=True,
+                )
+
+            weights = w_param.detach().cpu().numpy().astype(np.float32)
+            bias = float(b_param.detach().cpu().item())
+            trans = t_param.detach().cpu().numpy().astype(np.float32)
+            start_trans = st_param.detach().cpu().numpy().astype(np.float32)
+            end_trans = en_param.detach().cpu().numpy().astype(np.float32)
+        except Exception as crf_exc:
+            print(f"CRF fine-tuning skipped ({crf_exc}); keeping L2 LogReg + transition weights.", flush=True)
 
     # Evaluate on dev split + pure-EN FP check + curated examples!
     dev_total = dev_ok = en_total = en_fp = 0
@@ -823,8 +963,8 @@ def main() -> None:
             em[i] = s
         dp = np.zeros((T, 2), dtype=np.float32)
         bp = np.zeros((T, 2), dtype=np.int32)
-        dp[0, 0] = -0.5 * em[0]
-        dp[0, 1] = 0.5 * em[0]
+        dp[0, 0] = -0.5 * em[0] + start_trans[0]
+        dp[0, 1] = 0.5 * em[0] + start_trans[1]
         for i in range(1, T):
             for st in (0, 1):
                 e = (0.5 if st == 1 else -0.5) * em[i]
@@ -837,7 +977,7 @@ def main() -> None:
                     dp[i, st] = s0
                     bp[i, st] = 0
         pred = [0] * T
-        pred[T - 1] = 1 if dp[T - 1, 1] > dp[T - 1, 0] else 0
+        pred[T - 1] = 1 if (dp[T - 1, 1] + end_trans[1]) > (dp[T - 1, 0] + end_trans[0]) else 0
         for i in range(T - 2, -1, -1):
             pred[i] = int(bp[i + 1, pred[i + 1]])
         is_pure_en = all(y == 0 for y in labs)
@@ -879,7 +1019,7 @@ def main() -> None:
     char_w = weights[:NUM_CHAR_BUCKETS]
     ctx_w = weights[NUM_CHAR_BUCKETS : NUM_CHAR_BUCKETS + 32]
     lex_w = weights[NUM_CHAR_BUCKETS + 32 :]
-    raw_blob = pack_model_blob(char_w, ctx_w, lex_list, lex_w, trans, bias)
+    raw_blob = pack_model_blob(char_w, ctx_w, lex_list, lex_w, trans, bias, start_trans, end_trans)
     gz_blob = gzip.compress(raw_blob, compresslevel=9)
     emit_java(OUT_JAVA, gz_blob, len(lex_list), dev_acc, en_fp_rate)
     print(f"WRITTEN {OUT_JAVA.name}: raw={len(raw_blob)} B, gzip={len(gz_blob)} B", flush=True)

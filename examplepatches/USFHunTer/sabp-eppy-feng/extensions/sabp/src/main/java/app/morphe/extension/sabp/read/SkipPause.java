@@ -114,7 +114,7 @@ public final class SkipPause {
         if (sk == null) return;
         Narration nar = Narration.get(app);
         Narration.Clip clip = nar.clipFor(b, sk);
-        if (nar.active()) return;
+        if (nar.active() || nar.pickingUp(b, sk, watcher.from())) return;
         if (clip != null && clip.fill.confirmed && nar.on()) { // Narrate skipped passages plays it instead
             nar.play(clip, 0);
             return;

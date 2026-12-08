@@ -57,6 +57,7 @@ public final class PatchSettingsIcons {
     public static final int ICON_GRID = 37;
     public static final int ICON_NETWORK = 38;
     public static final int ICON_POWER = 39;
+    public static final int ICON_BOLT = 40;
 
     private PatchSettingsIcons() {
     }
@@ -497,6 +498,17 @@ public final class PatchSettingsIcons {
                     c.drawLine(4.4f, 12f, 19.6f, 12f, strokePaint);
                     arcRect.set(8.2f, 4f, 15.8f, 20f);
                     c.drawOval(arcRect, strokePaint);
+                    break;
+
+                case ICON_BOLT:
+                    path.moveTo(13.2f, 3.2f);
+                    path.lineTo(5.8f, 13.2f);
+                    path.lineTo(11.6f, 13.2f);
+                    path.lineTo(10.8f, 20.8f);
+                    path.lineTo(18.2f, 10.8f);
+                    path.lineTo(12.4f, 10.8f);
+                    path.close();
+                    c.drawPath(path, strokePaint);
                     break;
 
                 default:

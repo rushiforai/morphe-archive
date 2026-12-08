@@ -35,6 +35,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.zaxor.aurora.AuroraAboutDialog;
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraThemeStudioDialog;
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * Obsidian Aurora Glass Control Hub for Instagram X0R.
  *
@@ -94,12 +103,16 @@ public final class InstagramSettingsDialog {
         InstagramLogger.init(activity);
 
         final HubState state = new HubState();
+        final AuroraConfig initCfg = AuroraConfig.load(activity);
+        final AuroraTokens.AuroraPalette initPal = AuroraTokens.resolve(activity, true, initCfg, brandSpec(activity));
         final LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(makeVoidGradient());
-        root.setFitsSystemWindows(true);
+        root.setBackground(AuroraGraphics.makeCanvasBackground(initPal));
+        AuroraMotion.applySafeSystemBarInsets(root, 0, 0, 0, 680);
 
-        final AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar)
+        final AlertDialog dialog = new AlertDialog.Builder(activity,
+                initPal.dark ? android.R.style.Theme_DeviceDefault_Dialog_NoActionBar
+                        : android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar)
                 .setView(root)
                 .create();
 
@@ -117,12 +130,22 @@ public final class InstagramSettingsDialog {
         renderHub(activity, root, dialog, state);
         ACTIVE_DIALOGS.put(activity, dialog);
         try {
-            dialog.show();
+            if (InstagramSettings.isAppLockEnforced() && !InstagramSettings.isCurrentlyUnlocked()) {
+                ACTIVE_DIALOGS.remove(activity);
+                InstagramRuntime.enforceAppLockOverlay(activity);
+                return;
+            }
             Window w = dialog.getWindow();
             if (w != null) {
-                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                w.setBackgroundDrawable(makeVoidGradient());
+                AuroraMotion.applyWindowChrome(w, initPal, initCfg);
                 InstagramRuntime.applySecureFlagPolicy(w);
+                AuroraComponents.registerSecureHost(activity,
+                    InstagramSettings.isAppLockEnforced() || InstagramSettings.isAppLockSecureShieldEnabled());
+            }
+            dialog.show();
+            if (w != null) {
+                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                w.setBackgroundDrawable(AuroraGraphics.makeCanvasBackground(initPal));
             }
         } catch (Throwable t) {
             ACTIVE_DIALOGS.remove(activity);
@@ -133,11 +156,37 @@ public final class InstagramSettingsDialog {
         }
     }
 
-    private static GradientDrawable makeVoidGradient() {
-        return new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{BG_VOID_TOP, BG_VOID_MID, BG_VOID_BOT}
+    private static AuroraTokens.BrandSpec brandSpec(Activity activity) {
+        boolean vi = InstagramI18n.isVietnamese();
+        String hostVer = AuroraHubChrome.resolveHostVersion(activity);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Nút gạt lò xo phát sáng Aurora, bộ lọc thông minh Đang tắt / ★ Yêu thích / ◷ Gần đây",
+                        "Kiểm chuẩn tương phản WCAG 2.1 AA cho nền Sáng/Tối/AMOLED & giữ nguyên bảo vệ FLAG_SECURE / PIN PBKDF2",
+                        "Hệ sinh thái Instagram X0R: Ẩn danh Story/DM, Chặn quảng cáo, Tải Media HD & Khóa tập trung 24h"
+                }
+                : new String[]{
+                        "Aurora X0R futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Luminous spring Aurora switches + Smart Filters: Inactive / ★ Favorites / ◷ Recent",
+                        "WCAG 2.1 AA contrast across Dark/AMOLED/Light while preserving FLAG_SECURE & PBKDF2 PIN Lock",
+                        "Full Instagram X0R suite: Ghost Mode, Ad Blocker, HD Media Downloader & 24h Focus Lock"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Instagram X0R",
+                vi ? "Aurora X0R • 100% không cần Root" : "Aurora X0R • 100% Non-Root",
+                BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFFEC4899,
+                0xFFA855F7,
+                0xFF38BDF8,
+                "https://github.com/K4Z3X0R/kazexor-patches",
+                changelog
         );
+    }
+
+    private static AuroraTokens.AuroraPalette activePalette(Activity activity) {
+        return AuroraTokens.resolve(activity, true, AuroraConfig.load(activity), brandSpec(activity));
     }
 
     private static final class HubState {
@@ -160,123 +209,115 @@ public final class InstagramSettingsDialog {
     ) {
         root.removeAllViews();
         final float dp = activity.getResources().getDisplayMetrics().density;
-        final int accent = InstagramSettings.getAccentColorInt();
+        final AuroraConfig cfg = AuroraConfig.load(activity);
+        if (AuroraConfig.hasLanguageModeStored(activity)) {
+            String globalLang = AuroraConfig.getLanguageMode(activity);
+            if (!globalLang.equals(InstagramSettings.getLanguage())) {
+                InstagramSettings.setLanguage(globalLang);
+            }
+        }
+        final AuroraTokens.BrandSpec brand = brandSpec(activity);
+        final AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, true, cfg, brand);
+        final int accent = p.accent;
+        final boolean isVi = InstagramI18n.isVietnamese();
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(root,
+                app.zaxor.aurora.AuroraI18n.resolveForAurora(activity, isVi));
 
-        // 1. Hero Header
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(dp, 16), dp(dp, 16), dp(dp, 16), dp(dp, 10));
+        root.setBackground(AuroraGraphics.makeCanvasBackground(p));
+        Window w = dialog.getWindow();
+        if (w != null) {
+            AuroraMotion.applyWindowChrome(w, p, cfg);
+            InstagramRuntime.applySecureFlagPolicy(w);
+            AuroraComponents.registerSecureHost(activity,
+                InstagramSettings.isAppLockEnforced() || InstagramSettings.isAppLockSecureShieldEnabled());
+        }
 
-        TextView badge = new TextView(activity);
-        badge.setText("X0R");
-        badge.setTextColor(Color.WHITE);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setGravity(Gravity.CENTER);
-        badge.setPadding(dp(dp, 10), dp(dp, 6), dp(dp, 10), dp(dp, 6));
-        GradientDrawable badgeBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF833AB4, accent, 0xFFF77737}
+        // 1. Living Aurora Hero Control Dashboard (AGSL / Multi-Orb Mesh)
+        LinearLayout heroPad = new LinearLayout(activity);
+        heroPad.setOrientation(LinearLayout.VERTICAL);
+        heroPad.setPadding(dp(dp, 14), dp(dp, 12), dp(dp, 14), dp(dp, 8));
+        View hero = AuroraHubChrome.buildHeroDashboard(
+                activity, brand, cfg, p,
+                InstagramSettings.getActiveCount(),
+                InstagramPatchFeature.values().length,
+                isVi,
+                () -> renderHub(activity, root, dialog, state),
+                dialog::dismiss
         );
-        badgeBg.setCornerRadius(dp(dp, 10));
-        badge.setBackground(badgeBg);
-        header.addView(badge);
-
-        LinearLayout titleBox = new LinearLayout(activity);
-        titleBox.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleLp.leftMargin = dp(dp, 10);
-        titleBox.setLayoutParams(titleLp);
-
-        TextView title = new TextView(activity);
-        title.setText("Instagram X0R");
-        title.setTextColor(TEXT_PRIMARY);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        titleBox.addView(title);
+        heroPad.addView(hero);
+        root.addView(heroPad);
 
         final TextView subtitle = new TextView(activity);
-        subtitle.setTextColor(TEXT_SECONDARY);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        subtitle.setVisibility(View.GONE);
         updateHeaderCounter(subtitle);
-        titleBox.addView(subtitle);
-        header.addView(titleBox);
 
-        // 3-Way Language Switch (Auto / VI / EN)
-        TextView langBtn = makePillButton(activity, dp, langLabel(), BG_CHIP, TEXT_PRIMARY);
-        langBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String cur = InstagramSettings.getLanguage();
-                String next = "auto".equals(cur) ? "vi" : ("vi".equals(cur) ? "en" : "auto");
-                InstagramSettings.setLanguage(next);
-                InstagramRuntime.refreshLocalizedUi(true);
-                renderHub(activity, root, dialog, state);
-            }
-        });
-        header.addView(langBtn);
-
-        TextView closeBtn = makePillButton(activity, dp, "\u2715", BG_CHIP, TEXT_PRIMARY);
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        closeLp.leftMargin = dp(dp, 6);
-        closeBtn.setLayoutParams(closeLp);
-        closeBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-            }
-        });
-        header.addView(closeBtn);
-        root.addView(header);
-
-        // 2. Search Bar (Diacritic-Free + 1-Tap Clear)
-        LinearLayout searchRow = new LinearLayout(activity);
-        searchRow.setOrientation(LinearLayout.HORIZONTAL);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams searchRowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        searchRowLp.setMargins(dp(dp, 14), dp(dp, 2), dp(dp, 14), dp(dp, 8));
-        searchRow.setLayoutParams(searchRowLp);
-        searchRow.setBackground(makeGlassCard(dp, BG_CARD, 14));
-        searchRow.setPadding(dp(dp, 12), dp(dp, 4), dp(dp, 8), dp(dp, 4));
-
-        final EditText searchInput = new EditText(activity);
-        searchInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        searchInput.setBackground(null);
-        searchInput.setTextColor(TEXT_PRIMARY);
-        searchInput.setHintTextColor(TEXT_MUTED);
-        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        searchInput.setSingleLine(true);
-        searchInput.setHint(InstagramI18n.t("Tìm tính năng không dấu...", "Search features..."));
-        searchInput.setText(state.query);
-        searchInput.setSelection(state.query.length());
-        searchRow.addView(searchInput);
-
-        final TextView clearSearchBtn = new TextView(activity);
-        clearSearchBtn.setText("\u2715");
-        clearSearchBtn.setTextColor(TEXT_SECONDARY);
-        clearSearchBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        clearSearchBtn.setPadding(dp(dp, 8), dp(dp, 4), dp(dp, 6), dp(dp, 4));
-        clearSearchBtn.setVisibility(state.query.isEmpty() ? View.GONE : View.VISIBLE);
-        searchRow.addView(clearSearchBtn);
-        root.addView(searchRow);
-
-        // 3. Category Filter Chips
-        HorizontalScrollView chipScroll = new HorizontalScrollView(activity);
-        chipScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout chipRow = new LinearLayout(activity);
-        chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipRow.setPadding(dp(dp, 14), dp(dp, 0), dp(dp, 14), dp(dp, 8));
-        chipScroll.addView(chipRow);
+        // 2. Frosted Aurora Search Bar + 3-Way Language Toggle
+        LinearLayout searchWrap = new LinearLayout(activity);
+        searchWrap.setOrientation(LinearLayout.HORIZONTAL);
+        searchWrap.setGravity(Gravity.CENTER_VERTICAL);
+        searchWrap.setPadding(dp(dp, 14), dp(dp, 0), dp(dp, 14), dp(dp, 6));
 
         final LinearLayout listContainer = new LinearLayout(activity);
         listContainer.setOrientation(LinearLayout.VERTICAL);
         listContainer.setPadding(dp(dp, 14), dp(dp, 4), dp(dp, 14), dp(dp, 24));
 
-        addFilterChip(activity, dp, chipRow, "ALL", InstagramI18n.t("Tất cả", "All"), accent, state, root, dialog);
-        addFilterChip(activity, dp, chipRow, "ENABLED", InstagramI18n.t("Đang bật", "Enabled"), accent, state, root, dialog);
+        final Runnable[] rebuildRef = new Runnable[1];
+        LinearLayout searchBar = AuroraComponents.makeSearchBar(activity, p,
+                InstagramI18n.t("Tìm tính năng không dấu...", "Search features..."),
+                state.query,
+                new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        state.query = s != null ? s.toString() : "";
+                        if (rebuildRef[0] != null) rebuildRef[0].run();
+                    }
+                    @Override public void afterTextChanged(Editable s) { }
+                });
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sbLp.setMarginEnd(dp(dp, 8));
+        searchWrap.addView(searchBar, sbLp);
+
+        TextView langBtn = AuroraComponents.makeChip(activity, p, langLabel(), false, p.accent, v ->
+                app.zaxor.aurora.AuroraLanguagePickerDialog.show(activity, brand, InstagramSettings.getLanguage(), chosen -> {
+                    InstagramSettings.setLanguage(chosen);
+                    InstagramRuntime.refreshLocalizedUi(true);
+                    renderHub(activity, root, dialog, state);
+                }));
+        searchWrap.addView(langBtn);
+        root.addView(searchWrap);
+
+        // 3. Smart & Category Filter Chips (non-destructive in-place updates; preserves EditText focus & chip scroll)
+        HorizontalScrollView chipScroll = new HorizontalScrollView(activity);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipRow = new LinearLayout(activity);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setPadding(dp(dp, 14), dp(dp, 2), dp(dp, 14), dp(dp, 8));
+        chipScroll.addView(chipRow);
+
+        final java.util.List<TextView> filterChips = new java.util.ArrayList<>();
+        final java.util.List<String> filterKeys = new java.util.ArrayList<>();
+        final java.util.List<Integer> filterColors = new java.util.ArrayList<>();
+        Runnable refreshChips = () -> {
+            for (int i = 0; i < filterChips.size(); i++) {
+                boolean sel = filterKeys.get(i).equals(state.selectedFilter);
+                int col = filterColors.get(i);
+                TextView tv = filterChips.get(i);
+                tv.setBackground(AuroraGraphics.makePill(activity, p, sel, true, col));
+                tv.setTextColor(sel ? AuroraTokens.pickOnAccent(col) : p.textSecondary);
+            }
+        };
+
+        Runnable onChipTap = () -> {
+            refreshChips.run();
+            if (rebuildRef[0] != null) rebuildRef[0].run();
+        };
+        addFilterChip(activity, p, dp, chipRow, "ALL", InstagramI18n.t("Tất cả", "All"), p.accent, state, filterChips, filterKeys, filterColors, onChipTap);
+        addFilterChip(activity, p, dp, chipRow, "ENABLED", InstagramI18n.t("Đang bật", "Active"), p.success, state, filterChips, filterKeys, filterColors, onChipTap);
+        addFilterChip(activity, p, dp, chipRow, "INACTIVE", InstagramI18n.t("Đang tắt", "Inactive"), p.accentSecondary, state, filterChips, filterKeys, filterColors, onChipTap);
+        addFilterChip(activity, p, dp, chipRow, "FAVORITES", InstagramI18n.t("★ Yêu thích", "★ Favorites"), 0xFFF59E0B, state, filterChips, filterKeys, filterColors, onChipTap);
+        addFilterChip(activity, p, dp, chipRow, "RECENTS", InstagramI18n.t("◷ Gần đây", "◷ Recent"), p.info, state, filterChips, filterKeys, filterColors, onChipTap);
         for (InstagramPatchFeature.Section sec : InstagramPatchFeature.Section.values()) {
-            addFilterChip(activity, dp, chipRow, sec.name(), sec.localizedTitle(), sec.accentColor, state, root, dialog);
+            addFilterChip(activity, p, dp, chipRow, sec.name(), sec.localizedTitle(), sec.accentColor, state, filterChips, filterKeys, filterColors, onChipTap);
         }
         root.addView(chipScroll);
 
@@ -286,40 +327,13 @@ public final class InstagramSettingsDialog {
         bodyScroll.addView(listContainer);
         root.addView(bodyScroll);
 
-        final Runnable rebuildBody = new Runnable() {
-            @Override
-            public void run() {
-                buildBodyContent(activity, dp, accent, listContainer, subtitle, state, root, dialog);
-            }
-        };
-        rebuildBody.run();
-
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                state.query = s != null ? s.toString() : "";
-                clearSearchBtn.setVisibility(state.query.isEmpty() ? View.GONE : View.VISIBLE);
-                rebuildBody.run();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-        clearSearchBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                searchInput.setText("");
-            }
-        });
+        rebuildRef[0] = () -> buildBodyContent(activity, p, dp, accent, listContainer, subtitle, state, root, dialog);
+        rebuildRef[0].run();
     }
 
     private static void buildBodyContent(
             final Activity activity,
+            final AuroraTokens.AuroraPalette p,
             final float dp,
             final int accent,
             final LinearLayout container,
@@ -333,14 +347,14 @@ public final class InstagramSettingsDialog {
         if (InstagramLogger.isSafeMode()) {
             LinearLayout safeCard = new LinearLayout(activity);
             safeCard.setOrientation(LinearLayout.VERTICAL);
-            safeCard.setBackground(makeGlassCard(dp, 0xFF3B1219, 14));
+            safeCard.setBackground(AuroraGraphics.makeGlassCard(activity, p, true, false, p.danger));
             safeCard.setPadding(dp(dp, 14), dp(dp, 12), dp(dp, 14), dp(dp, 12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = dp(dp, 10);
             safeCard.setLayoutParams(lp);
 
             TextView warn = new TextView(activity);
-            warn.setTextColor(0xFFFCA5A5);
+            warn.setTextColor(p.danger);
             warn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             warn.setTypeface(Typeface.DEFAULT_BOLD);
             warn.setText(InstagramI18n.t(
@@ -349,19 +363,15 @@ public final class InstagramSettingsDialog {
             ));
             safeCard.addView(warn);
 
-            TextView exitSafe = makePillButton(activity, dp,
-                    InstagramI18n.t("Thoát chế độ An toàn", "Exit Safe Mode"), 0xFFDC2626, Color.WHITE);
+            TextView exitSafe = AuroraComponents.makeButton(activity, p,
+                    InstagramI18n.t("Thoát chế độ An toàn", "Exit Safe Mode"), 2, v -> {
+                        InstagramLogger.clearSafeMode();
+                        InstagramRuntime.refreshLocalizedUi(false);
+                        renderHub(activity, root, dialog, state);
+                    });
             LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             btnLp.topMargin = dp(dp, 8);
             exitSafe.setLayoutParams(btnLp);
-            exitSafe.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    InstagramLogger.clearSafeMode();
-                    InstagramRuntime.refreshLocalizedUi(false);
-                    renderHub(activity, root, dialog, state);
-                }
-            });
             safeCard.addView(exitSafe);
             container.addView(safeCard);
         }
@@ -369,7 +379,7 @@ public final class InstagramSettingsDialog {
         if (state.query.trim().isEmpty() && "ALL".equals(state.selectedFilter)) {
             LinearLayout topCard = new LinearLayout(activity);
             topCard.setOrientation(LinearLayout.VERTICAL);
-            topCard.setBackground(makeGlassCard(dp, BG_CARD, 16));
+            topCard.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
             topCard.setPadding(dp(dp, 14), dp(dp, 12), dp(dp, 14), dp(dp, 12));
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             cardLp.bottomMargin = dp(dp, 12);
@@ -377,8 +387,8 @@ public final class InstagramSettingsDialog {
 
             TextView presetTitle = new TextView(activity);
             presetTitle.setText(InstagramI18n.t("BỘ CẤU HÌNH NHANH 1 CHẠM", "1-TAP QUICK PRESETS"));
-            presetTitle.setTextColor(TEXT_SECONDARY);
-            presetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            presetTitle.setTextColor(p.accentInk);
+            presetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             presetTitle.setTypeface(Typeface.DEFAULT_BOLD);
             topCard.addView(presetTitle);
 
@@ -389,47 +399,67 @@ public final class InstagramSettingsDialog {
             prLp.bottomMargin = dp(dp, 10);
             presetRow.setLayoutParams(prLp);
 
-            addPresetBtn(activity, dp, presetRow, "ghost", InstagramI18n.t("Ẩn danh", "Ghost"), 0xFFF43F5E, root, dialog, state);
-            addPresetBtn(activity, dp, presetRow, "clean", InstagramI18n.t("Sạch sẽ", "Clean"), 0xFFFB923C, root, dialog, state);
-            addPresetBtn(activity, dp, presetRow, "creator", InstagramI18n.t("Sáng tạo", "Creator"), 0xFF2DD4BF, root, dialog, state);
-            addPresetBtn(activity, dp, presetRow, "focus", InstagramI18n.t("Tập trung", "Focus"), 0xFF34D399, root, dialog, state);
+            addPresetBtn(activity, p, dp, presetRow, "ghost", InstagramI18n.t("Ẩn danh", "Ghost"), 0xFFF43F5E, root, dialog, state);
+            addPresetBtn(activity, p, dp, presetRow, "clean", InstagramI18n.t("Sạch sẽ", "Clean"), 0xFFFB923C, root, dialog, state);
+            addPresetBtn(activity, p, dp, presetRow, "creator", InstagramI18n.t("Sáng tạo", "Creator"), 0xFF2DD4BF, root, dialog, state);
+            addPresetBtn(activity, p, dp, presetRow, "focus", InstagramI18n.t("Tập trung", "Focus"), 0xFF34D399, root, dialog, state);
             topCard.addView(presetRow);
+            if (lastPresetUndoJson != null && !lastPresetUndoJson.isEmpty()) {
+                TextView undoBtn = makePillButton(activity, dp,
+                        InstagramI18n.t("Hoàn tác bộ cấu hình vừa áp dụng", "Undo last preset"),
+                        BG_ELEVATED, 0xFFFBBF24);
+                GradientDrawable ubg = makeGlassCard(dp, BG_ELEVATED, 12);
+                ubg.setStroke(dp(dp, 1), 0xFFFBBF24);
+                undoBtn.setBackground(ubg);
+                undoBtn.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ulp.bottomMargin = dp(dp, 8);
+                undoBtn.setLayoutParams(ulp);
+                undoBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String snap = lastPresetUndoJson;
+                        if (snap != null && InstagramSettings.importJson(snap)) {
+                            lastPresetUndoJson = null;
+                            InstagramRuntime.refreshLocalizedUi(false);
+                            renderHub(activity, root, dialog, state);
+                            toast(activity, InstagramI18n.t("Đã hoàn tác về cấu hình trước đó.", "Reverted to previous configuration."));
+                        } else {
+                            lastPresetUndoJson = null;
+                            renderHub(activity, root, dialog, state);
+                        }
+                    }
+                });
+                topCard.addView(undoBtn);
+            }
 
             addDirectSwitchRow(
-                    activity, dp, topCard,
+                    activity, p, dp, topCard,
                     InstagramI18n.t("Tạm dừng toàn bộ bản vá", "Master Pause"),
                     InstagramI18n.t("Khôi phục tạm thời hành vi gốc (không bỏ qua Khóa PIN hoặc Khóa tập trung).", "Temporarily restore stock behavior (never bypasses PIN Lock or Focus Lock)."),
                     InstagramSettings.isMasterPausedOnly(),
-                    new CompoundButton.OnCheckedChangeListener() {
-                        @Override
-                        public void onCheckedChanged(CompoundButton b, boolean checked) {
-                            if (!InstagramSettings.setMasterPaused(checked)) {
-                                b.setOnCheckedChangeListener(null);
-                                b.setChecked(!checked);
-                                b.setOnCheckedChangeListener(this);
-                                toast(activity, InstagramI18n.t(
-                                        "Không thể tạm dừng khi Khóa PIN hoặc Khóa tập trung đang bật.",
-                                        "Cannot pause while PIN Lock or Focus Lock is active."
-                                ));
-                                return;
-                            }
-                            updateHeaderCounter(subtitle);
-                            InstagramRuntime.refreshLocalizedUi(false);
+                    (swView, checked) -> {
+                        if (!InstagramSettings.setMasterPaused(checked)) {
+                            swView.setCheckedImmediate(!checked);
+                            toast(activity, InstagramI18n.t(
+                                    "Không thể tạm dừng khi Khóa PIN hoặc Khóa tập trung đang bật.",
+                                    "Cannot pause while PIN Lock or Focus Lock is active."
+                            ));
+                            return;
                         }
+                        updateHeaderCounter(subtitle);
+                        InstagramRuntime.refreshLocalizedUi(false);
                     }
             );
 
             addDirectSwitchRow(
-                    activity, dp, topCard,
+                    activity, p, dp, topCard,
                     InstagramI18n.t("Hiện nút nổi X0R góc trên", "Show floating X0R quick pill"),
                     InstagramI18n.t("Tắt đi nếu bạn muốn mở cài đặt từ Cài đặt gốc hoặc lối tắt.", "Turn off if you prefer launching via Settings or shortcut."),
                     InstagramSettings.isFloatingPillVisible(),
-                    new CompoundButton.OnCheckedChangeListener() {
-                        @Override
-                        public void onCheckedChanged(CompoundButton b, boolean checked) {
-                            InstagramSettings.setFloatingPillVisible(checked);
-                            InstagramRuntime.refreshLocalizedUi(false);
-                        }
+                    (swView, checked) -> {
+                        InstagramSettings.setFloatingPillVisible(checked);
+                        InstagramRuntime.refreshLocalizedUi(false);
                     }
             );
 
@@ -438,21 +468,37 @@ public final class InstagramSettingsDialog {
 
         // Group matching features by Section
         String foldedQuery = InstagramI18n.fold(state.query.trim());
+        Set<String> favSet = "FAVORITES".equals(state.selectedFilter) ? AuroraConfig.getFavorites(activity) : null;
+        List<String> recentList = "RECENTS".equals(state.selectedFilter) ? AuroraConfig.getRecents(activity) : null;
         Map<InstagramPatchFeature.Section, List<InstagramPatchFeature>> grouped = new EnumMap<>(InstagramPatchFeature.Section.class);
         for (InstagramPatchFeature f : InstagramPatchFeature.values()) {
-            if (!"ALL".equals(state.selectedFilter) && !"ENABLED".equals(state.selectedFilter)) {
-                if (!f.section.name().equals(state.selectedFilter)) {
-                    continue;
-                }
+            boolean isSmart = "ALL".equals(state.selectedFilter) || "ENABLED".equals(state.selectedFilter)
+                    || "INACTIVE".equals(state.selectedFilter) || "FAVORITES".equals(state.selectedFilter)
+                    || "RECENTS".equals(state.selectedFilter);
+            if (!isSmart && !f.section.name().equals(state.selectedFilter)) {
+                continue;
             }
             if ("ENABLED".equals(state.selectedFilter) && !InstagramSettings.isActive(f)) {
                 continue;
             }
+            if ("INACTIVE".equals(state.selectedFilter) && InstagramSettings.isActive(f)) {
+                continue;
+            }
+            if ("FAVORITES".equals(state.selectedFilter) && (favSet == null || !favSet.contains(f.id))) {
+                continue;
+            }
+            if ("RECENTS".equals(state.selectedFilter) && (recentList == null || !recentList.contains(f.id))) {
+                continue;
+            }
             if (!foldedQuery.isEmpty()) {
+                String trTitle = app.zaxor.aurora.AuroraI18n.translateEnToTr(f.titleEn);
+                String trDesc = app.zaxor.aurora.AuroraI18n.translateEnToTr(f.descEn);
                 boolean match = InstagramI18n.containsFolded(f.titleVi, foldedQuery)
                         || InstagramI18n.containsFolded(f.titleEn, foldedQuery)
+                        || InstagramI18n.containsFolded(trTitle, foldedQuery)
                         || InstagramI18n.containsFolded(f.descVi, foldedQuery)
                         || InstagramI18n.containsFolded(f.descEn, foldedQuery)
+                        || InstagramI18n.containsFolded(trDesc, foldedQuery)
                         || InstagramI18n.containsFolded(f.id, foldedQuery);
                 if (!match) {
                     continue;
@@ -466,11 +512,13 @@ public final class InstagramSettingsDialog {
             list.add(f);
         }
 
-        Locale uiLocale = InstagramI18n.isVietnamese() ? new Locale("vi", "VN") : Locale.US;
+        Locale uiLocale = InstagramI18n.isVietnamese()
+                ? new Locale("vi", "VN")
+                : (InstagramI18n.isTurkish() ? Locale.forLanguageTag("tr") : Locale.US);
 
         if (grouped.isEmpty()) {
             TextView empty = new TextView(activity);
-            empty.setTextColor(TEXT_SECONDARY);
+            empty.setTextColor(p.textSecondary);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(dp, 16), dp(dp, 28), dp(dp, 16), dp(dp, 28));
@@ -487,7 +535,7 @@ public final class InstagramSettingsDialog {
 
                 LinearLayout secCard = new LinearLayout(activity);
                 secCard.setOrientation(LinearLayout.VERTICAL);
-                secCard.setBackground(makeGlassCard(dp, BG_CARD, 16));
+                secCard.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
                 LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 secLp.bottomMargin = dp(dp, 10);
                 secCard.setLayoutParams(secLp);
@@ -502,49 +550,47 @@ public final class InstagramSettingsDialog {
                 dotBg.setShape(GradientDrawable.OVAL);
                 dotBg.setColor(sec.accentColor);
                 dot.setBackground(dotBg);
-                LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(dp, 8), dp(dp, 8));
-                dotLp.rightMargin = dp(dp, 10);
+                LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(dp, 9), dp(dp, 9));
+                dotLp.setMarginEnd(dp(dp, 10));
                 dot.setLayoutParams(dotLp);
                 secHeader.addView(dot);
 
                 TextView secTitle = new TextView(activity);
                 secTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 secTitle.setText(sec.localizedTitle().toUpperCase(uiLocale));
-                secTitle.setTextColor(TEXT_PRIMARY);
+                secTitle.setTextColor(p.textPrimary);
                 secTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
                 secTitle.setTypeface(Typeface.DEFAULT_BOLD);
                 secHeader.addView(secTitle);
 
                 final TextView countBadge = new TextView(activity);
                 updateSectionCounter(countBadge, items);
-                countBadge.setTextColor(TEXT_SECONDARY);
+                countBadge.setTextColor(p.accentInk);
                 countBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                countBadge.setTypeface(Typeface.DEFAULT_BOLD);
                 countBadge.setPadding(dp(dp, 8), dp(dp, 2), dp(dp, 8), dp(dp, 2));
-                countBadge.setBackground(makeGlassCard(dp, BG_CHIP, 10));
+                countBadge.setBackground(AuroraGraphics.makePill(activity, p, false, false, p.accent));
                 secHeader.addView(countBadge);
 
                 TextView chev = new TextView(activity);
                 chev.setText(isOpen ? " \u25BE" : " \u25B8");
-                chev.setTextColor(TEXT_SECONDARY);
+                chev.setTextColor(p.textSecondary);
                 chev.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                 secHeader.addView(chev);
 
-                secHeader.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        if (state.expanded.contains(sec)) {
-                            state.expanded.remove(sec);
-                        } else {
-                            state.expanded.add(sec);
-                        }
-                        buildBodyContent(activity, dp, accent, container, subtitle, state, root, dialog);
+                secHeader.setOnClickListener(v -> {
+                    if (state.expanded.contains(sec)) {
+                        state.expanded.remove(sec);
+                    } else {
+                        state.expanded.add(sec);
                     }
+                    buildBodyContent(activity, p, dp, accent, container, subtitle, state, root, dialog);
                 });
                 secCard.addView(secHeader);
 
                 if (isOpen) {
                     for (final InstagramPatchFeature f : items) {
-                        addFeatureRow(activity, dp, secCard, f, items, countBadge, subtitle, root, dialog, state);
+                        addFeatureRow(activity, p, dp, secCard, f, items, countBadge, subtitle, root, dialog, state);
                     }
                 }
                 container.addView(secCard);
@@ -553,7 +599,7 @@ public final class InstagramSettingsDialog {
 
         // Interactive Power Tools & Legal Section
         if (state.query.trim().isEmpty()) {
-            addToolsFooter(activity, dp, container, root, dialog, state);
+            addToolsFooter(activity, p, dp, container, root, dialog, state);
         }
     }
 
@@ -569,6 +615,7 @@ public final class InstagramSettingsDialog {
 
     private static void addFeatureRow(
             final Activity activity,
+            final AuroraTokens.AuroraPalette p,
             float dp,
             LinearLayout parent,
             final InstagramPatchFeature feature,
@@ -580,7 +627,7 @@ public final class InstagramSettingsDialog {
             final HubState state
     ) {
         View divider = new View(activity);
-        divider.setBackgroundColor(0x14FFFFFF);
+        divider.setBackgroundColor(p.divider);
         parent.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         LinearLayout row = new LinearLayout(activity);
@@ -598,96 +645,97 @@ public final class InstagramSettingsDialog {
 
         TextView titleTv = new TextView(activity);
         titleTv.setText(feature.localizedTitle() + badgeTag);
-        titleTv.setTextColor(TEXT_PRIMARY);
+        titleTv.setTextColor(p.textPrimary);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         textCol.addView(titleTv);
 
         TextView descTv = new TextView(activity);
         descTv.setText(feature.localizedDesc());
-        descTv.setTextColor(TEXT_SECONDARY);
+        descTv.setTextColor(p.textSecondary);
         descTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        descTv.setPadding(0, dp(dp, 2), dp(dp, 10), 0);
+        descTv.setPadding(0, dp(dp, 2), dp(dp, 8), 0);
         textCol.addView(descTv);
         row.addView(textCol);
 
+        View star = AuroraHubChrome.makeFavoriteStarButton(activity, p, feature.id, () -> {
+            if ("FAVORITES".equals(state.selectedFilter)) {
+                renderHub(activity, root, dialog, state);
+            }
+        });
+        LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(dp, 48), dp(dp, 48));
+        starLp.setMarginEnd(dp(dp, 2));
+        row.addView(star, starLp);
+
         if (feature.isToggleable()) {
-            final Switch sw = new Switch(activity);
-            sw.setChecked(InstagramSettings.isFeatureEnabled(feature));
-            sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(CompoundButton btn, boolean isChecked) {
-                    if (feature == InstagramPatchFeature.APP_BIOMETRIC_LOCK && isChecked && !InstagramSettings.hasPinConfigured()) {
-                        btn.setOnCheckedChangeListener(null);
-                        btn.setChecked(false);
-                        btn.setOnCheckedChangeListener(this);
-                        showSecurityAndProxyModal(activity, root, dialog, state);
-                        return;
-                    }
-                    if (feature == InstagramPatchFeature.APP_BIOMETRIC_LOCK && !isChecked && InstagramSettings.hasPinConfigured()) {
-                        btn.setOnCheckedChangeListener(null);
-                        btn.setChecked(true);
-                        btn.setOnCheckedChangeListener(this);
-                        final CompoundButton.OnCheckedChangeListener selfListener = this;
-                        EditText curPinIn = new EditText(activity);
-                        curPinIn.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-                        curPinIn.setHint(InstagramI18n.t("Nhập mã PIN hiện tại", "Enter current PIN"));
-                        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                                .setTitle(InstagramI18n.t("Xác nhận tắt Khóa PIN", "Confirm Disabling PIN Lock"))
-                                .setView(curPinIn)
-                                .setPositiveButton(InstagramI18n.t("Xác nhận", "Confirm"), new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface d, int w) {
-                                        if (InstagramSettings.verifyPin(curPinIn.getText().toString().trim())) {
-                                            InstagramSettings.setFeatureEnabled(feature, false);
-                                            btn.setOnCheckedChangeListener(null);
-                                            btn.setChecked(false);
-                                            btn.setOnCheckedChangeListener(selfListener);
-                                            updateHeaderCounter(subtitle);
-                                            updateSectionCounter(sectionBadge, sectionItems);
-                                            InstagramRuntime.refreshLocalizedUi(false);
-                                        } else {
-                                            toast(activity, InstagramI18n.t("Mã PIN không đúng.", "Incorrect PIN."));
-                                        }
+            final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(activity, p,
+                    InstagramSettings.isFeatureEnabled(feature));
+            sw.setContentDescription(feature.localizedTitle());
+            sw.setOnCheckedChangeListener((swView, isChecked) -> {
+                AuroraConfig.recordRecent(activity, feature.id);
+                if (feature == InstagramPatchFeature.APP_BIOMETRIC_LOCK && isChecked && !InstagramSettings.hasPinConfigured()) {
+                    sw.setCheckedImmediate(false);
+                    showSecurityAndProxyModal(activity, root, dialog, state);
+                    return;
+                }
+                if (feature == InstagramPatchFeature.APP_BIOMETRIC_LOCK && !isChecked && InstagramSettings.hasPinConfigured()) {
+                    sw.setCheckedImmediate(true);
+                    EditText curPinIn = new EditText(activity);
+                    curPinIn.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+                    curPinIn.setHint(InstagramI18n.t("Nhập mã PIN hiện tại", "Enter current PIN"));
+                    showChildDialog(activity, new AlertDialog.Builder(activity,
+                            p.dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                            .setTitle(InstagramI18n.t("Xác nhận tắt Khóa PIN", "Confirm Disabling PIN Lock"))
+                            .setView(curPinIn)
+                            .setPositiveButton(InstagramI18n.t("Xác nhận", "Confirm"), (d, which) -> {
+                                if (InstagramSettings.verifyPin(curPinIn.getText().toString().trim())) {
+                                    InstagramSettings.setFeatureEnabled(feature, false);
+                                    sw.setChecked(false);
+                                    updateHeaderCounter(subtitle);
+                                    updateSectionCounter(sectionBadge, sectionItems);
+                                    InstagramRuntime.refreshLocalizedUi(false);
+                                    if (dialog.getWindow() != null) {
+                                        InstagramRuntime.applySecureFlagPolicy(dialog.getWindow());
                                     }
-                                })
-                                .setNegativeButton(InstagramI18n.t("Hủy", "Cancel"), null)
-                                .create());
-                        return;
-                    }
-                    boolean ok = InstagramSettings.setFeatureEnabled(feature, isChecked);
-                    if (!ok) {
-                        btn.setOnCheckedChangeListener(null);
-                        btn.setChecked(!isChecked);
-                        btn.setOnCheckedChangeListener(this);
-                        toast(activity, InstagramI18n.t(
-                                "Đang trong thời gian Khóa tập trung 24 giờ, không thể tắt sớm.",
-                                "Focus Lock cooldown is active; cannot disable early."
-                        ));
-                        return;
-                    }
-                    updateHeaderCounter(subtitle);
-                    updateSectionCounter(sectionBadge, sectionItems);
-                    if (feature == InstagramPatchFeature.ACCENT_COLOR_STUDIO
-                            || feature == InstagramPatchFeature.CLEAR_MEDIA_CACHE_TOOL) {
-                        InstagramRuntime.refreshLocalizedUi(false);
-                        renderHub(activity, root, dialog, state);
-                    } else {
-                        InstagramRuntime.refreshLocalizedUi(false);
-                        if (dialog.getWindow() != null) {
-                            InstagramRuntime.applySecureFlagPolicy(dialog.getWindow());
-                        }
+                                } else {
+                                    toast(activity, InstagramI18n.t("Mã PIN không đúng.", "Incorrect PIN."));
+                                }
+                            })
+                            .setNegativeButton(InstagramI18n.t("Hủy", "Cancel"), null)
+                            .create());
+                    return;
+                }
+                boolean ok = InstagramSettings.setFeatureEnabled(feature, isChecked);
+                if (!ok) {
+                    sw.setCheckedImmediate(!isChecked);
+                    toast(activity, InstagramI18n.t(
+                            "Đang trong thời gian Khóa tập trung 24 giờ, không thể tắt sớm.",
+                            "Focus Lock cooldown is active; cannot disable early."
+                    ));
+                    return;
+                }
+                updateHeaderCounter(subtitle);
+                updateSectionCounter(sectionBadge, sectionItems);
+                if (feature == InstagramPatchFeature.ACCENT_COLOR_STUDIO
+                        || feature == InstagramPatchFeature.CLEAR_MEDIA_CACHE_TOOL) {
+                    InstagramRuntime.refreshLocalizedUi(false);
+                    renderHub(activity, root, dialog, state);
+                } else {
+                    InstagramRuntime.refreshLocalizedUi(false);
+                    if (dialog.getWindow() != null) {
+                        InstagramRuntime.applySecureFlagPolicy(dialog.getWindow());
                     }
                 }
             });
+            row.setOnClickListener(v -> sw.toggle());
             row.addView(sw);
         } else {
             boolean applied = InstagramSettings.isApplied(feature);
             TextView pill = makePillButton(
                     activity, dp,
                     applied ? InstagramI18n.t("Đã vá", "Applied") : InstagramI18n.t("Chưa vá", "Not patched"),
-                    applied ? 0xFF14532D : BG_CHIP,
-                    applied ? 0xFF86EFAC : TEXT_MUTED
+                    applied ? AuroraTokens.withAlpha(p.success, p.dark ? 45 : 30) : p.chipBg,
+                    applied ? p.success : p.textMuted
             );
             row.addView(pill);
         }
@@ -696,6 +744,7 @@ public final class InstagramSettingsDialog {
 
     private static void addToolsFooter(
             final Activity activity,
+            final AuroraTokens.AuroraPalette p,
             float dp,
             LinearLayout container,
             final LinearLayout root,
@@ -704,7 +753,7 @@ public final class InstagramSettingsDialog {
     ) {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(makeGlassCard(dp, BG_CARD, 16));
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
         card.setPadding(dp(dp, 14), dp(dp, 12), dp(dp, 14), dp(dp, 12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(dp, 4);
@@ -712,113 +761,78 @@ public final class InstagramSettingsDialog {
 
         TextView heading = new TextView(activity);
         heading.setText(InstagramI18n.t("CÔNG CỤ CHUYÊN SÂU & BẢN QUYỀN", "POWER TOOLS & LEGAL"));
-        heading.setTextColor(TEXT_SECONDARY);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        heading.setTextColor(p.accentInk);
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(heading);
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
+                InstagramI18n.t("Aurora X0R Theme & Performance Studio", "Aurora X0R Theme & Performance Studio"),
+                InstagramI18n.t("14 chủ đề, 0.25× AGSL Aurora, Kính mờ, Màu tùy biến & 5 chế độ hiệu năng", "14 themes, 0.25× AGSL Aurora, Glass, Custom Colors & 5 Adaptive Perf Modes"),
+                () -> AuroraThemeStudioDialog.show(activity, brandSpec(activity), InstagramI18n.isVietnamese(),
+                        () -> renderHub(activity, root, dialog, state)));
+
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Khóa PIN, Khiên đa nhiệm & Proxy", "PIN Lock, Recents Shield & Proxy"),
                 InstagramI18n.t("Cấu hình mã PIN PBKDF2, cờ chống chụp đa nhiệm và máy chủ HTTP/SOCKS5", "Configure PBKDF2 PIN, recents FLAG_SECURE shield, and HTTP/SOCKS5 proxy"),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showSecurityAndProxyModal(activity, root, dialog, state);
-                    }
-                });
+                () -> showSecurityAndProxyModal(activity, root, dialog, state));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Cấu hình Tên miền chia sẻ & Tiêu đề", "Sharing Domain & Home Header"),
                 InstagramSettings.getCustomShareDomain() + " • " + InstagramSettings.getCustomHomeHeader(),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showDomainAndHeaderModal(activity, root, dialog, state);
-                    }
-                });
+                () -> showDomainAndHeaderModal(activity, root, dialog, state));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Màu nhấn, Giảm sáng & Khóa tập trung", "Accent Color, Night Dimmer & Focus Lock"),
                 InstagramSettings.getAccentHex() + " • " + InstagramI18n.t("Hạn mức ", "Limit ") + InstagramSettings.getConsciousLimitMinutes() + "m",
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showDisplayAndFocusModal(activity, root, dialog, state);
-                    }
-                });
+                () -> showDisplayAndFocusModal(activity, root, dialog, state));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Kho cục bộ & Thống kê ngoại tuyến", "Local Vaults & Offline Insights"),
                 InstagramAppearanceAndSystemHelpers.getOfflineUsageSummary(),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showVaultsModal(activity);
-                    }
-                });
+                () -> showVaultsModal(activity));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Ghi đè cờ MobileConfig (JSON)", "MobileConfig Overrides (JSON)"),
                 InstagramI18n.t("Chỉnh sửa bảng ghi đè tham số boolean/long/double/string cục bộ", "Edit portable local boolean/long/double/string override table"),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showMobileConfigModal(activity);
-                    }
-                });
+                () -> showMobileConfigModal(activity));
 
         if (InstagramSettings.isActive(InstagramPatchFeature.CLEAR_MEDIA_CACHE_TOOL)) {
-            addToolAction(activity, dp, card,
+            addToolAction(activity, p, dp, card,
                     InstagramI18n.t("Dọn bộ nhớ đệm ảnh và video", "Clear Media & ExoPlayer Cache"),
                     InstagramI18n.t("Chạy trên luồng nền, không mất phiên đăng nhập", "Runs asynchronously without touching login data"),
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            toast(activity, InstagramI18n.t("Đang dọn bộ nhớ đệm...", "Cleaning media caches..."));
-                            InstagramMediaAndCreationHelpers.clearMediaCachesAsync(activity, null);
-                        }
+                    () -> {
+                        toast(activity, InstagramI18n.t("Đang dọn bộ nhớ đệm...", "Cleaning media caches..."));
+                        InstagramMediaAndCreationHelpers.clearMediaCachesAsync(activity, null);
                     });
         }
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Sao lưu / Khôi phục cấu hình (JSON)", "Backup / Restore Settings (JSON)"),
                 InstagramI18n.t("Xuất và nhập an toàn theo danh sách trắng, ẩn sạch khóa nhạy cảm", "Allowlisted export/import with strict secret redaction"),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showBackupRestoreModal(activity, root, dialog, state);
-                    }
-                });
+                () -> showBackupRestoreModal(activity, root, dialog, state));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Chẩn đoán & Nhật ký CrashGuard", "Diagnostics & CrashGuard Log"),
                 InstagramI18n.t("Xem trạng thái hoạt động và sao chép nhật ký lỗi", "Inspect runtime status and copy bounded diagnostics"),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showDiagnosticsModal(activity);
-                    }
-                });
+                () -> showDiagnosticsModal(activity));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
+                InstagramI18n.t("Thông tin, Nhật ký & Mã nguồn mở", "About, Changelog & Open-Source"),
+                InstagramI18n.t("Thông số trực tiếp, nhật ký thay đổi & ghi công GPL-3.0", "Live metrics, integrated changelog & GPL-3.0 attribution"),
+                () -> AuroraAboutDialog.show(activity, brandSpec(activity),
+                        InstagramSettings.getActiveCount(), InstagramPatchFeature.values().length,
+                        InstagramI18n.isVietnamese()));
+
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Giấy phép mã nguồn mở (GPLv3 / MIT / Apache-2.0)", "Open-Source Licenses (GPLv3 / MIT / Apache-2.0)"),
                 InstagramI18n.t("Thông báo pháp lý GPL-3.0 §0 & ghi công hệ sinh thái nguồn mở", "GPL-3.0 §0 legal notice & upstream ecosystem attributions"),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showLicensesModal(activity);
-                    }
-                });
+                () -> showLicensesModal(activity));
 
-        addToolAction(activity, dp, card,
+        addToolAction(activity, p, dp, card,
                 InstagramI18n.t("Khôi phục mặc định toàn bộ", "Reset All to Defaults"),
                 InstagramI18n.t("Đưa tất cả công tắc về trạng thái ban đầu (giữ nguyên Khóa PIN)", "Restore default switch values (preserves PIN Lock)"),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        showResetConfirmModal(activity, root, dialog, state);
-                    }
-                });
+                () -> showResetConfirmModal(activity, root, dialog, state));
 
         container.addView(card);
     }
@@ -845,6 +859,11 @@ public final class InstagramSettingsDialog {
         shieldSw.setChecked(InstagramSettings.isAppLockSecureShieldEnabled());
         box.addView(shieldSw);
 
+        final Switch bioSw = new Switch(activity);
+        bioSw.setText(InstagramI18n.t("Cho phép mở bằng sinh trắc học mạnh (Biometric Strong)", "Allow Strong Biometric unlock (opt-in)"));
+        bioSw.setChecked(InstagramSettings.isAppLockBiometricsAllowed());
+        box.addView(bioSw);
+
         final EditText proxyTypeIn = addModalField(activity, box,
                 InstagramI18n.t("Loại Proxy (HTTP hoặc SOCKS5)", "Proxy type (HTTP or SOCKS5)"),
                 InstagramSettings.getProxyType(), InputType.TYPE_CLASS_TEXT);
@@ -856,9 +875,12 @@ public final class InstagramSettingsDialog {
                 InstagramSettings.getProxyPort() > 0 ? String.valueOf(InstagramSettings.getProxyPort()) : "",
                 InputType.TYPE_CLASS_NUMBER);
 
-        AlertDialog.Builder b = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        ScrollView scrollWrap = new ScrollView(activity);
+        scrollWrap.addView(box);
+
+        AlertDialog.Builder b = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Khóa PIN & Proxy riêng", "PIN App Lock & Proxy"))
-                .setView(box)
+                .setView(scrollWrap)
                 .setPositiveButton(InstagramI18n.t("Lưu", "Save"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
@@ -871,7 +893,8 @@ public final class InstagramSettingsDialog {
                         }
                         boolean needsPinVerify = hasPin && (!newPin.isEmpty()
                                 || nextGrace > curGrace
-                                || (InstagramSettings.isAppLockSecureShieldEnabled() && !shieldSw.isChecked()));
+                                || (InstagramSettings.isAppLockSecureShieldEnabled() && !shieldSw.isChecked())
+                                || (InstagramSettings.isAppLockBiometricsAllowed() != bioSw.isChecked()));
                         if (needsPinVerify) {
                             String curPin = curPinIn != null ? curPinIn.getText().toString().trim() : "";
                             if (!InstagramSettings.verifyPin(curPin)) {
@@ -888,6 +911,7 @@ public final class InstagramSettingsDialog {
                         }
                         InstagramSettings.setAppLockGraceSeconds(nextGrace);
                         InstagramSettings.setAppLockSecureShieldEnabled(shieldSw.isChecked());
+                        InstagramSettings.setAppLockBiometricsAllowed(bioSw.isChecked());
 
                         String host = proxyHostIn.getText().toString().trim();
                         int port = 0;
@@ -919,7 +943,7 @@ public final class InstagramSettingsDialog {
                     EditText curPinIn = new EditText(activity);
                     curPinIn.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
                     curPinIn.setHint(InstagramI18n.t("Nhập mã PIN hiện tại để xóa", "Enter current PIN to clear"));
-                    showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(InstagramI18n.t("Xác nhận xóa PIN", "Confirm Clear PIN"))
                             .setView(curPinIn)
                             .setPositiveButton(InstagramI18n.t("Xóa PIN", "Clear PIN"), new DialogInterface.OnClickListener() {
@@ -928,6 +952,9 @@ public final class InstagramSettingsDialog {
                                     if (InstagramSettings.verifyPin(curPinIn.getText().toString().trim())) {
                                         InstagramSettings.clearPin();
                                         InstagramRuntime.refreshLocalizedUi(false);
+                                        if (parentDlg.getWindow() != null) {
+                                            InstagramRuntime.applySecureFlagPolicy(parentDlg.getWindow());
+                                        }
                                         renderHub(activity, root, parentDlg, state);
                                         toast(activity, InstagramI18n.t("Đã gỡ mã PIN.", "PIN removed."));
                                     } else {
@@ -960,7 +987,7 @@ public final class InstagramSettingsDialog {
                 InstagramI18n.t("Thẻ mở mặc định (feed, direct, explore, reels, profile)", "Default startup tab (feed, direct, explore, reels, profile)"),
                 InstagramSettings.getDefaultTab(), InputType.TYPE_CLASS_TEXT);
 
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Chia sẻ, Tiêu đề & Thanh điều hướng", "Share Domain, Header & Tabs"))
                 .setView(box)
                 .setPositiveButton(InstagramI18n.t("Lưu", "Save"), new DialogInterface.OnClickListener() {
@@ -996,7 +1023,7 @@ public final class InstagramSettingsDialog {
                 InstagramI18n.t("Hạn mức Cổng tỉnh táo (phút/ngày)", "Conscious Gate limit (minutes/day)"),
                 String.valueOf(InstagramSettings.getConsciousLimitMinutes()), InputType.TYPE_CLASS_NUMBER);
 
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Hiển thị & Khóa tập trung", "Display & Focus Lock"))
                 .setView(box)
                 .setPositiveButton(InstagramI18n.t("Lưu", "Save"), new DialogInterface.OnClickListener() {
@@ -1046,8 +1073,12 @@ public final class InstagramSettingsDialog {
         }
         sb.append('\n').append(InstagramI18n.t("• Theo dõi người hủy theo dõi:\n  ", "• Passive Follower Tracker:\n  "))
                 .append(InstagramMediaAndCreationHelpers.getFollowerStatusSummary());
+        List<String> unfollowers = InstagramMediaAndCreationHelpers.getLastUnfollowersSnapshot();
+        for (int i = 0; i < Math.min(20, unfollowers.size()); i++) {
+            sb.append("\n  - @").append(unfollowers.get(i));
+        }
 
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Kho lưu trữ cục bộ", "Local Vaults & Insights"))
                 .setMessage(sb.toString())
                 .setNeutralButton(InstagramI18n.t("Lưu mốc & so sánh", "Commit & Compare"), new DialogInterface.OnClickListener() {
@@ -1058,6 +1089,13 @@ public final class InstagramSettingsDialog {
                                 "Đã cập nhật mốc. Số tài khoản không còn theo dõi: " + diff.size(),
                                 "Baseline updated. Unfollowers detected: " + diff.size()
                         ));
+                    }
+                })
+                .setNegativeButton(InstagramI18n.t("Xóa kho cục bộ", "Clear Local Vaults"), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        InstagramMediaAndCreationHelpers.clearLocalVaults();
+                        toast(activity, InstagramI18n.t("Đã xóa kho lưu trữ cục bộ.", "Local vaults cleared."));
                     }
                 })
                 .setPositiveButton(InstagramI18n.t("Đóng", "Close"), null)
@@ -1071,7 +1109,7 @@ public final class InstagramSettingsDialog {
                 InstagramSettings.getMobileConfigOverridesJson(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         jsonIn.setMinLines(4);
 
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Bộ ghi đè MobileConfig", "MobileConfig Overrides"))
                 .setView(box)
                 .setPositiveButton(InstagramI18n.t("Áp dụng", "Apply"), new DialogInterface.OnClickListener() {
@@ -1097,7 +1135,7 @@ public final class InstagramSettingsDialog {
                 "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         payloadIn.setMinLines(5);
 
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Sao lưu & Khôi phục cấu hình", "Backup & Restore Settings"))
                 .setView(box)
                 .setPositiveButton(InstagramI18n.t("Sao chép bản xuất", "Copy Export JSON"), new DialogInterface.OnClickListener() {
@@ -1126,7 +1164,7 @@ public final class InstagramSettingsDialog {
 
     private static void showDiagnosticsModal(final Activity activity) {
         final String dump = InstagramLogger.dumpDiagnostics();
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Chẩn đoán Instagram X0R", "Instagram X0R Diagnostics"))
                 .setMessage(dump)
                 .setPositiveButton(InstagramI18n.t("Sao chép", "Copy"), new DialogInterface.OnClickListener() {
@@ -1167,7 +1205,7 @@ public final class InstagramSettingsDialog {
                         + "• Instafel (MIT, mamiiblt) — configuration parameter research\n\n"
                         + "100% non-root compatible with zero closed-source mod code."
         );
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Giấy phép & Ghi công nguồn mở", "Licenses & Open-Source Notices"))
                 .setMessage(text)
                 .setPositiveButton(InstagramI18n.t("Đóng", "Close"), null)
@@ -1177,7 +1215,7 @@ public final class InstagramSettingsDialog {
     private static void showResetConfirmModal(
             final Activity activity, final LinearLayout root, final AlertDialog parentDlg, final HubState state
     ) {
-        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        showChildDialog(activity, new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(InstagramI18n.t("Khôi phục mặc định?", "Reset to defaults?"))
                 .setMessage(InstagramI18n.t(
                         "Tất cả các công tắc tùy chọn sẽ trở về mặc định. Mã PIN khóa ứng dụng được giữ nguyên.",
@@ -1214,10 +1252,10 @@ public final class InstagramSettingsDialog {
         });
         ACTIVE_CHILD_DIALOGS.put(activity, dlg);
         try {
-            dlg.show();
             if (dlg.getWindow() != null) {
                 InstagramRuntime.applySecureFlagPolicy(dlg.getWindow());
             }
+            dlg.show();
         } catch (Throwable t) {
             ACTIVE_CHILD_DIALOGS.remove(activity);
             InstagramLogger.error("Child dialog show failed", t);
@@ -1228,32 +1266,37 @@ public final class InstagramSettingsDialog {
 
     private static void addFilterChip(
             final Activity activity,
+            AuroraTokens.AuroraPalette p,
             float dp,
             LinearLayout parent,
             final String key,
             String label,
             int activeColor,
             final HubState state,
-            final LinearLayout root,
-            final AlertDialog dialog
+            final java.util.List<TextView> chipList,
+            final java.util.List<String> keyList,
+            final java.util.List<Integer> colorList,
+            final Runnable onSelect
     ) {
         boolean selected = key.equals(state.selectedFilter);
-        TextView chip = makePillButton(activity, dp, label, selected ? activeColor : BG_CHIP, selected ? Color.WHITE : TEXT_SECONDARY);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = dp(dp, 6);
-        chip.setLayoutParams(lp);
-        chip.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                state.selectedFilter = key;
-                renderHub(activity, root, dialog, state);
-            }
+        TextView chip = AuroraComponents.makeChip(activity, p, label, selected, activeColor, v -> {
+            state.selectedFilter = key;
+            if (onSelect != null) onSelect.run();
         });
+        chipList.add(chip);
+        keyList.add(key);
+        colorList.add(activeColor);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(dp(dp, 6));
+        chip.setLayoutParams(lp);
         parent.addView(chip);
     }
 
+    private static volatile String lastPresetUndoJson;
+
     private static void addPresetBtn(
             final Activity activity,
+            AuroraTokens.AuroraPalette p,
             float dp,
             LinearLayout parent,
             final String id,
@@ -1263,34 +1306,33 @@ public final class InstagramSettingsDialog {
             final AlertDialog dialog,
             final HubState state
     ) {
-        TextView btn = makePillButton(activity, dp, label, BG_ELEVATED, TEXT_PRIMARY);
-        GradientDrawable bg = makeGlassCard(dp, BG_ELEVATED, 12);
-        bg.setStroke(dp(dp, 1), color);
-        btn.setBackground(bg);
+        TextView btn = AuroraComponents.makeChip(activity, p, label, false, color, v -> {
+            lastPresetUndoJson = InstagramSettings.exportJson();
+            InstagramSettings.applyPreset(id);
+            InstagramRuntime.refreshLocalizedUi(false);
+            renderHub(activity, root, dialog, state);
+            toast(activity, InstagramI18n.t("Đã áp dụng bộ cấu hình nhanh.", "Preset applied."));
+        });
         btn.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.rightMargin = dp(dp, 6);
+        lp.setMarginEnd(dp(dp, 6));
         btn.setLayoutParams(lp);
-        btn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                InstagramSettings.applyPreset(id);
-                InstagramRuntime.refreshLocalizedUi(false);
-                renderHub(activity, root, dialog, state);
-                toast(activity, InstagramI18n.t("Đã áp dụng bộ cấu hình nhanh.", "Preset applied."));
-            }
-        });
         parent.addView(btn);
+    }
+
+    private interface AuroraSwitchHandler {
+        void onToggle(AuroraComponents.AuroraSwitch sw, boolean checked);
     }
 
     private static void addDirectSwitchRow(
             Activity activity,
+            AuroraTokens.AuroraPalette p,
             float dp,
             LinearLayout parent,
             String title,
             String desc,
             boolean checked,
-            CompoundButton.OnCheckedChangeListener listener
+            AuroraSwitchHandler listener
     ) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1303,27 +1345,31 @@ public final class InstagramSettingsDialog {
 
         TextView t = new TextView(activity);
         t.setText(title);
-        t.setTextColor(TEXT_PRIMARY);
+        t.setTextColor(p.textPrimary);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(t);
 
         TextView d = new TextView(activity);
         d.setText(desc);
-        d.setTextColor(TEXT_SECONDARY);
+        d.setTextColor(p.textSecondary);
         d.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         col.addView(d);
         row.addView(col);
 
-        Switch sw = new Switch(activity);
-        sw.setChecked(checked);
-        sw.setOnCheckedChangeListener(listener);
+        final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(activity, p, checked);
+        sw.setContentDescription(title);
+        sw.setOnCheckedChangeListener((swView, isChecked) -> {
+            if (listener != null) listener.onToggle(sw, isChecked);
+        });
+        row.setOnClickListener(v -> sw.toggle());
         row.addView(sw);
         parent.addView(row);
     }
 
     private static void addToolAction(
             Activity activity,
+            AuroraTokens.AuroraPalette p,
             float dp,
             LinearLayout parent,
             String title,
@@ -1331,7 +1377,7 @@ public final class InstagramSettingsDialog {
             final Runnable onClick
     ) {
         View div = new View(activity);
-        div.setBackgroundColor(0x14FFFFFF);
+        div.setBackgroundColor(p.divider);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
         dlp.topMargin = dp(dp, 8);
         parent.addView(div, dlp);
@@ -1339,23 +1385,19 @@ public final class InstagramSettingsDialog {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, dp(dp, 10), 0, dp(dp, 4));
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                onClick.run();
-            }
-        });
+        AuroraMotion.attachSpringPress(row, p);
+        row.setOnClickListener(v -> onClick.run());
 
         TextView t = new TextView(activity);
         t.setText(title);
-        t.setTextColor(TEXT_PRIMARY);
+        t.setTextColor(p.textPrimary);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         row.addView(t);
 
         TextView s = new TextView(activity);
         s.setText(sub);
-        s.setTextColor(TEXT_SECONDARY);
+        s.setTextColor(p.textSecondary);
         s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         row.addView(s);
         parent.addView(row);
@@ -1417,14 +1459,7 @@ public final class InstagramSettingsDialog {
     }
 
     private static String langLabel() {
-        String l = InstagramSettings.getLanguage();
-        if ("vi".equals(l)) {
-            return "VI";
-        }
-        if ("en".equals(l)) {
-            return "EN";
-        }
-        return "AUTO";
+        return app.zaxor.aurora.AuroraI18n.chipLabel(InstagramSettings.getLanguage());
     }
 
     private static void copyToClipboard(Context ctx, String label, String text) {

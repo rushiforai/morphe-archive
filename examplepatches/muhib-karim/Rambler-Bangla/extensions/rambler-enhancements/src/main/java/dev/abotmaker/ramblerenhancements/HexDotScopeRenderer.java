@@ -411,7 +411,7 @@ public final class HexDotScopeRenderer {
                 colorSpec, isDark, themeAccentColor, isProcessingSlot, outBase, outCore, null);
     }
 
-    private static float resolveSlotColors(
+    static float resolveSlotColors(
             String colorSpec,
             boolean isDark,
             int themeAccentColor,

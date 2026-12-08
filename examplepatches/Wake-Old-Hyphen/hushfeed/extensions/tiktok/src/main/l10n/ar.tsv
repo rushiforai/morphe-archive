@@ -385,6 +385,7 @@ Pick the actions to remove from the share sheet. Names you typed by hand that Ti
 Choose what reaches your feed	اختر ما يصل إلى خلاصتك
 Choose which bottom tabs stay visible.	اختر علامات التبويب السفلية التي تظل مرئية.
 Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	اختر أي تبويبات الخلاصة تبقى مرئية. إذا بقي تبويب لك فقط، فسيتم إخفاء اسم التبويب.
+Choose which feed tabs stay visible. For You always stays.	اختر أي تبويبات الخلاصة تبقى مرئية. يبقى تبويب لك دائمًا.
 Choose which rows and controls appear	اختر الصفوف وعناصر التحكم التي تظهر
 Clear all	حذف الكل
 Clear all Lab data (overrides, switch, recordings)	مسح كل بيانات Lab (التجاوزات، المفتاح، التسجيلات)
@@ -811,6 +812,11 @@ Keep going	استمر
 Keep the Favorites tab	الإبقاء على تبويب المفضلات
 Dark Favorites popup	نافذة المفضلات الداكنة
 When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.	عندما يكون TikTok في الوضع الداكن، تكون قائمة المجموعات التي تحصل عليها بالضغط مع الاستمرار على زر المفضلات داكنة أيضا بدلا من البيضاء.
+# context: App > Profile: a switch that adds a search field to TikTok's Add to collection sheet, shown when saving a video to a collection (#623)
+Search in Add to collection	البحث في «إضافة إلى مجموعة»
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.	يضيف حقل بحث أعلى لوحة «إضافة إلى مجموعة». يعرض المجموعات التي يحتوي اسمها على أي كلمة تكتبها.
+# context: the hint inside that search field, over the list of the user's collections (#623)
+Search collections	ابحث في المجموعات
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.	اجعل الساعة وأيقونات الحالة خارج الشاشة أثناء فتح TikTok. اسحب من الأعلى إلى الأسفل لإلقاء نظرة عليها.
 Keep the screen's refresh rate	الحفاظ على معدل تحديث الشاشة
 Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.	احتفظ بالسرعة التي اخترتها للفيديو التالي. عند إيقاف تشغيل، يبدأ كل فيديو جديد عند 1x ويستمر الاختيار اليدوي لهذا الفيديو فقط.
@@ -1039,6 +1045,9 @@ Remove feed ads	إزالة إعلانات الخلاصة
 Remove feed ads, creator commission posts, paid partnerships, and branded content.	إزالة إعلانات الخلاصة، ومنشورات عمولات منشئي المحتوى، والشراكات المدفوعة، والمحتوى ذي العلامة التجارية.
 Hide voting cards and poll results above the comments, including polls that have ended.	إخفاء بطاقات التصويت ونتائج الاستطلاعات فوق التعليقات، بما في ذلك الاستطلاعات المنتهية.
 Hide the Share via row.	إخفاء صف «مشاركة عبر».
+# context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
+Keep Repost	إبقاء إعادة النشر
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	مع تشغيل إخفاء تطبيقات المشاركة، تبقى إعادة النشر في صف «مشاركة عبر» وتختفي التطبيقات وحدها.
 Hide the actions row of the share sheet.	إخفاء صف الإجراءات في قائمة المشاركة.
 Cuts the tracking bits out of links you share.	يزيل أجزاء التتبع من الروابط التي تشاركها.
 Remove watermark	إزالة العلامة المائية
@@ -1844,6 +1853,9 @@ When to send	وقت الإرسال
 The time of day the message goes out.	وقت اليوم الذي ترسل فيه الرسالة.
 Message	مراسلة
 What gets sent each day.	ما يتم إرساله كل يوم.
+# context: Inbox > Keep a streak going: a switch that sends TikTok's spark (the streak button in a chat's action bar) instead of the typed message (#626)
+Send a spark instead	إرسال شرارة بدلًا من ذلك
+Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.	يرسل شرارة تيك توك نفسها، التي يرسلها زر السلسلة في المحادثة، بدلًا من الرسالة.
 Send it now	أرسله الآن
 Sends today's message right away. The daily one then waits for tomorrow.	يرسل رسالة اليوم فورا. أما الرسالة اليومية فتنتظر حتى الغد.
 Turn on Keep a streak going first	اجعل الحفاظ على السلسلة يعمل أولاً
@@ -2588,7 +2600,7 @@ Bold	عريض
 Extra bold	عريض جدا
 Caption height in Clear display	ارتفاع التسميات التوضيحية في عرض نظيف
 Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	يرفع التسمية المحفوظة فوق موضعها المعتاد في عرض نظيف. استخدم 0 للموضع المعتاد، أو حتى %1$d.
-Also on opened videos	أيضًا في الفيديوهات المفتوحة
+Hide the search bar on opened videos	أخفِ شريط البحث في الفيديوهات المفتوحة
 Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.	أخفِ شريط البحث أعلى الفيديوهات التي تفتحها من البحث أو ملف شخصي أو سجل المشاهدة. يبقى زر رجوع.
 Hide profile views	إخفاء مشاهدات الملف الشخصي
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	أخف زر مشاهدات الملف الشخصي في أعلى ملفك الشخصي. لا يتغير إعداد سجل مشاهدات الملف الشخصي.
@@ -2897,6 +2909,12 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	زر عدم الإعجاب على كل تعليق يحظر صاحب التعليق بدلاً من التعبير عن عدم الإعجاب. تختفي تعليقاتهم من القائمة فورا ويتبعها شريط للتراجع.
 Hide like counts on comments	إخفاء عدد الإعجابات على التعليقات
 Hide the number beside the heart on each comment. The heart still works.	أخف الرقم بجانب القلب في كل تعليق. ما زال القلب يعمل.
+# context: Comments > Hiding: a switch that hides the Add comment bar under the comment list in the comments sheet (#622)
+Hide the comment bar	إخفاء شريط التعليق
+Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.	أخف شريط إضافة التعليق أسفل التعليقات، لتملأ القائمة اللوحة.
+# context: Comments > Hiding: a switch that hides the like heart, and its count, on each comment (#622)
+Hide the heart on comments	إخفاء القلب في التعليقات
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.	أخف القلب والرقم بجانبه في كل تعليق ورد. يبقى زر «لا يعجبني».
 Hide the thumbs down on comments	إخفاء زر «لا يعجبني» في التعليقات
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.	أخف زر لا يعجبني بجانب القلب في كل تعليق. يبقى عندما يكون «لا يعجبني» يحظر كاتب التعليق قيد التشغيل.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.	أخف صف الأصدقاء أعلى قائمة المشاركة وفي القائمة التي يفتحها الضغط المطول على التعليق.
@@ -3435,6 +3453,9 @@ Fade the name, date and caption	إخفاء الاسم والتاريخ والو�
 Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.	يعرض اسم صانع المحتوى والتاريخ والوصف وسطر الموسيقى فوق الفيديو بهذا المستوى، مع بقائها قابلة للنقر. عند 100 تتبع إخفاء عناصر التحكم في الفيديو تدريجيا. وعند 0 تُخفى.
 LIVE buttons in the long-press menu	أزرار LIVE في قائمة الضغط المطول
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.	يزيل زري تسجيل والنقر التلقائي وعين وضع الشبح من الفيديو ويضعها في القائمة التي تظهر عند الضغط مطولا على وسط LIVE.
+# context: Playback > LIVE controls: a switch that adds a row to TikTok's own panel from a full-screen LIVE's share button; the row opens Hushfeed's menu for the LIVE (#554)
+Hushfeed menu in a LIVE's share panel	قائمة Hushfeed في لوحة المشاركة في LIVE
+Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.	يضيف صف قائمة Hushfeed إلى اللوحة التي يفتحها زر المشاركة في LIVE. يعرض قائمة النافذة الصغيرة فوق الغرفة، فتغيّر الجودة أو تسجّل أو تشارك دون مغادرة ملء الشاشة.
 Auto tap started	بدأ النقر التلقائي
 Hide stories from accounts you don't follow	إخفاء القصص من حسابات لا تتابعها
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.	تختفي القصص من الحسابات التي لا تتابعها من شريط القصص. تبقى القصص من الحسابات التي تتابعها.
@@ -3932,6 +3953,8 @@ No LIVE found to share. Reopen the LIVE.	لم يتم العثور على LIVE ل
 The small window's button opens	زر النافذة الصغيرة يفتح
 # context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
 Hushfeed menu	قائمة Hushfeed
+# context: what a screen reader says for the menu button in a LIVE's small window while Hushfeed records that LIVE (#413)
+Hushfeed menu, recording	قائمة Hushfeed، جارٍ التسجيل
 # context: The other choice of that row: Android's own share menu
 Your phone's share sheet	قائمة المشاركة في هاتفك
 # context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
@@ -4193,3 +4216,27 @@ Likes today: %1$d, follows: %2$d	الإعجابات اليوم: %1$d، المت�
 %1$d of %2$d follows today	%1$d من %2$d متابعة اليوم
 # context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
 Wait a moment before your next like or follow	انتظر قليلًا قبل الإعجاب أو المتابعة التالية
+# context: Inbox > Streak: missed messages, a time and a message per chat (#637)
+A different time for each chat	وقت مختلف لكل محادثة
+Each chat gets a random time of its own in the window, so the messages don't all go out at once.	تحصل كل محادثة على وقت عشوائي خاص بها ضمن النافذة، حتى لا تُرسل الرسائل كلها دفعة واحدة.
+A different message for each chat	رسالة مختلفة لكل محادثة
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.	يختار رسالة واحدة يوميًا لكل محادثة من أسطر «مراسلة». ضع كل رسالة في سطر مستقل.
+Add built-in messages	إضافة رسائل مدمجة
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.	يضيف بعض رسائل الإيموجي القصيرة المرفقة مع Hushfeed إلى الرسائل التي يختار منها.
+Missed messages	الرسائل الفائتة
+Each try that didn't go through, newest first, with the chat and why.	كل محاولة لم تنجح، الأحدث أولًا، مع المحادثة والسبب.
+Nothing was missed	لم يفت شيء
+Try %1$d of %2$d.	المحاولة %1$d من %2$d.
+No more tries that day.	لا مزيد من المحاولات في ذلك اليوم.
+The chat didn't turn up on this account.	لم تظهر المحادثة في هذا الحساب.
+Nobody was signed in to TikTok.	لم يكن أحد مسجلًا الدخول إلى TikTok.
+A different account was signed in.	كان حساب آخر مسجلًا الدخول.
+TikTok's messages didn't start in time.	لم تبدأ رسائل TikTok في الوقت المناسب.
+TikTok may have taken it. Delivery isn't confirmed.	ربما استلمها TikTok. التسليم غير مؤكد.
+TikTok didn't take the message.	لم يستلم TikTok الرسالة.
+# context: Inbox: hide the banner at the top of the Inbox that says Subscribe to get emails when people interact with your account (#641)
+Hide the email prompt	إخفاء دعوة البريد الإلكتروني
+The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	يتوقف عرض الشريط أعلى صندوق الوارد الذي يطلب منك الاشتراك في رسائل بريد إلكتروني عن حسابك، ولا يعود بعد بضعة أيام.
+# context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
+Hide TikTok's sticker sets	إخفاء مجموعات ملصقات TikTok
+The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	تتوقف مجموعات الملصقات التي يضيفها TikTok إلى لوحة الملصقات في التعليقات والدردشات، وهي التي لا يمكنك إزالتها، عن الظهور. تبقى المجموعات التي أنشأتها أو أضفتها.

@@ -436,6 +436,7 @@ public final class MessengerAppearanceNavHelpers {
 
     private static void applyRenderEffectBlur(final View targetToBlur, final View lifecycleOwner, int radiusPx) {
         if (targetToBlur == null || lifecycleOwner == null || Build.VERSION.SDK_INT < 31) return;
+        if (!app.zaxor.aurora.AuroraGraphics.isGpuBlurOperational()) return;
         try {
             Class<?> renderEffectCls = Class.forName("android.graphics.RenderEffect");
             Class<?> tileModeCls = Class.forName("android.graphics.Shader$TileMode");

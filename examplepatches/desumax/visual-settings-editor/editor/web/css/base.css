@@ -31,10 +31,10 @@
   --sp-s: 8px; --sp-l: 16px;
   --dur: 220ms; --dur-short: 180ms; --dur-axis: 300ms;
   --ease: cubic-bezier(.4, 0, .2, 1);
-  /* iOS-like spring (Max, Nov 24, every design): a damped spring (damping .68) that passes its end at 40%
+  /* iOS-like spring (every design): a damped spring (damping .68) that passes its end at 40%
      of the time, overshoots by about 5% and settles. Presses, toggle thumbs, glides and cards use it. */
   --spring: linear(0, 0.019, 0.07, 0.143, 0.23, 0.323, 0.419, 0.513, 0.602, 0.684, 0.758, 0.822, 0.877, 0.924, 0.962, 0.992, 1.015, 1.031, 1.043, 1.05, 1.054, 1.054, 1.053, 1.05, 1.046, 1.041, 1.036, 1.03, 1.025, 1.021, 1.016, 1.012, 1.009, 1.006, 1.004, 1.002, 1, 0.999, 0.998, 0.998, 1);
-  /* the same spring with half its overshoot (Max, Nov 25: the screen menu growing from the Back arrow, "50% less bouncy") */
+  /* the same spring with half its overshoot (the screen menu growing from the Back arrow, "50% less bouncy") */
   --spring-soft: linear(0, 0.019, 0.07, 0.143, 0.23, 0.323, 0.419, 0.513, 0.602, 0.684, 0.758, 0.822, 0.877, 0.924, 0.962, 0.992, 1.0075, 1.0155, 1.0215, 1.025, 1.027, 1.027, 1.0265, 1.025, 1.023, 1.0205, 1.018, 1.015, 1.0125, 1.0105, 1.008, 1.006, 1.0045, 1.003, 1.002, 1.001, 1, 0.9995, 0.999, 0.999, 1);
   --spring-dur: 460ms; --spring-dur-l: 560ms;
   --disabled: .38;
@@ -77,7 +77,7 @@ button { font: inherit; color: inherit; }
 .phone.desktop .status { display: none; }
 @media (max-width: 860px) { .phone { width: 100% !important; height: 100vh !important; height: 100dvh !important; border-radius: 0; border: 0; box-shadow: none; transform: none !important; } }
 .app { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: clip; }
-/* Text of the editor's own screens 10% larger (Max, Nov 29); every font size in the styles is a size times --tx,
+/* Text of the editor's own screens 10% larger; every font size in the styles is a size times --tx,
    so controls keep their size and only their text grows. The live preview draws YouTube at its own sizes. */
 #app { --tx: 1.1; font-size: calc(16px * var(--tx)); }
 #app .stagebox, #app .ringlayer { --tx: 1; font-size: 16px; }
@@ -125,7 +125,7 @@ html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .pick .pi { width: 36px; height: 36px; border-radius: var(--r-m); background: var(--m-c-highest); display: grid; place-items: center; flex: none; }
 .pick .pi svg { width: 20px; height: 20px; fill: var(--m-primary); }
 .pick .pt { font-size: calc(16.8px * var(--tx, 1)); font-weight: 500; }
-.pick:not(.gcard) > span:not(.pi) { min-width: 0; } /* the words column is the card's room, not its longest word: a long title shrinks to fit (list.js fitWords) instead of running past the card */
+.pick:not(.gcard) > span:not(.pi) { min-width: 0; } /* the words column is the card's room, not its longest word: a long title shrinks to fit (list-menu.js fitWords) instead of running past the card */
 .pick .ps { font-size: calc(11.5px * var(--tx, 1)); color: var(--m-on-var); margin-top: 1px; }
 .scrimfull { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 35; opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease); }
 .scrimfull.open { opacity: 1; pointer-events: auto; }
@@ -146,7 +146,7 @@ html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .theme-yt .tab7 { background: #272727; color: #f1f1f1; }
 .theme-yt .tab7[aria-selected="true"] { background: #f1f1f1; color: #0f0f0f; }
 .pgroups .pick .ps + .ps { opacity: .7; }
-/* Group cards (screen menu, tabs layout), design D (Max, Nov 22): a rail on the left with the icon and
+/* Group cards (screen menu, tabs layout), design D: a rail on the left with the icon and
    the settings count, the name and a line per tab on the right. "html #pickGrid" outranks the in-app
    card rules, so the app shows the same card. */
 html #pickGrid .pg.pgroups.pvis:not(.nx) { flex: none; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; } /* one height for every card: the tallest one's */
@@ -158,7 +158,7 @@ html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard[aria-current="true"] { back
 html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard:hover { filter: brightness(1.08); }
 .gcard .gc-rail { background: var(--gc-tab); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0 11px; }
 html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi { width: auto; height: auto; margin: 0; background: none; display: block; }
-html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi svg { width: 23px; height: 23px; display: block; fill: var(--m-on, #f1f1f1); } /* 15% larger than the 20 px of the design (Max, Nov 22) */
+html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi svg { width: 23px; height: 23px; display: block; fill: var(--m-on, #f1f1f1); } /* 15% larger than the 20 px of the design */
 .gcard .gc-n { text-align: center; line-height: 1; }
 .gcard .gc-n b { display: block; font-size: calc(17px * var(--tx, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .gcard .gc-n small { font-size: calc(9.5px * var(--tx, 1)); color: var(--m-on-var, #aaa); letter-spacing: .02em; }
@@ -166,7 +166,7 @@ html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi svg { width: 23px; height: 2
 .gcard .gc-t { font-size: calc(18px * var(--tx, 1)); font-weight: 700; line-height: 1.25; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcard .gc-tabs { display: flex; flex-direction: column; }
 .gcard .gc-tabs span { font-size: calc(12.5px * var(--tx, 1) * var(--gts, 1)); line-height: calc(16.5px * var(--gts, 1)); color: var(--m-on-var, #aaa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* grouped: the six cards fill the menu without scrolling (list.js fitMenu sets --gch, the row height, and --gz,
+/* grouped: the six cards fill the menu without scrolling (list-menu.js fitMenu sets --gch, the row height, and --gz,
    the zoom of each card's contents, from the space the menu has; --gcl spreads the lines in a tall card).
    On the web the menu then reaches down to the bottom of the screen, as the app's menu page does. */
 html #pickGrid.gfit .pg.pgroups.pvis:not(.nx) { flex: none; grid-auto-rows: var(--gch); }
@@ -177,10 +177,10 @@ html:not(.inapp) .picker:has(.pg.pgroups) { bottom: 8px; max-height: none; }
    the screen makes room for it then (the menu covers the screen) */
 .appbar > .barord { display: none; flex: 0 1 auto; min-width: 0; overflow: hidden; margin-left: auto; padding: 6px 11px; font-size: calc(13px * var(--tx, 1)); white-space: nowrap; }
 html.pickopen .appbar > .barord { display: inline-flex; }
-/* Disable redesign: in the bar while the menu is open, right of the back arrow, one line (Max, Nov 30) */
+/* Disable redesign: in the bar while the menu is open, right of the back arrow, one line */
 .appbar > .baroff { display: none; flex: 0 1 auto; min-width: 0; overflow: hidden; margin-left: 2px; padding: 6px 11px; font-size: calc(13px * var(--tx, 1)); white-space: nowrap; }
 html.pickopen .appbar > .baroff { display: inline-flex; }
-/* the menu bar never pushes search off the screen (Max, Dec 1, on the phone with its larger text): its two pills
+/* the menu bar never pushes search off the screen (on the phone with its larger text): its two pills
    give way first, their words cut with an ellipsis, and the round buttons keep their size */
 .appbar > :is(.barord, .baroff) .ofl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .appbar > :is(.barord, .baroff) > svg, .appbar > .iconbtn { flex: none; }
@@ -199,20 +199,20 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
 .stick { box-shadow: 0 1px 0 var(--m-outline, #444), 0 6px 10px -6px rgba(0,0,0,.6); }
 /* a strip above the preview that stays when it is pinned to the top of the screen: the selection ring
    around the preview's edge has room there, so it is drawn outside the frame before and after
-   scrolling (Max, Nov 22). The preview's own top margin used to collapse out of the stick, so it
+   scrolling. The preview's own top margin used to collapse out of the stick, so it
    vanished when pinned; padding keeps it inside. The black around the preview is kept to a few px on
-   every side, enough for the ring, so the preview itself gets the room (Max, Nov 23). */
+   every side, enough for the ring, so the preview itself gets the room. */
 .stick { padding-top: 2px; }
 .stick > .stagebox { margin-top: 2px; }
 #stage.swap-out, #list.swap-out { opacity: 0; transform: translateX(var(--dir, 24px)); transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
 #stage.swap-in, #list.swap-in { animation: axisin var(--dur-axis) var(--ease); }
 @keyframes axisin { from { opacity: 0; transform: translateX(calc(var(--dir, 24px) * -1)); } to { opacity: 1; transform: none; } }
-/* the list keeps its own layer for good (Max, Dec 6: switching to Watch page > Ambient mode flashed the whole list
+/* the list keeps its own layer for good (switching to Watch page > Ambient mode flashed the whole list
    for one frame on the phone). The slide-in gave it a layer and its end took it away again, so the browser drew the
    list once more into the page in that frame; with the preview's big blurs and the wheels' blurred numbers on screen
    that took longer than a frame on the phone and the list showed blank. Measured on the phone: 4 of 4 switches
    flashed, 0 of 8 with this. */
-#list:not(:has(.typing7)) { will-change: opacity, transform; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
+#list:not(:has(.typing7)) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
 @container ed (min-width: 600px) {
   .content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 var(--sp-l); padding: 0 var(--sp-l); align-items: start; }
   .stick { top: var(--sp-l); margin-top: var(--sp-l); padding-top: 0; border-radius: var(--r-l); overflow: hidden; box-shadow: none; }
@@ -226,8 +226,8 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
   background: rgba(40,40,40,.94); color: #f1f1f1; font: 500 17px/1.3 Roboto, system-ui, sans-serif; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.5);
   pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.9); transition: opacity .2s var(--ease), transform .3s var(--spring, ease-out); }
 .pvtoast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-/* No text in the editor can be selected (Max, Dec 4: a long press in the main menu selected text, which broke picking
+/* No text in the editor can be selected (a long press in the main menu selected text, which broke picking
    things, and its handles showed in front of an opened card until the editor was left). Typing fields and the export's
-   JSON (selectPre in list.js) stay selectable. */
+   JSON (selectPre in list-search.js) stay selectable. */
 #phone, #phone * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #phone :is(input, textarea, [contenteditable]:not([contenteditable="false"]), #json, #json *) { -webkit-user-select: text; user-select: text; }

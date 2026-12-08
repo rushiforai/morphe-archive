@@ -1,0 +1,652 @@
+package app.zaxor.aurora;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.Assert.*;
+
+/**
+ * Exhaustive unit test suite for the shared Aurora X0R futuristic UI engine:
+ * verifies WCAG 2.1 AA contrast across all 14 themes (112 surface/OS combinations) + extreme
+ * custom colors, all 5 adaptive visual performance profiles, 0.25x AGSL shader scale,
+ * JSON export/import clamping, Favorites/Recents persistence invariants, and spring physics.
+ */
+public class AuroraDesignSystemTest {
+    private static final AuroraTokens.BrandSpec TEST_BRAND = new AuroraTokens.BrandSpec(
+        "Test X0R", "Futuristic Suite", "1.52.0", "26.12.01",
+        0xFF38BDF8, 0xFFA855F7, 0xFF34D399,
+        "https://github.com/K4Z3X0R/kazexor-patches",
+        new String[] { "Aurora X0R Next-Gen UI Engine" });
+
+    @Before
+    public void setUp() {
+        AuroraConfig.clearForTests();
+        AuroraI18n.clearForTests();
+        AuroraGraphics.resetGpuBlurProbeForTests();
+    }
+
+    @After
+    public void tearDown() {
+        AuroraConfig.clearForTests();
+        AuroraI18n.clearForTests();
+        AuroraGraphics.resetGpuBlurProbeForTests();
+    }
+
+    @Test
+    public void allFourteenThemesAcrossAllFourSurfaceModesMeetWcagAaContrast() {
+        assertEquals(14, AuroraConfig.THEME_COUNT);
+        assertEquals(0.25f, AuroraGraphics.AGSL_SCALE, 1e-6f);
+        int[] brandAccents = { 0xFF38BDF8, 0xFFE50914, 0xFF0084FF, 0xFF1ED760, 0xFFFFB800, 0xFF81B64C };
+        for (int preset = 0; preset < AuroraConfig.THEME_COUNT; preset++) {
+            assertFalse("EN name empty for " + preset, AuroraConfig.themePresetName(preset, false).isEmpty());
+            assertFalse("VI name empty for " + preset, AuroraConfig.themePresetName(preset, true).isEmpty());
+            for (int surface = AuroraConfig.SURFACE_AUTO; surface <= AuroraConfig.SURFACE_AMOLED; surface++) {
+                for (boolean osDark : new boolean[] { true, false }) {
+                    AuroraConfig cfg = new AuroraConfig();
+                    cfg.themePreset = preset;
+                    cfg.surfaceMode = surface;
+                    AuroraTokens.BrandSpec brand = new AuroraTokens.BrandSpec(
+                        "App", "Suite", "1.52.0", "1.0",
+                        brandAccents[preset % brandAccents.length], 0xFFA855F7, 0xFF34D399,
+                        "https://github.com/K4Z3X0R/kazexor-patches", null);
+                    AuroraTokens.AuroraPalette p = AuroraTokens.resolvePure(osDark, 0xFF60A5FA, 0xFFC084FC, cfg, brand);
+
+                    String tag = "preset=" + preset + " surface=" + surface + " osDark=" + osDark;
+                    assertTrue(tag + " primary contrast", AuroraTokens.contrastRatio(p.textPrimary, p.cardBase) >= 4.5);
+                    assertTrue(tag + " secondary contrast", AuroraTokens.contrastRatio(p.textSecondary, p.cardBase) >= 4.5);
+                    assertTrue(tag + " accentInk contrast", AuroraTokens.contrastRatio(p.accentInk, p.cardBase) >= 4.5);
+                    assertTrue(tag + " heroTextPrimary contrast", AuroraTokens.contrastRatio(p.heroTextPrimary, p.heroStart) >= 4.5);
+                    assertTrue(tag + " heroTextSecondary contrast", AuroraTokens.contrastRatio(p.heroTextSecondary, p.heroStart) >= 4.5);
+                    assertTrue(tag + " onAccent contrast", AuroraTokens.contrastRatio(p.onAccent, p.accent) >= 4.5);
+                    int dangerInk = AuroraTokens.pickOnAccent(p.danger);
+                    assertTrue(tag + " danger button contrast", AuroraTokens.contrastRatio(dangerInk, p.danger) >= 4.5);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void cycleSurfaceModePreservesPresetAndSnapshotCustomPreservesValues() {
+        AuroraConfig cfg = new AuroraConfig();
+        cfg.themePreset = AuroraConfig.THEME_CYBER_NEON;
+        cfg.surfaceMode = AuroraConfig.SURFACE_AUTO;
+        cfg.perfMode = AuroraConfig.PERF_ULTRA;
+        cfg.save(null);
+
+        AuroraConfig c1 = AuroraConfig.cycleSurfaceMode(null);
+        assertEquals(AuroraConfig.SURFACE_DARK, c1.surfaceMode);
+        assertEquals(AuroraConfig.THEME_CYBER_NEON, c1.themePreset);
+
+        AuroraConfig c2 = AuroraConfig.cycleSurfaceMode(null);
+        assertEquals(AuroraConfig.SURFACE_AMOLED, c2.surfaceMode);
+        assertEquals(AuroraConfig.THEME_CYBER_NEON, c2.themePreset);
+
+        AuroraConfig c3 = AuroraConfig.cycleSurfaceMode(null);
+        assertEquals(AuroraConfig.SURFACE_LIGHT, c3.surfaceMode);
+        assertEquals(AuroraConfig.THEME_CYBER_NEON, c3.themePreset);
+
+        AuroraConfig c4 = AuroraConfig.cycleSurfaceMode(null);
+        assertEquals(AuroraConfig.SURFACE_AUTO, c4.surfaceMode);
+        assertEquals(AuroraConfig.THEME_CYBER_NEON, c4.themePreset);
+
+        c4.snapshotEffectiveToCustom();
+        assertEquals(AuroraConfig.PERF_CUSTOM, c4.perfMode);
+        assertEquals(18, c4.blurDp);
+        assertEquals(85, c4.glowPct);
+    }
+
+    @Test
+    public void extremeCustomColorsStillGuaranteeReadableWcagInk() {
+        int[] hostileBgs = { 0xFFFFFFFF, 0xFF000000, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFAA, 0xFF777777 };
+        for (int bg : hostileBgs) {
+            AuroraConfig cfg = new AuroraConfig();
+            cfg.customBg = bg;
+            cfg.customSurface = bg;
+            cfg.customAccent = bg;
+            AuroraTokens.AuroraPalette p = AuroraTokens.resolvePure(true, 0, 0, cfg, TEST_BRAND);
+            assertTrue("Hostile bg " + AuroraConfig.formatHexRgb(bg) + " failed primary WCAG AA",
+                AuroraTokens.contrastRatio(p.textPrimary, p.cardBase) >= 4.5);
+            assertTrue("Hostile bg " + AuroraConfig.formatHexRgb(bg) + " failed onAccent WCAG AA",
+                AuroraTokens.contrastRatio(p.onAccent, p.accent) >= 4.5);
+        }
+    }
+
+    @Test
+    public void surfaceModesAndAmoledTrueBlackWorkCleanly() {
+        AuroraConfig cfg = new AuroraConfig();
+        cfg.surfaceMode = AuroraConfig.SURFACE_AMOLED;
+        AuroraTokens.AuroraPalette amoled = AuroraTokens.resolvePure(false, 0, 0, cfg, TEST_BRAND);
+        assertTrue(amoled.dark);
+        assertTrue(amoled.amoled);
+        assertEquals(0xFF000000, amoled.bgTop);
+        assertEquals(0xFF000000, amoled.bgMid);
+        assertEquals(0xFF000000, amoled.bgBottom);
+
+        cfg.surfaceMode = AuroraConfig.SURFACE_LIGHT;
+        AuroraTokens.AuroraPalette light = AuroraTokens.resolvePure(true, 0, 0, cfg, TEST_BRAND);
+        assertFalse(light.dark);
+        assertFalse(light.amoled);
+    }
+
+    @Test
+    public void allFivePerformanceModesComputeExpectedBudgets() {
+        AuroraConfig cfg = new AuroraConfig();
+
+        cfg.perfMode = AuroraConfig.PERF_ULTRA;
+        assertTrue(cfg.isAgslShaderEligible());
+        assertTrue(cfg.effectiveAmbientEnabled());
+        assertEquals(18, cfg.effectiveBlurDp());
+        assertEquals(85, cfg.effectiveGlowPct());
+
+        cfg.perfMode = AuroraConfig.PERF_BALANCED;
+        assertFalse(cfg.isAgslShaderEligible());
+        assertTrue(cfg.effectiveAmbientEnabled());
+        assertEquals(10, cfg.effectiveBlurDp());
+
+        cfg.perfMode = AuroraConfig.PERF_PERFORMANCE;
+        assertFalse(cfg.isAgslShaderEligible());
+        assertFalse(cfg.effectiveAmbientEnabled());
+        assertEquals(0, cfg.effectiveBlurDp());
+        assertEquals(150, cfg.effectiveMotionSpeedPct());
+
+        cfg.perfMode = AuroraConfig.PERF_MINIMAL;
+        assertFalse(cfg.effectiveAmbientEnabled());
+        assertEquals(0, cfg.effectiveGlassPct());
+        assertEquals(0, cfg.effectiveGlowPct());
+        assertEquals(0, cfg.effectiveMotionSpeedPct());
+        assertEquals(AuroraConfig.MOTION_OFF, cfg.effectiveMotionIntensity());
+
+        cfg.perfMode = AuroraConfig.PERF_CUSTOM;
+        cfg.blurDp = 22;
+        cfg.glowPct = 90;
+        cfg.glassPct = 80;
+        cfg.ambientEffects = true;
+        assertEquals(22, cfg.effectiveBlurDp());
+        assertEquals(90, cfg.effectiveGlowPct());
+        assertTrue(cfg.isAgslShaderEligible());
+    }
+
+    @Test
+    public void jsonExportImportRoundTripAndHostileClamping() {
+        AuroraConfig cfg = new AuroraConfig();
+        cfg.perfMode = AuroraConfig.PERF_CUSTOM;
+        cfg.themePreset = AuroraConfig.THEME_CYBER_NEON;
+        cfg.surfaceMode = AuroraConfig.SURFACE_AMOLED;
+        cfg.materialYou = true;
+        cfg.customAccent = 0xFF00F0FF;
+        cfg.customSecondary = 0xFFFF2A85;
+        cfg.transparencyPct = 24;
+        cfg.glassPct = 88;
+        cfg.blurDp = 16;
+        cfg.glowPct = 75;
+        cfg.shadowPct = 60;
+        cfg.cornerRadiusDp = 24;
+        cfg.density = AuroraConfig.DENSITY_SPACIOUS;
+        cfg.iconStyle = AuroraConfig.ICON_HOLOGRAPHIC;
+        cfg.motionSpeedPct = 150;
+        cfg.motionIntensity = AuroraConfig.MOTION_EXPRESSIVE;
+        cfg.ambientEffects = true;
+        cfg.haptics = false;
+        cfg.highRefreshRate = true;
+        cfg.save(null);
+
+        String json = AuroraConfig.exportJson(null);
+        assertTrue(json.contains("\"format\":\"zaxor-aurora-ui\""));
+
+        AuroraConfig.clearForTests();
+        assertTrue(AuroraConfig.importJson(null, json));
+        AuroraConfig loaded = AuroraConfig.load(null);
+        assertEquals(AuroraConfig.PERF_CUSTOM, loaded.perfMode);
+        assertEquals(AuroraConfig.THEME_CYBER_NEON, loaded.themePreset);
+        assertEquals(AuroraConfig.SURFACE_AMOLED, loaded.surfaceMode);
+        assertTrue(loaded.materialYou);
+        assertEquals(0xFF00F0FF, loaded.customAccent);
+        assertEquals(0xFFFF2A85, loaded.customSecondary);
+        assertEquals(24, loaded.transparencyPct);
+        assertEquals(88, loaded.glassPct);
+        assertEquals(16, loaded.blurDp);
+        assertEquals(24, loaded.cornerRadiusDp);
+        assertEquals(AuroraConfig.ICON_HOLOGRAPHIC, loaded.iconStyle);
+        assertFalse(loaded.haptics);
+
+        // Reject invalid / wrong format / missing or wrong schema / oversized payloads.
+        assertFalse(AuroraConfig.importJson(null, null));
+        assertFalse(AuroraConfig.importJson(null, "{}"));
+        assertFalse(AuroraConfig.importJson(null, "{\"format\":\"evil\"}"));
+        assertFalse(AuroraConfig.importJson(null, "{\"format\":\"zaxor-aurora-ui\"}"));
+        assertFalse(AuroraConfig.importJson(null, "{\"format\":\"zaxor-aurora-ui\",\"schema\":\"bad\"}"));
+        assertFalse(AuroraConfig.importJson(null, "{\"format\":\"zaxor-aurora-ui\",\"schema\":99}"));
+
+        // Out-of-range hostile numeric values clamp safely & alpha is normalized.
+        assertTrue(AuroraConfig.importJson(null,
+            "{\"format\":\"zaxor-aurora-ui\",\"schema\":1,\"aurora_blur_dp\":999,\"aurora_corner_radius_dp\":-50,\"aurora_theme_preset\":999,\"aurora_custom_accent\":12345}"));
+        AuroraConfig clamped = AuroraConfig.load(null);
+        assertEquals(24, clamped.blurDp);
+        assertEquals(8, clamped.cornerRadiusDp);
+        assertEquals(AuroraConfig.THEME_COUNT - 1, clamped.themePreset);
+        assertEquals(0xFF003039, clamped.customAccent);
+    }
+
+    @Test
+    public void favoritesAndRecentsValidateIdsAndRespectBounds() {
+        assertFalse(AuroraConfig.isValidFeatureId(null));
+        assertFalse(AuroraConfig.isValidFeatureId(""));
+        assertFalse(AuroraConfig.isValidFeatureId("../evil"));
+        assertFalse(AuroraConfig.isValidFeatureId("bad,comma"));
+        assertTrue(AuroraConfig.isValidFeatureId("keep_recalled_messages"));
+        assertTrue(AuroraConfig.isValidFeatureId("zalo.wave11-reminders"));
+
+        assertTrue(AuroraConfig.toggleFavorite(null, "feat_a"));
+        assertTrue(AuroraConfig.isFavorite(null, "feat_a"));
+        assertFalse(AuroraConfig.toggleFavorite(null, "feat_a"));
+        assertFalse(AuroraConfig.isFavorite(null, "feat_a"));
+
+        for (int i = 0; i < 25; i++) {
+            AuroraConfig.recordRecent(null, "recent_" + i);
+        }
+        List<String> recents = AuroraConfig.getRecents(null);
+        assertEquals(AuroraConfig.MAX_RECENTS, recents.size());
+        assertEquals("recent_24", recents.get(0));
+
+        // Re-recording an older item promotes it to top without duplicates.
+        AuroraConfig.recordRecent(null, "recent_15");
+        recents = AuroraConfig.getRecents(null);
+        assertEquals("recent_15", recents.get(0));
+        assertEquals(AuroraConfig.MAX_RECENTS, recents.size());
+
+        // Hex color helper check (strictly rejects signed +/- values).
+        assertEquals(0xFF00F0FF, AuroraConfig.parseHexColorOrZero("#00F0FF"));
+        assertEquals(0xFF1ED760, AuroraConfig.parseHexColorOrZero("1ed760"));
+        assertEquals(0, AuroraConfig.parseHexColorOrZero("-00001"));
+        assertEquals(0, AuroraConfig.parseHexColorOrZero("+00001"));
+        assertEquals(0, AuroraConfig.parseHexColorOrZero("not-hex"));
+        assertEquals("#00F0FF", AuroraConfig.formatHexRgb(0xFF00F0FF));
+    }
+
+    @Test
+    public void springInterpolatorAndDurationScalingBehaveSmoothly() {
+        AuroraMotion.SpringInterpolator spring = new AuroraMotion.SpringInterpolator(480f, 0.66f);
+        assertEquals(0f, spring.getInterpolation(0f), 1e-5f);
+        assertEquals(1f, spring.getInterpolation(1f), 1e-5f);
+        for (int i = 1; i < 20; i++) {
+            float v = spring.getInterpolation(i / 20f);
+            assertFalse(Float.isNaN(v));
+            assertFalse(Float.isInfinite(v));
+            assertTrue("Spring value out of sane bounds: " + v, v >= -0.1f && v <= 1.25f);
+        }
+
+        AuroraConfig minCfg = new AuroraConfig();
+        minCfg.perfMode = AuroraConfig.PERF_MINIMAL;
+        AuroraTokens.AuroraPalette minP = AuroraTokens.resolvePure(true, 0, 0, minCfg, TEST_BRAND);
+        assertEquals(0L, AuroraMotion.durationMs(null, minP, 240L));
+
+        AuroraConfig perfCfg = new AuroraConfig();
+        perfCfg.perfMode = AuroraConfig.PERF_PERFORMANCE;
+        AuroraTokens.AuroraPalette perfP = AuroraTokens.resolvePure(true, 0, 0, perfCfg, TEST_BRAND);
+        assertTrue(AuroraMotion.durationMs(null, perfP, 240L) < 200L);
+    }
+
+    @Test
+    public void android7To18WindowChromeCutoutAndNavBarCompatibility() {
+        // Android 7.0-7.1 (API 24-25) lacks light nav bar icons: force dark nav bar on light themes.
+        assertEquals(0xFF0A0D16, AuroraMotion.resolveCompatNavBarColor(0xFFF5F8FC, false, 24));
+        assertEquals(0xFF0A0D16, AuroraMotion.resolveCompatNavBarColor(0xFFF5F8FC, false, 25));
+        // Dark themes on API 24-25 keep the palette's dark bottom bar.
+        assertEquals(0xFF060812, AuroraMotion.resolveCompatNavBarColor(0xFF060812, true, 24));
+        // Android 8.0+ (API 26-38) supports light navigation bar tinting.
+        assertEquals(0xFFF5F8FC, AuroraMotion.resolveCompatNavBarColor(0xFFF5F8FC, false, 26));
+        assertEquals(0xFFF5F8FC, AuroraMotion.resolveCompatNavBarColor(0xFFF5F8FC, false, 35));
+        assertEquals(0xFFF5F8FC, AuroraMotion.resolveCompatNavBarColor(0xFFF5F8FC, false, 38));
+
+        // Display cutout modes: DEFAULT on API 24-27, SHORT_EDGES on API 28-29, ALWAYS on API 30-38
+        // (prevents Android 15-18 targetSdk>=35 IllegalArgumentException on SHORT_EDGES).
+        assertEquals(0, AuroraMotion.resolveCutoutMode(24));
+        assertEquals(0, AuroraMotion.resolveCutoutMode(27));
+        assertEquals(1, AuroraMotion.resolveCutoutMode(28));
+        assertEquals(1, AuroraMotion.resolveCutoutMode(29));
+        assertEquals(3, AuroraMotion.resolveCutoutMode(30));
+        assertEquals(3, AuroraMotion.resolveCutoutMode(35));
+        assertEquals(3, AuroraMotion.resolveCutoutMode(37));
+        assertEquals(3, AuroraMotion.resolveCutoutMode(38));
+    }
+
+    @Test
+    public void android7To18AdaptivePerfDefaultAndReleaseLabels() {
+        // Legacy Android 7.x and low-RAM devices default to PERF_PERFORMANCE.
+        assertEquals(AuroraConfig.PERF_PERFORMANCE, AuroraConfig.defaultPerfModeForDevice(24, false));
+        assertEquals(AuroraConfig.PERF_PERFORMANCE, AuroraConfig.defaultPerfModeForDevice(25, false));
+        assertEquals(AuroraConfig.PERF_PERFORMANCE, AuroraConfig.defaultPerfModeForDevice(35, true));
+        // Modern non-low-RAM devices default to PERF_BALANCED.
+        assertEquals(AuroraConfig.PERF_BALANCED, AuroraConfig.defaultPerfModeForDevice(26, false));
+        assertEquals(AuroraConfig.PERF_BALANCED, AuroraConfig.defaultPerfModeForDevice(35, false));
+        assertEquals(AuroraConfig.PERF_BALANCED, AuroraConfig.defaultPerfModeForDevice(38, false));
+
+        // Release labels across the entire Android 7.0 (API 24) -> Android 18 (API 38) span.
+        assertEquals("Android 7.0", AuroraConfig.androidReleaseLabel(24));
+        assertEquals("Android 7.1", AuroraConfig.androidReleaseLabel(25));
+        assertEquals("Android 8.0", AuroraConfig.androidReleaseLabel(26));
+        assertEquals("Android 12L", AuroraConfig.androidReleaseLabel(32));
+        assertEquals("Android 15", AuroraConfig.androidReleaseLabel(35));
+        assertEquals("Android 16", AuroraConfig.androidReleaseLabel(36));
+        assertEquals("Android 17", AuroraConfig.androidReleaseLabel(37));
+        assertEquals("Android 18", AuroraConfig.androidReleaseLabel(38));
+    }
+
+    @Test
+    public void trilingualAuroraI18nTurkishModeSearchFoldingAndDictionary() {
+        // 4-way deterministic cycle: auto -> vi -> tr -> en -> auto.
+        assertEquals(AuroraI18n.LANG_VI, AuroraI18n.cycleMode(AuroraI18n.LANG_AUTO));
+        assertEquals(AuroraI18n.LANG_TR, AuroraI18n.cycleMode(AuroraI18n.LANG_VI));
+        assertEquals(AuroraI18n.LANG_EN, AuroraI18n.cycleMode(AuroraI18n.LANG_TR));
+        assertEquals(AuroraI18n.LANG_AUTO, AuroraI18n.cycleMode(AuroraI18n.LANG_EN));
+
+        // Normalization & Turkish Locale.ROOT resilience.
+        assertEquals(AuroraI18n.LANG_TR, AuroraI18n.normalizeMode(" TR "));
+        assertEquals(AuroraI18n.LANG_VI, AuroraI18n.normalizeMode("vi"));
+        assertEquals(AuroraI18n.LANG_EN, AuroraI18n.normalizeMode("EN"));
+        assertEquals(AuroraI18n.LANG_AUTO, AuroraI18n.normalizeMode("unknown"));
+
+        // Chip & display labels.
+        assertEquals("TR", AuroraI18n.chipLabel(AuroraI18n.LANG_TR));
+        assertEquals("Türkçe", AuroraI18n.displayLabel(AuroraI18n.LANG_TR));
+
+        // Active language sync bridges legacy boolean vi callers cleanly.
+        AuroraI18n.syncActiveLanguageMode(AuroraI18n.LANG_TR);
+        assertEquals(AuroraI18n.LANG_TR, AuroraI18n.resolveForAurora(false));
+        assertEquals(AuroraI18n.LANG_VI, AuroraI18n.resolveForAurora(true));
+        assertEquals("ULTRA • Maksimum", AuroraConfig.perfModeLabel(AuroraConfig.PERF_ULTRA, false));
+        assertEquals("AMOLED Saf Siyah", AuroraConfig.themePresetName(AuroraConfig.THEME_AMOLED_OBSIDIAN, false));
+
+        // All 14 themes & 5 perf modes have non-empty Turkish names.
+        for (int i = 0; i < AuroraConfig.THEME_COUNT; i++) {
+            assertFalse("TR theme name empty for " + i, AuroraConfig.themePresetName(i, AuroraI18n.LANG_TR).isEmpty());
+        }
+        for (int m = AuroraConfig.PERF_ULTRA; m <= AuroraConfig.PERF_CUSTOM; m++) {
+            assertFalse("TR perf label empty for " + m, AuroraConfig.perfModeLabel(m, AuroraI18n.LANG_TR).isEmpty());
+        }
+
+        // Vietnamese + Turkish diacritic-insensitive search folding.
+        assertEquals("istanbul", AuroraI18n.foldForSearch("İstanbul"));
+        assertEquals("isik", AuroraI18n.foldForSearch("Işık"));
+        assertEquals("guncelleme", AuroraI18n.foldForSearch("Güncelleme"));
+        assertEquals("sifre", AuroraI18n.foldForSearch("Şifre"));
+        assertEquals("cok guzel", AuroraI18n.foldForSearch("Çok Güzel"));
+        assertEquals("dang bat", AuroraI18n.foldForSearch("Đang bật"));
+
+        // Exact + prefix Turkish dictionary translations preserve URLs and format tokens.
+        assertEquals("Gizlilik ve Güvenlik", AuroraI18n.selectEnViOrTr(AuroraI18n.LANG_TR, "Privacy & Security", "Quyền riêng tư"));
+        assertEquals("Gizlilik ve Güvenlik", AuroraI18n.translateEnToTr("Privacy & Security"));
+        assertTrue(AuroraI18n.translateEnToTr("Hide sponsored posts").contains("Gizle"));
+        assertEquals("https://github.com/K4Z3X0R/kazexor-patches",
+            AuroraI18n.translateEnToTr("https://github.com/K4Z3X0R/kazexor-patches"));
+
+        // Edge cases: never throw StringIndexOutOfBoundsException or mangle non-numeric Wait phrases.
+        assertEquals("Restored settings", AuroraTrDictionary.translate("Restored settings"));
+        assertEquals("12 ayar geri yüklendi", AuroraTrDictionary.translate("Restored 12 settings"));
+        assertEquals("Wait for updates", AuroraTrDictionary.translate("Wait for updates"));
+        assertEquals("30 sn bekleyin", AuroraTrDictionary.translate("Wait 30s"));
+        assertEquals("Eşleşen ayar bulunamadı.", AuroraTrDictionary.translate("No matching settings found."));
+
+        // Pure-JVM GPU blur probe safely returns false without throwing.
+        assertFalse(AuroraGraphics.isGpuBlurOperational());
+    }
+
+    @Test
+    public void globalThirtyEightLocaleCatalogRtlAndMultiScriptSearch() {
+        AuroraGlobalStrings.LocaleInfo[] locales = AuroraI18n.supportedLocales();
+        assertEquals(38, locales.length);
+        assertEquals(38, AuroraGlobalStrings.LOCALE_COUNT);
+        assertEquals(173, AuroraGlobalStrings.KEY_COUNT);
+
+        // Verify 100% key population and safe format interpolation across all 38 locales.
+        int rtlCount = 0;
+        for (AuroraGlobalStrings.LocaleInfo info : locales) {
+            assertNotNull(info.code);
+            assertFalse(info.nativeName.isEmpty());
+            assertEquals(info.rtl, AuroraI18n.isRtl(info.code));
+            if (info.rtl) rtlCount++;
+            for (int k = 0; k < AuroraGlobalStrings.KEY_COUNT; k++) {
+                String v = AuroraI18n.s(info.code, k);
+                assertNotNull("Null key " + k + " in " + info.code, v);
+                assertFalse("Empty key " + k + " in " + info.code, v.trim().isEmpty());
+            }
+            // Formatted parameterized keys never throw and interpolate arguments.
+            String ratio = AuroraI18n.sf(info.code, AuroraGlobalStrings.K_FEATURES_ACTIVE_RATIO, 12, 48);
+            assertTrue(info.code + " ratio missing 12: " + ratio, ratio.contains("12"));
+            assertTrue(info.code + " ratio missing 48: " + ratio, ratio.contains("48"));
+            String mail = AuroraI18n.sf(info.code, AuroraGlobalStrings.K_SUPPORT_EMAIL_DEV_DESC,
+                AuroraSupportConfig.DEVELOPER_EMAIL);
+            assertTrue(info.code + " email missing: " + mail, mail.contains(AuroraSupportConfig.DEVELOPER_EMAIL));
+            String oss = AuroraI18n.sf(info.code, AuroraGlobalStrings.K_ABOUT_OSS_BODY,
+                AuroraSupportConfig.GITHUB_REPO_URL);
+            assertTrue(info.code + " repo missing in OSS body: " + oss, oss.contains(AuroraSupportConfig.GITHUB_REPO_URL));
+            assertFalse(info.code + " unformatted placeholder in OSS body: " + oss, oss.contains("%1$s"));
+        }
+        assertEquals(4, rtlCount);
+        assertTrue(AuroraI18n.isRtl("ar"));
+        assertTrue(AuroraI18n.isRtl("fa"));
+        assertTrue(AuroraI18n.isRtl("he"));
+        assertTrue(AuroraI18n.isRtl("ur"));
+        assertFalse(AuroraI18n.isRtl("en"));
+        assertFalse(AuroraI18n.isRtl("vi"));
+        assertFalse(AuroraI18n.isRtl("ja"));
+        assertFalse(AuroraI18n.isRtl("zh-CN"));
+
+        // Regional, script, and legacy ISO alias canonicalization.
+        assertEquals("pt-BR", AuroraI18n.normalizeMode("pt_BR"));
+        assertEquals("pt-PT", AuroraI18n.normalizeMode("pt-pt"));
+        assertEquals("zh-CN", AuroraI18n.normalizeMode("zh-Hans"));
+        assertEquals("zh-TW", AuroraI18n.normalizeMode("zh-Hant"));
+        assertEquals("zh-TW", AuroraI18n.normalizeMode("zh-HK"));
+        assertEquals("he", AuroraI18n.normalizeMode("iw"));
+        assertEquals("id", AuroraI18n.normalizeMode("in"));
+        assertEquals("fil", AuroraI18n.normalizeMode("tl"));
+        assertEquals("nb", AuroraI18n.normalizeMode("no"));
+        assertEquals("ar", AuroraI18n.normalizeMode("ar-SA"));
+
+        // Multi-script search folding (German, Polish, Nordic, Arabic).
+        assertEquals("strasse", AuroraI18n.foldForSearch("Straße"));
+        assertEquals("lodz", AuroraI18n.foldForSearch("Łódź"));
+        assertEquals("soren", AuroraI18n.foldForSearch("Søren"));
+        assertEquals(AuroraI18n.foldForSearch("العربية"), AuroraI18n.foldForSearch("الْعَرَبِيَّة"));
+
+        // Persisted language mode helper works cleanly in JVM mode.
+        assertFalse(AuroraConfig.hasLanguageModeStored(null));
+        AuroraConfig.setLanguageMode(null, "ar");
+        assertTrue(AuroraConfig.hasLanguageModeStored(null));
+        assertEquals("ar", AuroraConfig.getLanguageMode(null));
+    }
+
+    @Test
+    public void supportCenterRedactorAndDiagnosticReportPrivacyInvariants() {
+        // Verified official channels & truthful unconfigured Telegram status.
+        assertEquals("https://github.com/k4z3x0r/kazexor-patches", AuroraSupportConfig.GITHUB_REPO_URL);
+        assertEquals("https://github.com/k4z3x0r/kazexor-patches/issues", AuroraSupportConfig.GITHUB_ISSUES_URL);
+        assertEquals("nguyenngocanhtuwork@gmail.com", AuroraSupportConfig.DEVELOPER_EMAIL);
+        assertEquals("", AuroraSupportConfig.TELEGRAM_SUPPORT_URL);
+        assertFalse(AuroraSupportConfig.hasTelegramSupport());
+
+        // Construct synthetic test secrets via concatenation (never literal credentials).
+        String fakeJwt = "eyJhbGciOiJIUzI1NiJ9" + ".eyJzdWIiOiIxMjM0NTY3ODkwIn0" + ".SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+        String fakeMeta = "EAA" + "GNO4a7B2IBABZ1234567890ABCDEFGHIJKLMN";
+        String fakeGh = "ghp" + "_" + "0123456789abcdefghijklmnopqrstuvwxyz";
+        String fakeAws = "AKIA" + "0123456789ABCDEF";
+        String fakeGoogle = "AIza" + "SyDummyTestKey0123456789abcdefghijk";
+        String fakeSk = "sk-" + "proj-0123456789abcdefghijklmnopqrstuvwxyz";
+        String fakeTg = "123456789" + ":AAHfakeBotToken0123456789abcdefghijklm";
+
+        String noisyCrash =
+            "Authorization: Bearer secret_bearer_token_987654321\n"
+            + "Cookie: sessionid=supersecretcookie123; csrftoken=xyz999\n"
+            + "JWT=" + fakeJwt + "\n"
+            + "Meta=" + fakeMeta + " GH=" + fakeGh + " AWS=" + fakeAws + "\n"
+            + "Google=" + fakeGoogle + " OpenAI=" + fakeSk + " Bot=" + fakeTg + "\n"
+            + "URL=https://api.example.com/v1?access_token=tok_live_9999&user=ok\n"
+            + "JSON={\"password\":\"mySecretPass!\",\"session_id\":\"sess_12345\"}\n"
+            + "Email=victim.user@private-mail.org Phone=+84 912 345 6789 IMEI=356938035643809\n"
+            + "UUID=550e8400-e29b-41d4-a716-446655440000 Host=https://192.168.1.42:8443/api\n"
+            + "Path=/data/user/0/com.instagram.android/files/token.dat\n"
+            + "AppVersion=457.0.0.55.73 Bundle=v1.66.0";
+
+        String clean = AuroraRedactor.redact(noisyCrash);
+        assertFalse(clean.contains("secret_bearer_token_987654321"));
+        assertFalse(clean.contains("supersecretcookie123"));
+        assertFalse(clean.contains(fakeJwt));
+        assertFalse(clean.contains(fakeMeta));
+        assertFalse(clean.contains(fakeGh));
+        assertFalse(clean.contains(fakeAws));
+        assertFalse(clean.contains(fakeGoogle));
+        assertFalse(clean.contains(fakeSk));
+        assertFalse(clean.contains(fakeTg));
+        assertFalse(clean.contains("tok_live_9999"));
+        assertFalse(clean.contains("mySecretPass!"));
+        assertFalse(clean.contains("victim.user@private-mail.org"));
+        assertFalse(clean.contains("912 345 6789"));
+        assertFalse(clean.contains("356938035643809"));
+        assertFalse(clean.contains("550e8400-e29b-41d4-a716-446655440000"));
+        assertFalse(clean.contains("192.168.1.42"));
+        assertFalse(clean.contains("/data/user/0/"));
+        // Preserves authentic non-sensitive version metadata!
+        assertTrue(clean.contains("457.0.0.55.73"));
+        assertTrue(clean.contains("v1.66.0"));
+
+        // Diagnostic report builder respects opt-in toggles & URL length fallback.
+        AuroraDiagnosticReport.SupportContext ctx = new AuroraDiagnosticReport.SupportContext(
+            "Instagram X0R", "com.instagram.android.x0r", "457.0.0.55.73", "1.66.0",
+            42, 108, "hide_ads,download_media", "Android 15", 35,
+            "Xiaomi 22081212G", "arm64-v8a", "ar", noisyCrash, "2026-12-08T14:00:00Z");
+
+        AuroraDiagnosticReport.ReportDraft draft = new AuroraDiagnosticReport.ReportDraft();
+        draft.categoryLabel = "App crash";
+        draft.summary = "Startup crash with user@example.com";
+        draft.stepsOrDetails = "Open app on Arabic locale";
+        draft.includeDeviceMeta = true;
+        draft.includePatchMeta = true;
+        draft.includeCrashExcerpt = false;
+
+        String title = AuroraDiagnosticReport.buildIssueTitle(ctx, draft);
+        assertTrue(title.startsWith("[Bug][Instagram X0R]"));
+        assertFalse(title.contains("user@example.com"));
+
+        String emailSubject = AuroraDiagnosticReport.buildEmailSubject(ctx, draft);
+        assertTrue(emailSubject.startsWith("[Patch Bug Report] Instagram X0R"));
+
+        draft.isTranslationIssue = true;
+        assertTrue(AuroraDiagnosticReport.buildEmailSubject(ctx, draft).startsWith("[Translation Issue]"));
+        draft.isTranslationIssue = false;
+        draft.isFeatureRequest = true;
+        assertTrue(AuroraDiagnosticReport.buildEmailSubject(ctx, draft).startsWith("[Feature Request]"));
+        draft.isFeatureRequest = false;
+
+        String bodyNoCrash = AuroraDiagnosticReport.buildMarkdownBody(ctx, draft);
+        assertTrue(bodyNoCrash.contains("com.instagram.android.x0r"));
+        assertTrue(bodyNoCrash.contains("42 / 108"));
+        assertTrue(bodyNoCrash.contains("(RTL)"));
+        assertFalse(bodyNoCrash.contains("Redacted Last Error Excerpt"));
+
+        draft.includeCrashExcerpt = true;
+        String bodyWithCrash = AuroraDiagnosticReport.buildMarkdownBody(ctx, draft);
+        assertTrue(bodyWithCrash.contains("Redacted Last Error Excerpt"));
+        assertFalse(bodyWithCrash.contains("supersecretcookie123"));
+
+        // Normal URL stays inline; huge body triggers safe clipboard fallback.
+        AuroraDiagnosticReport.GitHubLaunchSpec shortSpec =
+            AuroraDiagnosticReport.buildGitHubIssueUrl(title, "Short body", false);
+        assertFalse(shortSpec.bodyCopiedFallback);
+        assertTrue(shortSpec.url.startsWith(AuroraSupportConfig.GITHUB_NEW_ISSUE_URL));
+        assertTrue(shortSpec.url.contains("body=Short%20body"));
+
+        StringBuilder huge = new StringBuilder();
+        for (int i = 0; i < 600; i++) huge.append("line ").append(i).append(" diagnostic payload\n");
+        AuroraDiagnosticReport.GitHubLaunchSpec longSpec =
+            AuroraDiagnosticReport.buildGitHubIssueUrl(title, huge.toString(), false);
+        assertTrue(longSpec.bodyCopiedFallback);
+        assertTrue(longSpec.url.length() <= AuroraSupportConfig.MAX_GITHUB_URL_LENGTH);
+        assertFalse(longSpec.url.contains("&body="));
+    }
+
+    @Test
+    public void redactorHardeningReDosHeaderKeysPhonesPemAndDiagnosticFormatting() {
+        // 1. ReDoS linear-time guard: warm up classload, then verify adversarial email prefixes run in < 200 ms.
+        AuroraRedactor.redact("warmup user@example.com");
+        StringBuilder hostile = new StringBuilder(12020);
+        for (int i = 0; i < 6000; i++) hostile.append("a.");
+        hostile.append("@not-a-valid-tld");
+        long t0 = System.nanoTime();
+        String out = AuroraRedactor.redact(hostile.toString());
+        long elapsedMs = (System.nanoTime() - t0) / 1_000_000L;
+        assertTrue("ReDoS regression in AuroraRedactor (" + elapsedMs + " ms)", elapsedMs < 200L);
+        assertFalse(out.isEmpty());
+
+        // 2. Prefixed log headers, Meta cookies, E.164 unseparated phones, camelCase & escaped JSON secrets,
+        //    URL userinfo credentials, PEM private keys, Discord O-prefix token, and desktop paths.
+        String fakePem = "-----" + "BEGIN RSA PRIVATE KEY" + "-----\nMIIEpAIBAAKCAQEAtest\n-----"
+            + "END RSA PRIVATE KEY" + "-----";
+        String fakeDiscordO = "O" + "TMxMjM0NTY3ODkwMTIzNDU2Nzg.GbCdEf.0123456789abcdefghijklmnopqrs";
+        String tricky =
+            "12-08 16:00 OkHttp: Cookie: c_user=1000999888777; xs=secret_xs_token_xyz\n"
+            + "  Authorization: Bearer prefixed_bearer_secret_999\n"
+            + "Proxy=https://alice:hunter2pass@proxy.internal:8080/v1\n"
+            + "JSON={\"accessToken\":\"camel_secret_888\",\"apiKey\":\"escaped\\\"secret\\\"val\"}\n"
+            + "Phone=+84912345678 Discord=" + fakeDiscordO + "\n"
+            + fakePem + "\n"
+            + "WinPath=C:\\Users\\alice\\AppData\\Local\\secret.txt MacPath=/Users/bob/notes.txt "
+            + "Uuid=550e8400-e29b-41d4-a716-446655440000";
+
+        String redactedAll = AuroraRedactor.redact(tricky);
+        assertFalse(redactedAll.contains("1000999888777"));
+        assertFalse(redactedAll.contains("secret_xs_token_xyz"));
+        assertFalse(redactedAll.contains("prefixed_bearer_secret_999"));
+        assertFalse(redactedAll.contains("alice:hunter2pass"));
+        assertFalse(redactedAll.contains("camel_secret_888"));
+        assertFalse(redactedAll.contains("escaped\\\"secret\\\"val"));
+        assertFalse(redactedAll.contains("+84912345678"));
+        assertFalse(redactedAll.contains(fakeDiscordO));
+        assertFalse(redactedAll.contains("MIIEpAIBAAKCAQEAtest"));
+        assertFalse(redactedAll.contains("C:\\Users\\alice"));
+        assertFalse(redactedAll.contains("/Users/bob"));
+
+        // redactSecrets() (applied to edited preview before submit) must also strip UUID & desktop paths.
+        String redactedSecrets = AuroraRedactor.redactSecrets(tricky);
+        assertFalse(redactedSecrets.contains("550e8400-e29b-41d4-a716-446655440000"));
+        assertFalse(redactedSecrets.contains("C:\\Users\\alice"));
+        assertFalse(redactedSecrets.contains("/Users/bob"));
+        assertFalse(redactedSecrets.contains("secret_xs_token_xyz"));
+        assertFalse(redactedSecrets.contains("alice:hunter2pass"));
+
+        // 3. Single-line subject/title flattening & no double-v ("vv1.66.0").
+        AuroraDiagnosticReport.SupportContext vCtx = new AuroraDiagnosticReport.SupportContext(
+            "Instagram X0R", "com.instagram.x0r", "v457.0.0", "v1.66.0",
+            10, 20, "", "Android 15", 35, "Xiaomi", "arm64-v8a", "en", "", "");
+        AuroraDiagnosticReport.ReportDraft nlDraft = new AuroraDiagnosticReport.ReportDraft();
+        nlDraft.categoryLabel = "Bug\r\nHeader";
+        nlDraft.summary = "Line1\nLine2\r\nLine3";
+        String flatTitle = AuroraDiagnosticReport.buildIssueTitle(vCtx, nlDraft);
+        String flatSubject = AuroraDiagnosticReport.buildEmailSubject(vCtx, nlDraft);
+        String flatBody = AuroraDiagnosticReport.buildMarkdownBody(vCtx, nlDraft);
+        assertFalse(flatTitle.contains("\n"));
+        assertFalse(flatTitle.contains("\r"));
+        assertFalse(flatSubject.contains("\n"));
+        assertFalse(flatSubject.contains("\r"));
+        assertFalse(flatBody.contains("vv1.66.0"));
+        assertTrue(flatBody.contains("v1.66.0"));
+
+        // 4. WCAG AA 4.5:1 floor on textMuted across all 14 themes & surface modes.
+        for (int preset = 0; preset < AuroraConfig.THEME_COUNT; preset++) {
+            for (int mode = AuroraConfig.SURFACE_DARK; mode <= AuroraConfig.SURFACE_AMOLED; mode++) {
+                AuroraConfig c = new AuroraConfig();
+                c.themePreset = preset;
+                c.surfaceMode = mode;
+                AuroraTokens.AuroraPalette pal = AuroraTokens.resolvePure(
+                    mode != AuroraConfig.SURFACE_LIGHT, 0, 0, c, TEST_BRAND);
+                double cr = AuroraTokens.contrastRatio(pal.textMuted, pal.cardBase);
+                assertTrue("textMuted WCAG contrast < 4.5 for preset=" + preset + " mode=" + mode + " (" + cr + ")",
+                    cr >= 4.49);
+            }
+        }
+    }
+}

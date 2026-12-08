@@ -173,7 +173,15 @@ public final class MediaPanel {
             int next = sheet == null ? Integer.MAX_VALUE : nextBelow(sheet, card, cardTop + card.getHeight()) - cardTop;
             int bar = 0;
             android.view.WindowInsets insets = d.getRootWindowInsets();
-            if (insets != null) bar = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+            if (insets != null) {
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    bar = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+                } else {
+                    @SuppressWarnings("deprecation")
+                    int legacyBottom = insets.getSystemWindowInsetBottom();
+                    bar = legacyBottom;
+                }
+            }
             if (peek + bar > next - 1) peek = Math.max(row.getBottom(), next - 1 - bar);
             if (android.util.Log.isLoggable("UA", android.util.Log.DEBUG)) {
                 android.util.Log.d("UA", "media panel: card " + measured + " -> " + Math.min(peek, measured) + " (Browse " + row.getBottom()

@@ -6,7 +6,7 @@
 .stage .fixed7 { opacity: .4; filter: grayscale(1); pointer-events: none !important; } /* nothing on this screen changes it */
 .c.sel { outline: 2px solid var(--ring-on); outline-offset: 2px; z-index: 20; }
 /* every ring follows the corners of what it surrounds: a part that draws itself keeps its own (.rown), any
-   other takes --ring-r, the corners of the biggest thing it holds (ringRadius; Max, Nov 28: a round button
+   other takes --ring-r, the corners of the biggest thing it holds (ringRadius; a round button
    had a rounded-square ring). The flash glow and the hold line use the same corners. */
 .c:is(.sel, .ghost):not(.rown) { border-radius: var(--ring-r, 6px); }
 /* a selected part against the frame's edge has its ring on the ring layer above the frame instead */
@@ -36,12 +36,11 @@
 .c.ghost > * { visibility: visible !important; }
 /* a hidden setting that is selected stays revealed and pulses slowly in red until you pick another one */
 /* (not a fitted one: its pulse is on its ring, ::before below. The fit rule that turned this off was the
-   weaker selector, so a hidden part in a wide wrapper pulsed across the whole line: 'Create a Short' button,
-   Max, Nov 24) */
+   weaker selector, so a hidden part in a wide wrapper pulsed across the whole line: 'Create a Short' button,) */
 .stage .c.ghost.sel:not(.fit):not(.leaving):not(.charging):not(.flash) { animation: ghostpulse 1.8s ease-in-out .5s infinite; }
 @keyframes ghostpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,0,51,0), inset 0 0 0 999px rgba(255,0,51,0); } 50% { box-shadow: 0 0 0 4px rgba(255,0,51,.35), inset 0 0 0 999px rgba(255,0,51,.16); } }
 /* a ghost folding away (unghost: it narrows to nothing) fades with its dashed ring: the ring stayed at full
-   strength and ended as a red line where the part had been (Max, Nov 24: Create new segment button to Use
+   strength and ended as a red line where the part had been (Create new segment button to Use
    compact Skip button; every hidden part). A transition beats the !important opacity above. */
 .stage .c.ghost.leaving { opacity: 0 !important; outline-color: transparent !important; transition: opacity 260ms var(--ease), outline-color 120ms var(--ease) !important; animation: none; }
 .stage .c.fit.ghost.leaving::before { outline-color: transparent; transition: outline-color 120ms var(--ease); }
@@ -111,7 +110,7 @@
 /* finger: a hand whose fingertip sits on the touch point, plus a ripple */
 .finger { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; z-index: 30; transition: opacity 120ms; }
 /* one size for every hand: --fz, 40px on the live preview; a story phone sets it from its own size
-   (FINGER_K in stories/kit.js), so a hand is never too big for a small phone (Max, Nov 25) */
+   (FINGER_K in stories/kit.js), so a hand is never too big for a small phone */
 .finger { --fz: 40px; }
 .finger::before { content: ""; box-sizing: border-box; position: absolute; left: calc(var(--fz) * -.375); top: calc(var(--fz) * -.375); width: calc(var(--fz) * .75); height: calc(var(--fz) * .75); border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.85); transform: scale(.5); opacity: 0; }
 .finger svg { position: absolute; left: calc(var(--fz) * -.475); top: calc(var(--fz) * -.3125); width: var(--fz); height: var(--fz); fill: #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
@@ -126,7 +125,7 @@
 /* scenario canvas: standard black stage for animations of settings the live preview cannot show */
 /* the comparison hangs from the top of the preview, not its middle: the room left over goes below the
    phones, where a half phone fades out anyway, and the phones keep their place when the preview area is
-   still opening or closing as a round starts (Max, Nov 28: the phones sat lower with black above them, and
+   still opening or closing as a round starts (the phones sat lower with black above them, and
    moved between the first and second round of Remove viewer discretion dialog) */
 .canvas { position: absolute; inset: 0; background: #000; z-index: 45; opacity: 0; transition: opacity var(--dur) var(--ease); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 26px 0 2px; overflow: hidden; pointer-events: none; }
 /* a story that turns a phone keeps the middle: the turning phone sweeps past its box at both ends, and the
@@ -173,7 +172,7 @@
 .dev .finger { --fz: var(--fz7, 40px); }
 .dev { position: relative; background: #111; color: #f1f1f1; border: 3px solid #555; border-radius: 14px; overflow: hidden; transition: width .5s var(--ease), height .5s var(--ease), transform .5s var(--ease), scale .5s var(--ease); flex: none; contain: size layout paint; }
 /* (its words are light whatever the editor's theme: the phones are drawn in YouTube's dark theme, and in a light YouTube
-   they inherited the editor's dark ink, black words on the black pills; Max, Dec 2, Layout updates) */
+   they inherited the editor's dark ink, black words on the black pills; Layout updates) */
 /* every phone has its own width and height and clips its drawing, so what moves inside it (a finger, a
    progress bar, a panel sliding in) is laid out within the phone alone, not the whole page (performance) */
 .scbox { transition: width .5s var(--ease), height .5s var(--ease); position: relative; flex: none; }
@@ -195,19 +194,19 @@
 .probe7, .probe7 * { transition: none !important; animation: none !important; }
 .duo7.gen { width: max-content; height: auto; align-items: flex-start; justify-content: center; gap: 6px; }
 .duo7.gen .dl7 { width: min-content; }
-/* a label longer than its phone is wide takes a second line, balanced and centred, instead of being cut off (Max, round 8,
-   Spoof app version target: "the top grey/green pills ... too long and get cut off") */
+/* a label longer than its phone is wide takes a second line, balanced and centred, instead of being cut off
+   (Spoof app version target: "the top grey/green pills ... too long and get cut off") */
 .duo7.gen .dl7 > span { max-width: 100%; box-sizing: border-box; white-space: normal; text-wrap: balance; text-align: center; overflow-wrap: anywhere; }
 .duo7.gen .side { position: relative; z-index: 1; } /* a gliding caption passes behind the phones */
 .duo7.gen .side > .dev { position: relative; }
 /* on the way into the side layout: captions out of the flow, phones placed as they will be */
 .duo7.gen.capgo { gap: 6px; }
 .duo7.gen.capgo .dl7 > .sf7 { position: absolute; visibility: hidden; }
-/* The Off / On labels sit beside the phones, never above them (Max, Nov 20): side by side, the left
+/* The Off / On labels sit beside the phones, never above them: side by side, the left
    label on the left of its phone and the right one on the right; stacked, each on the right of its
    phone. Centred on the phone. The height labels took above the phones goes to the phones. */
 /* labels beside the phones sit close to them: the gaps are a few screen pixels (divided by the pair's
-   scale), and a caption spans under label and phone so its width never pushes them apart (Max, Nov 20) */
+   scale), and a caption spans under label and phone so its width never pushes them apart */
 .duo7.gen.labout { flex-direction: row !important; align-items: center; gap: calc(8px / var(--dsc, 1.7)); }
 .duo7.gen.labout .dl7 { width: max-content; column-gap: calc(5px / var(--dsc, 1.7)); align-items: center; }
 .duo7.gen.labout .dl7:first-child { grid-template-columns: auto min-content; grid-template-areas: "pill dev" "cap cap"; }
@@ -223,21 +222,21 @@
 .duo7.gen.labout .dl7 > span.xlong, .duo7.gen.labright .dl7 > span.xlong { max-width: 9em; }
 .duo7.gen.labout .dl7 > .side, .duo7.gen.labright .dl7 > .side { grid-area: dev; }
 .duo7.gen.labout .dl7 > .sf7, .duo7.gen.labright .dl7 > .sf7 { grid-area: cap; }
-/* no caption: its row takes no gap either, so the phones reach as close to the bottom as to the top (Max, round 8,
-   Auto captions style: "the spacing there is larger than for example the top margin") */
+/* no caption: its row takes no gap either, so the phones reach as close to the bottom as to the top
+   (Auto captions style: "the spacing there is larger than for example the top margin") */
 .duo7.gen.labout .dl7:not(:has(> .sf7:not(:empty))), .duo7.gen.labright .dl7:not(:has(> .sf7:not(:empty))) { row-gap: 0; }
 /* captions beside the phones (portrait pairs): on the outer side, under the label, both centred on the phone */
 .duo7.gen.capside { flex-direction: row !important; align-items: stretch; gap: 6px; }
 /* the label sits on the phone's middle line and its caption hangs under it, so the Off and On labels line
    up whatever the length of either caption (centring label and caption together put the label with the
-   longer caption higher: Fix transcript, Max, Nov 23) */
+   longer caption higher: Fix transcript) */
 .duo7.gen.capside .dl7 { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); row-gap: 4px; }
 .duo7.gen.capside .dl7:first-child { grid-template-columns: auto min-content; grid-template-areas: ". dev" "pill dev" "cap dev"; }
 .duo7.gen.capside .dl7 + .dl7 { grid-template-columns: min-content auto; grid-template-areas: "dev ." "dev pill" "dev cap"; }
 .duo7.gen.capside .dl7 > .sf7 { align-self: start; }
 .duo7.gen.capside .dl7 > span { justify-self: center; }
 .duo7.gen.capside .dl7 > .sf7 { width: 80px; min-width: 0; font-size: calc(12px * var(--tx, 1)); line-height: 15px; margin: 0; -webkit-line-clamp: 5; hyphens: manual; text-align: center; }
-/* a long label gets smaller text but keeps the box height of a short one (Max, Nov 24: in Play next in queue
+/* a long label gets smaller text but keeps the box height of a short one (in Play next in queue
    type the phone under a long label sat a little higher, and the phones moved up or down from option to
    option). A label is its trimmed cap height (Roboto .711 em, motion.css text-box) plus .42 em above and
    below, so smaller text made a shorter box; these paddings make up the difference in the regular size. */
@@ -246,8 +245,6 @@
 .duo7.gen .dl7 > span.ask { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); line-height: 1.55; white-space: nowrap; overflow: visible; max-width: none; background: #1a73e8; }
 .ask7 { box-sizing: border-box; border-radius: 12px; border: 2px dashed #555; background: rgba(255,255,255,.03); display: grid; place-items: center; padding: 6px; }
 /* the outline of a faded half phone fades at the same end, over the same length (--fade7) */
-.ask7.asktop7 { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
-.ask7.askbot7 { -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
 .ask7 > span { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); font-weight: 600; color: #fff; background: #1a73e8; border-radius: .7em; padding: .42em .75em; text-align: center; line-height: 1.25; }
 .duo7.gen .dl7 > span.ask:empty { display: none; }
 .ctl .opt.nudge7 { animation: nudge7 .9s var(--ease) 2; }
@@ -259,15 +256,10 @@
 .dev.txt7 .say7 { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center; color: #fff; font-size: calc(9px * var(--tx, 1)); line-height: 1.3; text-wrap: balance; }
 .dev.txt7 .say7 b { font-size: calc(11px * var(--tx, 1)); font-weight: 600; }
 .dev.txt7 .say7 span { color: #e8e8e8; }
-.dev.card7 { border: 1px solid #3a3a3a; border-radius: 10px; background: #1b1b1b; }
-.dev.card7 .tx7 { position: absolute; inset: 0; padding: 10px 8px; display: grid; align-content: start; gap: 7px; font-size: calc(8px * var(--tx, 1)); line-height: 1.3; color: #ddd; }
-.dev.card7 .tx7 b { font-size: calc(9.5px * var(--tx, 1)); color: #fff; margin-bottom: 2px; }
-.dev.card7 .tx7 div { position: relative; padding-left: 8px; }
-.dev.card7 .tx7 div::before { content: ""; position: absolute; left: 0; top: .5em; width: 3px; height: 3px; border-radius: 50%; background: #aaa; }
 .duo7.gen > .dl7 > .sf7:empty { display: none; }
 /* an outcome told as an info pill under the phone (kit.js footPill): black with the edge of the pills under phones,
-   a little smaller than a caption (Max, round 9, Autoplay Shorts) */
-.sf7:has(> .fp7) { display: block; overflow: visible; -webkit-line-clamp: none; min-width: 0; } /* as wide as the phone, two lines at .74em: a caption's 110 px held the pair as wide as the preview and left black under it; now the phones fill the height (Max, round 10, Autoplay Shorts: "the bottom black bar margin empty space not being utilized") */
+   a little smaller than a caption (Autoplay Shorts) */
+.sf7:has(> .fp7) { display: block; overflow: visible; -webkit-line-clamp: none; min-width: 0; } /* as wide as the phone, two lines at .74em: a caption's 110 px held the pair as wide as the preview and left black under it; now the phones fill the height (Autoplay Shorts: "the bottom black bar margin empty space not being utilized") */
 .sf7 > .fp7 { display: inline-block; max-width: 100%; box-sizing: border-box; font-size: .74em; line-height: 1.25; font-weight: 500; color: #fff; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); border-radius: .75em; padding: .42em .8em; text-wrap: balance; } /* no caption: the phones get its room */
 .dev.buzz { animation: buzz 40ms linear 3; } /* 120 ms, the same as navigator.vibrate(120) */
 @keyframes buzz { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-3.5px,1px) rotate(-1.2deg); } 50% { transform: translate(3px,-1px) rotate(1deg); } 75% { transform: translate(-2px,-.8px) rotate(-.6deg); } }
@@ -276,7 +268,7 @@
 .dev.crop7.buzz { animation-name: buzzside; }
 @keyframes buzzside { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3.5px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
 /* the vibrate icon is a small mark at the phone's corner, about a seventh of the phone's width: at a quarter or more it
-   read as huge, and more so in the larger zoomed phones (Max, Dec 3, Show Ghost mode button: "the vibration icon is now
+   read as huge, and more so in the larger zoomed phones (Show Ghost mode button: "the vibration icon is now
    gigantic", then "continues being huge") */
 .vib7 { position: absolute; left: 5px; top: 5px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
 .vib7 svg { width: 9px; height: 9px; fill: #fff; }
@@ -299,14 +291,11 @@
 .psign7.on { opacity: 1; scale: 1; }
 .psign7 svg { width: 36px; height: 36px; fill: #fff; }
 .shint7 { display: inline-flex; align-items: center; gap: 6px; }
-.sharrow7 { display: inline-grid; animation: sharrow7 .9s var(--ease) infinite; }
-.sharrow7 svg { width: 14px; height: 14px; fill: currentColor; }
-@keyframes sharrow7 { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
 /* a Short's Like button turning on (double-tap to like demo) */
 .pbtn.liked7 { background: #f1f1f1 !important; animation: liked7 .36s var(--ease); }
 .pbtn.liked7 svg, .pbtn.liked7 svg path { fill: #0f0f0f !important; stroke: none !important; }
 @keyframes liked7 { 0% { scale: 1; } 45% { scale: 1.25; } 100% { scale: 1; } }
 /* The gesture hint pill ("Pull up for precise seeking") is a passing hint, not part of the resting player:
    it shows only while its own setting is selected (its demo, or its ghost), never over the other seekbar
-   settings' demos, where it stood still (Max, Nov 25: stuck in Slide to seek, Precise seeking gesture). */
+   settings' demos, where it stood still (stuck in Slide to seek, Precise seeking gesture). */
 #stage .c[data-k="morphe_hide_player_gesture_hints"]:not(.sel, .selx, .ghost, .dzt) { visibility: hidden; }

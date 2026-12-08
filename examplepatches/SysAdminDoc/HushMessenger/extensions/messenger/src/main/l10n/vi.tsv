@@ -337,7 +337,7 @@ see_through_tab_bar_standard	Tiêu chuẩn
 see_through_tab_bar_light	Trong hơn
 see_through_tab_bar_clear	Trong nhất
 see_through_tab_bar_picked	%1$s sẽ hiện sau khi Messenger khởi động lại
-see_through_tab_bar_help	Mờ cho thấy ít đoạn chat nhất, Trong nhất cho thấy nhiều nhất.
+see_through_tab_bar_help	Mờ làm nhòe các đoạn chat phía sau thanh trên Android 12 trở lên, Trong nhất cho thấy nhiều nhất.
 story_row_size_picked	Thanh tin giờ hiện ở %1$s
 story_row_size_help	%1$s gần nhất với cỡ gốc của Messenger, %2$s là nhỏ nhất.
 thin_story_rings_picked	Vòng tin hiện ở %1$s
@@ -489,6 +489,9 @@ follow_phone_theme	Theo chế độ tối của điện thoại
 follow_phone_theme_help	Chuyển màn hình cài đặt này sang màu tối khi điện thoại ở chế độ tối và sang màu sáng khi không. Bản thân Messenger không bị ảnh hưởng.
 light_follows_phone	Theo chế độ tối của điện thoại đang bật, nên điện thoại sẽ chọn giao diện. Cài đặt của bạn đã được lưu.
 theme_help	Mặc định sử dụng chủ đề tối. Cài đặt của bạn sẽ được giữ lại.
+settings_language	Ngôn ngữ cài đặt
+settings_language_follow	Giống Messenger
+settings_language_help	Ngôn ngữ của phần cài đặt này và các thông báo của HushMessenger. Messenger vẫn giữ ngôn ngữ của nó.
 theme_status_wallpaper	Material You lấy màu từ hình nền của bạn. Chọn một màu nhấn hoặc dán một chủ đề để dùng màu của riêng bạn.
 theme_status_saved	Đã lưu chủ đề %s. Material You dùng chủ đề này khi đang bật.
 theme_status_unnamed	Đã lưu chủ đề của bạn. Material You dùng chủ đề này khi đang bật.
@@ -742,6 +745,7 @@ message_log_by_date	Mới nhất trước
 message_log_all_chats	Tất cả cuộc trò chuyện
 message_log_chat_count	Tin nhắn: %s
 message_log_no_match	Không có tin nhắn đã lưu nào khớp.
+message_log_no_unsent	Chưa có tin nhắn nào bị thu hồi kể từ khi bắt đầu nhật ký.
 message_log_save_text	Lưu dạng văn bản
 message_log_save_csv	Lưu dạng CSV
 message_log_save_help	Lưu những gì đang hiển thị. Tệp không được mã hóa.
@@ -779,6 +783,14 @@ message_log_keep_voice_help	Tải tin nhắn thoại về ngay khi nó được 
 message_log_clip_play	Phát tin nhắn thoại
 message_log_clip_stop	Dừng
 message_log_clip_missing	Không thể phát tin nhắn thoại này.
+message_log_seek	Vị trí trong đoạn
+message_log_media_save	Lưu
+message_log_media_saved	Đã lưu.
+message_log_media_save_failed	Không lưu được. Hãy thử lại.
+message_log_media_delete	Xóa
+message_log_media_deleted	Đã xóa khỏi nhật ký.
+message_log_media_delete_failed	Không xóa được. Hãy thử lại.
+message_log_media_restore_failed	Không khôi phục được.
 message_log_button	Nút ở đầu Đoạn chat
 message_log_button_help	Thêm một đồng hồ cạnh nút tin nhắn mới. Chạm vào để mở nhật ký.
 message_log_menu_row	Mục trong tab 'Menu'

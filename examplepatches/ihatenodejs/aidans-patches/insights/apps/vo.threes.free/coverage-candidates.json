@@ -1,0 +1,97 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 63,
+            "start": 60
+          },
+          "note": "Documentation describes the Google Analytics tracking layers.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-vo-threes-free-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "vo.threes.free",
+      "patchId": "Remove Tracking",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents legacy Google Analytics tracking; compiled metadata declares Remove Tracking for 3.1.196608. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "3.1.196608",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "advertising",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 54,
+            "start": 48
+          },
+          "note": "Documentation describes the LevelPlay rewarded-video path.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/threes-freeplay/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-vo-threes-free-002",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "vo.threes.free",
+      "patchId": "Remove Ads",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents Unity LevelPlay with Unity Ads and IronSource rewarded video; compiled metadata declares Remove Ads for 3.1.196608. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "3.1.196608",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "vo.threes.free",
+  "schemaVersion": 1
+}

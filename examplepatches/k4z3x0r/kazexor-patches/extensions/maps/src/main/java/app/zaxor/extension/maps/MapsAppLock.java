@@ -54,7 +54,12 @@ public final class MapsAppLock {
 
     private static final Object LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final WeakHashMap<View, Integer> SAVED_A11Y = new WeakHashMap<>();
+    private static final java.util.Map<View, Integer> SAVED_A11Y =
+            java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static final java.util.Map<Activity, Object> BACK_INVOKED_CALLBACKS =
+            java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static final java.util.Map<Activity, Boolean> OWNED_RECENTS_GUARD =
+            java.util.Collections.synchronizedMap(new WeakHashMap<>());
 
     private static boolean unlockedThisSession = false;
     private static long backgroundedAtElapsedMs = 0L;
@@ -152,6 +157,16 @@ public final class MapsAppLock {
         }
     }
 
+    /** Split-screen guard: attaches lock shield as soon as an Activity becomes visible while locked. */
+    public static void onStart(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        try {
+            if (isLockedOrUnauthenticated(activity)) {
+                showShield(activity);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     public static void onResume(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         try {
@@ -237,8 +252,26 @@ public final class MapsAppLock {
         // this hook remains a lightweight no-op unless lifecycle callbacks were not installed.
     }
 
+    /** Protects Recents snapshots BEFORE onStop whenever App Lock is enabled (even while unlocked). */
+    public static void onPause(Activity activity) {
+        if (activity == null) return;
+        try {
+            if (!isFeatureEnabled(activity)) return;
+            Window window = activity.getWindow();
+            if (window != null) {
+                MapsWindowSecurity.setFlagSecureOwner(window, MapsWindowSecurity.OWNER_APP_LOCK, true);
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                activity.setRecentsScreenshotEnabled(false);
+                OWNED_RECENTS_GUARD.put(activity, Boolean.TRUE);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     public static void onActivityDestroyed(Activity activity) {
         if (activity == null) return;
+        unregisterPredictiveBackGuard(activity);
+        OWNED_RECENTS_GUARD.remove(activity);
         synchronized (LOCK) {
             if (keyguardHost.get() == activity) {
                 cancelActiveBiometricLocked();
@@ -294,7 +327,11 @@ public final class MapsAppLock {
      */
     public static void confirmSensitiveChange(Activity activity, Runnable onVerified, Runnable onDenied) {
         if (onVerified == null) return;
-        if (activity == null || activity.isFinishing() || activity.isDestroyed() || !isFeatureEnabled(activity)) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            if (onDenied != null) onDenied.run();
+            return;
+        }
+        if (!isFeatureEnabled(activity)) {
             onVerified.run();
             return;
         }
@@ -387,6 +424,7 @@ public final class MapsAppLock {
     private static void showShield(final Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MapsWindowSecurity.dismissAllSensitiveDialogs();
+        app.zaxor.aurora.AuroraComponents.dismissAllForActivity(activity);
         trackShielded(activity);
         Window window = activity.getWindow();
         if (window == null) return;
@@ -400,6 +438,7 @@ public final class MapsAppLock {
             existing.setElevation(dp(activity, 32));
             existing.bringToFront();
             existing.requestFocus();
+            registerPredictiveBackGuard(activity);
             return;
         }
 
@@ -407,12 +446,27 @@ public final class MapsAppLock {
         for (int i = 0; i < decor.getChildCount(); i++) {
             View child = decor.getChildAt(i);
             if (child != null && !TAG_SHIELD.equals(child.getTag())) {
-                SAVED_A11Y.put(child, child.getImportantForAccessibility());
+                synchronized (SAVED_A11Y) {
+                    if (!SAVED_A11Y.containsKey(child)) {
+                        SAVED_A11Y.put(child, child.getImportantForAccessibility());
+                    }
+                }
                 child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             }
         }
 
-        FrameLayout shield = new FrameLayout(activity);
+        FrameLayout shield = new FrameLayout(activity) {
+            @Override
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                    if (event.getAction() == KeyEvent.ACTION_UP && !activity.isFinishing() && !activity.isDestroyed()) {
+                        activity.moveTaskToBack(true);
+                    }
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            }
+        };
         shield.setTag(TAG_SHIELD);
         shield.setBackgroundColor(0xFF101216);
         shield.setElevation(dp(activity, 32));
@@ -485,12 +539,63 @@ public final class MapsAppLock {
 
         decor.addView(shield, new FrameLayout.LayoutParams(-1, -1));
         shield.requestFocus();
+        registerPredictiveBackGuard(activity);
         ZaxorMapsPrefs.recordHit("app_lock.shielded");
     }
 
+    private static void registerPredictiveBackGuard(final Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || activity == null) return;
+        if (BACK_INVOKED_CALLBACKS.containsKey(activity)) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher == null) return;
+            final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+            Object cb = java.lang.reflect.Proxy.newProxyInstance(
+                    cbClass.getClassLoader(),
+                    new Class<?>[]{cbClass},
+                    (proxy, method, args) -> {
+                        String name = method.getName();
+                        if ("onBackInvoked".equals(name)) {
+                            Activity act = hostRef.get();
+                            if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                                act.moveTaskToBack(true);
+                            }
+                            return null;
+                        }
+                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                        if ("toString".equals(name)) return "MapsAppLockBackGuard";
+                        return null;
+                    });
+            dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass)
+                    .invoke(dispatcher, 1000000, cb);
+            BACK_INVOKED_CALLBACKS.put(activity, cb);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void unregisterPredictiveBackGuard(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) return;
+        Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
+        if (cb == null) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher != null) {
+                dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass).invoke(dispatcher, cb);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static void removeShield(Activity activity) {
+        unregisterPredictiveBackGuard(activity);
         if (activity == null) return;
         try {
+            if (Build.VERSION.SDK_INT >= 33 && !isFeatureEnabled(activity)
+                    && Boolean.TRUE.equals(OWNED_RECENTS_GUARD.remove(activity))
+                    && MapsPrivacyShield.clampMode(ZaxorMapsPrefs.PRIVACY_SHIELD_MODE) == MapsPrivacyShield.MODE_OFF) {
+                activity.setRecentsScreenshotEnabled(true);
+            }
             Window window = activity.getWindow();
             if (window == null) return;
             View rawDecor = window.getDecorView();
@@ -544,7 +649,6 @@ public final class MapsAppLock {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         pb.setAllowedAuthenticators(
                                 BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                        | BiometricManager.Authenticators.BIOMETRIC_WEAK
                                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
                     } else {
                         pb.setDeviceCredentialAllowed(true);

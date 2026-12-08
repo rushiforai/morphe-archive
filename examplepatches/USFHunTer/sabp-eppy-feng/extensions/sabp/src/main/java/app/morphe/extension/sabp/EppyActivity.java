@@ -1356,7 +1356,7 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
         // Narrate skipped passages: normally the cut-out already started it; this catches playback that began past it.
         app.morphe.extension.sabp.read.Narration nar = app.morphe.extension.sabp.read.Narration.get(this);
         app.morphe.extension.sabp.read.Narration.Clip clip = nar.clipFor(player.book(), sk);
-        if (nar.active()) return;
+        if (nar.active() || nar.pickingUp(player.book(), sk, skipWatcher.from())) return;
         if (clip != null && clip.fill.confirmed && nar.on()) {
             nar.play(clip, 0);
             return;

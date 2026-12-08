@@ -1,70 +1,246 @@
 <div align="center">
 
+<br />
+
 <img src="assets/glyphchemy-banner.svg" alt="GLYPHCHEMY — Alchemy for Every Key" width="100%">
 
 <p align="center">
   <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=220&section=header&text=✧%20GLYPHCHEMY%20✧&fontSize=52&fontAlignY=38&desc=Alchemy%20for%20Every%20Key%20•%20Gboard%20Patch%20Collection&descAlignY=58&descSize=18&fontColor=ffffff&stroke=ffffff&strokeWidth=0.5" width="100%" alt="GLYPHCHEMY — Alchemy for Every Key">
 </p>
 
-### ✧ A more personal keyboard, one patch at a time.
+<div align="center">
 
-**An independently selectable Morphe patch collection for Google Gboard.**
+<br />
+
+<!-- Replace website/src/assets/images/ if hosting assets in a different folder on GitHub -->
+<img src="website/src/assets/images/hero_vice_glass_keycaps_1796649104399.jpg" alt="GLYPHCHEMY — Translucent frosted glass keyboard at golden-hour twilight" width="100%" />
+
+<br />
+<br />
+
+<img src="website/src/assets/images/vice_glass_title.svg" alt="GLYPHCHEMY — Your keyboard, modded in liquid glass" width="100%" />
+
+<br />
+
+<p>
+  <strong>Sun-drenched frosted glass, true AMOLED black, custom key sounds &amp; swipe precision.</strong><br />
+  An independently selectable Morphe patch collection for Google Gboard — skip the bloated all-or-nothing mods.
+</p>
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">
-    <img src="https://img.shields.io/badge/ADD%20SOURCE-MORPHE-00d6df?style=for-the-badge&logo=android&logoColor=white&labelColor=171528" alt="Add source to Morphe">
+    <img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-%E2%86%97-FF8E64?style=for-the-badge&logo=android&logoColor=FFD089&labelColor=140E24" alt="Add source to Morphe" />
+  </a>
+  <a href="https://assc0d3r.github.io/GLYPHCHEMY">
+    <img src="https://img.shields.io/badge/LIVE%20SITE-CATALOGUE-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open GLYPHCHEMY website" />
   </a>
   <!-- PATCH-STATS:START -->
   <img src="https://img.shields.io/badge/MANIFEST-1.0.66-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-119-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-119-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/PATCHES-123-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-123-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
   <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-0-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
 <p align="center">
-  <a href="#-patch-features">🧩 Patch features</a> ·
-  <a href="#-keyboard-effects--sounds-showcase">📸 Showcase</a> ·
-  <a href="#-compatibility-check">📱 Compatibility</a> ·
-  <a href="#-quick-run-install">⚡ Install</a> ·
-  <a href="#-build-from-source">🛠️ Build</a>
+  <a href="#pick-your-typing-vibe">Vibes</a> &nbsp;·&nbsp;
+  <a href="#keyboard-effects--sounds-showcase">Showcase</a> &nbsp;·&nbsp;
+  <a href="#quick-run-install">Install</a> &nbsp;·&nbsp;
+  <a href="#compatibility-check">Compatibility</a> &nbsp;·&nbsp;
+  <a href="#patch-features">123 Patches</a> &nbsp;·&nbsp;
+  <a href="#patch-roadmap-36-ideas">Roadmap</a> &nbsp;·&nbsp;
+  <a href="#build-from-source">Build</a>
 </p>
+
+<br />
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="website/src/assets/images/sticker_thock_keycap_1796644543974.jpg" alt="Thwack acid-lime keycap sticker" width="76" /><br />
+      <sub><strong>Custom Sounds</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="website/src/assets/images/sticker_frosted_glass_1796644544555.jpg" alt="Frosted glass prism sticker" width="76" /><br />
+      <sub><strong>Frosted Glass</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="website/src/assets/images/sticker_swipe_arrow_1796644545049.jpg" alt="Chrome cursor swipe sticker" width="76" /><br />
+      <sub><strong>Swipe Gestures</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="website/src/assets/images/sticker_incognito_visor_1796644547159.jpg" alt="Sunglasses mascot spacebar sticker" width="76" /><br />
+      <sub><strong>Ghost Mode</strong></sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 
+<p align="center">
+  <img src="website/src/assets/images/vice_glass_divider.svg" alt="" width="100%" />
+</p>
+
+## What is GLYPHCHEMY?
+
+GLYPHCHEMY is a **Morphe source for Gboard patches**. Keep what hits, skip what doesn't — every tweak to appearance, typing feel, voice input, clipboard tools, layouts, and privacy is individually selectable.
+
+| Inventory | Default ON | Opt-in OFF | Target | License |
+| :---: | :---: | :---: | :---: | :---: |
+| **`123`** patches | **`109`** | **`14`** | `Gboard 18.8.x` | **`GPL-3.0`** |
+
+Patch names, ON/OFF defaults, summary badges, and compatibility counts are reconciled directly against [`patches-list.json`](./patches-list.json). One-line descriptions are reader-facing summaries of source descriptions; dependency and option notes refresh straight from the manifest.
+
+> [!NOTE]
+> **ON by default** does not mean already installed or active on your phone — it only means Morphe pre-selects that patch when you build your APK.
+
+<!-- PATCH-COMPAT:START -->
+| Package | Gboard build | Manifest coverage |
+| --- | --- | :---: |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 123 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **123 / 123 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **123 / 123 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **121 / 123 patches** |
+<!-- PATCH-COMPAT:END -->
+
 ---
 
-## ✨ What is GLYPHCHEMY?
+## Pick your typing vibe
 
-GLYPHCHEMY is a **Morphe source for Gboard patches**. It lets you select individual changes to keyboard appearance, typing behaviour, voice input, editing, clipboard tools, layouts and system integration.
+Not sure where to start across 123 tweaks? Pick a preset vibe and toggle those patches in Morphe:
 
-This README focuses on the feature inventory. Patch names, ON/OFF defaults, summary badges and compatibility counts are reconciled against the repository's `patches-list.json` manifest. The one-line descriptions are reader-facing summaries of the source descriptions; dependency and option notes are refreshed from the manifest.
-
-## 📸 Keyboard effects & sounds showcase
-
-The port adds animated key-press effects, editable effect palettes, custom sound packs, and a
-six-style suggestion animation studio. Preview images are adapted from
-[vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) under GPL-3.0.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="right">
+        <img src="website/src/assets/images/sticker_frosted_glass_1796644544555.jpg" alt="Frosted glass prism vinyl sticker" width="84" align="right" />
+      </p>
+      <sub>01 · VISUALS</sub>
+      <h3>Frosted Glass &amp; Effects</h3>
+      <p>Live blur behind every row, liquid glass press blooms, rainbow glide trails, and tactile custom key sounds that feel like a custom desk board.</p>
+      <p><code>Frosted Glass</code> · <code>Glass Panel</code> · <code>Glass Press Effect</code> · <code>Key Press Visual Effects</code></p>
+    </td>
+    <td width="50%" valign="top">
+      <p align="right">
+        <img src="website/src/assets/images/sticker_swipe_arrow_1796644545049.jpg" alt="Chrome cursor swipe arrow vinyl sticker" width="84" align="right" />
+      </p>
+      <sub>02 · SPEED</sub>
+      <h3>Speed &amp; Gestures</h3>
+      <p>Spacebar cursor scrubbing, two-finger MultiGlide, swipe-left word delete, and flick-up uppercase built for fast thumbs.</p>
+      <p><code>Samsung Spacebar Gestures</code> · <code>MultiGlide</code> · <code>Swipe Left to Delete</code> · <code>Swipe Right to Undo</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="right">
+        <img src="website/src/assets/images/sticker_thock_keycap_1796644543974.jpg" alt="Acid-lime mechanical keycap vinyl sticker" width="84" align="right" />
+      </p>
+      <sub>03 · DARK MODE</sub>
+      <h3>True Midnight AMOLED</h3>
+      <p>Pitch-black OLED surfaces across body, settings, and nav bar with clean rounded key shapes, custom sounds, and zero grey washout.</p>
+      <p><code>AMOLED dark keyboard</code> · <code>AMOLED Gboard Settings</code> · <code>Custom Key Sounds</code> · <code>Key Shape Selection</code></p>
+    </td>
+    <td width="50%" valign="top">
+      <p align="right">
+        <img src="website/src/assets/images/sticker_incognito_visor_1796644547159.jpg" alt="Sunglasses mascot spacebar vinyl sticker" width="84" align="right" />
+      </p>
+      <sub>04 · PRIVACY</sub>
+      <h3>Ghost Mode &amp; Clean Clips</h3>
+      <p>Per-app incognito profiles, stripped link trackers (<code>utm_</code>, YouTube <code>si</code>), blocked app hijacking, and zero Google Drive cloud sync.</p>
+      <p><code>Per-app profiles</code> · <code>Clean clipboard links</code> · <code>Disable Cloud Backup</code> · <code>Block App Hijacking</code></p>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="docs/assets/preview-key-effects-en.gif" alt="Animated key-press effects preview" width="520">
+  <img src="website/src/assets/images/vice_glass_divider.svg" alt="" width="100%" />
+</p>
+
+## Keyboard effects & sounds showcase
+
+Animated key-press effects, editable effect palettes, custom sound packs, and a six-style suggestion animation studio. Preview images are adapted from [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) under GPL-3.0.
+
+<p align="center">
+  <img src="docs/assets/preview-key-effects-en.gif" alt="Animated key-press effects preview" width="560" />
 </p>
 
 <table>
   <tr>
-    <td align="center"><b>Keyboard effect palette</b><br><img src="docs/assets/preview-key-effects-studio-keyboard.jpg" alt="Keyboard effect palette" width="250"></td>
-    <td align="center"><b>Pressed-key color palette</b><br><img src="docs/assets/preview-key-effects-studio-keycolor.jpg" alt="Pressed-key color palette" width="250"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Custom key sounds</b><br><img src="docs/assets/preview-custom-sounds.jpg" alt="Custom key sounds settings" width="250"></td>
-    <td align="center"><b>Suggestion animation studio</b><br><img src="docs/assets/preview-smooth-suggestions-studio.jpg" alt="Suggestion animation studio" width="250"></td>
+    <td align="center" width="25%">
+      <img src="docs/assets/preview-key-effects-studio-keyboard.jpg" alt="Keyboard effect palette" width="100%" /><br />
+      <sub><strong>Effect palette</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/preview-key-effects-studio-keycolor.jpg" alt="Pressed-key color palette" width="100%" /><br />
+      <sub><strong>Pressed-key colors</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/preview-custom-sounds.jpg" alt="Custom key sounds settings" width="100%" /><br />
+      <sub><strong>Custom key sounds</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/preview-smooth-suggestions-studio.jpg" alt="Suggestion animation studio" width="100%" /><br />
+      <sub><strong>Suggestion animations</strong></sub>
+    </td>
   </tr>
 </table>
 
-## 🧩 Patch Features
+<p align="center">
+  <img src="website/src/assets/images/vice_glass_divider.svg" alt="" width="100%" />
+</p>
+
+## Quick Run (Install)
+
+<div align="center">
+  <a href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">
+    <img src="https://img.shields.io/badge/OPEN%20IN%20MORPHE-ADD%20GLYPHCHEMY%20%E2%86%97-FF8E64?style=for-the-badge&logo=android&logoColor=FFD089&labelColor=140E24" alt="Add GLYPHCHEMY to Morphe" />
+  </a>
+  &nbsp;
+  <a href="https://assc0d3r.github.io/GLYPHCHEMY">
+    <img src="https://img.shields.io/badge/WEB%20PREVIEW-OPEN%20SITE%20%E2%86%97-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open web preview" />
+  </a>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <strong>01 · Add the source</strong><br />
+      <sub>Open <strong>Morphe → Settings → Sources</strong> and tap the button above, or paste:</sub><br /><br />
+      <code>https://github.com/assc0d3r/GLYPHCHEMY</code>
+    </td>
+    <td width="33%" valign="top">
+      <strong>02 · Match your build</strong><br />
+      <sub>Open the <strong>Patcher</strong> tab and pick the exact compatible Gboard APK build listed in <a href="#compatibility-check">Compatibility Check</a>.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <strong>03 · Pick &amp; patch</strong><br />
+      <sub>Review defaults, dependencies, and options. Toggle what you want, patch, and install via Morphe.</sub>
+    </td>
+  </tr>
+</table>
+
+> [!IMPORTANT]
+> **ON by default does not mean already installed or active.** It means the patch is selected by default in the Morphe source configuration. You can change selection before building.
+
+> [!CAUTION]
+> Patched Gboard is re-signed; it does not carry Google's signing key. Enabling **Change package name** requires uninstalling the built-in Gboard first. Review that patch and its options carefully before changing package identity.
+
+---
+
+## Compatibility Check
+
+Generated from every package/build pair in `compatiblePackages`; coverage counts are recalculated from the current manifest.
+
+<sub>Do not infer support for another Gboard version or ABI from a similar version label. Always match the exact package/build shown in Morphe and in the manifest.</sub>
+
+---
+
+## Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `1.0.66` · **119 patches** · **119 ON by default** · **0 OFF by default**
+**Manifest:** `1.0.66` · **123 patches** · **123 ON by default** · **0 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -112,6 +288,7 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Spacebar double-tap tab/undo** | 🟢 **ON** | Double tap the left half of the spacebar to insert a tab, the right half to undo the last edit. |
 | **Swipe Left to Delete** | 🟢 **ON** | Sliding left anywhere on the keyboard acts as backspace and deletes characters while you drag; keep holding to delete whole words. |
 | **Punctuation spacing** | 🟢 **ON** | Deletes the space Gboard leaves before punctuation that the language sets tight against the word, so a typed period after a word commits without the extra space. |
+| **Smart Pair Auto-Close & Wrap Selection** | 🟢 **ON** | Typing `(`, `[`, `{`, `"`, or `` ` `` wraps the selected text or inserts the matching pair and places the cursor between them; backspacing between an empty pair deletes both characters. **Requires:** `Toolbar Text Action Service Capture`. |
 | **Custom Hold Popups** | 🟢 **ON** | Edit and add custom characters, symbols, emojis and text snippets to the long-press popups of keys, across all keyboard languages. Ported from GinType (srwi/GinType, GPLv3). |
 | **MultiGlide** | 🟢 **ON** | Two-finger swipe and tap+swipe chorded gesture typing powered by the Kinetica algorithm and Gboard's own dictionary. Ported from GinType (srwi/GinType, GPLv3). |
 | **Thicc Top Bar** | 🟢 **ON** | Vertical word suggestions with up/down swipe and a 2D sentence matrix in Gboard's own suggestion strip. Ported from GinType (srwi/GinType, GPLv3). |
@@ -143,6 +320,8 @@ Rambler integration, voice dictionaries, spoken editing, custom endpoints and mi
 | **Rambler Custom Endpoint** | 🟢 **ON** | Points Rambler at your own speech server instead of Google's. With the switch on, the mic key and Spacebar long-press stream audio to a Protocol v1 STT + LLM / Voxtral gateway you host. Configure an endpoint before using the custom route. **Requires:** `Rambler voice typing`. |
 | **Advanced Voice Typing** | 🟢 **ON** | Enables Advanced Voice Typing with automatic punctuation, and separately enables automatic punctuation for Traditional Chinese voice typing, which does not support Advanced Voice Typing. |
 | **Use Bluetooth Microphone** | 🟢 **ON** | Enables Gboard Voice typing → Use Bluetooth microphone, exposing the setting for paired microphone routing. |
+| **Auto unblock microphone** | 🟢 **ON** | Turns the system microphone privacy toggle off while Gboard is dictating and restores it afterwards, but only if this patch was the one that unblocked it. Needs Shizuku and Android 12+; off by default. |
+| **Dictation filler cleaner** | 🟢 **ON** | Removes um, uh, er and similar fillers, plus stutters such as I-I or th-the, from each final on-device dictation chunk, and offers a one-tap Undo chip. Partial results, password and private fields, and unknown editors are never changed. Off by default. |
 | **Rambler Waveform Animation** | 🟢 **ON** | Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Rambler Contact Names** | 🟢 **ON** | Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Rambler Bangla Phonetic & Multilingual Engine** | 🟢 **ON** | Adds the full Rambler Bangla V29.3+ post-ASR Bengali phonetic & multilingual dictation engine: one-language-per-sentence AUTO routing, Avro-derived 2,265-pair Tier-1 normalization, CMUdict-derived English loanword transliteration in Bangla (e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4. |
@@ -223,6 +402,7 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Access Points menu style** | 🟢 **ON** | Switches between the new and legacy Access Points menu styles. |
 | **Crash reporter (debug)** | 🟢 **ON** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 | **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
+| **Patch Conflict & Synergy Advisor** | 🟢 **ON** | Adds an in-settings diagnostics page that reports missing companion patches, conflicting settings, overlapping gestures, and recommended pairings. |
 | **Settings Homepage Override** | 🟢 **ON** | Allows switching between the new and legacy Gboard settings pages. |
 | **Block App Hijacking** | 🟢 **ON** | Protects against other apps hijacking Gboard and removes debug tools. |
 | **Disable Cloud Backup** | 🟢 **ON** | Keeps keyboard data off Google Drive backups. |
@@ -239,21 +419,25 @@ Package identity, branding, app profiles, settings access, system integration an
 
 ---
 
-## 🧭 Patch Roadmap (36 Ideas)
+## Patch Roadmap (36 Ideas)
 
-Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's existing hooks. Status labels are **Planned**, **Prototyping**, **Exploring** and **Idea Backlog**; effort labels are **Quick win**, **Medium** and **Deep hook**. The same roadmap is interactive inside the app's **Roadmap** section.
+Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's existing hooks (`Planned`, `Prototyping`, `Exploring`, `Idea Backlog` · `Quick win`, `Medium`, `Deep hook`). Expand a category below, or vote and drag cards inside the web app's **Roadmap** section.
 
-### 1. ⌨️ Typing, gestures & cursor precision
+<details>
+<summary><strong>01. Typing, gestures &amp; cursor precision</strong> &nbsp;·&nbsp; 7 ideas</summary>
 
 - **Smart Pair Auto-Close & Wrap Selection** — *Planned · Quick win.* Typing `(`, `[`, `{`, `"` or `` ` `` wraps the selected text or inserts the pair and steps the cursor left; backspacing between an empty pair deletes both. **Builds on:** Toolbar Text Action Service Capture.
 - **Shift + Spacebar Drag to Select Text** — *Prototyping · Medium.* Hold Shift while sliding on the spacebar to highlight characters or words like desktop Shift+Arrow. **Builds on:** Samsung Spacebar Gestures, Toolbar Text Action Service Capture.
 - **Word-Jump & Line-Edge Spacebar Acceleration** — *Exploring · Medium.* Fast spacebar scrubbing snaps word-by-word or to line edges, with distinct subtle haptic ticks for character, word and line boundaries. **Builds on:** Samsung Spacebar Gestures, Keypress Vibration Intensity Control.
 - **Accidental Enter / Send Guard** — *Idea Backlog · Quick win.* Require a double-tap or brief hold on Send in chat/form apps when a draft exceeds N characters or ends mid-sentence. **Builds on:** Per-app profiles, Enter Key Tasker Event.
 - **Smart Backspace Un-Autocorrect Lock** — *Exploring · Deep hook.* Backspacing right after an auto-correction reverts it and temporarily suppresses that replacement for the rest of the session. **Builds on:** Swipe Right to Undo, Learn typed words.
-- **Number-Row Flick for Math & Units** — *Idea Backlog · Quick win.* Quick-swipe down on the number row for superscripts, fractions and math symbols (², ³, ½, °, ±, ×, ÷). **Builds on:** Custom Hold Popups, Custom Symbols.
-- **Adaptive Edge-Mistap Guard** — *Planned · Quick win.* Reduces accidental `.` taps in URL/search bars (how.are.you) and adds an optional cooldown on Enter right after fast Backspace repeats. **Builds on:** Field adaptation, Backspace Repeat Haptic Feedback.
+- **Number-Row Flick for Math & Units** — *Idea Backlog · Quick win.* Quick-swipe down on the number row for superscripts, fractions and math symbols (`²`, `³`, `½`, `°`, `±`, `×`, `÷`). **Builds on:** Custom Hold Popups, Custom Symbols.
+- **Adaptive Edge-Mistap Guard** — *Planned · Quick win.* Reduces accidental `.` taps in URL/search bars (`how.are.you`) and adds an optional cooldown on Enter right after fast Backspace repeats. **Builds on:** Field adaptation, Backspace Repeat Haptic Feedback.
 
-### 2. 💡 Suggestion strip & inline intelligence
+</details>
+
+<details>
+<summary><strong>02. Suggestion strip &amp; inline intelligence</strong> &nbsp;·&nbsp; 6 ideas</summary>
 
 - **Inline Unit, Currency & Timezone Converter** — *Planned · Quick win.* Typing `72f`, `15kg`, `140usd` or `3pm est` surfaces a one-tap converted chip in the suggestion strip. **Builds on:** Simple Calculator.
 - **Inline Date & Relative-Time Resolver** — *Planned · Quick win.* Typing `next fri`, `+3d`, `now` or `iso` suggests formatted dates inline without opening a popup panel. **Builds on:** Simple Calculator, Snippets & Scripts.
@@ -262,7 +446,10 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 - **Live Duplicate-Word & Unclosed-Bracket Chip** — *Idea Backlog · Quick win.* Quiet one-tap fix chip when repeated words (`the the`) or unmatched parentheses/quotes appear in the current sentence. **Builds on:** Spell Checker Chips, Grammar Checker.
 - **Multi-Locale Auto-Learn Expansion** — *Exploring · Medium.* Expand local word learning beyond Arabic and English to any installed Gboard language, with one-tap sync to personal and Rambler voice dictionaries. **Builds on:** Learn typed words, Rambler personal dictionary.
 
-### 3. 📋 Clipboard & productivity
+</details>
+
+<details>
+<summary><strong>03. Clipboard &amp; productivity</strong> &nbsp;·&nbsp; 7 ideas</summary>
 
 - **Clipboard Auto-Categorization & Filter Tabs** — *Planned · Quick win.* Local regex filter row above the clipboard grid (All, Links, OTP / Codes, Images, Pinned, Long). **Builds on:** Clipboard history, Clear Unpinned Clipboard Button.
 - **Smart OTP Auto-Expire** — *Planned · Quick win.* Detects 4–8 digit verification codes, pins them to the first suggestion slot for 2 minutes, then auto-purges after paste or expiry. **Builds on:** Clipboard history, Hidden Flags Override.
@@ -272,7 +459,10 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 - **Multi-Item Batch Paste** — *Idea Backlog · Quick win.* Adds a "Paste combined" action in clipboard multi-select mode with selectable separators (newline, comma, space, bullet list). **Builds on:** Clipboard history, Toolbar Editing Buttons.
 - **Inline Clipboard Search Bar** — *Idea Backlog · Medium.* Compact filter input inside the clipboard header to locate older clips in long or permanent histories. **Builds on:** Clipboard history, Web Clipboard.
 
-### 4. 🎙️ Voice typing (Rambler) & OCR
+</details>
+
+<details>
+<summary><strong>04. Voice typing (Rambler) &amp; OCR</strong> &nbsp;·&nbsp; 5 ideas</summary>
 
 - **Voice Instruction Presets (Quick Tone Chips)** — *Planned · Medium.* One-tap chips on the Rambler listening bar (Concise, Formal, Bullets, Code comment, Translate → EN) that apply for a single utterance. **Builds on:** Rambler custom instructions, Rambler Toolbar & Revert Extras.
 - **Ambient Noise Auto-Calibration** — *Exploring · Medium.* Samples ambient noise during the first 300 ms of recording so Stop after silence adapts to loud environments and quiet whispers. **Builds on:** Rambler stop after silence, Rambler Custom Endpoint.
@@ -280,7 +470,10 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 - **Offline Fallback Router for Custom Endpoint** — *Prototyping · Quick win.* Falls back seamlessly to on-device Parakeet dictation when a custom Rambler endpoint fails a fast health check or times out. **Builds on:** Rambler Custom Endpoint, Rambler voice typing.
 - **OCR Quick Post-Actions** — *Idea Backlog · Quick win.* Instant filter chips on Scan Text results: numbers only, single line, extract URLs/emails, or send straight to Translate or Calculator. **Builds on:** Enable OCR / Scan Text, Simple Calculator.
 
-### 5. 🎨 Visuals, ergonomics, audio & haptics
+</details>
+
+<details>
+<summary><strong>05. Visuals, ergonomics, audio &amp; haptics</strong> &nbsp;·&nbsp; 6 ideas</summary>
 
 - **Per-Key-Class Haptic Profiles** — *Planned · Quick win.* Distinct vibration amplitudes/waveforms for letters, Space, Backspace, Enter and Shift. **Builds on:** Keypress Vibration Intensity Control, Backspace Repeat Haptic Feedback.
 - **Dynamic Pitch & Velocity Key Sounds** — *Exploring · Quick win.* Subtle ±4–8% random pitch/gain micro-variation per tap (and firmer tone during fast WPM bursts) for natural custom sound packs. **Builds on:** Custom Key Sounds.
@@ -289,7 +482,10 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 - **Caps-Lock & Incognito Subtle Rim Glow** — *Idea Backlog · Quick win.* Thin accent perimeter or spacebar underline when Caps Lock, Manual Incognito or a temporary profile override is active. **Builds on:** Rounded Keyboard Panel, Per-app profiles.
 - **On-Device Typing Heatmap & Mistap Lab** — *Idea Backlog · Deep hook.* Opt-in local visualizer of tap offsets relative to key centres (disabled in password/incognito fields) to spot thumb drift. **Builds on:** SwiftKey Mode, Key Press Visual Effects.
 
-### 6. 🛡️ Privacy, architecture & quality-of-life
+</details>
+
+<details>
+<summary><strong>06. Privacy, architecture &amp; quality-of-life</strong> &nbsp;·&nbsp; 5 ideas</summary>
 
 - **Patch Conflict & Synergy Advisor** — *Planned · Quick win.* In-settings diagnostics listing missing companion patches, overlapping gestures and recommended pairings. **Builds on:** Developer options, SwiftKey Mode, At-Mention & Email Strip Suggestions.
 - **Safe-Mode Boot Trigger** — *Prototyping · Quick win.* If Gboard crashes twice within 10 seconds, relaunch with experimental visual/shader overlays temporarily paused so PIN entry stays accessible. **Builds on:** Expressive Keyboard (Beta), Key Press Visual Effects, Crash reporter (debug).
@@ -297,62 +493,24 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 - **Sanitized Shareable Recipe Export** — *Exploring · Quick win.* Export non-sensitive preset bundles (theme, key shape, toolbar layout, sound pack ref, public snippets) without leaking learned words or clipboard data. **Builds on:** Backup & Restore, Suggested Settings.
 - **Force-Incognito by Field Hint & Host** — *Exploring · Medium.* Automatically engage incognito mode on banking/medical browser hosts or fields whose hint mentions sensitive terms (`otp`, `cvv`, `seed`, `recovery`). **Builds on:** Per-app profiles, Field adaptation.
 
----
-
-## 📱 Compatibility Check
-
-The table below is generated from every package/build pair in `compatiblePackages`; coverage counts are recalculated from the current manifest.
-
-<!-- PATCH-COMPAT:START -->
-| Package | Gboard build | Manifest coverage |
-| --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 119 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **119 / 119 patches** |
-<!-- PATCH-COMPAT:END -->
-
-Do not infer support for another Gboard version or ABI from a similar version label. Use the exact package/build shown in Morphe and in the manifest.
+</details>
 
 ---
 
-## ⚡ Quick Run (Install)
+## Rambler Enhancements (Voice Workbench)
 
-### Add GLYPHCHEMY to Morphe
+Ported from [abotmaker's Gboard Rambler Enhancements](https://github.com/abotmaker/gboard-rambler-enhancements) and retargeted at **18.8.1**. Everything here rides on Gboard's Rambler voice mode, so pair it with **Advanced Voice Typing**; these switches are independent and opt-in.
 
-[![Add GLYPHCHEMY to Morphe](https://img.shields.io/badge/ADD%20GLYPHCHEMY-OPEN%20IN%20MORPHE-00d6df?style=for-the-badge&logo=android&logoColor=white)](https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY)
-
-Or add the repository manually:
-
-```text
-https://github.com/assc0d3r/GLYPHCHEMY
-```
-
-1. Open **Morphe → Settings → Sources** and add the repository above.
-2. Open the **Patcher** tab and choose the exact compatible Gboard build.
-3. Review each patch's description, default state, dependencies and options.
-4. Select or clear patches as required, run the patcher and install the resulting APK using Morphe's flow.
-
-> [!IMPORTANT]
-> **ON by default does not mean already installed or active.** It means the patch is selected by default in the Morphe source configuration. You can change selection before building.
-
-> [!CAUTION]
-> Patched Gboard is re-signed; it does not have Google's signing key. The **Change package name** patch is OFF by default. Its manifest description says enabling it requires uninstalling the built-in Gboard first. Review that patch and understand the consequences before changing package identity.
+- **Launcher icon:** Upstream does not ship its Rambler Bangla icon assets, so that override is skipped to keep Gboard's stock icon instead of pointing at a missing `@mipmap`.
+- **Opt-in on purpose:** The suite stays off by default so a plain run keeps its prior shape (67 patches, 0 failures). Selecting it applies all 14 switches together (15 with the at-mention strip, 0 failures), and a greedy 82-patch selection applies cleanly (78 applied, 0 failures).
+- **One owner for the listening bar:** `Gboard Default (Gradient) Listening Bar` and `Rambler Waveform Animation` draw into the same `draw(Canvas)`. Only one can be installed — the gradient patch wins, so turn it off first if you want the Hex animations.
+- **What is proven:** All ten resolve and apply on `18.8.1` (15 patches applied with the at-mention strip, 0 failed). Dex read-back confirms the voice-bar hooks and strip hooks inside Gboard's obfuscated classes, and SwiftKey Mode hooks `handleEvent` (`Lafae;->ay(Ladan;)Z` on this build) and keyboard touch dispatch, forwarding soft-key events to `GboardSwiftKeyRuntime` so `pushCaseModeToStrip` calls `setShiftCaseMode`. No on-device run yet — bar appearance, per-app rules, contact seeding, strip content, and dialog screens are unverified in the wild.
 
 ---
 
-## 🧬 Rambler Enhancements (Voice Workbench)
+## Tasker Event
 
-Ported from [abotmaker's Gboard Rambler Enhancements](https://github.com/abotmaker/gboard-rambler-enhancements) and retargeted at 18.8.1. Everything here rides on Gboard's Rambler voice mode, so pair it with **Advanced Voice Typing**; these switches are independent and opt-in.
-
-> **Heads-up on the launcher icon:** the upstream project does not ship its Rambler Bangla icon assets, so we skip that override and keep Gboard's stock icon rather than point the manifest at a missing `@mipmap`.
-> **Opt-in on purpose.** The suite stays off by default so a plain run keeps the shape it had before the port (67 patches, 0 failures). Selecting it is one action: the fourteen switches apply together (15 patches with the at-mention strip, 0 failures), and so does a deliberately greedy 82-patch selection (78 applied, 0 failures).
-> **One owner for the listening bar.** `Gboard Default (Gradient) Listening Bar` and `Rambler Waveform Animation` draw into the same `draw(Canvas)`, so only one can be installed: the gradient patch wins, and enabling the Hex animations means turning the gradient patch off first. The second selection stops with a message instead of painting over the other.
-> **What is proven:** all ten resolve and apply on 18.8.1 (15 patches applied with the at-mention strip, 0 failed). Dex read-back shows the voice-bar hooks and the strip's hooks inside Gboard's own obfuscated classes, and the Shift re-casing cycle is now driven from the keyboard: SwiftKey Mode hooks Gboard's own `handleEvent` entry (`Lafae;->ay(Ladan;)Z` on this build) and the keyboard view's touch dispatch, forwards each soft-key event to `GboardSwiftKeyRuntime`, and its `pushCaseModeToStrip` calls the strip's `setShiftCaseMode` when Shift, Caps Lock or a Shift tap changes the mirrored case. No on-device run yet — the bar's look, per-app rules, contact seeding, the strip's content and the dialog screens are unverified in the wild.
-
----
-
-## ⚡ Tasker Event
-
-The **Enter Key Tasker Event** patch broadcasts an event when the Enter or IME action key is pressed.
+The **Enter Key Tasker Event** patch broadcasts an Intent whenever the Enter or IME action key is pressed:
 
 ```text
 Intent Action: dev.custom.gboard.ENTER_PRESSED
@@ -360,7 +518,7 @@ Intent Action: dev.custom.gboard.ENTER_PRESSED
 
 ---
 
-## 🛠️ Build from Source
+## Build from Source
 
 ```bash
 git clone https://github.com/assc0d3r/GLYPHCHEMY.git
@@ -369,7 +527,12 @@ chmod +x build.sh
 ./build.sh
 ```
 
-To regenerate the repository inventory after changing the patch bundle:
+<details>
+<summary><strong>Manifest inventory, extension DEX builds &amp; CI verification</strong></summary>
+
+<br />
+
+Regenerate the repository inventory after changing the patch bundle:
 
 ```bash
 java -cp "libs/morphe-cli.jar:libs/gson.jar" tools/bindings/Inventory.java \
@@ -378,55 +541,48 @@ java -cp "libs/morphe-cli.jar:libs/gson.jar" tools/bindings/Inventory.java \
   patches-list.json
 ```
 
-The prebuilt extension dexes (`src/main/extensions/*.rve`) are compiled from `extension/`, and the bundle ships the committed dex rather than the Java sources. Rebuild and verify them with:
+Rebuild and verify prebuilt extension dexes (`src/main/extensions/*.rve`, compiled from `extension/`):
 
 ```bash
 ./tools/build-extension.sh            # fail if a committed .rve differs from its sources
 ./tools/build-extension.sh --update   # rewrite the committed .rve files after a source change
 ```
 
-Two checks run in CI. The build and release jobs both run the credential-free gate (a tag cannot publish a dex that predates its sources): `src/main/extensions/*.rve.fingerprint` pins the sources each dex is compiled from, and editing one without rebuilding fails the run with no Java, Android SDK or Gradle involved:
+Verify or re-pin extension source fingerprints (credential-free CI gate):
 
 ```bash
 python3 tools/check-extension-fingerprint.py           # verify
 python3 tools/check-extension-fingerprint.py --write   # re-pin after a rebuild (build-extension.sh --update does this for you)
 ```
 
-The `extension-dex` job is the deeper check — it rebuilds and byte-compares both dexes. Its outcome is not the same thing as that gate passing, because it depends on access it may not have:
-
-- The build runs against compileSdk 36, so the job installs `platforms;android-36` and `build-tools;36.0.0` into the runner's preinstalled SDK.
-- The `app.morphe.patches` Gradle plugin is only published to GitHub Packages under `MorpheApp`. `maven.pkg.github.com` answers a request for it with **200** only for a token that may read that package; a token without that access is answered with a **302** to the sign-in page (and an unauthenticated request from outside with 401). The job probes the plugin's 2.1.2 POM with `secrets.MORPHE_GPR_TOKEN`, following no redirect, and builds only on 200 — following the redirect would turn the refusal into an HTML 200 and hide it.
-- Without the secret — and on every pull request from a fork, which is given no secrets at all — the probe falls back to `GITHUB_TOKEN`, is answered with 302, and the job **skips the build with a warning** instead of failing. The job still reports success, so on `main` a green `extension-dex` run that skipped means "nobody rebuilt the dexes", not "the dexes are byte-identical to their sources".
-
-To make the job real: **Settings → Secrets and variables → Actions → New repository secret**, name `MORPHE_GPR_TOKEN`, value a **classic** personal access token (Developer settings → Personal access tokens → Tokens (classic)) with the `read:packages` scope. Two conditions both have to hold, and the second is the one that bites:
-
-1. The token carries `read:packages` (a fine-grained token or a token without that scope is answered with the same 302 as `GITHUB_TOKEN`, so the job keeps skipping).
-2. **The GitHub account that owns the token must be able to read the `MorpheApp/registry` package** — in practice that means the account is a member of the `MorpheApp` organization (or has been granted explicit read access to that package). A classic token from an account that is not a member is accepted by the API (HTTP 200, `read:packages` reported) but is still answered **302** by `maven.pkg.github.com`, so the probe skips the build with a warning. That membership is granted by `MorpheApp`, not by you, so for a fork or a non-member account the job stays skipped no matter how the token is configured — which is expected and is not a failure of the dexes, only of the deeper check.
-
-The feature tables in this README are generated from `patches-list.json`. After regenerating the manifest, refresh the README tables with:
+Refresh generated README tables from `patches-list.json` and check layout parity:
 
 ```bash
 python3 tools/update-readme-features.py
-```
-
-Run the README layout and manifest-parity check with:
-
-```bash
 ./tools/check-readme-layout.sh
 ```
 
----
+#### `extension-dex` CI job details
 
-<div align="center">
+The deeper `extension-dex` job rebuilds and byte-compares both dexes against `compileSdk 36` (`platforms;android-36`, `build-tools;36.0.0`). Because `app.morphe.patches` is hosted on GitHub Packages under `MorpheApp`, `maven.pkg.github.com` returns `200` only for authorized tokens (`302` to sign-in otherwise, `401` unauthenticated). Without `secrets.MORPHE_GPR_TOKEN` (including fork PRs), the job falls back to `GITHUB_TOKEN`, gets `302`, and **skips the build with a warning** while staying green.
 
-### 📜 License
+To enable it under **Settings → Secrets and variables → Actions → New repository secret**, add `MORPHE_GPR_TOKEN` as a **classic** PAT with `read:packages` from a GitHub account that has read access to `MorpheApp/registry` (org membership or explicit package grant).
 
-Distributed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
-
-*Gboard is a trademark of Google LLC. GLYPHCHEMY is an independent project and is not affiliated with or endorsed by Google.*
+</details>
 
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=100&section=footer" width="100%" alt="GLYPHCHEMY footer">
+  <img src="website/src/assets/images/vice_glass_divider.svg" alt="" width="100%" />
 </p>
 
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=220&section=footer&text=✧%20GLYPHCHEMY%20✧&fontSize=52&fontAlignY=38&desc=Alchemy%20for%20Every%20Key%20•%20Gboard%20Patch%20Collection&descAlignY=58&descSize=18&fontColor=ffffff&stroke=ffffff&strokeWidth=0.5" width="100%" alt="GLYPHCHEMY — Alchemy for Every Key">
+</p>
+
+<div align="center">
+  <br />
+  <p>
+    <strong>GLYPHCHEMY</strong> — Distributed under the <a href="LICENSE">GNU General Public License v3.0</a> · <a href="https://assc0d3r.github.io/GLYPHCHEMY">Live Catalogue ↗</a><br />
+    <sub>Gboard is a trademark of Google LLC. GLYPHCHEMY is an independent project and is not affiliated with or endorsed by Google.</sub>
+  </p>
+  <br />
 </div>

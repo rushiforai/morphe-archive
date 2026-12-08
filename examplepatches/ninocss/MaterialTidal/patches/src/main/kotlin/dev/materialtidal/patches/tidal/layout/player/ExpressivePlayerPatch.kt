@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -24,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -156,9 +158,132 @@ val expressivePlayerPatch = patch(
             .firstOrNull { it.name == "c" }?.type
             ?: throw PatchException("Missing field 'c' on $playbackControlType")
 
+        val secondaryBtnPrefix = secondaryBtnType.removeSuffix(";") + "\$"
+        val secondaryBtnRepeatClass = classDefByOrNull { cd ->
+            cd.type.startsWith(secondaryBtnPrefix) &&
+                cd.fields.any { it.type == "Lcom/aspiro/wamp/enums/RepeatMode;" }
+        } ?: throw PatchException("Could not resolve RepeatMode subclass of $secondaryBtnType")
+        val secondaryBtnRepeatType = secondaryBtnRepeatClass.type
+        val secondaryBtnRepeatField = secondaryBtnRepeatClass.fields.single {
+            it.type == "Lcom/aspiro/wamp/enums/RepeatMode;"
+        }.name
+
+        val badgePrefix = playbackBadgeType.removeSuffix(";")
+        val badgeAudioQualityType = "${badgePrefix}\$a;"
+        val badgeAtmosType = "${badgePrefix}\$b;"
+        val badgePreviewType = "${badgePrefix}\$c;"
+        if (mutableClassDefBy(badgeAudioQualityType).fields.none { it.name == "a" && it.type == "Ljava/lang/String;" }) {
+            throw PatchException("Unexpected AudioQuality badge fields on $badgeAudioQualityType")
+        }
+
         val lyricsSubType = mutableClassDefBy("Lcom/tidal/android/feature/playerscreen/ui/b${'$'}c;").fields
             .firstOrNull { it.name == "b" }?.type
             ?: throw PatchException("Missing field 'b' on b\$c")
+
+        val lyricsObsClass = mutableClassDefBy("Lcom/tidal/android/feature/playerscreen/ui/PlayerViewModel\$observeLyricsProgress\$1\$a;")
+        val syncedLyricItemType = lyricsObsClass.methods.asSequence()
+            .flatMap { it.implementation?.instructions?.asSequence().orEmpty() }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .filter { it.type == "J" }
+            .map { it.definingClass }
+            .distinct()
+            .singleOrNull { type ->
+                val cd = classDefByOrNull { it.type == type } ?: return@singleOrNull false
+                cd.fields.any { it.name == "a" && it.type == "Ljava/lang/String;" } &&
+                    cd.fields.any { it.name == "b" && it.type == "J" }
+            } ?: throw PatchException("Could not resolve synced lyric item class from observeLyricsProgress")
+
+        val audioPlayerClass = mutableClassDefBy("Lcom/aspiro/wamp/player/a;")
+        val itdType = audioPlayerClass.fields.single { it.name == "l" }.type
+        val itdClass = mutableClassDefBy(itdType)
+        val hpdType = itdClass.methods.single { it.name == "getPlayQueue" }.returnType
+        val hpdClass = mutableClassDefBy(hpdType)
+        val uqdType = hpdClass.methods.single { it.name == "getCurrentItem" }.returnType
+        val uqdClass = mutableClassDefBy(uqdType)
+        val invokeItdOp = if (AccessFlags.INTERFACE.isSet(itdClass.accessFlags)) "invoke-interface" else "invoke-virtual"
+        val invokeQueueOp = if (AccessFlags.INTERFACE.isSet(hpdClass.accessFlags)) "invoke-interface" else "invoke-virtual"
+        val invokeItemOp = if (AccessFlags.INTERFACE.isSet(uqdClass.accessFlags)) "invoke-interface" else "invoke-virtual"
+
+        val clearQueueActionClass = classDefByOrNull { cd ->
+            cd.fields.any { it.type == "Ljava/util/Set;" && AccessFlags.STATIC.isSet(it.accessFlags) } &&
+                cd.methods.any { m ->
+                    m.name == "<init>" &&
+                        m.parameterTypes.size == 2 &&
+                        m.parameterTypes[0].toString() == "Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;"
+                }
+        } ?: throw PatchException("Could not resolve clear-queue action class for MusicServiceState active set")
+        val clearQueueStatesType = clearQueueActionClass.type
+        val clearQueueStatesField = clearQueueActionClass.fields.single {
+            it.type == "Ljava/util/Set;" && AccessFlags.STATIC.isSet(it.accessFlags)
+        }.name
+
+        val addToPlaylistCmdClass = classDefByOrNull { cd ->
+            cd.methods.any { m ->
+                m.name == "<init>" &&
+                    m.parameterTypes.map { it.toString() }.let { p ->
+                        p.size == 4 &&
+                            p[1] == "Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;" &&
+                            p[2] == "Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;" &&
+                            p[3] == "Lcom/aspiro/wamp/playqueue/source/model/Source;"
+                    }
+            }
+        } ?: throw PatchException("Could not resolve AddToPlaylist command class")
+        val addToPlaylistCmdType = addToPlaylistCmdClass.type
+        val addToPlaylistCmdInit = addToPlaylistCmdClass.methods.single { m ->
+            m.name == "<init>" && m.parameterTypes.size == 4 &&
+                m.parameterTypes[1].toString() == "Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;"
+        }
+        val addToPlaylistSourceInterfaceType = addToPlaylistCmdInit.parameterTypes[0].toString()
+        val addToPlaylistCmdExec = addToPlaylistCmdClass.methods.single { m ->
+            m.parameterTypes.map { it.toString() } == listOf("Lcom/tidal/android/navigation/NavigationInfo;") &&
+                m.returnType == "V"
+        }
+        val addPlayQueueSourceClass = classDefByOrNull { cd ->
+            cd.interfaces.contains(addToPlaylistSourceInterfaceType) &&
+                cd.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() } &&
+                cd.methods.any { m ->
+                    m.implementation?.instructions?.any { insn ->
+                        val fr = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                        fr?.definingClass == "Lcom/aspiro/wamp/R\$string;" &&
+                            fr.name == "playlist_duplicate_play_queue_message"
+                    } == true
+                }
+        } ?: throw PatchException("Could not resolve PlayQueue playlist source implementing $addToPlaylistSourceInterfaceType")
+        val addPlayQueueSourceType = addPlayQueueSourceClass.type
+
+        val sleepTimerRouterClass = classDefByOrNull { cd ->
+            AccessFlags.INTERFACE.isSet(cd.accessFlags) &&
+                cd.methods.any { m ->
+                    m.returnType == "V" &&
+                        m.parameterTypes.map { it.toString() } == listOf(
+                            "Landroidx/fragment/app/FragmentActivity;",
+                            "Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;",
+                            "Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;",
+                        )
+                }
+        } ?: throw PatchException("Could not resolve SleepTimer router interface")
+        val sleepTimerRouterType = sleepTimerRouterClass.type
+        val sleepTimerShowMethod = sleepTimerRouterClass.methods.single { m ->
+            m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } == listOf(
+                    "Landroidx/fragment/app/FragmentActivity;",
+                    "Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;",
+                    "Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;",
+                )
+        }
+        val navigatorClassDef = classDefByOrNull { cd ->
+            cd.fields.any { it.type == sleepTimerRouterType } &&
+                cd.methods.any { m ->
+                    m.returnType == "Landroid/os/Bundle;" &&
+                        m.parameterTypes.map { it.toString() } == listOf(
+                            "Lcom/tidal/android/navigation/NavigationOrigin;",
+                            "Ljava/lang/String;",
+                        )
+                }
+        } ?: throw PatchException("Could not resolve Navigator class with $sleepTimerRouterType field")
+        val navigatorType = navigatorClassDef.type
+        val navigatorRouterField = navigatorClassDef.fields.single { it.type == sleepTimerRouterType }.name
+        val navigatorInitMethod = mutableClassDefBy(navigatorType).methods.single { it.name == "<init>" }
 
         // Ensure ExpressiveViewFactory implements TIDAL's Function1 (Lbn7;).
         val factoryClass = mutableClassDefBy(EXPRESSIVE_FACTORY_CLASS)
@@ -225,10 +350,10 @@ val expressivePlayerPatch = patch(
                 aput-object v2, v0, v3
                 :no_play
                 iget-object v2, v1, $playbackControlType->c:$secondaryBtnType
-                instance-of v3, v2, Lyyd${'$'}c;
+                instance-of v3, v2, $secondaryBtnRepeatType
                 if-eqz v3, :no_ctrl
-                check-cast v2, Lyyd${'$'}c;
-                iget-object v2, v2, Lyyd${'$'}c;->a:Lcom/aspiro/wamp/enums/RepeatMode;
+                check-cast v2, $secondaryBtnRepeatType
+                iget-object v2, v2, $secondaryBtnRepeatType->$secondaryBtnRepeatField:Lcom/aspiro/wamp/enums/RepeatMode;
                 if-eqz v2, :no_ctrl
                 invoke-virtual { v2 }, Lcom/aspiro/wamp/enums/RepeatMode;->name()Ljava/lang/String;
                 move-result-object v2
@@ -238,22 +363,22 @@ val expressivePlayerPatch = patch(
 
                 # [5] PlaybackBadgeState
                 iget-object v1, p0, $contentStateType->f:$playbackBadgeType
-                instance-of v2, v1, Luyd${'$'}a;
+                instance-of v2, v1, $badgeAudioQualityType
                 if-eqz v2, :check_atmos
-                check-cast v1, Luyd${'$'}a;
-                iget-object v2, v1, Luyd${'$'}a;->a:Ljava/lang/String;
+                check-cast v1, $badgeAudioQualityType
+                iget-object v2, v1, $badgeAudioQualityType->a:Ljava/lang/String;
                 const/4 v3, 0x5
                 aput-object v2, v0, v3
                 goto :check_progress
                 :check_atmos
-                instance-of v2, v1, Luyd${'$'}b;
+                instance-of v2, v1, $badgeAtmosType
                 if-eqz v2, :check_preview
                 const-string v2, "DOLBY ATMOS"
                 const/4 v3, 0x5
                 aput-object v2, v0, v3
                 goto :check_progress
                 :check_preview
-                instance-of v2, v1, Luyd${'$'}c;
+                instance-of v2, v1, $badgePreviewType
                 if-eqz v2, :check_progress
                 const-string v2, "PREVIEW"
                 const/4 v3, 0x5
@@ -414,10 +539,10 @@ val expressivePlayerPatch = patch(
             bridgeClass,
             "nativeGetSyncedLyricText",
             """
-                instance-of v0, p0, Lsyd;
+                instance-of v0, p0, $syncedLyricItemType
                 if-eqz v0, :check_str
-                check-cast p0, Lsyd;
-                iget-object v0, p0, Lsyd;->a:Ljava/lang/String;
+                check-cast p0, $syncedLyricItemType
+                iget-object v0, p0, $syncedLyricItemType->a:Ljava/lang/String;
                 return-object v0
                 :check_str
                 instance-of v0, p0, Ljava/lang/String;
@@ -434,10 +559,10 @@ val expressivePlayerPatch = patch(
             bridgeClass,
             "nativeGetSyncedLyricTimeMs",
             """
-                instance-of v0, p0, Lsyd;
+                instance-of v0, p0, $syncedLyricItemType
                 if-eqz v0, :zero
-                check-cast p0, Lsyd;
-                iget-wide v0, p0, Lsyd;->b:J
+                check-cast p0, $syncedLyricItemType
+                iget-wide v0, p0, $syncedLyricItemType->b:J
                 return-wide v0
                 :zero
                 const-wide/16 v0, 0x0
@@ -566,22 +691,22 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :done
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :done
-                sget-object v1, Lwd6;->j:Ljava/util/Set;
-                invoke-interface { v0 }, Litd;->getState()Lcom/aspiro/wamp/enums/MusicServiceState;
+                sget-object v1, $clearQueueStatesType->$clearQueueStatesField:Ljava/util/Set;
+                $invokeItdOp { v0 }, $itdType->getState()Lcom/aspiro/wamp/enums/MusicServiceState;
                 move-result-object v2
                 invoke-interface { v1, v2 }, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
                 move-result v1
-                invoke-interface { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :done
                 if-eqz v1, :clear_all
-                invoke-interface { v0 }, Lhpd;->clearAllExceptCurrentItem()V
+                $invokeQueueOp { v0 }, $hpdType->clearAllExceptCurrentItem()V
                 goto :done
                 :clear_all
                 const/4 v1, 0x1
-                invoke-interface { v0, v1 }, Lhpd;->clear(Z)V
+                $invokeQueueOp { v0, v1 }, $hpdType->clear(Z)V
                 :done
                 return-void
             """,
@@ -591,18 +716,18 @@ val expressivePlayerPatch = patch(
             bridgeClass,
             "nativeSaveQueueAsPlaylist",
             """
-                new-instance v0, Lzf;
-                invoke-direct { v0 }, Lzf;-><init>()V
+                new-instance v0, $addPlayQueueSourceType
+                invoke-direct { v0 }, $addPlayQueueSourceType-><init>()V
                 const-string v1, "playQueue"
                 new-instance v2, Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;
                 invoke-direct { v2, v1 }, Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;-><init>(Ljava/lang/String;)V
                 new-instance v3, Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;
                 const-string v4, ""
                 invoke-direct { v3, v1, v4 }, Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;-><init>(Ljava/lang/String;Ljava/lang/String;)V
-                new-instance v4, Lci;
+                new-instance v4, $addToPlaylistCmdType
                 const/4 v5, 0x0
-                invoke-direct { v4, v0, v2, v3, v5 }, Lci;-><init>(Lwh;Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;Lcom/aspiro/wamp/playqueue/source/model/Source;)V
-                invoke-virtual { v4, v5 }, Lci;->b(Lcom/tidal/android/navigation/NavigationInfo;)V
+                invoke-direct { v4, v0, v2, v3, v5 }, $addToPlaylistCmdInit
+                invoke-virtual { v4, v5 }, $addToPlaylistCmdExec
                 return-void
             """,
         )
@@ -611,13 +736,13 @@ val expressivePlayerPatch = patch(
             bridgeClass,
             "nativeShowSleepTimer",
             """
-                instance-of v0, p0, Lzlc;
+                instance-of v0, p0, $navigatorType
                 if-eqz v0, :done
                 instance-of v0, p1, Landroidx/fragment/app/FragmentActivity;
                 if-eqz v0, :done
-                check-cast p0, Lzlc;
+                check-cast p0, $navigatorType
                 check-cast p1, Landroidx/fragment/app/FragmentActivity;
-                iget-object v0, p0, Lzlc;->c:Lms3;
+                iget-object v0, p0, $navigatorType->$navigatorRouterField:$sleepTimerRouterType
                 if-eqz v0, :done
                 const-string v1, "playQueue"
                 const-string v2, ""
@@ -625,7 +750,7 @@ val expressivePlayerPatch = patch(
                 invoke-direct { v3, v1, v2 }, Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;-><init>(Ljava/lang/String;Ljava/lang/String;)V
                 new-instance v2, Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;
                 invoke-direct { v2, v1 }, Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;-><init>(Ljava/lang/String;)V
-                invoke-interface { v0, p1, v3, v2 }, Lms3;->k(Landroidx/fragment/app/FragmentActivity;Lcom/aspiro/wamp/eventtracking/model/ContentMetadata;Lcom/aspiro/wamp/eventtracking/model/ContextualMetadata;)V
+                invoke-interface { v0, p1, v3, v2 }, $sleepTimerShowMethod
                 :done
                 return-void
             """,
@@ -638,12 +763,12 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :unknown
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :unknown
-                invoke-interface { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :unknown
-                invoke-interface { v0 }, Lhpd;->isShuffled()Z
+                $invokeQueueOp { v0 }, $hpdType->isShuffled()Z
                 move-result v0
                 return v0
                 :unknown
@@ -659,12 +784,12 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :none
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :none
-                invoke-interface { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :none
-                invoke-interface { v0 }, Lhpd;->getRepeatMode()Lcom/aspiro/wamp/enums/RepeatMode;
+                $invokeQueueOp { v0 }, $hpdType->getRepeatMode()Lcom/aspiro/wamp/enums/RepeatMode;
                 move-result-object v0
                 if-eqz v0, :none
                 invoke-virtual { v0 }, Lcom/aspiro/wamp/enums/RepeatMode;->name()Ljava/lang/String;
@@ -683,12 +808,12 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :done
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :done
-                invoke-interface { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :done
-                invoke-interface { v0 }, Lhpd;->toggleShuffle()V
+                $invokeQueueOp { v0 }, $hpdType->toggleShuffle()V
                 :done
                 return-void
             """,
@@ -701,23 +826,16 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :done
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :done
-                invoke-interface { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :done
-                invoke-interface { v0 }, Lhpd;->cycleRepeat()Lcom/aspiro/wamp/enums/RepeatMode;
+                $invokeQueueOp { v0 }, $hpdType->cycleRepeat()Lcom/aspiro/wamp/enums/RepeatMode;
                 :done
                 return-void
             """,
         )
-
-        val itdIsInterface = AccessFlags.INTERFACE.isSet(mutableClassDefBy("Litd;").accessFlags)
-        val queueIsInterface = AccessFlags.INTERFACE.isSet(mutableClassDefBy("Lhpd;").accessFlags)
-        val itemIsInterface = AccessFlags.INTERFACE.isSet(mutableClassDefBy("Luqd;").accessFlags)
-        val invokeItdOp = if (itdIsInterface) "invoke-interface" else "invoke-virtual"
-        val invokeQueueOp = if (queueIsInterface) "invoke-interface" else "invoke-virtual"
-        val invokeItemOp = if (itemIsInterface) "invoke-interface" else "invoke-virtual"
 
         replaceBridgeMethod(
             bridgeClass,
@@ -726,15 +844,15 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :none
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :none
-                $invokeItdOp { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :none
-                $invokeQueueOp { v0 }, Lhpd;->getItems()Ljava/util/List;
+                $invokeQueueOp { v0 }, $hpdType->getItems()Ljava/util/List;
                 move-result-object v1
                 if-eqz v1, :none
-                $invokeQueueOp { v0 }, Lhpd;->getCurrentItemPosition()I
+                $invokeQueueOp { v0 }, $hpdType->getCurrentItemPosition()I
                 move-result v2
                 invoke-static { v2 }, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
                 move-result-object v2
@@ -757,23 +875,23 @@ val expressivePlayerPatch = patch(
             """
                 const/4 v0, 0x6
                 new-array v0, v0, [Ljava/lang/String;
-                instance-of v1, p0, Luqd;
+                instance-of v1, p0, $uqdType
                 if-eqz v1, :done
-                check-cast p0, Luqd;
+                check-cast p0, $uqdType
 
-                $invokeItemOp { p0 }, Luqd;->getUid()Ljava/lang/String;
+                $invokeItemOp { p0 }, $uqdType->getUid()Ljava/lang/String;
                 move-result-object v1
                 const/4 v2, 0x0
                 aput-object v1, v0, v2
 
                 const/4 v5, 0x0
-                $invokeItemOp { p0 }, Luqd;->isActive()Z
+                $invokeItemOp { p0 }, $uqdType->isActive()Z
                 move-result v1
                 if-eqz v1, :not_active
                 or-int/lit8 v5, v5, 0x2
                 :not_active
 
-                $invokeItemOp { p0 }, Luqd;->getMediaItem()Lcom/aspiro/wamp/model/MediaItem;
+                $invokeItemOp { p0 }, $uqdType->getMediaItem()Lcom/aspiro/wamp/model/MediaItem;
                 move-result-object v1
                 if-eqz v1, :write_flags
 
@@ -845,11 +963,11 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :done
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :done
                 const/4 v1, 0x1
                 const/4 v2, 0x1
-                $invokeItdOp { v0, p0, v1, v2 }, Litd;->onActionPlayPosition(IZZ)V
+                $invokeItdOp { v0, p0, v1, v2 }, $itdType->onActionPlayPosition(IZZ)V
                 :done
                 return-void
             """,
@@ -862,12 +980,12 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :done
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :done
-                $invokeItdOp { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :done
-                $invokeQueueOp { v0, p0 }, Lhpd;->removeIfNotCurrent(I)V
+                $invokeQueueOp { v0, p0 }, $hpdType->removeIfNotCurrent(I)V
                 :done
                 return-void
             """,
@@ -887,15 +1005,15 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :not_fav
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :not_fav
-                $invokeItdOp { v0 }, Litd;->getPlayQueue()Lhpd;
+                $invokeItdOp { v0 }, $itdType->getPlayQueue()$hpdType
                 move-result-object v0
                 if-eqz v0, :not_fav
-                $invokeQueueOp { v0 }, Lhpd;->getCurrentItem()Luqd;
+                $invokeQueueOp { v0 }, $hpdType->getCurrentItem()$uqdType
                 move-result-object v0
                 if-eqz v0, :not_fav
-                $invokeItemOp { v0 }, Luqd;->getMediaItemParent()Lcom/aspiro/wamp/model/MediaItemParent;
+                $invokeItemOp { v0 }, $uqdType->getMediaItemParent()Lcom/aspiro/wamp/model/MediaItemParent;
                 move-result-object v0
                 if-eqz v0, :not_fav
                 invoke-virtual { v0 }, Lcom/aspiro/wamp/model/MediaItemParent;->getMediaItem()Lcom/aspiro/wamp/model/MediaItem;
@@ -920,12 +1038,12 @@ val expressivePlayerPatch = patch(
                 invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
                 move-result-object v0
                 if-eqz v0, :none
-                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:$itdType
                 if-eqz v0, :none
                 new-instance v1, Ljava/lang/StringBuilder;
                 invoke-direct { v1 }, Ljava/lang/StringBuilder;-><init>()V
 
-                $invokeItdOp { v0 }, Litd;->getCurrentBitDepth()Ljava/lang/Integer;
+                $invokeItdOp { v0 }, $itdType->getCurrentBitDepth()Ljava/lang/Integer;
                 move-result-object v2
                 if-eqz v2, :sep1
                 invoke-virtual { v1, v2 }, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
@@ -933,7 +1051,7 @@ val expressivePlayerPatch = patch(
                 const-string v2, "|"
                 invoke-virtual { v1, v2 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-                $invokeItdOp { v0 }, Litd;->getCurrentSampleRate()Ljava/lang/Integer;
+                $invokeItdOp { v0 }, $itdType->getCurrentSampleRate()Ljava/lang/Integer;
                 move-result-object v2
                 if-eqz v2, :sep2
                 invoke-virtual { v1, v2 }, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
@@ -941,7 +1059,7 @@ val expressivePlayerPatch = patch(
                 const-string v2, "|"
                 invoke-virtual { v1, v2 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-                $invokeItdOp { v0 }, Litd;->getCurrentCodec()Ljava/lang/String;
+                $invokeItdOp { v0 }, $itdType->getCurrentCodec()Ljava/lang/String;
                 move-result-object v2
                 if-eqz v2, :ret
                 invoke-virtual { v1, v2 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1005,7 +1123,7 @@ val expressivePlayerPatch = patch(
             mutableClassDefBy(PlayQueueTouchCallbackInitFingerprint.matchSingle().classDef.type),
         )
         hookAfterConstructorVoid(
-            NavigatorInitFingerprint.matchSingle().method,
+            navigatorInitMethod,
             "Ljava/lang/Object;",
             "$EXPRESSIVE_PLAYER_BRIDGE_CLASS->registerNavigator(Ljava/lang/Object;)V",
         )

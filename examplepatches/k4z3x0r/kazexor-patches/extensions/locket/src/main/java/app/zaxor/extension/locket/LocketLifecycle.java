@@ -72,8 +72,12 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
         }
         boolean wasBackground = startedCount == 0;
         startedCount++;
-        if (wasBackground && isHostMainActivity(activity)) {
-            LocketAppLock.onAppForegrounded(activity);
+        if (isHostMainActivity(activity)) {
+            if (wasBackground) {
+                LocketAppLock.onAppForegrounded(activity);
+            } else {
+                LocketAppLock.onActivityStarted(activity);
+            }
         }
     }
 

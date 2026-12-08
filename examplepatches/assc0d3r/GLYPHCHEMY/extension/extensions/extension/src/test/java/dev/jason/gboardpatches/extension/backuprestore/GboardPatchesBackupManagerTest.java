@@ -20,6 +20,9 @@ import java.util.Map;
 import java.util.Set;
 
 import dev.jason.gboardpatches.extension.keyboard.GboardLatinGlobeKeyIgnoreIntervalSettings;
+import dev.jason.gboardpatches.extension.lanftp.config.LanFtpPreferences;
+import dev.jason.gboardpatches.extension.prefs.SecretBox;
+import dev.jason.gboardpatches.extension.webclipboard.WebClipboardPreferences;
 import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettings;
 
 @RunWith(RobolectricTestRunner.class)
@@ -59,7 +62,7 @@ public final class GboardPatchesBackupManagerTest {
     }
 
     @Test
-    public void credentialsAndCompleteTopRowScriptsCanBeRestoredSelectively() {
+    public void topRowScriptsRestoreSelectivelyAndCredentialsStayOnDevice() {
         Map<String, SharedPreferences> stores = stores();
         SharedPreferences ftp = stores.get("lan_ftp_settings");
         SharedPreferences topRow = stores.get("gboard_top_row_swipe_settings");
@@ -70,8 +73,10 @@ public final class GboardPatchesBackupManagerTest {
                 .putInt("slot_1_timeout_ms", 4321)
                 .commit();
         String exported = GboardPatchesBackupManager.exportBackup(stores);
+        assertFalse(exported.contains("secret-password"));
 
-        ftp.edit().clear().putString("current", "replace").commit();
+        ftp.edit().clear().putString("current", "replace")
+                .putString("pref_lan_ftp_password", "kept-password").commit();
         topRow.edit().clear().putString("current", "replace").commit();
         SharedPreferences core = stores.get("gboard_patches_settings");
         core.edit().putString("current", "leave alone").commit();
@@ -81,13 +86,69 @@ public final class GboardPatchesBackupManagerTest {
                         "gboard-patches.custom-top-row"));
 
         assertTrue(result.isSuccess());
-        assertEquals("secret-password",
+        assertEquals("kept-password",
                 ftp.getString("pref_lan_ftp_password", null));
         assertEquals("return input + '\\n完整腳本';",
                 topRow.getString("slot_1_script", null));
         assertEquals("JS", topRow.getString("slot_1_label", null));
         assertEquals(4321, topRow.getInt("slot_1_timeout_ms", 0));
         assertEquals(Map.of("current", "leave alone"), core.getAll());
+    }
+
+    @Test
+    public void restorePreservesEncryptedCredentialsAndDropsInjectedSecrets() throws Exception {
+        Map<String, SharedPreferences> stores = stores();
+        SharedPreferences ftp = stores.get(LanFtpPreferences.PREF_FILE);
+        SharedPreferences web = stores.get(WebClipboardPreferences.PREF_FILE);
+        String backupFtp = "enc1:backup-ftp-ciphertext";
+        String backupWeb = "enc1:backup-web-ciphertext";
+        ftp.edit().putString(LanFtpPreferences.PREF_KEY_PASSWORD, backupFtp).commit();
+        web.edit().putString(
+                WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN, backupWeb).commit();
+
+        String exported = GboardPatchesBackupManager.exportBackup(stores);
+        assertFalse(exported.contains(backupFtp));
+        assertFalse(exported.contains(backupWeb));
+        assertFalse(exported.contains(LanFtpPreferences.PREF_KEY_PASSWORD));
+        assertFalse(exported.contains(
+                WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN));
+
+        String currentFtp = "enc1:current-ftp-ciphertext";
+        String currentWeb = "enc1:current-web-ciphertext";
+        ftp.edit().clear()
+                .putString(LanFtpPreferences.PREF_KEY_PASSWORD, currentFtp).commit();
+        web.edit().clear()
+                .putString(WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN, currentWeb)
+                .commit();
+
+        JSONObject tampered = new JSONObject(exported);
+        Map<String, JSONObject> entries = entriesByModuleId(tampered);
+        entries.get("gboard-patches.lan-ftp").put(LanFtpPreferences.PREF_KEY_PASSWORD,
+                new JSONObject().put("type", "string").put("value", "enc1:from-backup"));
+        entries.get("gboard-patches.web-clipboard").put(
+                WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN,
+                new JSONObject().put("type", "string").put("value", "enc1:from-backup-web"));
+        String tamperedJson = tampered.toString();
+        Set<String> selected = Set.of(
+                "gboard-patches.lan-ftp", "gboard-patches.web-clipboard");
+
+        GboardPatchesBackupManager.RestorePreview preview =
+                GboardPatchesBackupManager.inspectRestore(stores, tamperedJson, selected);
+        for (GboardPatchesBackupManager.ModuleChange module : preview.getModules()) {
+            for (GboardPatchesBackupManager.KeyChange key : module.getKeys()) {
+                assertFalse(SecretBox.isSecretKey(key.getKey()));
+            }
+        }
+        assertEquals(0, preview.getDifferenceCount());
+
+        GboardPatchesBackupManager.RestoreResult result =
+                GboardPatchesBackupManager.restoreBackup(stores, tamperedJson, selected);
+
+        assertTrue(result.isSuccess());
+        assertEquals(currentFtp,
+                ftp.getString(LanFtpPreferences.PREF_KEY_PASSWORD, null));
+        assertEquals(currentWeb,
+                web.getString(WebClipboardPreferences.PREF_KEY_LOOPBACK_INGRESS_TOKEN, null));
     }
 
     @Test

@@ -2,8 +2,8 @@ package app.onlynazril.extension.tiktok.flags;
 
 import android.content.Context;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.onlynazril.extension.tiktok.internal.AppContext;
 import app.onlynazril.extension.tiktok.internal.Debug;
@@ -20,21 +20,31 @@ import app.onlynazril.extension.tiktok.settings.FeatureFlagSettings;
  * Every read is also recorded, so the picker can list the flags TikTok actually asks for. The
  * recording is a map update; the disk write is throttled inside
  * {@link FeatureFlagSettings#recordSeen}.
+ * <p>
+ * These methods are hooked on getters that TikTok calls while it draws, so none of them is
+ * {@code synchronized} any more. The two pieces of shared state are a {@link ConcurrentHashMap} and
+ * the settings class, and the latter synchronises itself: a monitor on this class only made every
+ * attribute read on every thread wait behind the slowest one. The value is also only stringified
+ * when there is an override to compare it against, and a flag that is not overridden leaves the
+ * map alone after its first read.
  */
 public final class FeatureFlags {
     /** One line per key and answer, so a getter read every frame does not flood the log. */
-    private static final Map<String, String> LOGGED = new HashMap<>();
+    private static final Map<String, String> LOGGED = new ConcurrentHashMap<>();
+
+    /** The last value each key answered, so an unchanged repeat skips the settings write. */
+    private static final Map<String, String> LAST_VALUE = new ConcurrentHashMap<>();
 
     private FeatureFlags() {}
 
-    public static synchronized boolean overrideBoolean(String key, boolean appValue) {
-        String override = record("b", key, String.valueOf(appValue));
+    public static boolean overrideBoolean(String key, boolean appValue) {
+        String override = record("b", key, appValue);
         Boolean parsed = parseBoolean(override);
         return parsed != null ? parsed : appValue;
     }
 
-    public static synchronized int overrideInt(String key, int appValue) {
-        String override = record("i", key, String.valueOf(appValue));
+    public static int overrideInt(String key, int appValue) {
+        String override = record("i", key, appValue);
         if (override == null) return appValue;
         try {
             return Integer.parseInt(override.trim());
@@ -43,8 +53,8 @@ public final class FeatureFlags {
         }
     }
 
-    public static synchronized long overrideLong(String key, long appValue) {
-        String override = record("j", key, String.valueOf(appValue));
+    public static long overrideLong(String key, long appValue) {
+        String override = record("j", key, appValue);
         if (override == null) return appValue;
         try {
             return Long.parseLong(override.trim());
@@ -53,8 +63,8 @@ public final class FeatureFlags {
         }
     }
 
-    public static synchronized float overrideFloat(String key, float appValue) {
-        String override = record("f", key, String.valueOf(appValue));
+    public static float overrideFloat(String key, float appValue) {
+        String override = record("f", key, appValue);
         if (override == null) return appValue;
         try {
             return Float.parseFloat(override.trim());
@@ -63,8 +73,8 @@ public final class FeatureFlags {
         }
     }
 
-    public static synchronized double overrideDouble(String key, double appValue) {
-        String override = record("d", key, String.valueOf(appValue));
+    public static double overrideDouble(String key, double appValue) {
+        String override = record("d", key, appValue);
         if (override == null) return appValue;
         try {
             return Double.parseDouble(override.trim());
@@ -73,7 +83,7 @@ public final class FeatureFlags {
         }
     }
 
-    public static synchronized String overrideString(String key, String appValue) {
+    public static String overrideString(String key, String appValue) {
         String override = record("s", key, appValue);
         return override != null ? override : appValue;
     }
@@ -83,13 +93,13 @@ public final class FeatureFlags {
      * says which typed override applies, so the answer keeps the type the caller expects. A value
      * that is not a supported scalar is listed but never replaced.
      */
-    public static synchronized Object overrideObject(String key, Object appValue) {
+    public static Object overrideObject(String key, Object appValue) {
         String type = objectType(appValue);
         if (type == null) {
-            record("o", key, String.valueOf(appValue));
+            record("o", key, appValue);
             return appValue;
         }
-        String override = record(type, key, String.valueOf(appValue));
+        String override = record(type, key, appValue);
         if (override == null) return appValue;
         try {
             switch (type) {
@@ -124,16 +134,23 @@ public final class FeatureFlags {
     }
 
     /** Records the read and returns the override text, or null when the app's value stands. */
-    private static String record(String type, String key, String value) {
+    private static String record(String type, String key, Object value) {
         if (key == null || key.isEmpty()) return null;
         Context ctx = AppContext.get();
-        if (ctx != null) FeatureFlagSettings.recordSeen(ctx, type, key, value);
-        String override = FeatureFlagSettings.override(key);
-        if (override != null) {
-            String stamp = value + " -> " + override;
-            if (!stamp.equals(LOGGED.put(key, stamp))) {
-                Debug.print("flags: " + type + " " + key + " = " + stamp);
+        if (ctx != null) {
+            // The picker wants the last value the app asked for, so a changed value is still
+            // written. What this skips is the repeat: a getter read every frame with the same answer
+            // used to build a string and take the settings monitor on every read.
+            String text = String.valueOf(value);
+            if (!text.equals(LAST_VALUE.put(key, text))) {
+                FeatureFlagSettings.recordSeen(ctx, type, key, text);
             }
+        }
+        String override = FeatureFlagSettings.override(key);
+        if (override == null) return null;
+        String stamp = value + " -> " + override;
+        if (!stamp.equals(LOGGED.put(key, stamp))) {
+            Debug.print("flags: " + type + " " + key + " = " + stamp);
         }
         return override;
     }

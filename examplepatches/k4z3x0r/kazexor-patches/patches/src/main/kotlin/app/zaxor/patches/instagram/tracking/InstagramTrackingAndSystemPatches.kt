@@ -4,15 +4,19 @@
 package app.zaxor.patches.instagram.tracking
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.instagram.settings.instagramSettingsMenuPatch
 import app.zaxor.patches.instagram.shared.InstagramConstants.APPEARANCE_CLASS
@@ -50,6 +54,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 // ── 98. Block Analytics2, XAnalytics & AD_ID Trackers ────────────────────────
@@ -226,7 +231,7 @@ val forceNotificationGroupingPatch = bytecodePatch(
                     }
                 }
                 for ((idx, smali) in hooks.asReversed()) {
-                    m.addInstructions(idx, smali)
+                    m.igAddInstructionsAtControlFlowLabel(idx, smali)
                 }
             }
         }
@@ -364,6 +369,12 @@ private val HAPTIC_TARGETS = mapOf(
         to "$APPEARANCE_CLASS->performHapticBridge(Landroid/view/View;I)Z",
     "Landroid/view/View;->performHapticFeedback(II)Z"
         to "$APPEARANCE_CLASS->performHapticBridgeFlags(Landroid/view/View;II)Z",
+    "Landroid/os/Vibrator;->vibrate(J)V"
+        to "$APPEARANCE_CLASS->vibrateMillisBridge(Landroid/os/Vibrator;J)V",
+    "Landroid/os/Vibrator;->vibrate(Landroid/os/VibrationEffect;)V"
+        to "$APPEARANCE_CLASS->vibrateEffectBridge(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V",
+    "Landroid/os/Vibrator;->vibrate(Landroid/os/VibrationEffect;Landroid/media/AudioAttributes;)V"
+        to "$APPEARANCE_CLASS->vibrateEffectAttrsBridge(Landroid/os/Vibrator;Landroid/os/VibrationEffect;Landroid/media/AudioAttributes;)V",
 )
 
 @Suppress("unused")
@@ -462,5 +473,93 @@ val doubleBackExitPatch = bytecodePatch(
             )
             mainCls.methods.add(synth)
         }
+    }
+}
+
+// ── 105. Fix Push Notification Registration Crash (Android 12+, GPL-3.0 Jellyfinsta/Piko) ──
+
+private const val IG_PENDING_INTENT_CLASS = "Landroid/app/PendingIntent;"
+private const val IG_FLAG_IMMUTABLE = 0x04000000
+
+private object IgNotificationTokenRegistrationFingerprint : Fingerprint(
+    returnType = "Landroid/os/Bundle;",
+    strings = listOf(
+        "com.google.iid.TOKEN_REQUEST",
+        "com.google.example.invalidpackage",
+    ),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            definingClass = IG_PENDING_INTENT_CLASS,
+            name = "getBroadcast",
+            parameters = listOf("Landroid/content/Context;", "I", "Landroid/content/Intent;", "I"),
+            returnType = IG_PENDING_INTENT_CLASS,
+        ),
+    ),
+)
+
+@Suppress("unused")
+val fixNotificationRegistrationCrashPatch = bytecodePatch(
+    name = "Fix push notification registration crash",
+    description = "Ensures PendingIntent.FLAG_IMMUTABLE is set on Google IID token registration broadcasts so patched Instagram does not crash on launch on Android 12+. Adapted from Jellyfinsta/Piko (GPL-3.0). [Build-time]",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_INSTAGRAM)
+    category(CATEGORY_TRACKING)
+    dependsOn(instagramSettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        val match = IgNotificationTokenRegistrationFingerprint.matchOrNull() ?: return@execute
+        val method = match.method
+        val callMatch = match.instructionMatches.firstOrNull() ?: return@execute
+        val callIndex = callMatch.index
+        val ref = callMatch.methodReference ?: return@execute
+        val registers = method.getInstruction(callIndex).registersUsed
+        if (registers.size < 4 || registers.any { it >= 16 }) return@execute
+
+        val alreadyImmutable = (callIndex - 1 downTo 0)
+            .asSequence()
+            .map { method.getInstruction(it) }
+            .takeWhile { instr ->
+                instr.opcode == Opcode.CONST ||
+                    instr.opcode == Opcode.CONST_HIGH16 ||
+                    instr.opcode == Opcode.CONST_16 ||
+                    instr.opcode == Opcode.CONST_4 ||
+                    instr.opcode == Opcode.NOP
+            }.any { instr ->
+                instr is OneRegisterInstruction &&
+                    instr.registerA == registers[3] &&
+                    instr is WideLiteralInstruction &&
+                    (instr.wideLiteral.toInt() and IG_FLAG_IMMUTABLE) == IG_FLAG_IMMUTABLE
+            }
+        if (alreadyImmutable) {
+            markInstagramFeatureApplied(InstagramFeatureId.FIX_NOTIFICATION_REGISTRATION_CRASH)
+            return@execute
+        }
+
+        val flagsReg = try {
+            method.getFreeRegisterProvider(
+                index = callIndex,
+                numberOfFreeRegistersNeeded = 1,
+                *registers.toIntArray(),
+            ).getFreeRegister()
+        } catch (_: IllegalArgumentException) {
+            return@execute
+        }
+        if (flagsReg >= 16) return@execute
+
+        method.replaceInstruction(
+            callIndex,
+            "invoke-static {v${registers[0]}, v${registers[1]}, v${registers[2]}, v$flagsReg}, $ref",
+        )
+        method.igAddInstructionsAtControlFlowLabel(
+            callIndex,
+            """
+                const v$flagsReg, 0x04000000
+                or-int v$flagsReg, v${registers[3]}, v$flagsReg
+            """.trimIndent(),
+        )
+        markInstagramFeatureApplied(InstagramFeatureId.FIX_NOTIFICATION_REGISTRATION_CRASH)
     }
 }

@@ -27,13 +27,12 @@ import app.rimixyz.patches.shared.verifyTarget
  * real de compra permanece intacto.
  *
  * Sem PairIP nesta build. Evidência: corpo do getter, chave/arquivo e
- * trace de 85 chamadores sobre o base.apk exato v5.3.0 (REA/JADX +
- * walkers DEX em TheDayBefore-20261206-153004/analysis/).
+ * trace de 85 chamadores sobre o base.apk exato v5.3.0 (análise estática DEX).
  */
 @Suppress("unused")
 val removeAdsInTheDayBeforePatch = patch(
     name = "Remove ads",
-    description = "Removes ads by forcing the local remove-ads state that the app checks (sold separately as a one-time purchase).",
+    description = "Removes ads locally (unlocks the separate one-time ad-removal upgrade).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_THEDAYBEFORE)

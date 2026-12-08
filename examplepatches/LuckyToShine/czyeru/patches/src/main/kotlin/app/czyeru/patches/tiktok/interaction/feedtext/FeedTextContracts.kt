@@ -37,10 +37,12 @@ private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val PAINT = "Landroid/graphics/Paint;"
 private const val VIDEO_ITEM_PARAMS = "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"
 private const val WHAT = "Feed text sizes"
-// 48.0.2's ids for the caption text, the creator name (`title`) and the post date beside it.
-internal val DESCRIPTION_IDS = setOf(0x7f0a20ba)
-internal val TITLE_IDS = setOf(0x7f0a89bc)
-internal val POST_TIME_IDS = setOf(0x7f0a9592)
+// Per build: the ids of the caption text, the creator name (`title`) and the post date beside it.
+// The ids move between builds (48.1.3's post date id is 48.0.2's monetization tag), so never mix them.
+private val FEED_TEXT_IDS = mapOf(
+    "48.0.2" to listOf(0x7f0a20ba, 0x7f0a89bc, 0x7f0a9592),
+    "48.1.3" to listOf(0x7f0a2057, 0x7f0a88ee, 0x7f0a94ae),
+)
 
 internal data class SizeInput(val index: Int, val builderRegister: Int, val ownerLocal: Int, val argumentLocal: Int)
 internal data class CacheBypass(val index: Int, val fallback: Int, val ownerRegister: Int, val resultLocal: Int)
@@ -106,7 +108,9 @@ private fun Method.loadedView(ids: Set<Int>): Pair<Int, FieldReference> {
 }
 
 /** All discoveries follow the native owner's calls. No obfuscated class name is an input. */
-internal fun resolveFeedText(classOf: (String) -> ClassDef?): FeedTextMembers {
+internal fun resolveFeedText(versionName: String?, classOf: (String) -> ClassDef?): FeedTextMembers {
+    val (DESCRIPTION_IDS, TITLE_IDS, POST_TIME_IDS) = FEED_TEXT_IDS[versionName]?.map { setOf(it) }
+        ?: throw PatchException("$WHAT: the view ids of TikTok $versionName haven't been read")
     fun requireClass(type: String) = classOf(type) ?: throw PatchException("$WHAT: missing $type")
     val component = requireClass(DESCRIPTION)
     // 47.4.3 erased the bind's parameter to Object (`l4`) and casts it to VideoItemParams first.

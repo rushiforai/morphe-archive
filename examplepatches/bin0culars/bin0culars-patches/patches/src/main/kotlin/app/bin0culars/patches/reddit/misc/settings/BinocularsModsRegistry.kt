@@ -11,6 +11,7 @@ enum class BinocularsModsSection(val id: String, val title: String, val summary:
     LINKS("links", "Links and sharing", "Opening links and sharing posts"),
     PRIVACY("privacy", "Privacy", "Private browsing and tracking"),
     MISC("misc", "Other", "Everything else"),
+    ABOUT("about", "About", "AI search switch and source code"),
 }
 
 enum class BinocularsModsGroup(val section: BinocularsModsSection, val id: String, val title: String) {
@@ -38,6 +39,7 @@ data class BinocularsModsSetting(
     val section: BinocularsModsSection,
     val title: String,
     val summary: String,
+    val aiHint: String? = null,
     val default: Boolean = false,
     val parentKey: String? = null,
     val choices: List<BinocularsModsChoice> = emptyList(),
@@ -46,6 +48,7 @@ data class BinocularsModsSetting(
     val slider: BinocularsModsSlider? = null,
     val group: BinocularsModsGroup? = null,
     val customRow: String? = null,
+    val restartRequired: Boolean = true,
 )
 
 private val keyRegex = Regex("^[a-z0-9_]+$")

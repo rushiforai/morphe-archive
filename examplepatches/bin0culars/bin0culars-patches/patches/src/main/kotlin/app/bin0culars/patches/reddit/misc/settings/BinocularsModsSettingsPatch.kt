@@ -190,6 +190,12 @@ val binocularsModsSettingsPatch =
                         setAttribute("name", "bin0culars_${setting.key}_summary")
                         text = setting.summary
                     }
+                    setting.aiHint?.let { aiHint ->
+                        strings.root.appendChild("string") {
+                            setAttribute("name", "bin0culars_${setting.key}_ai_hint")
+                            text = aiHint
+                        }
+                    }
                     for (choice in setting.choices) {
                         strings.root.appendChild("string") {
                             setAttribute("name", "bin0culars_${setting.key}_choice_${choice.value}")
@@ -269,7 +275,8 @@ val binocularsModsSettingsPatch =
                     setting.slider != null -> "${setting.slider.min},${setting.slider.max},${setting.slider.step},${setting.slider.unit}"
                     else -> setting.choices.joinToString(",") { it.value }
                 }
-                "${setting.key}|${setting.section.id}|${setting.parentKey ?: ""}|$type|$defaultValue|$choices|${setting.group?.id ?: ""}|${setting.textChoice?.value ?: ""}"
+                val restartFlag = if (setting.restartRequired) "1" else "0"
+                "${setting.key}|${setting.section.id}|${setting.parentKey ?: ""}|$type|$defaultValue|$choices|${setting.group?.id ?: ""}|${setting.textChoice?.value ?: ""}|$restartFlag"
             }
 
             val escaped = encoded

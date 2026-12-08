@@ -5,7 +5,8 @@
 # One more item provider for the list platform's context menu (Lp/mve0;), which serves playlists and
 # Liked Songs. The menu asks each provider for its item with a, as a Flow, or with b when the remote
 # flag use_suspend_item_provider is on. Either way this gives the item ExtensionMenus.playlistItem
-# describes, built by MenuBridge.item with Encore's shuffle icon, or null, which the menu skips.
+# describes, built by MenuBridge.item with Encore's shuffle icon (tune for the "more" item), or null,
+# which the menu skips.
 
 .method public constructor <init>()V
     .locals 0

@@ -28,18 +28,21 @@ public final class SettingsGroupPreference extends Preference {
     @Override
     protected View onCreateView(ViewGroup parent) {
         Context context = getContext();
+        // TikTok's settings section header: 13sp semibold caps in the secondary colour, 16dp in,
+        // 18dp above and 4dp below.
         TextView heading = SettingsUi.text(
                 context,
                 label.toUpperCase(Locale.ROOT),
-                12.5f,
-                SettingsUi.ACCENT,
-                Typeface.BOLD
+                13,
+                SettingsUi.textSecondary(),
+                Typeface.NORMAL
         );
+        heading.setTypeface(SettingsUi.hostFont(context, "Medium"));
         heading.setPadding(
-                SettingsUi.dp(context, 22),
-                SettingsUi.dp(context, 20),
-                SettingsUi.dp(context, 22),
-                SettingsUi.dp(context, 7)
+                SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 18),
+                SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 4)
         );
         heading.setBackgroundColor(SettingsUi.background());
         heading.setContentDescription(label + " section");

@@ -34,6 +34,7 @@ GROUPS = [
         "Backspace Repeat Haptic Feedback", "Multilingual Suggestion", "Close Proactive Suggestions",
         "Keypress Vibration Intensity Control", "Swipe Down to Dismiss Keyboard", "English QWERTY Flick Case",
         "Smart bar case swipe", "Spacebar double-tap tab/undo", "Swipe Left to Delete", "Punctuation spacing",
+        "Smart Pair Auto-Close & Wrap Selection",
         "Custom Hold Popups", "MultiGlide", "Thicc Top Bar", "At-mention suggestions", "Spell Checker Chips",
         "At-Mention & Email Strip Suggestions", "SwiftKey Mode", "Long-Press Editing Shortcuts",
         "Samsung Spacebar Gestures", "Swipe Right to Undo",
@@ -43,7 +44,7 @@ GROUPS = [
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
         "Rambler stop after silence", "Rambler voice typing", "Rambler Custom Endpoint", "Advanced Voice Typing",
-        "Use Bluetooth Microphone", "Rambler Waveform Animation", "Rambler Contact Names",
+        "Use Bluetooth Microphone", "Auto unblock microphone", "Dictation filler cleaner", "Rambler Waveform Animation", "Rambler Contact Names",
         "Rambler Bangla Phonetic & Multilingual Engine",
     ]),
     ("✍️ Writing, language & text tools", "Writing assistance, scan-to-text, autofill, grammar, smart suggestions and translation behaviour.", [
@@ -67,7 +68,7 @@ GROUPS = [
     ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
         "Change package name", "Custom branding", "Access Points menu style", "Crash reporter (debug)",
-        "Developer options",
+        "Developer options", "Patch Conflict & Synergy Advisor",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
         "Hidden Flags Override", "Suggested Settings", "Install a Copy",

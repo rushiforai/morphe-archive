@@ -40,6 +40,23 @@ private const val HAPTIC_BLOCKER = "$EXTENSION_PACKAGE/system/HapticBlocker;"
 private const val FONT_SCALE = "$EXTENSION_PACKAGE/system/FontScaleController;"
 private const val DOUBLE_BACK = "$EXTENSION_PACKAGE/system/DoubleBackExit;"
 
+private val appLockManifestPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            val perms = manifest.getElementsByTagName("uses-permission")
+            val exists = (0 until perms.length).any { i ->
+                (perms.item(i) as? Element)?.getAttribute("android:name") == "android.permission.USE_BIOMETRIC"
+            }
+            if (!exists) {
+                val perm = doc.createElement("uses-permission")
+                perm.setAttribute("android:name", "android.permission.USE_BIOMETRIC")
+                manifest.appendChild(perm)
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val appLockPatch = bytecodePatch(
     name = "App lock (Biometric & PIN)",
@@ -49,6 +66,7 @@ val appLockPatch = bytecodePatch(
 ) {
     category("Privacy")
     dependsOn(settingsPatch)
+    dependsOn(appLockManifestPatch)
     dependsOn(threadsExtensionPatch)
     compatibleWith(*AppCompatibilities.threads())
 
@@ -452,6 +470,43 @@ val consciousUsageGatePatch = bytecodePatch(
     execute {
         requireStatusMethod("consciousUsageGate")
         enableStatus("consciousUsageGate")
+    }
+}
+
+@Suppress("unused")
+val grayscaleReadingModePatch = bytecodePatch(
+    name = "Grayscale monochrome reading mode",
+    description = "Applies a hardware-accelerated monochrome / low-saturation filter (40%, 70%, or 100% e-ink " +
+        "grayscale) across Threads windows for calmer reading and reduced doomscrolling. Starts off in " +
+        "Threads X0R settings > Display.",
+    default = true,
+) {
+    category("Display")
+    dependsOn(settingsPatch)
+    dependsOn(threadsExtensionPatch)
+    compatibleWith(*AppCompatibilities.threads())
+
+    execute {
+        requireStatusMethod("grayscaleReadingMode")
+        enableStatus("grayscaleReadingMode")
+    }
+}
+
+@Suppress("unused")
+val localNotesVaultPatch = bytecodePatch(
+    name = "Local draft & thread notes vault",
+    description = "Stores up to 64 offline thread drafts, quotes, and reading notes locally with a 500-character " +
+        "post counter, instant search, and 1-tap clipboard copy. Starts off in Threads X0R settings > Posts.",
+    default = true,
+) {
+    category("Posts")
+    dependsOn(settingsPatch)
+    dependsOn(threadsExtensionPatch)
+    compatibleWith(*AppCompatibilities.threads())
+
+    execute {
+        requireStatusMethod("localNotesVault")
+        enableStatus("localNotesVault")
     }
 }
 

@@ -1,0 +1,30 @@
+# Build outputs
+build/
+dist/
+# Build output that mirrors src/main; regenerable, never committed. No script in this repo writes
+# it, so when it shows up it came from a build run outside them (an IDE, a bare gradle call).
+bin/
+*.apk
+*.apks
+
+# Gradle
+.gradle/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Local cache and libraries
+libs/
+local.properties
+*.log
+
+# Local scratch (upstream clones, dexquery output, screenshots)
+tmp/
+
+# Python bytecode cache
+__pycache__/
+
+# Local npm cache created by tooling runs
+.tmp-npm-cache/

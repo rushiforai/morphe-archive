@@ -92,11 +92,16 @@ val gboardWuSyncExtensionTasks = listOf(
     project(":extensions:extension").tasks.named("syncExtension"),
     project(":extensions:calculator").tasks.named("syncExtension"),
 )
+val ramblerSyncExtensionTask =
+    project(":extensions:rambler-enhancements").tasks.named("syncExtension")
 val syncExtensionTasks = gboardWuSyncExtensionTasks + listOf(
-    project(":extensions:rambler-enhancements").tasks.named("syncExtension"),
+    ramblerSyncExtensionTask,
 )
 val runtimeAbiOutputDirectories = gboardWuSyncExtensionTasks.map { task ->
     task.map { it.outputs.files.singleFile }
+}
+val ramblerRuntimeAbiOutputDirectory = ramblerSyncExtensionTask.map { task ->
+    task.outputs.files.singleFile
 }
 val compiledPatchClasses = layout.buildDirectory.dir("classes/kotlin/main")
 
@@ -197,9 +202,9 @@ val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
 patches {
     about {
         name = "Rambler Bangla"
-        description = "Unified 60-patch Morphe suite for Gboard 18.5.4: Bengali-first Rambler Lite script policy, phonetic Bangla & multilingual dictation engine, AMOLED Dark Keyboard + Rambler Extras + Hidden Flags (nl-morphe-patches), all Rambler Enhancements, and all Gboard Patches."
+        description = "Unified 68-patch Morphe 2.6 suite for Gboard 18.5.4: Bengali-first Rambler Lite script policy, phonetic Bangla & multilingual dictation engine (RBLM v5 + RBLR v2 + True Viterbi CRFs), AMOLED Dark Keyboard + Rambler Extras + Hidden Flags (nl-morphe-patches), all Rambler Enhancements (with 9 new zero-alloc waveforms, Commit Sweep & procedural Dictation Sounds), PixelBoard 1.4.0 dynamic patches (Unlimited Undo, Unlimited Translate, Inline Spell Checker Chips, TalkBack fix), and all 48 Gboard Patches (v4.7.0)."
         source = "https://github.com/muhib-karim/Rambler-Bangla"
-        author = "muhib-karim (with credits to Gboard-patches by Jason Wu, gboard-rambler-enhancements by abotmaker, and nl-morphe-patches by johninnld)"
+        author = "muhib-karim (with credits to Gboard-patches by Jason Wu, gboard-rambler-enhancements by abotmaker, PixelBoard by Akshay Kadam, and nl-morphe-patches by johninnld)"
         contact = "https://github.com/muhib-karim/Rambler-Bangla/issues"
         website = "https://muhib-karim.github.io/Rambler-Bangla/"
         license = "GPLv3"
@@ -252,6 +257,8 @@ tasks {
         runtimeAbiOutputDirectories.forEach { directory ->
             inputs.dir(directory).withPathSensitivity(PathSensitivity.RELATIVE)
         }
+        inputs.dir(ramblerRuntimeAbiOutputDirectory)
+            .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.dir(compiledPatchClasses)
             .withPathSensitivity(PathSensitivity.RELATIVE)
         doFirst {
@@ -261,6 +268,12 @@ tasks {
                 runtimeAbiOutputDirectories.joinToString(File.pathSeparator) { directory ->
                     directory.get().relativeTo(projectDir).invariantSeparatorsPath
                 },
+            )
+            systemProperty(
+                "rambler.runtimeAbiOutputDirectory",
+                ramblerRuntimeAbiOutputDirectory.get()
+                    .relativeTo(projectDir)
+                    .invariantSeparatorsPath,
             )
             systemProperty(
                 "gboard.compiledPatchClasses",

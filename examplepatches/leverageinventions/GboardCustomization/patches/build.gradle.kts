@@ -1,11 +1,11 @@
 patches {
     about {
-        name = "Gboard Customization Patches"
-        description = "Overrides hardcoded ARGB colors in GboardWu Snippets & Scripts floating panel."
-        source = "https://github.com/leverageinventions/GboardCustomization"
+        name = "GboardTweaks"
+        description = "Custom Gboard patches: KeyShortcut, SwipeSelection, Customization Settings, and more."
+        source = "https://github.com/leverageinventions/GboardTweaks"
         author = "leverageinventions"
-        contact = "https://github.com/leverageinventions/GboardCustomization/issues"
-        website = "https://github.com/leverageinventions/GboardCustomization"
+        contact = "https://github.com/leverageinventions/GboardTweaks/issues"
+        website = "https://github.com/leverageinventions/GboardTweaks"
         license = "GPLv3"
     }
 }

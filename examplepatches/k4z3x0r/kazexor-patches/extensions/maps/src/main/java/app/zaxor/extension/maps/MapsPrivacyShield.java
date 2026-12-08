@@ -63,7 +63,8 @@ public final class MapsPrivacyShield {
                     RECENTS_DISABLED.put(activity, Boolean.TRUE);
                     ZaxorMapsPrefs.recordHit("privacy.recents_blank");
                 }
-            } else if (Boolean.TRUE.equals(RECENTS_DISABLED.remove(activity))) {
+            } else if (!MapsAppLock.isFeatureEnabled(activity)
+                    && Boolean.TRUE.equals(RECENTS_DISABLED.remove(activity))) {
                 setRecentsScreenshotEnabledApi33(activity, true);
             }
         }

@@ -86,14 +86,56 @@ public final class NotificationPrivacyShield {
      * Hooked immediately before Zalo dispatches to {@code NotificationManager.notify}; returns either
      * the original (Mode 0 / Mode 1 / exempt) or a freshly built clean stealth {@link Notification} (Mode 2).
      */
+    private static final ThreadLocal<java.lang.ref.WeakReference<Object>> POST_MODEL_CONTEXT = new ThreadLocal<>();
+
+    /** Fallback entry hook when {@code p3} is a high register ({@code >= 16}) at dispatch site. */
+    public static void enterPostContext(Object notifModel) {
+        if (notifModel == null) {
+            POST_MODEL_CONTEXT.remove();
+        } else {
+            POST_MODEL_CONTEXT.set(new java.lang.ref.WeakReference<>(notifModel));
+        }
+    }
+
+    /** Baked at patch time with {@code Lmyu}'s authoritative CID getter method name (e.g. {@code Q}). */
+    private static String bakedCidGetter() {
+        return "";
+    }
+
+    static String extractCidViaGetter(Object model, String methodName) {
+        if (model == null || methodName == null || methodName.isEmpty()) return null;
+        try {
+            for (Class<?> c = model.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod(methodName);
+                    m.setAccessible(true);
+                    Object val = m.invoke(model);
+                    return val instanceof String ? (String) val : null;
+                } catch (NoSuchMethodException ignored) { }
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static String extractCidFromModel(Object model) {
+        return extractCidViaGetter(model, bakedCidGetter());
+    }
+
     @SuppressWarnings("deprecation")
     public static Notification apply(int notificationId, Notification notification) {
+        java.lang.ref.WeakReference<Object> ref = POST_MODEL_CONTEXT.get();
+        POST_MODEL_CONTEXT.remove();
+        return apply(notificationId, notification, ref != null ? ref.get() : null);
+    }
+
+    @SuppressWarnings("deprecation")
+    public static Notification apply(int notificationId, Notification notification, Object notifModel) {
         if (notification == null) return null;
         try {
             Context context = ZaloEnv.appContext(Patch.NOTIFICATION_PRIVACY_SHIELD);
             int mode = currentMode(context);
             if (context == null) return notification;
-            if (mode != MODE_STEALTH_ALL && isLockedChatNotification(context, notification)) {
+            if (mode != MODE_STEALTH_ALL && isLockedChatNotification(context, notification, notifModel)) {
                 mode = MODE_STEALTH_ALL;
             }
             if (mode == MODE_OFF) return notification;
@@ -137,9 +179,9 @@ public final class NotificationPrivacyShield {
         }
     }
 
-    private static boolean isLockedChatNotification(Context context, Notification notification) {
+    static boolean isLockedChatNotificationExtras(Context context, Notification notification) {
+        if (context == null || notification == null) return false;
         try {
-            if (notification == null) return false;
             String cid = Build.VERSION.SDK_INT >= 26 ? notification.getShortcutId() : null;
             if (cid != null && !cid.isEmpty()
                     && app.zaxor.extension.zalo.passcode.BiometricLock.shouldRedactNotificationForChat(context, cid)) {
@@ -155,6 +197,18 @@ public final class NotificationPrivacyShield {
                     }
                 }
             }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    private static boolean isLockedChatNotification(Context context, Notification notification, Object notifModel) {
+        try {
+            String modelCid = extractCidFromModel(notifModel);
+            if (modelCid != null && !modelCid.isEmpty()
+                    && app.zaxor.extension.zalo.passcode.BiometricLock.shouldRedactNotificationForChat(context, modelCid)) {
+                return true;
+            }
+            return isLockedChatNotificationExtras(context, notification);
         } catch (Throwable ignored) { }
         return false;
     }

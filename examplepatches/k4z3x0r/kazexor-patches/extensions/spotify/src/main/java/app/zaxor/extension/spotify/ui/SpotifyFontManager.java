@@ -3,6 +3,7 @@
 
 package app.zaxor.extension.spotify.ui;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.AssetManager;
@@ -10,6 +11,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -50,6 +52,8 @@ public final class SpotifyFontManager {
     private static volatile Typeface cachedCustomTypeface;
     private static volatile float capturedSystemFontScale = -1f;
     private static volatile boolean appliedFontScaleByUs;
+    private static final long ICON_FLAG_TTL_NANOS = 2_000_000_000L;
+    private static final ThreadLocal<Long> THREAD_LOADING_ICON_FONT_NS = new ThreadLocal<>();
 
     /** Validates TTF/OTF/TTC 4-byte font magic headers before handing files to native Typeface. */
     public static boolean isValidFontMagic(byte[] header) {
@@ -101,6 +105,132 @@ public final class SpotifyFontManager {
                 || lower.contains("glyph")
                 || lower.contains("symbol")
                 || lower.contains("emoji");
+    }
+
+    /**
+     * Called right after Font.Builder(Resources, int) to flag icon/glyph @font resources like spoticon.ttf.
+     * Flag is sticky per builder cycle (cleared on buildCustomFallback/buildTypeface or 2s TTL) so
+     * multi-font FontFamily builds mixing an icon font with a fallback font never clobber icon glyphs.
+     */
+    public static void onFontResourceId(Resources res, int id) {
+        if (res == null) return;
+        try {
+            onFontName(res.getResourceEntryName(id));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Called right after Font.Builder / Typeface.Builder asset/path constructors to flag icon/glyph fonts. */
+    public static void onFontName(String name) {
+        if (isIconOrSymbolFontName(name)) {
+            THREAD_LOADING_ICON_FONT_NS.set(System.nanoTime());
+        }
+    }
+
+    /** Called right after Font.Builder(File) / Typeface.Builder(File) constructors to flag icon/glyph fonts. */
+    public static void onFontFile(File file) {
+        if (file != null) {
+            onFontName(file.getPath());
+        }
+    }
+
+    /** Exposed for unit tests to verify icon-font thread tracking. */
+    public static boolean isThreadLoadingIconFont() {
+        Long ts = THREAD_LOADING_ICON_FONT_NS.get();
+        if (ts == null) return false;
+        if (System.nanoTime() - ts > ICON_FLAG_TTL_NANOS) {
+            THREAD_LOADING_ICON_FONT_NS.remove();
+            return false;
+        }
+        return true;
+    }
+
+    public static void clearThreadIconFontFlag() {
+        THREAD_LOADING_ICON_FONT_NS.remove();
+    }
+
+    private static Typeface applyWeightAndStyle(Typeface custom, Typeface stock) {
+        if (custom == null || stock == null) return custom;
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                return Api28Helper.applyWeightAndStyle(custom, stock);
+            }
+            int style = stock.getStyle();
+            return style != Typeface.NORMAL ? Typeface.create(custom, style) : custom;
+        } catch (Throwable ignored) {
+            return custom;
+        }
+    }
+
+    /**
+     * Direct replacement for Typeface.CustomFallbackBuilder.build() (API 29+, AndroidX/Compose SpotifyMix loader).
+     * Accepts Object so SpotifyFontManager stays 100% API 26 verifier-clean.
+     */
+    public static Typeface buildCustomFallback(Object builder) {
+        boolean isIcon = isThreadLoadingIconFont();
+        THREAD_LOADING_ICON_FONT_NS.remove();
+        Typeface stock = (Build.VERSION.SDK_INT >= 29 && builder != null)
+                ? Api29Helper.buildCustomFallback(builder)
+                : null;
+        if (!isIcon && stock != null) {
+            Typeface custom = resolveTypeface(SpotifySettings.getAppContext());
+            if (custom != null) {
+                return applyWeightAndStyle(custom, stock);
+            }
+        }
+        return stock;
+    }
+
+    /** Direct replacement for Typeface.Builder.build() (API 26–28 SpotifyMix/Encore loader). */
+    public static Typeface buildTypeface(Typeface.Builder builder) {
+        boolean isIcon = isThreadLoadingIconFont();
+        THREAD_LOADING_ICON_FONT_NS.remove();
+        Typeface stock = builder != null ? builder.build() : null;
+        if (!isIcon && stock != null) {
+            Typeface custom = resolveTypeface(SpotifySettings.getAppContext());
+            if (custom != null) {
+                return applyWeightAndStyle(custom, stock);
+            }
+        }
+        return stock;
+    }
+
+    /** Direct replacement for Typeface.createFromFile(File). */
+    public static Typeface createFromFile(File file) {
+        String name = file != null ? file.getPath() : null;
+        if (!isIconOrSymbolFontName(name)) {
+            Typeface custom = resolveTypeface(SpotifySettings.getAppContext());
+            if (custom != null) return custom;
+        }
+        return Typeface.createFromFile(file);
+    }
+
+    /** Direct replacement for Typeface.createFromFile(String). */
+    public static Typeface createFromFile(String path) {
+        if (!isIconOrSymbolFontName(path)) {
+            Typeface custom = resolveTypeface(SpotifySettings.getAppContext());
+            if (custom != null) return custom;
+        }
+        return Typeface.createFromFile(path);
+    }
+
+    private static final class Api28Helper {
+        @SuppressLint("NewApi")
+        static Typeface applyWeightAndStyle(Typeface custom, Typeface stock) {
+            int weight = stock.getWeight();
+            if (weight > 0) {
+                return Typeface.create(custom, weight, stock.isItalic());
+            }
+            int style = stock.getStyle();
+            return style != Typeface.NORMAL ? Typeface.create(custom, style) : custom;
+        }
+    }
+
+    private static final class Api29Helper {
+        @SuppressLint("NewApi")
+        static Typeface buildCustomFallback(Object builder) {
+            return ((Typeface.CustomFallbackBuilder) builder).build();
+        }
     }
 
     /** Direct 1-instruction replacement for Typeface.createFromAsset(AssetManager, String). */

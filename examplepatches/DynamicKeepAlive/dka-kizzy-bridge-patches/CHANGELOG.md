@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/DynamicKeepAlive/dka-kizzy-bridge-patches/compare/v1.0.0...v1.1.0) (2026-12-07)
+
+### ✨ New Features
+
+* Morphe patcher 2.8.2, Morphe Music Discord RPC warning, YouTube placeholders docs ([16b9210](https://github.com/DynamicKeepAlive/dka-kizzy-bridge-patches/commit/16b921032dc5dcd25460dd732093d0a93d561e91))
+
 ## 1.0.0 (2026-12-01)
 
 ### ✨ New Features

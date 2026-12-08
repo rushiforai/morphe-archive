@@ -27,7 +27,7 @@ public final class LocketZodiacSpoofer {
         if (rawSign == null) {
             return 0;
         }
-        String s = rawSign.trim().toLowerCase();
+        String s = rawSign.trim().toLowerCase(java.util.Locale.ROOT);
         switch (s) {
             case "aries": return 325;       // Mar 21 - Apr 19
             case "taurus": return 425;      // Apr 20 - May 20
@@ -49,7 +49,7 @@ public final class LocketZodiacSpoofer {
         if (rawSign == null) {
             return SIGN_AUTO;
         }
-        String s = rawSign.trim().toLowerCase();
+        String s = rawSign.trim().toLowerCase(java.util.Locale.ROOT);
         for (String sign : ALL_SIGNS) {
             if (sign.equals(s)) {
                 return sign;

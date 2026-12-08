@@ -13,7 +13,7 @@ setInApp(typeof window.MorpheApp !== "undefined"); // env.js
 let LIVE = { values: {}, version: "" };
 if (INAPP) {
   document.documentElement.classList.add("inapp");
-  // The editor's flight recorder (Max, Nov 28: the main menu still flashed on the phone after a fix that
+  // The editor's flight recorder (the main menu still flashed on the phone after a fix that
   // passed every check in a desktop browser, so the cause is something only the phone has, and it has to be
   // seen there). window.__trace keeps the last events of the page: every change between the menu page and a
   // screen, every call from the app (Back, the Back gesture), presses, scroll bursts and slow frames, each
@@ -104,15 +104,17 @@ if (INAPP) {
   let liveOk = false;
   const some = o => !!o && typeof o === "object" && Object.keys(o).length > 0;
   try { LIVE = JSON.parse(MorpheApp.state()); liveOk = !!LIVE && some(LIVE.values) && some(LIVE.meta); } catch (e) { /* handled below */ }
-  if (liveOk && LIVE.confirmTitle) window.__confirmTitle = LIVE.confirmTitle; // Morphe's "Do you wish to proceed?", in the app's language
-  // Whether YouTube is light or dark right now, and the phone's Material You accent (Max, Dec 1: every design
+  if (liveOk && LIVE.confirmTitle) ext.confirmTitle = LIVE.confirmTitle; // Morphe's "Do you wish to proceed?", in the app's language
+  // Whether YouTube is light or dark right now, and the phone's Material You accent (every design
   // follows YouTube's theme and accent colours; layout.js ytDark, misc.js youHue). An older app sends neither:
   // the page then follows the phone's light or dark setting, as YouTube does by default.
-  if (LIVE && typeof LIVE.ytDark === "boolean") window.__ytDark = LIVE.ytDark;
-  if (LIVE && LIVE.accent) { const h = hexHue(LIVE.accent); if (h !== null) window.__youHue = h; }
+  if (LIVE && typeof LIVE.ytDark === "boolean") ext.ytDark = LIVE.ytDark;
+  // the colour behind the page (the app's own guess of YouTube's background), worn at once until layout.js sets the exact one
+  if (LIVE && /^#[0-9a-f]{6}$/i.test(LIVE.backdrop || "")) document.documentElement.style.setProperty("--app-bg", LIVE.backdrop);
+  if (LIVE && LIVE.accent) { const h = hexHue(LIVE.accent); if (h !== null) ext.youHue = h; }
   // what the app knows about the phone, for the glass design's device check (glassclass.js): exact RAM, Android's
   // low-RAM flag, the media performance class, the chip. An older app sends none: the page judges by itself.
-  if (LIVE && LIVE.device && typeof LIVE.device === "object") window.__device = LIVE.device;
+  if (LIVE && LIVE.device && typeof LIVE.device === "object") ext.device = LIVE.device;
   if (!liveOk && !MorpheApp.preview) {
     LIVE = { values: {}, version: "" };
     window.MORPHE_STOP = true; // boot.js draws nothing while the app swaps in its regular list
@@ -133,8 +135,8 @@ if (INAPP) {
   // Morphe (reading values, saving, availability, pending changes) the key is translated.
   //   catalogue key -> Morphe's key (RENAMED) and back (BACK)
   const RENAMED = {}, BACK = {};
-  window.__morpheKey = k => RENAMED[k] || k;
-  window.__editorKey = k => BACK[k] || k;
+  ext.morpheKey = k => RENAMED[k] || k;
+  ext.editorKey = k => BACK[k] || k;
   const KIND = { boolean: "switch", enum: "text", string: "text", integer: "number", long: "number", float: "number" };
   function bridgeRenames(cat, skip) {
     const meta = LIVE.meta || {}, values = LIVE.values || {};
@@ -180,7 +182,7 @@ if (INAPP) {
   // Elsewhere the editor only leaves out rows that do nothing on this device (offDevice, a design
   // rule). The App view's stand-in (MorpheApp.preview) keeps the preview's catalogue.
   // A setting whose hiding is partly done by another patch (catalogue "alsoIn", extract_catalogue.py load_also_in;
-  // Max, Dec 3: "Hide movies section" was On and movies stayed on Home, because most of that hiding runs in the
+  // "Hide movies section" was On and movies stayed on Home, because most of that hiding runs in the
   // "Hide ads" patch, which his build may not have). A patch is in this build when one of its rows is; a patch the
   // catalogue has no row of can't be told, so it is never named. "partMissing" lists the patches to name on the card.
   const markPartPatches = (cat, exists) => {
@@ -216,9 +218,9 @@ if (INAPP) {
   // Setting API) wins over the catalogue; the catalogue keeps only preview hints (element,
   // animation, order, grouping). Availability follows Setting.isAvailable(), refreshed after
   // every change (morpheAvailability), instead of the catalogue's copied rules.
-  window.__liveAvail = {};
+  ext.liveAvail = {};
   // Morphe's action rows (not settings): a tap runs the real row in the app, see app-post.js
-  window.__liveActions = new Set(Object.keys(LIVE.meta || {}).filter(k => LIVE.meta[k] && LIVE.meta[k].type === "action"));
+  ext.liveActions = new Set(Object.keys(LIVE.meta || {}).filter(k => LIVE.meta[k] && LIVE.meta[k].type === "action"));
   // A row Morphe draws with a class of its own (button order, a gesture's action, a file or folder
   // picker) holds text in a format of its own, and a plain text field would break it. Morphe flags
   // these rows ("custom"). Where the editor has a control made for the format (the chip list for
@@ -226,28 +228,28 @@ if (INAPP) {
   // is tapped like an action row and opens Morphe's own editor for it. Numbers stay numbers.
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
-  // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list.js orderDialog; Max, Dec 2:
+  // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list-dialogs.js orderDialog;
   // Morphe's white one opened on the phone)
   const opensInMorphe = (k, m, def) => !!m.custom && m.type === "string" && !(Array.isArray(m.entries) && m.entries.length) && !/_buttons_order$/.test(k)
     && (codeLike(String(m.default ?? def ?? "")) && !/_channel_whitelist$/.test(k) || !(String(m.default ?? def ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter|color/.test(k)));
-  // The App view's stand-in plays Morphe's part in availability as the phone does (Max, Dec 2: Left swipe gesture
+  // The App view's stand-in plays Morphe's part in availability as the phone does (Left swipe gesture
   // flashed and restarted its animation on the phone only, "adjust how well it simulates so you can detect issues"):
-  // a row's availability is read from the native map (__liveAvail), never from the catalogue rule directly, and the
+  // a row's availability is read from the native map (ext.liveAvail), never from the catalogue rule directly, and the
   // map changes only when Morphe answers a change, a moment later (app-post.js simAnswer, from the catalogue's own
   // rules and parents, as Setting.isAvailable() has them).
-  window.__simRules = null;
-  // The catalogue's own rule of every row, kept for the guess made at each change (app-post.js __availLive)
-  window.__catRules = {};
+  ext.simRules = null;
+  // The catalogue's own rule of every row, kept for the guess made at each change (app-post.js ext.availLive)
+  ext.catRules = {};
   function simulateAvailability(cat) {
-    window.__simRules = {};
+    ext.simRules = {};
     for (const p of cat.preferences) {
       if (!p.type) continue;
-      __simRules[p.key] = __catRules[p.key] = p.availability || "";
+      ext.simRules[p.key] = ext.catRules[p.key] = p.availability || "";
       // (until the first answer, the opening state: the catalogue's rule, as the app's first state has it)
-      const a = `__liveAvail[${JSON.stringify(p.key)}]`;
-      p.availability = `(${a} === undefined ? (${p.availability || "true"}) : __availLive(${JSON.stringify(p.key)}))`;
+      const a = `ext.liveAvail[${JSON.stringify(p.key)}]`;
+      p.availability = `(${a} === undefined ? (${p.availability || "true"}) : ext.availLive(${JSON.stringify(p.key)}))`;
     }
-    setTimeout(() => window.__simSeed && window.__simSeed(), 0); // (once the values are loaded: app-post.js)
+    setTimeout(() => ext.simSeed && ext.simSeed(), 0); // (once the values are loaded: app-post.js)
   }
   function applyLive(cat) {
     const meta = LIVE.meta || {};
@@ -287,14 +289,14 @@ if (INAPP) {
       // sends them (confirmTitle) is the one to follow, so a question Morphe dropped is dropped here too
       if (typeof LIVE.confirmTitle === "string") { if (m.confirm) p.dialog = m.confirm; else delete p.dialog; }
       if (typeof m.available === "boolean") {
-        __liveAvail[p.key] = m.available; __catRules[p.key] = p.availability || "";
+        ext.liveAvail[p.key] = m.available; ext.catRules[p.key] = p.availability || "";
         // The value comes from the native map; the catalogue rule stays in the text (never
         // evaluated here) so "Needs ..." and "Take me there" can still name the settings involved.
-        // (__availLive: the native value, or the catalogue's guess while Morphe's answer to a change is on its way)
-        const live = `__availLive(${JSON.stringify(p.key)})`;
+        // (ext.availLive: the native value, or the catalogue's guess while Morphe's answer to a change is on its way)
+        const live = `ext.availLive(${JSON.stringify(p.key)})`;
         p.availability = p.availability ? `!(false && (${p.availability})) && ${live}` : live;
       }
-      if (opensInMorphe(p.key, m, p.default)) { p.type = null; p.widget = "Preference"; delete p.entries; __liveActions.add(p.key); }
+      if (opensInMorphe(p.key, m, p.default)) { p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
     }
     // Settings this build has that the catalogue doesn't know: plain rows under Misc, so nothing is hidden.
     for (const [k, m] of Object.entries(meta)) {
@@ -303,11 +305,11 @@ if (INAPP) {
       cat.preferences.push({ key: k, title: m.title || "", summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
         widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
         screen: null, screenTitle: m.screenTitle || null, subScreen: null, subScreenTitle: m.subScreenTitle || null, entries, live: true });
-      if (opensInMorphe(k, m)) __liveActions.add(k);
+      if (opensInMorphe(k, m)) ext.liveActions.add(k);
       // availability as Morphe has it, read through the same rule the known rows use
       if (typeof m.available === "boolean") {
-        __liveAvail[k] = m.available;
-        cat.preferences[cat.preferences.length - 1].availability = `__liveAvail[${JSON.stringify(k)}] !== false`;
+        ext.liveAvail[k] = m.available;
+        cat.preferences[cat.preferences.length - 1].availability = `ext.liveAvail[${JSON.stringify(k)}] !== false`;
       }
     }
   }

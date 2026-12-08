@@ -5,10 +5,11 @@ import app.morphe.patcher.patch.bytecodePatch
 @Suppress("unused")
 val ramblerVoiceOrbPatch = bytecodePatch(
     name = "Rambler Voice Toolbar",
-    description = "Unlocks Gboard's built-in horizontal & vertical Voice Toolbar in the classic " +
-        "grid menu, fixes Rambler+ dictation inside the Voice Toolbar (prevents " +
-        "VoiceKeyboardFacilitator from cancelling VOICE -> RAMBLER transitions), and hides the " +
-        "permanent 'Hold and drag to customize' banner so all toolbar icons fit on one screen " +
+    description = "Adds a movable Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb " +
+        "(drag anywhere on screen, Horizontal or Vertical pill layout, animated perimeter waveform " +
+        "border reacting live to voice RMS & processing states, GTA 5-style hold-and-slide radial " +
+        "selection wheel for languages, expand/full keyboard, and zero bottom popup overlay), " +
+        "replaces Seamless voice typing, and compacts the legacy 4-square grid menu " +
         "(verified on 18.5.4; compatible with newer Gboard builds).",
     default = true,
 ) {

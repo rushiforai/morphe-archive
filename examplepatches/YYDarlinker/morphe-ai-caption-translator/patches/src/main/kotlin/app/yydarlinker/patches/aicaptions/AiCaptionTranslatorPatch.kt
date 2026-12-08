@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.patch.PatchException
 import app.yydarlinker.patches.shared.Constants.YOUTUBE
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -70,9 +70,17 @@ val aiCaptionTranslatorPatch = patch(
         TimedTextUrlFingerprint.apply {
             val index = instructionMatches.first().index
             val request = method.getInstruction<FiveRegisterInstruction>(index)
+            val target = checkNotNull(request.call())
+            if (target.definingClass != "Lorg/chromium/net/CronetEngine;") {
+                val wrapper = classDefBy(target.definingClass).methods.filter { it.id() == target.id() }
+                    .unique("official caption request wrapper")
+                if (wrapper.code().count { it.call()?.id() == CRONET_BUILDER } != 1) {
+                    throw PatchException("AI captions: official caption request wrapper does not call Cronet")
+                }
+            }
             val engine = request.registerC
             val url = request.registerD
-            method.addInstruction(
+            method.addInstructionsAtControlFlowLabel(
                 index, "invoke-static { v$engine, v$url }, $HOOK->onTimedTextRequest(Ljava/lang/Object;Ljava/lang/String;)V",
             )
         }
@@ -111,8 +119,6 @@ private fun installPlaybackClock() {
             instruction.registerCount == 2 && instruction.registerD == instruction.registerC + 1 -> instruction.registerC
         else -> throw PatchException("AI captions: official playback clock does not pass a contiguous long")
     }
-    // Replace the labeled invoke so incoming branches cannot bypass the observation. Both calls
-    // receive the same untouched long, before any official listener can change the player state.
-    caller.replaceInstruction(index, "invoke-static/range {v$start .. v${start + 1}}, $HOOK->onVideoTime(J)V")
-    caller.addInstruction(index + 1, "invoke-static/range {v$start .. v${start + 1}}, ${clock.id()}")
+    // Observe the same timestamp before dispatch to the official listeners.
+    caller.addInstructionsAtControlFlowLabel(index, "invoke-static/range {v$start .. v${start + 1}}, $HOOK->onVideoTime(J)V")
 }

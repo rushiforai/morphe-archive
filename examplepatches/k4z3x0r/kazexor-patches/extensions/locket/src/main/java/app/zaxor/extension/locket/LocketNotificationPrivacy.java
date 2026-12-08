@@ -101,11 +101,20 @@ public final class LocketNotificationPrivacy {
                 LocketPatchesLogger.debug("NotifPrivacy", "Applied full stealth mask to notification");
                 return masked;
             }
-            // In Lockscreen-only mode, always keep the original unlocked notification intact and attach
-            // the redacted publicVersion with VISIBILITY_PRIVATE so unlocked content is never destroyed.
-            original.visibility = Notification.VISIBILITY_PRIVATE;
+            // On stock Android 11-16, lock_screen_allow_private_notifications defaults to 1, which causes
+            // SystemUI to ignore VISIBILITY_PRIVATE + publicVersion once the screen locks after arrival.
+            // Check that setting unconditionally (independent of isKeyguardLocked):
+            //   - if locked right now with unredacted system lockscreen -> direct masked notification
+            //   - otherwise set VISIBILITY_SECRET when OS allows private lockscreen previews, or
+            //     VISIBILITY_PRIVATE + publicVersion when OS redacts private notifications on lockscreen.
+            boolean osAllowsPrivate = isOsLockScreenPrivateAllowed(context);
+            if (isKeyguardCurrentlyLocked(context) && osAllowsPrivate) {
+                LocketPatchesLogger.debug("NotifPrivacy", "Locked with system redaction off; applied direct lockscreen mask");
+                return masked;
+            }
+            original.visibility = osAllowsPrivate ? Notification.VISIBILITY_SECRET : Notification.VISIBILITY_PRIVATE;
             original.publicVersion = masked;
-            LocketPatchesLogger.debug("NotifPrivacy", "Attached private lockscreen shield to notification");
+            LocketPatchesLogger.debug("NotifPrivacy", "Attached lockscreen shield vis=" + original.visibility);
             return original;
         } catch (Throwable ex) {
             LocketPatchesLogger.warn("NotifPrivacy", "Sanitize error: " + ex.getClass().getSimpleName());
@@ -116,20 +125,24 @@ public final class LocketNotificationPrivacy {
         }
     }
 
-    private static boolean isLockedWithUnredactedSystemLockscreen(Context context) {
+    private static boolean isKeyguardCurrentlyLocked(Context context) {
         try {
             KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
-            if (km == null || !km.isKeyguardLocked()) {
-                return false;
-            }
-            int allowPrivate = Settings.Secure.getInt(
+            return km != null && km.isKeyguardLocked();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isOsLockScreenPrivateAllowed(Context context) {
+        try {
+            return Settings.Secure.getInt(
                     context.getContentResolver(),
                     "lock_screen_allow_private_notifications",
                     1
-            );
-            return allowPrivate != 0;
+            ) != 0;
         } catch (Throwable ignored) {
-            return false;
+            return true;
         }
     }
 

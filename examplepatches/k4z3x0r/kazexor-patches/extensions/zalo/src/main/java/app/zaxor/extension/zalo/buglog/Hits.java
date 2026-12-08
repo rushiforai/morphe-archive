@@ -66,6 +66,10 @@ public final class Hits {
         ZaxorLog.hit(Patch.DRIVE_BACKUP_VIA_MICROG);
     }
 
+    public static void googleMapsViaMicrog() {
+        ZaxorLog.hit(Patch.GOOGLE_MAPS_VIA_MICROG);
+    }
+
     public static void hideBusinessBoxInMessages() {
         ZaxorLog.hit(Patch.HIDE_BUSINESS_BOX_IN_MESSAGES);
     }
@@ -516,5 +520,17 @@ public final class Hits {
 
     public static void perContactSounds() {
         ZaxorLog.hit(Patch.PER_CONTACT_SOUNDS);
+    }
+
+    public static void localMessageReminders() {
+        ZaxorLog.hit(Patch.LOCAL_MESSAGE_REMINDERS);
+    }
+
+    public static void mediaInfo() {
+        ZaxorLog.hit(Patch.MEDIA_INFO);
+    }
+
+    public static void chatFocusReader() {
+        ZaxorLog.hit(Patch.CHAT_FOCUS_READER);
     }
 }

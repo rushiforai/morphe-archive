@@ -164,6 +164,7 @@ val shortTimeControlsPatch = bytecodePatch(
         // shape picks the class.
         if (CustomTimeSelectorFingerprint.matchOrNull() == null) {
             val gamesetup = listOf(
+                "Lcom/chess/features/gamesetup/compose/f;",
                 "Lcom/chess/features/gamesetup/compose/g;",
                 "Lcom/chess/features/gamesetup/compose/h;",
                 "Lcom/chess/features/gamesetup/compose/i;",

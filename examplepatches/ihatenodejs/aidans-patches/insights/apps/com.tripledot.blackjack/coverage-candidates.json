@@ -1,0 +1,97 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/blackjack/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 62,
+            "start": 55
+          },
+          "note": "Documentation describes the six analytics and attribution SDKs.",
+          "path": "docs/blackjack/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-tripledot-blackjack-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.tripledot.blackjack",
+      "patchId": "Remove Tracking and Analytics",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents Tripledot, Firebase, Adjust, AppsFlyer and Unity analytics; compiled metadata declares Remove Tracking and Analytics for 2.23.01. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "2.23.01",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "advertising",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package and version.",
+          "path": "docs/blackjack/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 48,
+            "start": 48
+          },
+          "note": "Documentation describes the IronSource mediation surface.",
+          "path": "docs/blackjack/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-tripledot-blackjack-002",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.tripledot.blackjack",
+      "patchId": "Remove Ads",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents IronSource mediation and rewarded advertising; compiled metadata declares Remove Ads for 2.23.01. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "2.23.01",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.tripledot.blackjack",
+  "schemaVersion": 1
+}

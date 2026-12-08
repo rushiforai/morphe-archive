@@ -5,11 +5,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.argumentRegister
 import app.morphe.util.getFreeRegisterProvider
 import app.morphe.util.getReference
 import app.morphe.util.implementationOrPatchException
-import app.morphe.util.numberOfParameterRegisters
 import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -18,6 +18,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.onlynazril.patches.shared.Constants.COMPATIBILITY_TIKTOK
 import app.onlynazril.patches.tiktok.shared.ApplicationOnCreateFingerprint
+import app.onlynazril.patches.tiktok.shared.FeedCellTouchDispatchFingerprint
+import app.onlynazril.patches.tiktok.shared.parameterLabel
+import app.onlynazril.patches.tiktok.shared.returnIndexesDescending
 
 private const val HANDLE_DELEGATE = "Lapp/onlynazril/extension/tiktok/HandleDelegate;"
 private const val HANDLE_COPY = "Lapp/onlynazril/extension/tiktok/HandleCopy;"
@@ -31,37 +34,13 @@ private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val MENTION_TEXT = "Lapp/onlynazril/extension/tiktok/MentionText;"
 
 /**
- * Runs `body` at the method's first instruction with the first [count] parameters in v0, v1, …
+ * Runs [body] at the method's first instruction with `this` in v0.
  *
- * `move-object/from16` covers parameters above v15, and those locals are free at the first
- * instruction: parameters live in the last registers and a local cannot be read before it is
- * written. The error is explicit when the method has too few locals to borrow.
+ * `move-object/from16` covers a receiver above v15, and v0 is free at the first instruction: a local
+ * cannot be read before it is written. The error is explicit when the method has none to borrow.
  */
-private fun MutableMethod.injectWithParameters(count: Int, body: String) {
-    val implementation = implementationOrPatchException("Handle")
-    if (implementation.registerCount - numberOfParameterRegisters < count) {
-        throw PatchException(
-            "Handle: ${definingClass}->${name} has no room for $count borrowed locals.",
-        )
-    }
-    val moves = (0 until count).joinToString("\n") { "move-object/from16 v$it, p${it + 1}" }
-    addInstructions(
-        0,
-        """
-            $moves
-            $body
-        """.trimIndent(),
-    )
-}
-
-/** Same, for the instance itself (`this` in v0). */
 private fun MutableMethod.injectWithThis(body: String) {
-    val registers = implementationOrPatchException("Handle").registerCount
-    if (registers <= numberOfParameterRegisters) {
-        throw PatchException(
-            "Handle: ${definingClass}->${name} has no local register to borrow for an injection.",
-        )
-    }
+    requireLocals("Handle", 1)
     addInstructions(
         0,
         """
@@ -73,12 +52,7 @@ private fun MutableMethod.injectWithThis(body: String) {
 
 /** Same, with `this` in v0 and the first parameter in v1. */
 private fun MutableMethod.injectWithThisAndFirst(body: String) {
-    val implementation = implementationOrPatchException("Handle")
-    if (implementation.registerCount - numberOfParameterRegisters < 1) {
-        throw PatchException(
-            "Handle: ${definingClass}->${name} has no room to borrow a local for the parameter.",
-        )
-    }
+    requireLocals("Handle", 1)
     addInstructions(
         0,
         """
@@ -99,21 +73,13 @@ private fun MutableMethod.injectWithThisAndFirst(body: String) {
  * again, so borrowing them is safe.
  */
 private fun MutableMethod.injectBeforeReturns(body: String) {
-    val implementation = implementationOrPatchException("Handle")
-    if (implementation.registerCount - numberOfParameterRegisters < 1) {
-        throw PatchException(
-            "Handle: ${definingClass}->${name} has no room to borrow a local for the parameter.",
-        )
-    }
-    val returns = implementation.instructions
-        .withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_VOID }
-        .map { it.index }
+    requireLocals("Handle", 1)
+    val returns = returnIndexesDescending("Handle", Opcode.RETURN_VOID)
     if (returns.isEmpty()) {
         throw PatchException("Handle: ${definingClass}->${name} has no return-void to hook.")
     }
     // Highest index first: inserting shifts everything after it.
-    for (index in returns.reversed()) {
+    for (index in returns) {
         addInstructions(
             index,
             """
@@ -148,26 +114,19 @@ val tiktokHandlePatch = bytecodePatch(
     extendWith("extensions/tiktok.mpe")
 
     execute {
-        // Feed bridge: hands the binder's own VideoItemParams (p2) over, so the region is read
-        // from the item being rendered instead of from a ThreadLocal another thread may have set.
+        // Feed bridge: hands the binder's own VideoItemParams over, so the region is read from the
+        // item being rendered instead of from a ThreadLocal another thread may have set.
+        val item = VideoAuthorInfoVMBinderFingerprint.method.parameterLabel(1)
         VideoAuthorInfoVMBinderFingerprint.method.addInstructions(
             0,
-            """
-                invoke-static {p2}, $BIND_BRIDGE->onBind(Ljava/lang/Object;)V
-            """.trimIndent(),
+            "invoke-static {$item}, $BIND_BRIDGE->onBind(Ljava/lang/Object;)V",
         )
 
         // Comment binds mark the surface themselves. The renderer used to walk the stack for every
         // name to tell a comment from the feed, and that walk was the comment list's scroll cost.
         CommentCellBindFingerprint.methodOrNull?.let { bind ->
             bind.addInstructions(0, "invoke-static {}, $BIND_BRIDGE->enterComments()V")
-            val returns = bind.implementationOrPatchException("Handle")
-                .instructions
-                .withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }
-                .map { it.index }
-                .sortedDescending()
-            for (index in returns) {
+            for (index in bind.returnIndexesDescending("Handle", Opcode.RETURN_VOID)) {
                 bind.addInstructions(index, "invoke-static {}, $BIND_BRIDGE->leaveComments()V")
             }
         }
@@ -351,20 +310,21 @@ val tiktokHandlePatch = bytecodePatch(
         // A mention is built from the stamped name and then prefixed with the app's own "@". The
         // stamp already carries one, so drop it here and let the composer put back the single "@":
         // without this the inserted mention reads "@@handle".
+        val mentionedName = CommentMentionFingerprint.method.parameterLabel(1)
         CommentMentionFingerprint.method.addInstructions(
             0,
             """
-                move-object/from16 v0, p2
+                move-object/from16 v0, $mentionedName
                 invoke-static {v0}, $MENTION_TEXT->withoutLeadingAt(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v0
-                move-object/from16 p2, v0
+                move-object/from16 $mentionedName, v0
             """.trimIndent(),
         )
 
         // The cell root's own touch dispatch is where long-press speed-up lives. A touch that
         // started on the name goes straight to the normal dispatch instead, so holding the handle
         // copies it without starting the 2x playback.
-        val touch = VideoViewCellRootTouchFingerprint.methodOrNull
+        val touch = FeedCellTouchDispatchFingerprint.methodOrNull
             ?: throw PatchException("Handle: the feed cell root's touch dispatch was not found.")
         val touchSuper = classDefByOrNull(touch.definingClass)?.superclass
             ?: throw PatchException("Handle: ${touch.definingClass} has no superclass to dispatch to.")

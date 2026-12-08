@@ -1,0 +1,38 @@
+name: Issue assign
+
+# Assigns the repository owner to issues opened or reopened by other users,
+# when the issue has no assignee yet. Issues of the owner and of bots are skipped.
+#
+# Kept apart from issue_triage.yml, so it works without Claude and
+# leaves the files that come from the patches template untouched.
+#
+# To turn it off: Actions tab > Issue assign > "..." menu > Disable workflow.
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  assign:
+    name: Assign owner
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.issue.user.login != github.repository_owner &&
+      github.event.issue.user.type != 'Bot' &&
+      github.event.issue.assignees[0] == null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Assign owner
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.issue.number;
+            const assignee = context.repo.owner;
+            await github.rest.issues.addAssignees({ owner, repo, issue_number, assignees: [assignee] });
+            core.info(`Assigned ${assignee} to #${issue_number}`);

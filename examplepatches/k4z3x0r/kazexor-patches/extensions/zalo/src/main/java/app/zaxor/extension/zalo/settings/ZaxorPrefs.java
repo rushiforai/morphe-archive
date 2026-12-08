@@ -398,15 +398,92 @@ public final class ZaxorPrefs {
     public static final String MESSAGE_SHIELD_BLUR_DP = "message_shield_blur_dp";
     /** Automatically re-engage Message Shield blur whenever returning to Zalo from background; default off. */
     public static final String MESSAGE_SHIELD_AUTO_RESUME = "message_shield_auto_resume";
+    /** Confirm Send Guard child: also prompt before sending photos, videos, files, and voice notes; default on. */
+    public static final String SEND_GUARD_MEDIA_VOICE = "send_guard_media_voice";
+    /** Enable local per-account scheduled message reminders with composer auto-prefill; default on. */
+    public static final String LOCAL_MESSAGE_REMINDERS = "local_message_reminders";
+    /** Enable Media Size & Resolution Info in message menu & viewer; default on. */
+    public static final String MEDIA_INFO_ENABLED = "media_info_enabled";
+    /** Child of {@link #MEDIA_INFO_ENABLED}: show live resolution/size badge in full-screen media viewer; default on. */
+    public static final String MEDIA_INFO_VIEWER_BADGE = "media_info_viewer_badge";
+    /** Opt-in floating Focus Reader & Quick-Jump pill inside ChatView; default off. */
+    public static final String CHAT_FOCUS_READER = "chat_focus_reader";
+    /** Child of {@link #CHAT_FOCUS_READER}: also hide top chat header while Focus Reader is active; default off. */
+    public static final String CHAT_FOCUS_HIDE_HEADER = "chat_focus_hide_header";
+    /** Child of {@link #CHAT_FOCUS_READER}: show quick jump up/down buttons alongside Focus Reader; default on. */
+    public static final String CHAT_QUICK_JUMP = "chat_quick_jump";
+    /** Global Master Pause: temporarily pauses non-security Zalo X0R tweaks (Biometric Lock stays immune). */
+    public static final String MASTER_PAUSE = "zaxor_master_pause";
+    /** In-app UI language override for Zalo X0R: "" (Auto), "vi" (Tiếng Việt), "tr" (Türkçe), or "en" (English). */
+    public static final String LANGUAGE_OVERRIDE = "zaxor_language_override";
     public static final String SAVED_ONLINE_SHARING = "saved_online_sharing";
 
     public static SharedPreferences of(Context context) {
         return context.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
+    /** Security-boundary & diagnostic keys immune to Global Master Pause. */
+    public static boolean isPauseImmuneKey(String key) {
+        if (key == null) return false;
+        return MASTER_PAUSE.equals(key)
+            || HIDE_IN_RECENTS.equals(key)
+            || BUG_LOG_DETAILED.equals(key)
+            || BUG_LOG_OFF.equals(key)
+            || BUG_LOG_EXIT_SEEN.equals(key)
+            || key.startsWith("biometric_lock_");
+    }
+
+    public static boolean isMasterPaused(Context context) {
+        if (context == null) return false;
+        try {
+            return of(context).getBoolean(MASTER_PAUSE, false);
+        } catch (ClassCastException wrongType) {
+            return false;
+        }
+    }
+
+    public static void setMasterPaused(Context context, boolean paused) {
+        if (context == null) return;
+        of(context).edit().putBoolean(MASTER_PAUSE, paused).commit();
+        try {
+            app.zaxor.extension.zalo.messages.FastNotifications.invalidateCache();
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.messages.CleanChatList.invalidateCache();
+        } catch (Throwable ignored) { }
+    }
+
+    public static String normalizeLanguageOverride(String raw) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty() || "auto".equalsIgnoreCase(trimmed)) return "";
+        String canon = app.zaxor.aurora.AuroraGlobalStrings.canonicalize(trimmed);
+        return canon != null ? canon : "";
+    }
+
+    public static String languageOverride(Context context) {
+        if (context == null) return "";
+        try {
+            return normalizeLanguageOverride(of(context).getString(LANGUAGE_OVERRIDE, ""));
+        } catch (ClassCastException wrongType) {
+            return "";
+        }
+    }
+
+    /** Reads the raw persisted boolean option bypassing Master Pause (for Settings UI, snapshots, and reset). */
+    public static boolean rawBool(Context context, String key, boolean fallback) {
+        if (context == null) return fallback;
+        try {
+            return of(context).getBoolean(key, fallback);
+        } catch (ClassCastException wrongType) {
+            return fallback;
+        }
+    }
+
     /** Reads a boolean option; a missing context means off, and a mismatched stored type returns {@code fallback}. */
     public static boolean bool(Context context, String key, boolean fallback) {
         if (context == null) return false;
+        if (!isPauseImmuneKey(key) && isMasterPaused(context)) return false;
         try {
             return of(context).getBoolean(key, fallback);
         } catch (ClassCastException wrongType) {

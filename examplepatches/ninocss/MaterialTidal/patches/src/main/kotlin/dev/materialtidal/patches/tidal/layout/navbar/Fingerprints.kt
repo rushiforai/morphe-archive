@@ -1,8 +1,10 @@
 package dev.materialtidal.patches.tidal.layout.navbar
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
 
 internal object AppScaffoldOuterFingerprint : Fingerprint(
     returnType = "V",
@@ -16,23 +18,19 @@ internal object AppScaffoldInnerFingerprint : Fingerprint(
     filters = listOf(
         string("com.tidal.android.feature.appscaffold.ui.composable.AppScaffold (AppScaffold.kt:206)"),
         methodCall(
+            opcode = Opcode.INVOKE_STATIC,
             name = "d",
-            parameters = listOf("Lwha;"),
+            parameters = listOf("L"),
             returnType = "J",
         ),
     ),
 )
 
-internal object AppScaffoldShapesClinitFingerprint : Fingerprint(
-    definingClass = "Lqj0;",
-    name = "<clinit>",
-    returnType = "V",
-)
-
 internal object TabBarComposableFingerprint : Fingerprint(
+    parameters = listOf("L", "L", "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I"),
     returnType = "V",
     filters = listOf(
-        string("com.tidal.android.feature.appscaffold.ui.composable.TabBar (TabBar.kt:69)"),
+        string("com.tidal.android.feature.appscaffold.ui.composable.TabBar (TabBar.kt:", StringComparisonType.STARTS_WITH),
     ),
 )
 

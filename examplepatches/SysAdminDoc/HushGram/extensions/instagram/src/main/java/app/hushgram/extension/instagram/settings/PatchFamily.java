@@ -86,8 +86,10 @@ public enum PatchFamily {
             Settings.HIDE_STORY_COMMENTS),
     STORY_BUTTONS_ROOM(FamilyNames.STORY_BUTTONS_ROOM, "storyButtonsRoom", null, Settings.KEEP_STORY_BUTTONS_BELOW,
             Settings.STORY_CONTROLS_OFF_STORY, Settings.STORY_PROGRESS_ABOVE_NAME),
-    STORY_FONTS(FamilyNames.STORY_FONTS, "storyFonts", null, Settings.STORY_FONTS, Settings.STORY_EMOJI),
-    SHARED_POST_LOOK(FamilyNames.SHARED_POST_LOOK, "sharedPostLook", null, Settings.IOS_SHARED_POST_LOOK),
+    STORY_FONTS(FamilyNames.STORY_FONTS, "storyFonts", null, Settings.STORY_FONTS, Settings.STORY_EMOJI,
+            Settings.STORY_FONT_STICKERS),
+    SHARED_POST_LOOK(FamilyNames.SHARED_POST_LOOK, "sharedPostLook", null, Settings.IOS_SHARED_POST_LOOK,
+            Settings.IOS_SHARED_POST_FONT),
     STORY_UPLOAD_QUALITY(FamilyNames.STORY_UPLOAD_QUALITY, "storyUploadQuality", null, Settings.UPLOAD_STORIES_AT_FULL_QUALITY),
     FEED_SOUND(FamilyNames.FEED_SOUND, "feedSound", null, Settings.START_FEED_VIDEOS_WITH_SOUND,
             Settings.START_FEED_VIDEOS_ON_SILENT, Settings.START_FEED_VIDEOS_MUTED),
@@ -147,7 +149,7 @@ public enum PatchFamily {
             Settings.HIDE_PLUS_DRAW, Settings.MOVE_TO_PLUS_MENU),
     GLASS_CHAT(FamilyNames.GLASS_CHAT, "glassChat", null, Settings.GLASS_CHAT, Settings.GLASS_CHAT_TOP_BAR,
             Settings.GLASS_STORY_REPLY_BOX, Settings.GLASS_CHAT_BUTTONS, Settings.HELD_MESSAGE_BLUR,
-            Settings.CHAT_BACKGROUND, Settings.GLASS_SOFT_FADE, Settings.GLASS_CHAT_NAME_SHADOW),
+            Settings.CHAT_BACKGROUND, Settings.GLASS_SOFT_FADE, Settings.GLASS_CHAT_NAME_SHADOW, Settings.GLASS_CHAT_BOX_RIM),
     CENTER_CHAT_NAME(FamilyNames.CENTER_CHAT_NAME, "centerChatName", null, Settings.CENTER_CHAT_NAME),
     CHAT_BUBBLES(FamilyNames.CHAT_BUBBLES, "chatBubbles", null, Settings.CHAT_BUBBLES),
     ASK_BEFORE_LIKE(FamilyNames.ASK_BEFORE_LIKE, "askBeforeLike", null, Settings.ASK_BEFORE_LIKE),
@@ -161,7 +163,8 @@ public enum PatchFamily {
             Settings.HIDE_MUTED_STORIES, Settings.HIDE_PAGE_STORIES, Settings.STOP_LOADING_STORIES,
             Settings.HIDE_STORIES_TRAY, Settings.KEEP_TRAY_IN_FEED, Settings.HIDE_MUSIC_CARD, Settings.HIDE_STORY_SUGGESTIONS,
             Settings.HIDE_ADD_YOURS_CARDS, Settings.FILTER_TRAY_BY_BADGE),
-    STORY_RING(FamilyNames.STORY_RING, "storyRingSize", null, Settings.STORY_RING, Settings.HIDE_OTHER_STORY_RINGS),
+    STORY_RING(FamilyNames.STORY_RING, "storyRingSize", null, Settings.STORY_RING, Settings.HIDE_OTHER_STORY_RINGS,
+            Settings.HIDE_HIGHLIGHT_RINGS),
     STORY_PROGRESS_BAR(FamilyNames.STORY_PROGRESS_BAR, "storyProgressBar", null, Settings.THICKER_STORY_BAR),
     STORY_SEEK_BAR(FamilyNames.STORY_SEEK_BAR, "storySeekBar", null, Settings.STORY_SEEK_BAR),
     STORY_SPEED(FamilyNames.STORY_SPEED, "storySpeed", null, Settings.STORY_SPEED_BUTTON, Settings.STORY_SPEED_IN_MENU,
@@ -171,7 +174,7 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_POSTS, Settings.HIDE_THREADS_POSTS, Settings.HIDE_FEED_SURVEYS,
             Settings.HIDE_FEED_STORY_ROWS, Settings.HIDE_FEED_SHOPPING, Settings.HIDE_FEED_INTEREST, Settings.HIDE_REEL_INTEREST, Settings.HIDE_CAUGHT_UP_CARD, Settings.HIDE_CHANNEL_JOIN_BAR, Settings.HIDE_FEED_VIDEOS,
             Settings.HIDE_FEED_PHOTOS, Settings.HIDE_FEED_CAROUSELS, Settings.HIDE_FEED_LIKED, Settings.HIDE_FEED_PROFESSIONAL,
-            Settings.HIDDEN_IN_FAVORITES),
+            Settings.HIDDEN_IN_FAVORITES, Settings.HIDDEN_KEEP_REELS, Settings.HIDDEN_KEEP_POSTS),
     HOME_FEED(FamilyNames.HOME_FEED, "homeFeed", null, Settings.HIDE_HOME_FEED),
     FOLLOWING_FEED(FamilyNames.FOLLOWING_FEED, "followingFeed", null, Settings.START_ON_FOLLOWING,
             Settings.START_ON_FAVORITES, Settings.ONLY_FOLLOWING, Settings.LOGO_ON_FOLLOWING, Settings.FOLLOWING_FALLBACK, Settings.FOLLOWING_MIX, Settings.FAVORITES_TAB_BAR),
@@ -186,14 +189,16 @@ public enum PatchFamily {
             Settings.HIDE_META_AI_STORY_CREDIT),
     EXPLORE_GRID(FamilyNames.EXPLORE_GRID, "exploreGrid", null, Settings.HIDE_EXPLORE_GRID,
             Settings.HIDE_SEARCH_SUGGESTIONS, Settings.HIDE_SEARCH_RECOMMENDATIONS, Settings.HIDE_EXPLORE_TALL_REELS,
-            Settings.HIDE_EXPLORE_WIDE_VIDEOS, Settings.FILTER_SEARCH_BY_DATE),
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS, Settings.FILTER_SEARCH_BY_DATE, Settings.SEARCH_ACCOUNTS_FIRST,
+            Settings.SEARCH_DATE_BUTTON),
     RECENT_SEARCHES(FamilyNames.RECENT_SEARCHES, "recentSearches", null, Settings.DONT_SAVE_RECENT_SEARCHES),
     ALL_RECENT_SEARCHES(FamilyNames.ALL_RECENT_SEARCHES, "allRecentSearches", null, Settings.SHOW_ALL_RECENT_SEARCHES,
             Settings.HIDE_SEARCH_RECENT_STORIES),
     EXPLORE_MENU(FamilyNames.EXPLORE_MENU, "exploreMenu", null,
             Settings.EXPLORE_WITHOUT_PERSONALIZATION, Settings.HIDE_EXPLORE_MENU),
     SEARCH_MAP(FamilyNames.SEARCH_MAP, "searchMap", null, Settings.SEARCH_MAP_BUTTON),
-    NOTES_ROW(FamilyNames.NOTES_ROW, "notesRow", null, Settings.HIDE_NOTES_ROW, Settings.HIDE_NOTES_MAP),
+    NOTES_ROW(FamilyNames.NOTES_ROW, "notesRow", null, Settings.HIDE_NOTES_ROW, Settings.HIDE_NOTES_MAP,
+            Settings.SKIP_MAP_INTRO),
     SPLIT_NOTES_ROW(FamilyNames.SPLIT_NOTES_ROW, "splitNotesRow", null, Settings.SPLIT_NOTES_ROW),
     INBOX_TABS(FamilyNames.INBOX_TABS, "inboxTabs", null, Settings.INBOX_TABS),
     INBOX_SEARCH(FamilyNames.INBOX_SEARCH, "inboxSearch", null, Settings.HIDE_INBOX_SEARCH),
@@ -216,22 +221,23 @@ public enum PatchFamily {
             Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND, Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
             Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
             Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES,
-            Settings.GLASS_MENUS),
+            Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS, Settings.TOASTS_ABOVE_TAB_BAR),
     FULL_SCREEN_BARS(FamilyNames.FULL_SCREEN_BARS, "fullScreenBars", null, Settings.FULL_SCREEN_REELS,
             Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.HIDE_REEL_COVER, Settings.FULL_SCREEN_HOME,
             Settings.FULL_SCREEN_MESSAGES,
             Settings.FILL_STORY_SCREEN, Settings.FULL_SCREEN_STORIES, Settings.FULL_SCREEN_EXPLORE,
-            Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR),
+            Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR, Settings.SEE_THROUGH_STATUS_BAR_REELS),
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
             Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS,
             Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED),
     STOP_HEARTBEAT(FamilyNames.STOP_HEARTBEAT, "stopHeartbeat", null, Settings.STOP_HEARTBEAT,
             Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN,
             Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
-    REFRESH_RATE(FamilyNames.REFRESH_RATE, "refreshRate", null, Settings.HIGHEST_REFRESH_RATE, Settings.MATCH_VIDEO_FRAME_RATE),
+    REFRESH_RATE(FamilyNames.REFRESH_RATE, "refreshRate", null, Settings.HIGHEST_REFRESH_RATE, Settings.MATCH_VIDEO_FRAME_RATE,
+            Settings.SMOOTH_VIDEO_PLAYBACK),
     EMOJI_STYLE(FamilyNames.EMOJI_STYLE, "emojiStyle", null, Settings.NOTO_EMOJI),
     ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", null, Settings.ACCENT_COLOR, Settings.ACCENT_BADGES,
-            Settings.ACCENT_ICONS, Settings.ACCENT_TEXT, Settings.ACCENT_SUBTEXT, Settings.ACCENT_REELS, Settings.ACCENT_PILLS, Settings.ACCENT_RINGS,
+            Settings.ACCENT_ICONS, Settings.ACCENT_TEXT, Settings.ACCENT_SUBTEXT, Settings.ACCENT_REELS, Settings.ACCENT_REEL_TEXT, Settings.ACCENT_PILLS, Settings.ACCENT_RINGS,
             Settings.ACCENT_RINGS_SOLID,
             Settings.ACCENT_BACKGROUNDS, Settings.CLASSIC_COLORS),
     LAUNCH_SCREEN(FamilyNames.LAUNCH_SCREEN, "launchScreen", null, Settings.LAUNCH_SCREEN, Settings.LAUNCH_SCREEN_ACCENT),
@@ -243,10 +249,11 @@ public enum PatchFamily {
     HDR_BOOST(FamilyNames.HDR_BOOST, "hdrBoost", null, Settings.TURN_OFF_HDR_BOOSTS),
     HDR_PHOTOS(FamilyNames.HDR_PHOTOS, "hdrPhotos", null, Settings.KEEP_HDR_ON_PHOTO_UPLOADS),
     HDR_VIDEOS(FamilyNames.HDR_VIDEOS, "hdrVideos", null, Settings.KEEP_HDR_ON_VIDEO_UPLOADS),
-    STOP_LOOPING(FamilyNames.STOP_LOOPING, "stopLooping", null, Settings.STOP_VIDEO_LOOPING),
+    STOP_LOOPING(FamilyNames.STOP_LOOPING, "stopLooping", null, Settings.STOP_VIDEO_LOOPING, Settings.REPLAY_BUTTON),
     BACKGROUND_PLAY(FamilyNames.BACKGROUND_PLAY, "backgroundPlay", null, Settings.KEEP_PLAYING_IN_BACKGROUND,
             Settings.REELS_PICTURE_IN_PICTURE, Settings.REELS_PIP_PLAY_BUTTON, Settings.REELS_PIP_SKIP_BUTTONS,
-            Settings.REELS_PIP_STILLS, Settings.STORIES_PICTURE_IN_PICTURE, Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF),
+            Settings.REELS_PIP_STILLS, Settings.REELS_PIP_KEEP_PLAYING, Settings.STORIES_PICTURE_IN_PICTURE,
+            Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF),
     MEDIA_CACHE(FamilyNames.MEDIA_CACHE, "mediaCache", null, Settings.CLEAR_MEDIA_CACHE),
     FRIENDSHIP_STATUS(FamilyNames.FRIENDSHIP_STATUS, "friendshipStatus", null, Settings.SHOW_FRIENDSHIP_STATUS,
             Settings.MARK_FOLLOWING_LIST, Settings.FOLLOW_MARK_ON_PICTURE, Settings.FRIENDSHIP_STATUS_CHIP,
@@ -332,7 +339,7 @@ public enum PatchFamily {
             Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT,
             Settings.SHOW_REEL_VIEW_COUNT, Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_REEL_AUTHOR_PHOTO, Settings.KEEP_REEL_CLEAR_MODE, Settings.QUIET_REEL_CLEAR_MODE,
             Settings.CLEAR_MODE_SEEK_BAR, Settings.PINCH_CLEAR_MODE, Settings.HIDE_CLEAR_MODE_EXIT_BUTTON,
-            Settings.SHOW_REELS_FRIENDS_TAB, Settings.PICK_FRIENDS_TAB),
+            Settings.SHOW_REELS_FRIENDS_TAB, Settings.PICK_FRIENDS_TAB, Settings.REELS_START_ON_FOLLOWING),
     KEEP_REELS_TOP_BAR(FamilyNames.KEEP_REELS_TOP_BAR, "keepReelsTopBar", null, Settings.KEEP_REELS_TOP_BAR),
     REEL_DOWNLOAD(FamilyNames.REEL_DOWNLOAD, "reelDownload", null, Settings.DOWNLOAD_REELS),
     VP9_VIDEO(FamilyNames.VP9_VIDEO, "vp9Video", null, Settings.ASK_FOR_VP9),
@@ -708,6 +715,56 @@ public enum PatchFamily {
         return ALL_RECENT_SEARCHES.inBuild() && SettingsStatus.searchRecentStories();
     }
 
+    /** Whether a test says this build can put the date button on search results, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean searchDateButtonForTests;
+
+    /**
+     * Whether this build can put a calendar button on the top bar of search results (#898). Hide the
+     * Explore grid goes in without it when that bar has moved, so the switch isn't offered then.
+     */
+    public static boolean searchDateButtonInBuild() {
+        Boolean forced = searchDateButtonForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(EXPLORE_GRID);
+        return EXPLORE_GRID.inBuild() && SettingsStatus.searchDateButton();
+    }
+
+    /** Whether a test says this build can put a replay button on ended videos, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean replayButtonForTests;
+
+    /**
+     * Whether this build can put a replay button on a video that played to its end (#1071). Stop
+     * videos looping goes in without it when the player's end callback or its view getter has moved,
+     * so the switch isn't offered then.
+     */
+    public static boolean replayButtonInBuild() {
+        Boolean forced = replayButtonForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STOP_LOOPING);
+        return STOP_LOOPING.inBuild() && SettingsStatus.replayButton();
+    }
+
+    /** Whether a test says this build can put Don't suggest in the reel menu, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelDontSuggestForTests;
+
+    /**
+     * Whether this build can put Don't suggest posts from this account in a reel's menu (#1077).
+     * Download any reel goes in without it when the sheet that follows Not interested has moved, so
+     * the switch isn't offered then.
+     */
+    public static boolean reelDontSuggestInBuild() {
+        Boolean forced = reelDontSuggestForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(REEL_DOWNLOAD);
+        return REEL_DOWNLOAD.inBuild() && SettingsStatus.reelDontSuggest();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -1005,6 +1062,15 @@ public enum PatchFamily {
                 }
                 if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
                     lines.add("  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
+                }
+                if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
+                    lines.add("  Date button on search results: not in this build (the top bar of search results didn't match)");
+                }
+                if (family == STOP_LOOPING && !replayButtonInBuild()) {
+                    lines.add("  Replay button at the end: not in this build (the player's end callback or its view didn't match)");
+                }
+                if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
+                    lines.add("  Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
                 }
                 if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
                     lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");

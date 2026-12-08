@@ -8,6 +8,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -57,6 +58,16 @@ private object SpViewDataHoldersSerializeFp : Fingerprint(
     filters = listOf(
         string("viewDataHoldersSize"),
         methodCall(definingClass = "Landroid/os/BaseBundle;", name = "putInt", parameters = listOf("Ljava/lang/String;", "I"), returnType = "V"),
+    ),
+)
+
+// Spotify 9.2.8+ forward-compatible Home scroll restore helper (sircoderin@ba08b4fc GPL-3.0 parity)
+private object SpScrollRestoreHelperFp : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        string("first_visible_offset_fraction"),
+        string("first_visible_item_id"),
     ),
 )
 
@@ -150,8 +161,9 @@ val restoreHomeScrollPatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
 
     execute {
-        markSpotifyFeatureApplied(SpotifyFeatureId.RESTORE_HOME_SCROLL)
         val log = Logger.getLogger("SpotifyHomeScroll")
+        var restoreHooked = false
+        var serializeHooked = false
 
         // 1. Hook restore + emission
         val restoreMatch = SpViewDataHoldersRestoreFp.matchOrNull()
@@ -217,17 +229,94 @@ val restoreHomeScrollPatch = bytecodePatch(
                 for ((idx, smali) in insertions.sortedByDescending { it.first }) {
                     method.addInstructions(idx, smali)
                 }
+                if (insertions.isNotEmpty()) restoreHooked = true
                 log.info("Hooked Home restore & emission in ${method.definingClass}->${method.name} (${insertions.size} sites)")
             }
         }
 
-        // 2. Hook serialize()
+        // 2. Hook serialize() (9.2.4/9.2.6) OR dual-mode 9.2.8+ ScrollRestoreHelper fallback
         SpViewDataHoldersSerializeFp.matchOrNull()?.method?.let { ser ->
             val insns = ser.implementation!!.instructions.toList()
             val idx = insns.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.fieldRefOrNull()?.type == RECYCLER_VIEW }
             if (idx >= 0) {
                 val reg = (insns[idx] as OneRegisterInstruction).registerA
-                ser.addInstructions(idx + 1, "invoke-static { v$reg }, $HOME_SCROLL_CLASS->onSave(Landroid/view/View;)V")
+                ser.addInstructions(idx + 1, "invoke-static/range { v$reg .. v$reg }, $HOME_SCROLL_CLASS->onSave(Landroid/view/View;)V")
+                serializeHooked = true
+            }
+        }
+
+        if (!restoreHooked && !serializeHooked) {
+            val helperMatch = SpScrollRestoreHelperFp.matchOrNull()
+            if (helperMatch != null) {
+                val helper = helperMatch.classDef
+                val helperType = helper.type
+                val instFields = helper.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+                val listField = instFields.singleOrNull { it.type == RECYCLER_VIEW }
+                val bundleField = instFields.singleOrNull { it.type == BUNDLE }
+                val rowIdsField = instFields.singleOrNull { it.type == LIST }
+                val ctor = helper.methods.singleOrNull { m ->
+                    m.name == "<init>" && m.parameterTypes.map { it.toString() }.containsAll(listOf(RECYCLER_VIEW, BUNDLE))
+                }
+                val saveMethod = helper.methods.singleOrNull { it.returnType == BUNDLE && it.parameterTypes.isEmpty() }
+                if (listField != null && bundleField != null && rowIdsField != null && ctor != null && saveMethod != null) {
+                    val ctorInsns = ctor.implementation!!.instructions.toList()
+                    val headerField = ctorInsns.mapNotNull { ins ->
+                        ins.fieldRefOrNull()?.takeIf { ins.opcode == Opcode.IPUT && it.definingClass == helperType && it.type == "I" }
+                    }.distinctBy { it.name }.singleOrNull()
+                    val retIdx = ctorInsns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+                    val writers = Fingerprint(
+                        filters = listOf(
+                            fieldAccess(
+                                opcode = Opcode.IPUT_OBJECT,
+                                definingClass = helperType,
+                                name = rowIdsField.name,
+                                type = LIST,
+                            ),
+                        ),
+                        custom = { _, cls -> cls.type != helperType },
+                    ).matchAll()
+                    val writer = writers.singleOrNull()
+                    if (headerField != null && retIdx >= 0 && ctor.parameterTypes.size >= 3 && writer != null) {
+                        val mutHelper = mutableClassDefBy(helperType)
+                        val mutCtor = mutHelper.methods.single {
+                            it.name == ctor.name && it.parameterTypes == ctor.parameterTypes && it.returnType == ctor.returnType
+                        }
+                        val mutSave = mutHelper.methods.single {
+                            it.name == saveMethod.name && it.parameterTypes == saveMethod.parameterTypes && it.returnType == saveMethod.returnType
+                        }
+                        val putIdx = writer.instructionMatches.single().index
+                        val put = writer.method.implementation!!.instructions.toList()[putIdx] as TwoRegisterInstruction
+                        val ctorRegsOk = mutCtor.implementation!!.registerCount <= 16
+                        val paramWords = 1 + ctor.parameterTypes.sumOf { p ->
+                            val s = p.toString()
+                            if (s == "J" || s == "D") 2 else 1
+                        }
+                        if (ctorRegsOk && paramWords >= 4 && put.registerA <= 15 && put.registerB <= 15) {
+                            mutCtor.addInstructions(
+                                retIdx,
+                                """
+                                    iget-object p1, p0, ${listField.smali()}
+                                    iget-object p2, p0, ${bundleField.smali()}
+                                    iget p3, p0, $helperType->${headerField.name}:I
+                                    invoke-static { p0, p1, p2, p3 }, $HOME_SCROLL_CLASS->onRestoreHelper(Ljava/lang/Object;Landroid/view/View;Landroid/os/Bundle;I)Landroid/os/Bundle;
+                                    move-result-object p2
+                                    iput-object p2, p0, ${bundleField.smali()}
+                                """.trimIndent(),
+                            )
+                            writer.method.addInstructions(
+                                putIdx + 1,
+                                "invoke-static { v${put.registerB}, v${put.registerA} }, $HOME_SCROLL_CLASS->onRowIds(Ljava/lang/Object;Ljava/util/List;)V",
+                            )
+                            mutSave.addInstructions(
+                                0,
+                                "invoke-static/range { p0 .. p0 }, $HOME_SCROLL_CLASS->onSaveHelper(Ljava/lang/Object;)V",
+                            )
+                            restoreHooked = true
+                            serializeHooked = true
+                            log.info("Hooked 9.2.8+ Home scroll restore helper in $helperType")
+                        }
+                    }
+                }
             }
         }
 
@@ -289,17 +378,23 @@ val restoreHomeScrollPatch = bytecodePatch(
         }
 
         // 5. Wire HomeListBridge + RecyclerView touch cancel
-        wireListBridges()
+        val bridgesWired = wireListBridges()
+        if (!restoreHooked || !serializeHooked || !bridgesWired) {
+            throw app.morphe.patcher.patch.PatchException(
+                "Restore Home scroll position incomplete (restore=$restoreHooked, serialize=$serializeHooked, bridges=$bridgesWired)",
+            )
+        }
+        markSpotifyFeatureApplied(SpotifyFeatureId.RESTORE_HOME_SCROLL)
     }
 }
 
-private fun BytecodePatchContext.wireListBridges() {
-    val touchMatch = SpRvInterceptTouchFp.matchOrNull() ?: return
-    val findFirst = SpFindFirstVisibleFp.matchOrNull()?.method ?: return
-    val getPos = findGetPositionCall(findFirst) ?: return
+private fun BytecodePatchContext.wireListBridges(): Boolean {
+    val touchMatch = SpRvInterceptTouchFp.matchOrNull() ?: return false
+    val findFirst = SpFindFirstVisibleFp.matchOrNull()?.method ?: return false
+    val getPos = findGetPositionCall(findFirst) ?: return false
     val rvClass = touchMatch.classDef
-    val lmField = rvClass.instanceFields.singleOrNull { it.type == getPos.definingClass } ?: return
-    val scrollMethod = SpScrollToPosOffsetFp.matchOrNull()?.method ?: return
+    val lmField = rvClass.instanceFields.singleOrNull { it.type == getPos.definingClass } ?: return false
+    val scrollMethod = SpScrollToPosOffsetFp.matchOrNull()?.method ?: return false
 
     val bridgeCls = mutableClassDefBy(HOME_LIST_BRIDGE_CLASS)
     val childPosMethod = bridgeCls.methods.single { it.name == "childPosition" }
@@ -334,6 +429,7 @@ private fun BytecodePatchContext.wireListBridges() {
         0,
         "invoke-static/range { p0 .. p1 }, $HOME_SCROLL_CLASS->onListTouch(Landroid/view/View;Landroid/view/MotionEvent;)V",
     )
+    return true
 }
 
 private fun replaceBody(method: MutableMethod, smali: String) {

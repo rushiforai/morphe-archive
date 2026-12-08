@@ -47,7 +47,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  */
 @Suppress("unused")
 val telegramAntiScreenshotPatch = bytecodePatch(
-    name = "04 Anti-screenshot",
+    name = "03 Anti-screenshot",
     description = "Разрешает скриншоты и запись экрана (убирает FLAG_SECURE 0x2000: Window.addFlags/setFlags, LayoutParams.flags, setSystemUiVisibility) и прекращает отправку уведомлений об снимке автору сообщения.",
     default = true,
 ) {

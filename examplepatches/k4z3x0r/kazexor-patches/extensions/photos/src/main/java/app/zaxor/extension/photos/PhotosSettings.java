@@ -1,0 +1,502 @@
+// extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettings.java
+// Java / Android API 26+ / Thread-safe preferences, strict typed JSON backup allowlist, Quick Profiles & Undo
+
+package app.zaxor.extension.photos;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+@SuppressWarnings("unused")
+public final class PhotosSettings {
+
+    public static final String PREFS_NAME = "zaxor_photos_x0r_prefs";
+    public static final String KEY_LANGUAGE = "photos_language";
+    public static final String KEY_MASTER_PAUSE = "photos_master_pause";
+    public static final String KEY_VIEWER_BRIGHTNESS_PCT = "photos_viewer_brightness_pct";
+    public static final String KEY_DIMMER_INTENSITY_PCT = "photos_dimmer_intensity_pct";
+    public static final String KEY_DIMMER_WARM = "photos_dimmer_warm";
+    public static final String KEY_DIMMER_AUTO_NIGHT = "photos_dimmer_auto_night";
+    public static final String KEY_PILL_X = "photos_pill_x";
+    public static final String KEY_PILL_Y = "photos_pill_y";
+    public static final String KEY_LOCK_TIMEOUT_SEC = "photos_lock_timeout_sec";
+    public static final String KEY_RECENTS_WITH_LOCK = "photos_recents_with_lock";
+    public static final String KEY_PIN_HASH = "photos_pin_hash";
+    public static final String KEY_PIN_FAIL_COUNT = "photos_pin_fail_count";
+    public static final String KEY_PIN_LOCKOUT_UNTIL = "photos_pin_lockout_until";
+    public static final String KEY_PIN_LOCKOUT_BOOT = "photos_pin_lockout_boot";
+    public static final String KEY_PIN_LOCKOUT_WALL_MS = "photos_pin_lockout_wall_ms";
+    public static final String KEY_PIN_LOCKOUT_DUR_MS = "photos_pin_lockout_dur_ms";
+
+    // Security keys strictly excluded from JSON export/import & preserved across reset/profiles.
+    private static final Set<String> NON_EXPORTABLE_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            KEY_MASTER_PAUSE,
+            KEY_LOCK_TIMEOUT_SEC,
+            KEY_RECENTS_WITH_LOCK,
+            KEY_PIN_HASH,
+            KEY_PIN_FAIL_COUNT,
+            KEY_PIN_LOCKOUT_UNTIL,
+            KEY_PIN_LOCKOUT_BOOT,
+            KEY_PIN_LOCKOUT_WALL_MS,
+            KEY_PIN_LOCKOUT_DUR_MS,
+            "feat_" + PhotosPatchFeature.BIOMETRIC_APP_LOCK.id,
+            "feat_" + PhotosPatchFeature.PRIVACY_RECENTS_SHIELD.id
+    )));
+
+    private static final Set<String> EXPORTABLE_BOOL_KEYS;
+    private static final Set<String> EXPORTABLE_INT_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            KEY_VIEWER_BRIGHTNESS_PCT,
+            KEY_DIMMER_INTENSITY_PCT,
+            KEY_PILL_X,
+            KEY_PILL_Y
+    )));
+    private static final Set<String> EXPORTABLE_STRING_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            KEY_LANGUAGE
+    )));
+
+    static {
+        Set<String> bools = new HashSet<>();
+        bools.add(KEY_DIMMER_WARM);
+        bools.add(KEY_DIMMER_AUTO_NIGHT);
+        for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+            String key = "feat_" + f.id;
+            if (!NON_EXPORTABLE_KEYS.contains(key)) {
+                bools.add(key);
+            }
+        }
+        EXPORTABLE_BOOL_KEYS = Collections.unmodifiableSet(bools);
+    }
+
+    private static final Set<String> APPLIED_FEATURES = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static final Map<String, String> BUILD_DEFAULTS = new ConcurrentHashMap<>();
+    private static volatile String buildMetadataAnchorKey;
+    private static volatile String buildMetadataAnchorValue;
+    private static volatile SharedPreferences prefs;
+    private static volatile Map<String, Object> lastProfileUndoSnapshot;
+
+    private PhotosSettings() {
+    }
+
+    /**
+     * Patch-time anchor populated by PhotosHookEngine so target Application.onCreate()
+     * requires zero local registers even on minimal Hilt/Dagger generated subclasses.
+     */
+    public static void registerBuildMetadata() {
+        String k = buildMetadataAnchorKey;
+        String v = buildMetadataAnchorValue;
+        if (k != null && v != null) {
+            setBuildDefault(k, v);
+        }
+    }
+
+    public static void init(Context context) {
+        if (context == null || prefs != null) return;
+        try {
+            Context app = context.getApplicationContext();
+            prefs = (app != null ? app : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void markApplied(String featureId) {
+        if (featureId != null && !featureId.isEmpty()) {
+            APPLIED_FEATURES.add(featureId);
+        }
+    }
+
+    public static String getBuildDefault(String key) {
+        return key != null ? BUILD_DEFAULTS.get(key) : null;
+    }
+
+    public static void setBuildDefault(String key, String value) {
+        if (key != null && value != null) {
+            BUILD_DEFAULTS.put(key, value);
+        }
+    }
+
+    public static boolean isApplied(PhotosPatchFeature feature) {
+        return feature != null && APPLIED_FEATURES.contains(feature.id);
+    }
+
+    public static int getAppliedCount() {
+        return APPLIED_FEATURES.size();
+    }
+
+    public static int getActiveFeatureCount() {
+        int count = 0;
+        for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+            if (isFeatureActive(f)) count++;
+        }
+        return count;
+    }
+
+    public static boolean isMasterPaused() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_MASTER_PAUSE, false);
+    }
+
+    public static void setMasterPaused(boolean paused) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_MASTER_PAUSE, paused).apply();
+        }
+    }
+
+    public static boolean isFeatureToggledOn(PhotosPatchFeature feature) {
+        if (feature == null) return false;
+        SharedPreferences sp = prefs;
+        if (sp == null) return feature.defaultEnabled;
+        return sp.getBoolean("feat_" + feature.id, feature.defaultEnabled);
+    }
+
+    public static void setFeatureToggledOn(PhotosPatchFeature feature, boolean enabled) {
+        if (feature == null) return;
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean("feat_" + feature.id, enabled).apply();
+        }
+    }
+
+    public static boolean isFeatureActive(PhotosPatchFeature feature) {
+        if (feature == null || !isApplied(feature)) return false;
+        // Security features are strictly immune to Master Pause & CrashGuard Safe Mode.
+        if (feature == PhotosPatchFeature.BIOMETRIC_APP_LOCK
+                || feature == PhotosPatchFeature.PRIVACY_RECENTS_SHIELD) {
+            return isFeatureToggledOn(feature);
+        }
+        if (isMasterPaused() || PhotosLogger.isSafeModeActive()) {
+            return false;
+        }
+        return isFeatureToggledOn(feature);
+    }
+
+    public static String getLanguage() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_LANGUAGE, "auto");
+        String val = sp != null ? sp.getString(KEY_LANGUAGE, def) : def;
+        return app.zaxor.aurora.AuroraI18n.normalizeMode(val);
+    }
+
+    public static void setLanguage(String lang) {
+        String clean = app.zaxor.aurora.AuroraI18n.normalizeMode(lang);
+        app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(clean);
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putString(KEY_LANGUAGE, clean).apply();
+        }
+    }
+
+    public static int getViewerBrightnessPct() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_VIEWER_BRIGHTNESS_PCT, 88) : 88;
+        return clamp(raw, 40, 100);
+    }
+
+    public static void setViewerBrightnessPct(int pct) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_VIEWER_BRIGHTNESS_PCT, clamp(pct, 40, 100)).apply();
+        }
+    }
+
+    public static int getDimmerIntensityPct() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_DIMMER_INTENSITY_PCT, 28) : 28;
+        return clamp(raw, 0, 65);
+    }
+
+    public static void setDimmerIntensityPct(int pct) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_DIMMER_INTENSITY_PCT, clamp(pct, 0, 65)).apply();
+        }
+    }
+
+    public static boolean isDimmerWarm() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_DIMMER_WARM, true);
+    }
+
+    public static void setDimmerWarm(boolean warm) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_DIMMER_WARM, warm).apply();
+        }
+    }
+
+    public static boolean isDimmerAutoNight() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_DIMMER_AUTO_NIGHT, false);
+    }
+
+    public static void setDimmerAutoNight(boolean autoNight) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_DIMMER_AUTO_NIGHT, autoNight).apply();
+        }
+    }
+
+    public static int getPillX(int def) {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getInt(KEY_PILL_X, def) : def;
+    }
+
+    public static int getPillY(int def) {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getInt(KEY_PILL_Y, def) : def;
+    }
+
+    public static void setPillPosition(int x, int y) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_PILL_X, x).putInt(KEY_PILL_Y, y).apply();
+        }
+    }
+
+    public static int getLockTimeoutSeconds() {
+        SharedPreferences sp = prefs;
+        int v = sp != null ? sp.getInt(KEY_LOCK_TIMEOUT_SEC, 0) : 0;
+        return clamp(v, 0, 300);
+    }
+
+    public static void setLockTimeoutSeconds(int sec) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_LOCK_TIMEOUT_SEC, clamp(sec, 0, 300)).apply();
+        }
+    }
+
+    public static boolean isRecentsShieldWithLockEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_RECENTS_WITH_LOCK, true);
+    }
+
+    public static void setRecentsShieldWithLockEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_RECENTS_WITH_LOCK, enabled).apply();
+        }
+    }
+
+    public static SharedPreferences rawPrefs() {
+        return prefs;
+    }
+
+    // ---- Quick Profiles + Atomic Undo (excludes security keys) ----
+
+    public static boolean hasProfileUndo() {
+        return lastProfileUndoSnapshot != null;
+    }
+
+    private static void saveUndoSnapshot() {
+        SharedPreferences sp = prefs;
+        if (sp == null) return;
+        Map<String, Object> snap = new HashMap<>();
+        for (String key : EXPORTABLE_BOOL_KEYS) {
+            if (sp.contains(key)) snap.put(key, sp.getBoolean(key, false));
+        }
+        for (String key : EXPORTABLE_INT_KEYS) {
+            if (sp.contains(key)) snap.put(key, sp.getInt(key, 0));
+        }
+        lastProfileUndoSnapshot = snap;
+    }
+
+    public static void applyQuickProfile(String profileId) {
+        SharedPreferences sp = prefs;
+        if (sp == null || profileId == null) return;
+        saveUndoSnapshot();
+        SharedPreferences.Editor ed = sp.edit();
+        if ("zen_clean".equals(profileId)) {
+            ed.putBoolean("feat_" + PhotosPatchFeature.HIDE_AI_TOOLS.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.HIDE_STORAGE_PROMOS.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.HIDE_MEMORIES_NAGS.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.HIDE_PRINT_SHOP_OFFERS.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.REMOVE_TELEMETRY.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.ONLY_REAL_CAMERA_DCIM.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.DOUBLE_BACK_EXIT.id, true);
+        } else if ("oled_cinema".equals(profileId)) {
+            ed.putBoolean("feat_" + PhotosPatchFeature.AMOLED_DARK_THEME.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.HIGH_REFRESH_RATE.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.KEEP_SCREEN_ON_VIEWER.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.VIEWER_MAX_BRIGHTNESS.id, true);
+            ed.putInt(KEY_VIEWER_BRIGHTNESS_PCT, 92);
+            ed.putBoolean("feat_" + PhotosPatchFeature.OLED_NIGHT_DIMMER.id, false);
+        } else if ("night_privacy".equals(profileId)) {
+            ed.putBoolean("feat_" + PhotosPatchFeature.AMOLED_DARK_THEME.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.OLED_NIGHT_DIMMER.id, true);
+            ed.putInt(KEY_DIMMER_INTENSITY_PCT, 32);
+            ed.putBoolean(KEY_DIMMER_WARM, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.SANITIZE_SHARED_LINKS.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.EXIF_PRIVACY_SCRUBBER.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.DISABLE_HAPTICS.id, true);
+        }
+        ed.apply();
+    }
+
+    public static boolean undoLastProfile() {
+        SharedPreferences sp = prefs;
+        Map<String, Object> snap = lastProfileUndoSnapshot;
+        if (sp == null || snap == null) return false;
+        SharedPreferences.Editor ed = sp.edit();
+        for (String key : EXPORTABLE_BOOL_KEYS) {
+            Object v = snap.get(key);
+            if (v instanceof Boolean) {
+                ed.putBoolean(key, (Boolean) v);
+            } else {
+                ed.remove(key);
+            }
+        }
+        for (String key : EXPORTABLE_INT_KEYS) {
+            Object v = snap.get(key);
+            if (v instanceof Integer) {
+                ed.putInt(key, (Integer) v);
+            } else {
+                ed.remove(key);
+            }
+        }
+        ed.apply();
+        lastProfileUndoSnapshot = null;
+        return true;
+    }
+
+    /** Resets non-security settings to defaults while strictly preserving AppLock/PIN/Recents keys. */
+    public static void resetNonSecurityDefaults() {
+        SharedPreferences sp = prefs;
+        if (sp == null) return;
+        SharedPreferences.Editor ed = sp.edit();
+        for (String key : sp.getAll().keySet()) {
+            if (!NON_EXPORTABLE_KEYS.contains(key)) {
+                ed.remove(key);
+            }
+        }
+        ed.apply();
+        lastProfileUndoSnapshot = null;
+    }
+
+    // ---- Strict Positive Typed JSON Backup & Restore ----
+
+    public static String exportJson() {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("schema", "kazexor-photos-x0r-v1");
+            root.put("bundle", BuildConfig.BUNDLE_VERSION);
+            JSONObject bools = new JSONObject();
+            JSONObject ints = new JSONObject();
+            JSONObject strings = new JSONObject();
+
+            SharedPreferences sp = prefs;
+            for (String key : EXPORTABLE_BOOL_KEYS) {
+                if (sp != null && sp.contains(key)) {
+                    bools.put(key, sp.getBoolean(key, false));
+                }
+            }
+            for (String key : EXPORTABLE_INT_KEYS) {
+                if (sp != null && sp.contains(key)) {
+                    ints.put(key, sp.getInt(key, 0));
+                }
+            }
+            for (String key : EXPORTABLE_STRING_KEYS) {
+                if (sp != null && sp.contains(key)) {
+                    strings.put(key, sp.getString(key, "auto"));
+                }
+            }
+            root.put("booleans", bools);
+            root.put("integers", ints);
+            root.put("strings", strings);
+            return root.toString(2);
+        } catch (Throwable e) {
+            PhotosLogger.warn("JSON export failed", e);
+            return "{}";
+        }
+    }
+
+    public static boolean importJson(String raw) {
+        if (raw == null || raw.length() > 64 * 1024) return false;
+        SharedPreferences sp = prefs;
+        if (sp == null) return false;
+        try {
+            JSONObject root = new JSONObject(raw.trim());
+            if (!"kazexor-photos-x0r-v1".equals(root.optString("schema", ""))) {
+                return false;
+            }
+            SharedPreferences.Editor ed = sp.edit();
+            JSONObject bools = root.optJSONObject("booleans");
+            if (bools != null) {
+                Iterator<String> it = bools.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if (EXPORTABLE_BOOL_KEYS.contains(k) && !NON_EXPORTABLE_KEYS.contains(k)) {
+                        Object val = bools.opt(k);
+                        if (val instanceof Boolean) {
+                            ed.putBoolean(k, (Boolean) val);
+                        }
+                    }
+                }
+            }
+            JSONObject ints = root.optJSONObject("integers");
+            if (ints != null) {
+                Iterator<String> it = ints.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if (EXPORTABLE_INT_KEYS.contains(k) && !NON_EXPORTABLE_KEYS.contains(k)) {
+                        Object val = ints.opt(k);
+                        if (val instanceof Integer || val instanceof Long) {
+                            long lv = ((Number) val).longValue();
+                            int n = (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, lv));
+                            if (KEY_VIEWER_BRIGHTNESS_PCT.equals(k)) n = clamp(n, 40, 100);
+                            else if (KEY_DIMMER_INTENSITY_PCT.equals(k)) n = clamp(n, 0, 65);
+                            else if (KEY_PILL_X.equals(k) || KEY_PILL_Y.equals(k)) n = clamp(n, 0, 10000);
+                            ed.putInt(k, n);
+                        }
+                    }
+                }
+            }
+            JSONObject strings = root.optJSONObject("strings");
+            if (strings != null) {
+                Iterator<String> it = strings.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if (EXPORTABLE_STRING_KEYS.contains(k) && !NON_EXPORTABLE_KEYS.contains(k)) {
+                        Object val = strings.opt(k);
+                        if (val instanceof String) {
+                            String sv = (String) val;
+                            if (KEY_LANGUAGE.equals(k)) {
+                                String nl = sv.trim().toLowerCase(java.util.Locale.ROOT);
+                                if ("auto".equals(nl) || "vi".equals(nl) || "tr".equals(nl) || "en".equals(nl)) {
+                                    ed.putString(k, nl);
+                                    app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(nl);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ed.apply();
+            return true;
+        } catch (Throwable e) {
+            PhotosLogger.warn("JSON import failed", e);
+            return false;
+        }
+    }
+
+    public static void resetForTesting(SharedPreferences mockPrefs) {
+        prefs = mockPrefs;
+        APPLIED_FEATURES.clear();
+        BUILD_DEFAULTS.clear();
+        lastProfileUndoSnapshot = null;
+    }
+
+    private static int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+}

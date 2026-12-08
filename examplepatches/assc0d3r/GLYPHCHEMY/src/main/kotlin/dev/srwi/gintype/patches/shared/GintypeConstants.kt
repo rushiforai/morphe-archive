@@ -1,7 +1,7 @@
 package dev.srwi.gintype.patches.shared
 
 import app.morphe.patcher.patch.Compatibility
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 /**
  * Attribution and compatibility for the GinType patches ported into this bundle.
@@ -18,5 +18,5 @@ internal object Constants {
     const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/srwi"
     const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/srwi/GinType"
 
-    val COMPATIBILITY_GBOARD: Compatibility = gboardCompatibility18_8()
+    val COMPATIBILITY_GBOARD: Compatibility = gboardCompatibility18_8Release()
 }

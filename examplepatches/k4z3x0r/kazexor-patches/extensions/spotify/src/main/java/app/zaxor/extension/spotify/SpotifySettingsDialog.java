@@ -26,7 +26,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -36,16 +38,31 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+
+import app.zaxor.aurora.AuroraAboutDialog;
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraThemeStudioDialog;
+import app.zaxor.aurora.AuroraTokens;
 
 import app.zaxor.extension.spotify.playback.SpotifyAudioStudio;
+import app.zaxor.extension.spotify.playback.SpotifyEarHealthGuard;
 import app.zaxor.extension.spotify.playback.SpotifyEsperanto;
 import app.zaxor.extension.spotify.playback.SpotifyPlaybackExtras;
 import app.zaxor.extension.spotify.playback.SpotifyPlayerBridge;
 import app.zaxor.extension.spotify.playback.SpotifyShufflePlus;
 import app.zaxor.extension.spotify.playback.SpotifySleepTimer;
+import app.zaxor.extension.spotify.playback.SpotifyTrackBookmarks;
+import app.zaxor.extension.spotify.playback.SpotifyWaveJEngines;
 import app.zaxor.extension.spotify.ui.SpotifyAppLock;
+import app.zaxor.extension.spotify.ui.SpotifyCoverArtStudio;
 import app.zaxor.extension.spotify.ui.SpotifyFontManager;
 import app.zaxor.extension.spotify.ui.SpotifyPlayerTheme;
 import app.zaxor.extension.spotify.ui.SpotifyUrlCleaner;
@@ -62,16 +79,68 @@ public final class SpotifySettingsDialog extends Dialog {
 
     private final Activity host;
     private final float density;
+    private AuroraConfig auroraConfig;
+    private AuroraTokens.AuroraPalette aurora;
 
     private LinearLayout listContainer;
+    private FrameLayout chipStripHost;
     private TextView counterPill;
     private String searchQuery = "";
-    private SpotifyPatchFeature.Section activeFilter = null; // null = All
+    private String activeFilterKey = "ALL"; // ALL, ACTIVE, INACTIVE, FAVORITES, RECENTS, or Section.name()
 
     public SpotifySettingsDialog(Activity activity) {
-        super(activity);
+        super(activity, android.R.style.Theme_Material_NoActionBar);
         this.host = activity;
         this.density = activity.getResources().getDisplayMetrics().density;
+        refreshPalette();
+    }
+
+    private AuroraTokens.BrandSpec brandSpec() {
+        boolean vi = SpotifyI18n.isVietnamese();
+        String hostVer = AuroraHubChrome.resolveHostVersion(host);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Nút gạt lò xo phát sáng Aurora, bộ lọc thông minh Đang bật / Đang tắt / ★ Yêu thích / ◷ Gần đây",
+                        "Tối ưu 120Hz/144Hz, sửa lỗi bàn phím IME & giữ nguyên bảo vệ FLAG_SECURE / App Lock",
+                        "Hệ sinh thái Spotify X0R: Phòng thu EQ DSP, Bảo vệ tai, Lặp A-B, Ảnh bìa HD & Đổi chủ đề"
+                }
+                : new String[]{
+                        "Aurora X0R futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Luminous spring Aurora switches + Smart Filters: Active / Inactive / ★ Favorites / ◷ Recent",
+                        "120Hz/144Hz refresh tuning, IME adjustResize fix & preserved FLAG_SECURE / App Lock",
+                        "Full Spotify X0R suite: Audio EQ Studio, Ear Health Guard, A-B Loop, HD Cover Art & Custom Fonts"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Spotify X0R",
+                vi ? "Aurora X0R • Phòng thu & Riêng tư • 100% Non-Root" : "Aurora X0R • Studio & Privacy • 100% Non-Root",
+                BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFF1ED760,
+                0xFF22D3EE,
+                0xFFA855F7,
+                "https://github.com/K4Z3X0R/kazexor-patches",
+                changelog
+        );
+    }
+
+    private void refreshPalette() {
+        this.auroraConfig = AuroraConfig.load(host);
+        this.aurora = AuroraTokens.resolve(host, true, auroraConfig, brandSpec());
+    }
+
+    private int activeCountRaw() {
+        int total = SpotifySettings.getAppliedFeatureCount();
+        if (total == 0) {
+            int enabled = 0;
+            if (!SpotifySettings.isMasterPaused() && !SpotifySettings.isSafeModeActive()) {
+                for (SpotifyPatchFeature f : SpotifyPatchFeature.values()) {
+                    if (SpotifySettings.isFeatureEnabled(f)) enabled++;
+                }
+            }
+            return enabled;
+        }
+        return SpotifySettings.getEnabledAppliedFeatureCount();
     }
 
     @Override
@@ -81,159 +150,125 @@ public final class SpotifySettingsDialog extends Dialog {
         rebuildUi();
         Window w = getWindow();
         if (w != null) {
-            DisplayMetrics dm = host.getResources().getDisplayMetrics();
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(dp(450), dm.widthPixels - dp(18)), Math.min(dp(780), (int) (dm.heightPixels * 0.91f)));
+            w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            w.setBackgroundDrawable(AuroraGraphics.makeCanvasBackground(aurora));
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            AuroraMotion.applyWindowChrome(w, aurora, auroraConfig);
         }
         SpotifyAppLock.secureDialog(this);
     }
 
     public void rebuildUi() {
+        refreshPalette();
+        Window w = getWindow();
+        if (w != null) {
+            AuroraMotion.applyWindowChrome(w, aurora, auroraConfig);
+        }
+        SpotifyAppLock.secureDialog(this);
+        AuroraComponents.registerSecureHost(host, SpotifyAppLock.isLockEnabled() || SpotifySettings.isRecentsShieldEnabled());
+
         LinearLayout root = new LinearLayout(host);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(roundedWithBorder(BG_OBSIDIAN, CARD_BORDER, 24));
-        root.setPadding(dp(16), dp(14), dp(16), dp(14));
+        root.setBackground(AuroraGraphics.makeCanvasBackground(aurora));
+        if (AuroraConfig.hasLanguageModeStored(host)) {
+            String globalLang = AuroraConfig.getLanguageMode(host);
+            if (!globalLang.equals(SpotifySettings.getLanguage())) {
+                SpotifySettings.setLanguage(globalLang);
+            }
+        }
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(root,
+                app.zaxor.aurora.AuroraI18n.resolveForAurora(host, SpotifyI18n.isVietnamese()));
+        AuroraMotion.applySafeSystemBarInsets(root, 14, 12, 12, 680);
 
-        // ---- Header ----
-        LinearLayout header = new LinearLayout(host);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        // ---- 1. Living Aurora Hero Control Dashboard ----
+        int totalApplied = SpotifySettings.getAppliedFeatureCount();
+        if (totalApplied == 0) totalApplied = SpotifyPatchFeature.values().length;
+        View hero = AuroraHubChrome.buildHeroDashboard(
+                host, brandSpec(), auroraConfig, aurora,
+                activeCountRaw(), totalApplied,
+                SpotifyI18n.isVietnamese(), this::rebuildUi, this::dismiss);
+        root.addView(hero);
 
-        LinearLayout titleCol = new LinearLayout(host);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        TextView title = label("Spotify X0R", 19.5f, TEXT_PRIMARY, true);
-        TextView subtitle = label(
-                SpotifyI18n.t("v" + BuildConfig.BUNDLE_VERSION + " · Studio, Themes & Privacy Hub",
-                        "v" + BuildConfig.BUNDLE_VERSION + " · Phòng thu, Chủ đề & Riêng tư"),
-                11.2f, TEXT_SECONDARY, false);
-        titleCol.addView(title);
-        titleCol.addView(subtitle);
-        header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView langBtn = pillButton(langBadge(), CHIP_SURFACE, TEXT_PRIMARY, v -> {
-            cycleLanguage();
-            SpotifyRuntime.registerDynamicShortcut(host);
-            rebuildUi();
-        });
-        langBtn.setContentDescription(SpotifyI18n.t("Switch language", "Đổi ngôn ngữ"));
-        langBtn.setMinHeight(dp(40));
-        langBtn.setGravity(Gravity.CENTER);
-        header.addView(langBtn);
-
-        TextView closeBtn = pillButton("✕", CHIP_SURFACE, TEXT_PRIMARY, v -> dismiss());
-        closeBtn.setContentDescription(SpotifyI18n.t("Close Spotify X0R", "Đóng Spotify X0R"));
-        closeBtn.setMinWidth(dp(40));
-        closeBtn.setMinHeight(dp(40));
-        closeBtn.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        closeLp.leftMargin = dp(8);
-        header.addView(closeBtn, closeLp);
-        root.addView(header);
-
-        // ---- Live Counter Pill + Quick Presets ----
+        // ---- 2. Live Counter + 1-Tap Quick Presets + Language Switch ----
         LinearLayout statusRow = new LinearLayout(host);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        statusLp.topMargin = dp(10);
-        counterPill = pillButton(counterText(), 0xFF143122, ACCENT_GREEN, null);
+        statusLp.topMargin = dp(8);
+        counterPill = AuroraComponents.makeChip(host, aurora, counterText(), true, aurora.accent, null);
         statusRow.addView(counterPill);
 
         HorizontalScrollView presetScroll = new HorizontalScrollView(host);
         presetScroll.setHorizontalScrollBarEnabled(false);
-        presetScroll.setHorizontalFadingEdgeEnabled(true);
-        presetScroll.setFadingEdgeLength(dp(24));
         LinearLayout presetRow = new LinearLayout(host);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
-        presetRow.addView(marginLeft(pillButton(SpotifyI18n.t("⚡ Smooth 120Hz", "⚡ Siêu mượt 120Hz"),
-                CHIP_SURFACE, TEXT_PRIMARY, v -> applyPreset("smooth")), 6));
-        presetRow.addView(marginLeft(pillButton(SpotifyI18n.t("🎧 Audiophile", "🎧 Phòng thu"),
-                CHIP_SURFACE, TEXT_PRIMARY, v -> applyPreset("audio")), 6));
-        presetRow.addView(marginLeft(pillButton(SpotifyI18n.t("🌙 AMOLED Night", "🌙 Đêm AMOLED"),
-                CHIP_SURFACE, TEXT_PRIMARY, v -> applyPreset("night")), 6));
-        presetRow.addView(marginLeft(pillButton(SpotifyI18n.t("🛡 Privacy", "🛡 Riêng tư"),
-                CHIP_SURFACE, TEXT_PRIMARY, v -> applyPreset("privacy")), 6));
+        presetRow.addView(marginLeft(AuroraComponents.makeChip(host, aurora,
+                SpotifyI18n.t("⚡ Smooth 120Hz", "⚡ Siêu mượt 120Hz"), false, aurora.accent, v -> applyPreset("smooth")), 6));
+        presetRow.addView(marginLeft(AuroraComponents.makeChip(host, aurora,
+                SpotifyI18n.t("🎧 Audiophile", "🎧 Phòng thu"), false, aurora.accentSecondary, v -> applyPreset("audio")), 6));
+        presetRow.addView(marginLeft(AuroraComponents.makeChip(host, aurora,
+                SpotifyI18n.t("🌙 AMOLED Night", "🌙 Đêm AMOLED"), false, aurora.accentTertiary, v -> applyPreset("night")), 6));
+        presetRow.addView(marginLeft(AuroraComponents.makeChip(host, aurora,
+                SpotifyI18n.t("🛡 Privacy", "🛡 Riêng tư"), false, aurora.success, v -> applyPreset("privacy")), 6));
         presetScroll.addView(presetRow);
         LinearLayout.LayoutParams psLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        psLp.leftMargin = dp(6);
+        psLp.setMarginStart(dp(6));
         statusRow.addView(presetScroll, psLp);
         root.addView(statusRow, statusLp);
 
-        // ---- Search Bar with 1-tap Clear ----
-        LinearLayout searchWrap = new LinearLayout(host);
-        searchWrap.setOrientation(LinearLayout.HORIZONTAL);
-        searchWrap.setGravity(Gravity.CENTER_VERTICAL);
-        searchWrap.setBackground(roundedWithBorder(CARD_SURFACE, CARD_BORDER, 14));
-        searchWrap.setPadding(dp(12), dp(2), dp(8), dp(2));
-
-        EditText search = new EditText(host);
-        int visibleTotal = visibleFeatureTotal();
-        search.setHint(SpotifyI18n.t(
-                "Search all " + visibleTotal + " features…",
-                "Tìm nhanh " + visibleTotal + " tính năng (không dấu)…"));
-        search.setHintTextColor(TEXT_SECONDARY);
-        search.setTextColor(TEXT_PRIMARY);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        search.setSingleLine(true);
-        search.setBackground(null);
-        search.setPadding(0, dp(8), 0, dp(8));
-        search.setText(searchQuery);
-        search.setSelection(searchQuery.length());
-
-        TextView clearBtn = pillButton("✕", CHIP_SURFACE, TEXT_SECONDARY, v -> {
-            searchQuery = "";
-            search.setText("");
-        });
-        clearBtn.setContentDescription(SpotifyI18n.t("Clear search", "Xóa tìm kiếm"));
-        clearBtn.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
-
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                searchQuery = s == null ? "" : s.toString();
-                clearBtn.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
-                populateList();
-            }
-            @Override public void afterTextChanged(Editable s) {}
-        });
-        searchWrap.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        searchWrap.addView(clearBtn);
-
+        // ---- 3. Frosted Aurora Search Bar + Language Toggle ----
+        LinearLayout searchRow = new LinearLayout(host);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        searchLp.topMargin = dp(10);
-        root.addView(searchWrap, searchLp);
+        searchLp.topMargin = dp(8);
 
-        // ---- Category Filter Chips ----
-        HorizontalScrollView chipScroll = new HorizontalScrollView(host);
-        chipScroll.setHorizontalScrollBarEnabled(false);
-        chipScroll.setHorizontalFadingEdgeEnabled(true);
-        chipScroll.setFadingEdgeLength(dp(24));
-        LinearLayout chipRow = new LinearLayout(host);
-        chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipRow.addView(filterChip(null, SpotifyI18n.t("All", "Tất cả")));
-        chipRow.addView(marginLeft(filterChip(SpotifyPatchFeature.Section.PLAYBACK_AUDIO,
-                SpotifyI18n.t("Playback & Audio", "Phát nhạc & Âm thanh")), 6));
-        chipRow.addView(marginLeft(filterChip(SpotifyPatchFeature.Section.INTERFACE_THEMES,
-                SpotifyI18n.t("Interface & Themes", "Giao diện & Chủ đề")), 6));
-        chipRow.addView(marginLeft(filterChip(SpotifyPatchFeature.Section.PRIVACY_NAV,
-                SpotifyI18n.t("Privacy & Input", "Riêng tư & Cử chỉ")), 6));
-        chipRow.addView(marginLeft(filterChip(SpotifyPatchFeature.Section.CAR_SYSTEM,
-                SpotifyI18n.t("Car & System", "Xe hơi & Hệ thống")), 6));
-        chipScroll.addView(chipRow);
+        int visibleTotal = visibleFeatureTotal();
+        LinearLayout searchBar = AuroraComponents.makeSearchBar(host, aurora,
+                SpotifyI18n.t("Search " + visibleTotal + " features…",
+                        "Tìm " + visibleTotal + " tính năng…"),
+                searchQuery,
+                new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        searchQuery = s == null ? "" : s.toString();
+                        populateList();
+                    }
+                    @Override public void afterTextChanged(Editable s) {}
+                });
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sbLp.setMarginEnd(dp(8));
+        searchRow.addView(searchBar, sbLp);
+
+        TextView langBtn = AuroraComponents.makeChip(host, aurora, langBadge(), false, aurora.accent, v ->
+                app.zaxor.aurora.AuroraLanguagePickerDialog.show(host, brandSpec(), SpotifySettings.getLanguage(), chosen -> {
+                    SpotifySettings.setLanguage(chosen);
+                    SpotifyRuntime.registerDynamicShortcut(host);
+                    rebuildUi();
+                }));
+        langBtn.setContentDescription(SpotifyI18n.t("Switch language", "Đổi ngôn ngữ"));
+        searchRow.addView(langBtn);
+        root.addView(searchRow, searchLp);
+
+        // ---- 4. Smart & Category Filter Chips (non-destructive updates) ----
+        chipStripHost = new FrameLayout(host);
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         chipLp.topMargin = dp(8);
-        chipLp.bottomMargin = dp(8);
-        root.addView(chipScroll, chipLp);
+        chipLp.bottomMargin = dp(6);
+        root.addView(chipStripHost, chipLp);
+        refreshChipStrip();
 
-        // ---- Scrollable Body ----
+        // ---- 5. Scrollable Body ----
         ScrollView scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
         listContainer = new LinearLayout(host);
         listContainer.setOrientation(LinearLayout.VERTICAL);
+        listContainer.setPadding(0, dp(2), 0, dp(22));
         scroll.addView(listContainer, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(
@@ -243,33 +278,80 @@ public final class SpotifySettingsDialog extends Dialog {
         setContentView(root);
     }
 
+    private void refreshChipStrip() {
+        if (chipStripHost == null) return;
+        chipStripHost.removeAllViews();
+        HorizontalScrollView chipScroll = new HorizontalScrollView(host);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipRow = new LinearLayout(host);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[][] tabs = {
+                {"ALL", SpotifyI18n.t("All", "Tất cả")},
+                {"ACTIVE", SpotifyI18n.t("Active", "Đang bật")},
+                {"INACTIVE", SpotifyI18n.t("Inactive", "Đang tắt")},
+                {"FAVORITES", SpotifyI18n.t("★ Favorites", "★ Yêu thích")},
+                {"RECENTS", SpotifyI18n.t("◷ Recent", "◷ Gần đây")},
+                {SpotifyPatchFeature.Section.PLAYBACK_AUDIO.name(), SpotifyI18n.t("Playback & Audio", "Phát nhạc & Âm thanh")},
+                {SpotifyPatchFeature.Section.INTERFACE_THEMES.name(), SpotifyI18n.t("Interface & Themes", "Giao diện & Chủ đề")},
+                {SpotifyPatchFeature.Section.PRIVACY_NAV.name(), SpotifyI18n.t("Privacy & Input", "Riêng tư & Cử chỉ")},
+                {SpotifyPatchFeature.Section.CAR_SYSTEM.name(), SpotifyI18n.t("Car & System", "Xe hơi & Hệ thống")}
+        };
+        for (int i = 0; i < tabs.length; i++) {
+            final String key = tabs[i][0];
+            boolean sel = key.equals(activeFilterKey);
+            int acc = "FAVORITES".equals(key) ? 0xFFF59E0B : ("ACTIVE".equals(key) ? aurora.success : aurora.accent);
+            TextView chip = AuroraComponents.makeChip(host, aurora, tabs[i][1], sel, acc, v -> {
+                if (!key.equals(activeFilterKey)) {
+                    activeFilterKey = key;
+                    refreshChipStrip();
+                    populateList();
+                }
+            });
+            chipRow.addView(i == 0 ? chip : marginLeft(chip, 6));
+        }
+        chipScroll.addView(chipRow);
+        chipStripHost.addView(chipScroll);
+    }
+
     private void populateList() {
         listContainer.removeAllViews();
         if (counterPill != null) counterPill.setText(counterText());
         String folded = SpotifyI18n.foldForSearch(searchQuery.trim());
+        Set<String> favs = "FAVORITES".equals(activeFilterKey) ? AuroraConfig.getFavorites(host) : null;
+        List<String> recents = "RECENTS".equals(activeFilterKey) ? AuroraConfig.getRecents(host) : null;
 
         if (SpotifySettings.isSafeModeActive()) {
             addSafeModeBanner();
         }
-        if (folded.isEmpty() && activeFilter == null) {
+        if (folded.isEmpty() && "ALL".equals(activeFilterKey)) {
             addMasterPauseCard();
             addQuickToolsCard();
         }
 
         int shown = 0;
+        boolean paused = SpotifySettings.isMasterPaused();
         for (SpotifyPatchFeature.Section section : SpotifyPatchFeature.Section.values()) {
-            if (activeFilter != null && activeFilter != section) continue;
+            boolean isSmart = "ALL".equals(activeFilterKey) || "ACTIVE".equals(activeFilterKey)
+                    || "INACTIVE".equals(activeFilterKey) || "FAVORITES".equals(activeFilterKey)
+                    || "RECENTS".equals(activeFilterKey);
+            if (!isSmart && !section.name().equals(activeFilterKey)) continue;
             List<SpotifyPatchFeature> matched = new ArrayList<>();
             for (SpotifyPatchFeature f : SpotifyPatchFeature.values()) {
                 if (f.section != section) continue;
+                boolean active = SpotifySettings.isFeatureEnabled(f);
+                if ("ACTIVE".equals(activeFilterKey) && !active) continue;
+                if ("INACTIVE".equals(activeFilterKey) && active) continue;
+                if ("FAVORITES".equals(activeFilterKey) && (favs == null || !favs.contains(f.id))) continue;
+                if ("RECENTS".equals(activeFilterKey) && (recents == null || !recents.contains(f.id))) continue;
                 if (matchesSearch(f, folded)) matched.add(f);
             }
             if (matched.isEmpty()) continue;
             shown += matched.size();
 
             TextView secHeader = label(
-                    SpotifyI18n.t(section.titleEn, section.titleVi).toUpperCase(Locale.ROOT),
-                    11.2f, ACCENT_GREEN, true);
+                    SpotifyI18n.t(section.titleEn, section.titleVi).toUpperCase(Locale.ROOT)
+                            + " (" + matched.size() + ")",
+                    11.5f, aurora.accentInk, true);
             LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             secLp.topMargin = dp(12);
@@ -278,8 +360,9 @@ public final class SpotifySettingsDialog extends Dialog {
 
             LinearLayout card = new LinearLayout(host);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(roundedWithBorder(CARD_SURFACE, CARD_BORDER, 16));
+            card.setBackground(AuroraGraphics.makeGlassCard(host, aurora, false, false, 0));
             card.setPadding(dp(12), dp(4), dp(12), dp(4));
+            if (paused) card.setAlpha(0.62f);
 
             for (int i = 0; i < matched.size(); i++) {
                 if (i > 0) card.addView(divider());
@@ -290,7 +373,7 @@ public final class SpotifySettingsDialog extends Dialog {
 
         if (shown == 0) {
             TextView empty = label(SpotifyI18n.t("No matching features found", "Không tìm thấy tính năng phù hợp"),
-                    13.5f, TEXT_SECONDARY, false);
+                    13.5f, aurora.textSecondary, false);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(12), dp(24), dp(12), dp(24));
             listContainer.addView(empty);
@@ -301,12 +384,12 @@ public final class SpotifySettingsDialog extends Dialog {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(roundedWithBorder(0xFF3A1E1E, 0xFF753535, 14));
+        card.setBackground(AuroraGraphics.makeGlassCard(host, aurora, true, false, aurora.danger));
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
         TextView txt = label(SpotifyI18n.t("CrashGuard Safe Mode active — hooks paused",
-                "Chế độ An toàn CrashGuard đang bật — tạm dừng mọi hook"), 12.2f, 0xFFFFC4C4, true);
+                "Chế độ An toàn CrashGuard đang bật — tạm dừng mọi hook"), 12.2f, aurora.danger, true);
         card.addView(txt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(pillButton(SpotifyI18n.t("Resume", "Bật lại"), 0xFF753535, Color.WHITE, v -> {
+        card.addView(AuroraComponents.makeButton(host, aurora, SpotifyI18n.t("Resume", "Bật lại"), 2, v -> {
             SpotifySettings.setSafeModeActive(false);
             SpotifyRuntime.refreshCurrentActivity();
             populateList();
@@ -321,39 +404,34 @@ public final class SpotifySettingsDialog extends Dialog {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(roundedWithBorder(CARD_SURFACE, CARD_BORDER, 16));
+        card.setBackground(AuroraGraphics.makeGlassCard(host, aurora, false, false, 0));
         card.setPadding(dp(14), dp(10), dp(14), dp(10));
 
         LinearLayout col = new LinearLayout(host);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(label(SpotifyI18n.t("Master Pause", "Tạm dừng tổng (Khôi phục mặc định)"), 14.5f, TEXT_PRIMARY, true));
+        col.addView(label(SpotifyI18n.t("Master Pause", "Tạm dừng tổng (Khôi phục mặc định)"), 14.5f, aurora.textPrimary, true));
         col.addView(label(SpotifyI18n.t("Temporarily restores 100% stock Spotify behavior without repatching",
-                "Tạm tắt toàn bộ tính năng trực tiếp để dùng như ứng dụng gốc mà không cần vá lại"), 11.5f, TEXT_SECONDARY, false));
+                "Tạm tắt toàn bộ tính năng trực tiếp để dùng như ứng dụng gốc mà không cần vá lại"), 11.5f, aurora.textSecondary, false));
         card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch sw = buildAccessibleSwitch(
-                SpotifyI18n.t("Master Pause", "Tạm dừng tổng"),
-                SpotifySettings.isMasterPaused());
-        final boolean[] programmatic = {false};
-        sw.setOnCheckedChangeListener((b, checked) -> {
-            if (programmatic[0]) return;
+        final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(host, aurora, SpotifySettings.isMasterPaused());
+        sw.setContentDescription(SpotifyI18n.t("Master Pause", "Tạm dừng tổng"));
+        sw.setOnCheckedChangeListener((swView, checked) -> {
             if (checked && SpotifyAppLock.isLockEnabled()) {
-                programmatic[0] = true;
-                sw.setChecked(false);
-                programmatic[0] = false;
+                sw.setCheckedImmediate(false);
                 SpotifyAppLock.requireAuthForSecurityChange(host, () -> {
-                    programmatic[0] = true;
                     sw.setChecked(true);
-                    programmatic[0] = false;
                     SpotifySettings.setMasterPaused(true);
+                    SpotifySleepTimer.cancelIfDisabled();
                     SpotifyRuntime.refreshCurrentActivity();
-                    if (counterPill != null) counterPill.setText(counterText());
+                    populateList();
                 });
                 return;
             }
             SpotifySettings.setMasterPaused(checked);
+            SpotifySleepTimer.cancelIfDisabled();
             SpotifyRuntime.refreshCurrentActivity();
-            if (counterPill != null) counterPill.setText(counterText());
+            populateList();
         });
         card.setOnClickListener(v -> sw.toggle());
         card.addView(marginLeft(sw, 10));
@@ -361,7 +439,7 @@ public final class SpotifySettingsDialog extends Dialog {
     }
 
     private void addQuickToolsCard() {
-        TextView hdr = label(SpotifyI18n.t("STUDIO & QUICK TOOLS", "PHÒNG THU & CÔNG CỤ NHANH"), 11.2f, ACCENT_GREEN, true);
+        TextView hdr = label(SpotifyI18n.t("STUDIO & QUICK TOOLS", "PHÒNG THU & CÔNG CỤ NHANH"), 11.5f, aurora.accentInk, true);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hlp.topMargin = dp(10);
@@ -370,29 +448,37 @@ public final class SpotifySettingsDialog extends Dialog {
 
         LinearLayout wrap = new LinearLayout(host);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setBackground(roundedWithBorder(CARD_SURFACE, CARD_BORDER, 16));
+        wrap.setBackground(AuroraGraphics.makeGlassCard(host, aurora, false, false, 0));
         wrap.setPadding(dp(10), dp(10), dp(10), dp(10));
 
         wrap.addView(toolRow(
-                pillButton(SpotifyI18n.t("🎛 Audio EQ", "🎛 Phòng thu EQ"), CHIP_SURFACE, TEXT_PRIMARY, v -> showAudioStudioModal()),
-                pillButton(SpotifyI18n.t("⏰ Sleep Timer", "⏰ Hẹn giờ ngủ"), CHIP_SURFACE, TEXT_PRIMARY, v -> SpotifySleepTimer.showDialog(host)),
-                pillButton(SpotifyI18n.t("🔁 A-B Loop", "🔁 Lặp A-B"), CHIP_SURFACE, TEXT_PRIMARY, v -> showAbLoopModal())
+                pillButton(SpotifyI18n.t("✦ Aurora Studio", "✦ Aurora Studio"), aurora.chipBg, aurora.accentInk,
+                        v -> AuroraThemeStudioDialog.show(host, brandSpec(), SpotifyI18n.isVietnamese(), this::rebuildUi)),
+                pillButton(SpotifyI18n.t("🎛 Audio EQ", "🎛 Phòng thu EQ"), aurora.chipBg, aurora.textPrimary, v -> showAudioStudioModal()),
+                pillButton(SpotifyI18n.t("⏰ Sleep Timer", "⏰ Hẹn giờ ngủ"), aurora.chipBg, aurora.textPrimary, v -> SpotifySleepTimer.showDialog(host))
         ));
         wrap.addView(marginTop(toolRow(
-                pillButton(SpotifyI18n.t("🎲 Random Song", "🎲 Ngẫu nhiên"), CHIP_SURFACE, TEXT_PRIMARY, v -> SpotifyPlaybackExtras.playRandomSong(host)),
-                pillButton(SpotifyI18n.t("🗑 Trash Bin", "🗑 Thùng rác"), CHIP_SURFACE, TEXT_PRIMARY, v -> showTrashBinModal()),
-                pillButton(SpotifyI18n.t("🎨 Theme & Font", "🎨 Màu & Phông"), CHIP_SURFACE, TEXT_PRIMARY, v -> showAppearanceModal())
+                pillButton(SpotifyI18n.t("🔁 A-B Loop", "🔁 Lặp A-B"), aurora.chipBg, aurora.textPrimary, v -> showAbLoopModal()),
+                pillButton(SpotifyI18n.t("⏩ Seek & Resume", "⏩ Tua & Nhớ mốc"), aurora.chipBg, aurora.textPrimary, v -> SpotifyTrackBookmarks.showDialog(host)),
+                pillButton(SpotifyI18n.t("🖼 Cover Art HD", "🖼 Ảnh bìa HD"), aurora.chipBg, aurora.textPrimary, v -> SpotifyCoverArtStudio.showDialog(host))
         ), 8));
         wrap.addView(marginTop(toolRow(
-                pillButton(SpotifyI18n.t("📊 Stats", "📊 Thống kê"), CHIP_SURFACE, TEXT_PRIMARY, v -> showStatsModal()),
-                pillButton(SpotifyI18n.t("💾 Backup JSON", "💾 Sao lưu JSON"), CHIP_SURFACE, TEXT_PRIMARY, v -> showBackupModal()),
-                pillButton(SpotifyI18n.t("🩺 Diagnostics", "🩺 Chẩn đoán"), CHIP_SURFACE, TEXT_PRIMARY, v -> showDiagnosticsModal())
+                pillButton(SpotifyI18n.t("👂 Ear Health", "👂 Bảo vệ tai"), aurora.chipBg, aurora.textPrimary, v -> SpotifyEarHealthGuard.showDialog(host)),
+                pillButton(SpotifyI18n.t("🎲 Random Song", "🎲 Ngẫu nhiên"), aurora.chipBg, aurora.textPrimary, v -> SpotifyPlaybackExtras.playRandomSong(host)),
+                pillButton(SpotifyI18n.t("🗑 Trash Bin", "🗑 Thùng rác"), aurora.chipBg, aurora.textPrimary, v -> showTrashBinModal())
         ), 8));
         wrap.addView(marginTop(toolRow(
-                pillButton(SpotifyI18n.t("🛠️ Shuffle & Comfort", "🛠️ Xáo trộn & Dịu mắt"), CHIP_SURFACE, TEXT_PRIMARY, v -> showComfortShuffleModal()),
-                pillButton(SpotifyI18n.t("🔒 App Lock PIN", "🔒 Khóa ứng dụng"), CHIP_SURFACE, TEXT_PRIMARY, v -> showAppLockModal()),
-                pillButton(SpotifyI18n.t("🔄 Reset", "🔄 Đặt lại"), 0xFF331C1C, 0xFFFF9E9E, v -> showResetConfirmModal())
+                pillButton(SpotifyI18n.t("🎨 Player Font", "🎨 Phông phát"), aurora.chipBg, aurora.textPrimary, v -> showAppearanceModal()),
+                pillButton(SpotifyI18n.t("📊 Stats", "📊 Thống kê"), aurora.chipBg, aurora.textPrimary, v -> showStatsModal()),
+                pillButton(SpotifyI18n.t("💾 Backup JSON", "💾 Sao lưu JSON"), aurora.chipBg, aurora.textPrimary, v -> showBackupModal())
         ), 8));
+        wrap.addView(marginTop(toolRow(
+                pillButton(SpotifyI18n.t("🛠️ Shuffle", "🛠️ Xáo trộn"), aurora.chipBg, aurora.textPrimary, v -> showComfortShuffleModal()),
+                pillButton(SpotifyI18n.t("⏭ Queue & Skip", "⏭ Hàng đợi & Bỏ đoạn"), aurora.chipBg, aurora.textPrimary, v -> SpotifyWaveJEngines.showStudioDialog(host)),
+                pillButton(SpotifyI18n.t("🔒 App Lock", "🔒 Khóa PIN"), aurora.chipBg, aurora.textPrimary, v -> showAppLockModal())
+        ), 8));
+        wrap.addView(marginTop(pillButton(SpotifyI18n.t("🔄 Reset All Settings", "🔄 Đặt lại toàn bộ cài đặt"),
+                AuroraTokens.withAlpha(aurora.danger, 45), aurora.danger, v -> showResetConfirmModal()), 8));
 
         listContainer.addView(wrap);
     }
@@ -402,9 +488,9 @@ public final class SpotifySettingsDialog extends Dialog {
         row.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        lp2.leftMargin = dp(6);
+        lp2.setMarginStart(dp(6));
         LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        lp3.leftMargin = dp(6);
+        lp3.setMarginStart(dp(6));
         for (View v : new View[]{a, b, c}) {
             if (v instanceof TextView) {
                 TextView tv = (TextView) v;
@@ -499,26 +585,32 @@ public final class SpotifySettingsDialog extends Dialog {
         }
         boolean applied = SpotifySettings.getAppliedFeatureCount() == 0 || SpotifySettings.isApplied(f);
         String titleTxt = SpotifyI18n.t(f.titleEn, f.titleVi) + modeTag;
-        col.addView(label(titleTxt, 13.6f, applied ? TEXT_PRIMARY : TEXT_SECONDARY, true));
-        col.addView(label(SpotifyI18n.t(f.descEn, f.descVi), 11.4f, TEXT_SECONDARY, false));
+        col.addView(label(titleTxt, 13.6f, applied ? aurora.textPrimary : aurora.textSecondary, true));
+        col.addView(label(SpotifyI18n.t(f.descEn, f.descVi), 11.4f, aurora.textSecondary, false));
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        View star = AuroraHubChrome.makeFavoriteStarButton(host, aurora, f.id, () -> {
+            if ("FAVORITES".equals(activeFilterKey)) populateList();
+        });
+        LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        starLp.setMarginEnd(dp(2));
+        row.addView(star, starLp);
 
         if (f.toggleMode == SpotifyPatchFeature.ToggleMode.PATCH_TIME) {
             TextView badge = pillButton(
                     applied ? SpotifyI18n.t("Applied", "Đã vá") : SpotifyI18n.t("Not patched", "Chưa vá"),
-                    applied ? 0xFF143122 : CHIP_SURFACE, applied ? ACCENT_GREEN : TEXT_SECONDARY, null);
-            row.addView(marginLeft(badge, 8));
+                    applied ? AuroraTokens.withAlpha(aurora.success, 40) : aurora.chipBg,
+                    applied ? aurora.success : aurora.textSecondary, null);
+            row.addView(marginLeft(badge, 6));
         } else {
-            Switch sw = buildAccessibleSwitch(titleTxt, SpotifySettings.isFeatureEnabled(f));
+            final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(host, aurora, SpotifySettings.isFeatureEnabled(f));
+            sw.setContentDescription(titleTxt);
             sw.setEnabled(applied);
-            final boolean[] programmatic = {false};
-            sw.setOnCheckedChangeListener((b, checked) -> {
-                if (programmatic[0]) return;
+            sw.setOnCheckedChangeListener((swView, checked) -> {
+                AuroraConfig.recordRecent(host, f.id);
                 if (f == SpotifyPatchFeature.BIOMETRIC_APP_LOCK && checked) {
                     if (!SpotifyAppLock.canAuthenticate(host)) {
-                        programmatic[0] = true;
-                        sw.setChecked(false);
-                        programmatic[0] = false;
+                        sw.setCheckedImmediate(false);
                         toast(SpotifyI18n.t("Set a backup PIN or device screen lock first",
                                 "Hãy thiết lập mã PIN dự phòng hoặc khóa màn hình thiết bị trước"));
                         showAppLockModal();
@@ -526,13 +618,9 @@ public final class SpotifySettingsDialog extends Dialog {
                     }
                     SpotifyAppLock.markSessionUnlocked();
                 } else if (f == SpotifyPatchFeature.BIOMETRIC_APP_LOCK && !checked && SpotifyAppLock.isLockEnabled()) {
-                    programmatic[0] = true;
-                    sw.setChecked(true);
-                    programmatic[0] = false;
+                    sw.setCheckedImmediate(true);
                     SpotifyAppLock.requireAuthForSecurityChange(host, () -> {
-                        programmatic[0] = true;
                         sw.setChecked(false);
-                        programmatic[0] = false;
                         SpotifySettings.setFeatureEnabled(f, false);
                         SpotifyRuntime.refreshCurrentActivity();
                         if (counterPill != null) counterPill.setText(counterText());
@@ -540,13 +628,16 @@ public final class SpotifySettingsDialog extends Dialog {
                     return;
                 }
                 SpotifySettings.setFeatureEnabled(f, checked);
+                if (f == SpotifyPatchFeature.SLEEP_TIMER_STUDIO && !checked) {
+                    SpotifySleepTimer.cancelIfDisabled();
+                }
                 SpotifyRuntime.refreshCurrentActivity();
                 if (counterPill != null) counterPill.setText(counterText());
             });
             if (applied) {
                 row.setOnClickListener(v -> sw.toggle());
             }
-            row.addView(marginLeft(sw, 10));
+            row.addView(marginLeft(sw, 8));
         }
         return row;
     }
@@ -556,25 +647,58 @@ public final class SpotifySettingsDialog extends Dialog {
     private void showAudioStudioModal() {
         LinearLayout body = modalContainer();
         int sid = SpotifyAudioStudio.getCurrentSessionId();
+        final boolean perDev = SpotifySettings.isActive("per_device_eq_profiles");
+        String devLabel = SpotifyAudioStudio.getCurrentDeviceLabel(host, SpotifyI18n.isVietnamese());
+        final String slot = SpotifyAudioStudio.getCurrentDeviceSlot();
+        int curPreset = perDev ? SpotifySettings.getDeviceEqPreset(slot) : SpotifySettings.getEqPreset();
+        int curBass = perDev ? SpotifySettings.getDeviceBassStrength(slot) : SpotifySettings.getBassStrength();
+        int curLoud = perDev ? SpotifySettings.getDeviceLoudnessMb(slot) : SpotifySettings.getLoudnessMb();
+
         body.addView(label(SpotifyI18n.t("Audio Session: " + (sid > 0 ? "#" + sid : "Waiting for playback"),
                 "Phiên âm thanh: " + (sid > 0 ? "#" + sid : "Đang chờ phát nhạc")), 12f, ACCENT_GREEN, true));
+        body.addView(marginTop(label(SpotifyI18n.t(
+                "Output: " + devLabel + (perDev ? " · Auto-profile active" : ""),
+                "Ngõ ra: " + devLabel + (perDev ? " · Tự lưu theo thiết bị" : "")),
+                11.6f, TEXT_SECONDARY, false), 4));
 
+        final int[] activeVals = {curPreset, curBass, curLoud};
         String[] names = SpotifyI18n.isVietnamese() ? SpotifyAudioStudio.PRESET_NAMES_VI : SpotifyAudioStudio.PRESET_NAMES_EN;
-        TextView presetBtn = pillButton(SpotifyI18n.t("EQ Preset: ", "Cấu hình EQ: ") + names[SpotifySettings.getEqPreset()],
+        TextView presetBtn = pillButton(SpotifyI18n.t("EQ Preset: ", "Cấu hình EQ: ") + names[curPreset],
                 CHIP_SURFACE, TEXT_PRIMARY, null);
         presetBtn.setOnClickListener(v -> darkDialog()
                 .setTitle(SpotifyI18n.t("Select EQ Preset", "Chọn cấu hình EQ"))
                 .setItems(names, (d, which) -> {
-                    SpotifySettings.setEqPreset(which);
+                    activeVals[0] = which;
+                    if (perDev) {
+                        SpotifySettings.saveDeviceAudioProfile(slot, activeVals[0], activeVals[1], activeVals[2]);
+                    } else {
+                        SpotifySettings.setEqPreset(which);
+                    }
                     SpotifyAudioStudio.refresh();
                     presetBtn.setText(SpotifyI18n.t("EQ Preset: ", "Cấu hình EQ: ") + names[which]);
                 }).show());
         body.addView(marginTop(presetBtn, 10));
 
-        addSlider(body, SpotifyI18n.t("Bass Boost", "Tăng âm trầm (Bass)"), 1000, SpotifySettings.getBassStrength(),
-                v -> (v / 10) + "%", val -> { SpotifySettings.setBassStrength(val); SpotifyAudioStudio.refresh(); });
-        addSlider(body, SpotifyI18n.t("Loudness Enhancer", "Khuếch đại âm lượng"), 1500, SpotifySettings.getLoudnessMb(),
-                v -> String.format(Locale.US, "+%.1f dB", v / 100f), val -> { SpotifySettings.setLoudnessMb(val); SpotifyAudioStudio.refresh(); });
+        addSlider(body, SpotifyI18n.t("Bass Boost", "Tăng âm trầm (Bass)"), 1000, curBass,
+                v -> (v / 10) + "%", val -> {
+                    activeVals[1] = val;
+                    if (perDev) {
+                        SpotifySettings.saveDeviceAudioProfile(slot, activeVals[0], activeVals[1], activeVals[2]);
+                    } else {
+                        SpotifySettings.setBassStrength(val);
+                    }
+                    SpotifyAudioStudio.refresh();
+                });
+        addSlider(body, SpotifyI18n.t("Loudness Enhancer", "Khuếch đại âm lượng"), 1500, curLoud,
+                v -> String.format(Locale.US, "+%.1f dB", v / 100f), val -> {
+                    activeVals[2] = val;
+                    if (perDev) {
+                        SpotifySettings.saveDeviceAudioProfile(slot, activeVals[0], activeVals[1], activeVals[2]);
+                    } else {
+                        SpotifySettings.setLoudnessMb(val);
+                    }
+                    SpotifyAudioStudio.refresh();
+                });
         addSlider(body, SpotifyI18n.t("Safe Volume Ceiling", "Giới hạn âm lượng bảo vệ tai"), 50, SpotifySettings.getSafeCeilingPct() - 50,
                 v -> (v + 50) + "%", val -> { SpotifySettings.setSafeCeilingPct(val + 50); SpotifyAudioStudio.refresh(); });
 
@@ -717,6 +841,22 @@ public final class SpotifySettingsDialog extends Dialog {
         addSlider(body, SpotifyI18n.t("UI Font Scale", "Tỉ lệ cỡ chữ giao diện"), 50, SpotifySettings.getFontScalePercent() - 85,
                 v -> (v + 85) + "%", val -> { SpotifySettings.setFontScalePercent(val + 85); SpotifyRuntime.refreshCurrentActivity(); });
 
+        String[] accentNames = SpotifyI18n.isVietnamese()
+                ? new String[]{"Xanh Spotify (#1ED760)", "Xanh Ngọc (#2EE59D)", "Xanh Dương (#38BDF8)", "Tím Lavender (#A78BFA)", "Hồng San hô (#FB7185)", "Vàng Hổ phách (#FBBF24)"}
+                : new String[]{"Spotify Emerald (#1ED760)", "Mint (#2EE59D)", "Sky Blue (#38BDF8)", "Lavender (#A78BFA)", "Coral Rose (#FB7185)", "Amber Gold (#FBBF24)"};
+        int[] accentColors = {0xFF1ED760, 0xFF2EE59D, 0xFF38BDF8, 0xFFA78BFA, 0xFFFB7185, 0xFFFBBF24};
+        TextView accentBtn = pillButton(SpotifyI18n.t("Floating Pill Accent: ", "Màu viền nút X0R: ")
+                + String.format(Locale.ROOT, "#%06X", SpotifySettings.getAccentColor() & 0xFFFFFF),
+                CHIP_SURFACE, TEXT_PRIMARY, null);
+        accentBtn.setOnClickListener(v -> darkDialog()
+                .setItems(accentNames, (d, which) -> {
+                    SpotifySettings.setAccentColor(accentColors[which]);
+                    accentBtn.setText(SpotifyI18n.t("Floating Pill Accent: ", "Màu viền nút X0R: ")
+                            + String.format(Locale.ROOT, "#%06X", accentColors[which] & 0xFFFFFF));
+                    SpotifyRuntime.refreshCurrentActivity();
+                }).show());
+        body.addView(marginTop(accentBtn, 8));
+
         darkDialog()
                 .setTitle(SpotifyI18n.t("Theme & Typography Studio", "Xưởng Màu sắc & Phông chữ"))
                 .setView(body)
@@ -750,6 +890,34 @@ public final class SpotifySettingsDialog extends Dialog {
                     SpotifyRuntime.refreshCurrentActivity();
                 }).show());
         body.addView(marginTop(oriBtn, 8));
+
+        String[] shakeActions = SpotifyI18n.isVietnamese()
+                ? new String[]{"Chuyển bài tiếp theo (Next)", "Phát / Tạm dừng (Play/Pause)"}
+                : new String[]{"Skip to Next Track", "Play / Pause"};
+        int curActionIdx = "play_pause".equals(SpotifySettings.getShakeAction()) ? 1 : 0;
+        TextView shakeActBtn = pillButton(SpotifyI18n.t("Shake action: ", "Hành động lắc máy: ") + shakeActions[curActionIdx],
+                CHIP_SURFACE, TEXT_PRIMARY, null);
+        shakeActBtn.setOnClickListener(v -> darkDialog()
+                .setItems(shakeActions, (d, which) -> {
+                    SpotifySettings.setShakeAction(which == 1 ? "play_pause" : "next");
+                    shakeActBtn.setText(SpotifyI18n.t("Shake action: ", "Hành động lắc máy: ") + shakeActions[which]);
+                }).show());
+        body.addView(marginTop(shakeActBtn, 8));
+
+        String[] shakeSens = SpotifyI18n.isVietnamese()
+                ? new String[]{"Thấp (Lắc mạnh)", "Trung bình", "Cao (Nhạy)"}
+                : new String[]{"Low", "Medium", "High"};
+        TextView shakeSensBtn = pillButton(SpotifyI18n.t("Shake sensitivity: ", "Độ nhạy lắc máy: ") + shakeSens[SpotifySettings.getShakeSensitivity()],
+                CHIP_SURFACE, TEXT_PRIMARY, null);
+        shakeSensBtn.setOnClickListener(v -> darkDialog()
+                .setItems(shakeSens, (d, which) -> {
+                    SpotifySettings.setShakeSensitivity(which);
+                    shakeSensBtn.setText(SpotifyI18n.t("Shake sensitivity: ", "Độ nhạy lắc máy: ") + shakeSens[which]);
+                }).show());
+        body.addView(marginTop(shakeSensBtn, 8));
+
+        body.addView(marginTop(pillButton(SpotifyI18n.t("🔀 Shuffle+ Now Playing", "🔀 Chạy Shuffle+ bài đang phát"),
+                0xFF143122, ACCENT_GREEN, v -> app.zaxor.extension.spotify.playback.SpotifyShufflePlus.shuffleWhatsPlaying(host)), 10));
 
         darkDialog()
                 .setTitle(SpotifyI18n.t("Shuffle+, Comfort & Orientation", "Shuffle+, Bảo vệ mắt & Hướng xoay"))
@@ -980,24 +1148,20 @@ public final class SpotifySettingsDialog extends Dialog {
     }
 
     private String langBadge() {
-        String lang = SpotifySettings.getLanguage();
-        if ("vi".equalsIgnoreCase(lang)) return "Tiếng Việt";
-        if ("en".equalsIgnoreCase(lang)) return "English";
-        return SpotifyI18n.t("Auto", "Tự động");
+        return app.zaxor.aurora.AuroraI18n.displayLabel(SpotifySettings.getLanguage());
     }
 
     private void cycleLanguage() {
-        String cur = SpotifySettings.getLanguage();
-        if ("auto".equalsIgnoreCase(cur)) SpotifySettings.setLanguage("vi");
-        else if ("vi".equalsIgnoreCase(cur)) SpotifySettings.setLanguage("en");
-        else SpotifySettings.setLanguage("auto");
+        SpotifySettings.setLanguage(app.zaxor.aurora.AuroraI18n.cycleMode(SpotifySettings.getLanguage()));
     }
 
     private TextView filterChip(SpotifyPatchFeature.Section sec, String text) {
-        boolean sel = (sec == activeFilter);
-        return pillButton(text, sel ? ACCENT_GREEN : CHIP_SURFACE, sel ? 0xFF0A120D : TEXT_PRIMARY, v -> {
-            activeFilter = sec;
-            rebuildUi();
+        String key = sec == null ? "ALL" : sec.name();
+        boolean sel = key.equals(activeFilterKey);
+        return AuroraComponents.makeChip(host, aurora, text, sel, aurora.accent, v -> {
+            activeFilterKey = key;
+            refreshChipStrip();
+            populateList();
         });
     }
 
@@ -1097,7 +1261,7 @@ public final class SpotifySettingsDialog extends Dialog {
 
     private View divider() {
         View v = new View(host);
-        v.setBackgroundColor(CARD_BORDER);
+        v.setBackgroundColor(aurora != null ? aurora.divider : CARD_BORDER);
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
         return v;
     }
@@ -1105,7 +1269,7 @@ public final class SpotifySettingsDialog extends Dialog {
     private View marginLeft(View v, int dpVal) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = dp(dpVal);
+        lp.setMarginStart(dp(dpVal));
         v.setLayoutParams(lp);
         return v;
     }

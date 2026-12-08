@@ -158,36 +158,43 @@ val androidAutoOptionsPatch = bytecodePatch(
         if (startup == 0) throw PatchException("satellite-on-startup setting has no read site any more")
         println("Android Auto options: runtime switches at $satellite car-satellite and $startup startup sites")
 
-        // The navatar controller's private guard, 26.47 Lvot; / 26.44 Lvok;. Probe read-only before proxying.
-        val guard = listOf("Lvot;" to "Lckmg;", "Lvok;" to "Lckbl;").firstNotNullOfOrNull { (owner, mode) ->
-            val cls = classDefByOrNull(owner) ?: return@firstNotNullOfOrNull null
+        // The navatar controller's private guard: 26.49 Lvrp;->u(Lckpk;)Z (+ Lvrq;->y), 26.47 Lvot;->u, 26.44 Lvok;->u.
+        val guards = listOf(
+            Triple("Lvrp;", "u", "Lckpk;"),
+            Triple("Lvrq;", "y", "Lckpk;"),
+            Triple("Lvot;", "u", "Lckmg;"),
+            Triple("Lvok;", "u", "Lckbl;"),
+        ).mapNotNull { (owner, methodName, mode) ->
+            val cls = classDefByOrNull(owner) ?: return@mapNotNull null
             val raw = cls.methods.singleOrNull {
                 !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                    it.name == "u" && it.parameterTypes.map(CharSequence::toString) == listOf(mode) &&
+                    it.name == methodName && it.parameterTypes.map(CharSequence::toString) == listOf(mode) &&
                     it.returnType == "Z"
-            } ?: return@firstNotNullOfOrNull null
+            } ?: return@mapNotNull null
             val mut = mutableClassDefBy(owner).methods.single {
                 !AccessFlags.STATIC.isSet(it.accessFlags) &&
                     it.name == raw.name && it.parameterTypes.map(CharSequence::toString) == listOf(mode) &&
                     it.returnType == "Z"
             }
             owner to mut
-        } ?: throw PatchException("the Android Auto navatar guard has no known read site")
-        val method = guard.second
-        if (method.implementation!!.registerCount - method.parameterTypes.size - 1 < 1) {
-            throw PatchException("${guard.first} navatar guard has no local register")
         }
-        val original = method.getInstruction(0)
-        method.addInstructionsWithLabels(
-            0,
-            """
-                sget-boolean v0, $SHAPES->NAVATAR_KEEP:Z
-                if-eqz v0, :keep_native
-                const/4 v0, 0x0
-                return v0
-            """,
-            ExternalLabel("keep_native", original),
-        )
-        println("Android Auto options: navatar switch at ${guard.first}")
+        if (guards.isEmpty()) throw PatchException("the Android Auto navatar guard has no known read site")
+        for ((owner, method) in guards) {
+            if (method.implementation!!.registerCount - method.parameterTypes.size - 1 < 1) {
+                throw PatchException("$owner navatar guard has no local register")
+            }
+            val original = method.getInstruction(0)
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    sget-boolean v0, $SHAPES->NAVATAR_KEEP:Z
+                    if-eqz v0, :keep_native
+                    const/4 v0, 0x0
+                    return v0
+                """,
+                ExternalLabel("keep_native", original),
+            )
+            println("Android Auto options: navatar switch at $owner->${method.name}")
+        }
     }
 }

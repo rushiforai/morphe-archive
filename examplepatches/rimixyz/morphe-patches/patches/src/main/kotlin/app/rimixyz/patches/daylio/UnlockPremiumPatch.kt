@@ -49,13 +49,13 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
  *
  * Sem PairIP nesta build (0 tipos pairip, sem libpairipcore.so).
  * Evidência: análise estática dos âncoras e refs dos 4 métodos sobre o
- * base.apk exato 1.72.0 (Daylio-20261206-145750/analysis/).
+ * base.apk exato 1.72.0.
  * Não testado em aparelho real ainda: nasce na branch dev.
  */
 @Suppress("unused")
 val unlockPremiumInDaylioPatch = patch(
     name = "Unlock premium",
-    description = "Unlocks all premium features in Daylio by forcing the local premium state the app checks.",
+    description = "Unlocks all premium features locally.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DAYLIO)

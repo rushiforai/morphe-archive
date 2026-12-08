@@ -63,6 +63,7 @@ final class HardwareBackdropBlur {
      */
     boolean draw(Canvas canvas, LiquidGlassView glass, float blurRadius, float saturation, Path clipPath) {
         if (!canvas.isHardwareAccelerated()) return false;
+        if (blurRadius > 0f && !app.zaxor.aurora.AuroraGraphics.isGpuBlurOperational()) return false;
         View source = glass.backdropView();
         int width = glass.getWidth();
         int height = glass.getHeight();

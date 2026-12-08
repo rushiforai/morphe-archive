@@ -17,9 +17,13 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 public final class GboardSwipeDismissRuntime {
     private static final Map<View, GboardSwipeDismissGesture> GESTURES = new WeakHashMap<>();
     private static final ThreadLocal<Boolean> CANCELLING = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<int[]> HEADER_LOCATION = ThreadLocal.withInitial(() -> new int[2]);
     private static final String HEADER_ID_NAME = "keyboard_header_view_holder";
     private static final long SETTINGS_CACHE_MS = 500L;
     private static volatile int headerId;
+    private static volatile float cachedTouchConfigDensity = -1f;
+    private static volatile float cachedTouchSlop;
+    private static volatile long cachedLongPressTimeout;
     private static long lastSettingsReadMs = -SETTINGS_CACHE_MS;
     private static boolean cachedEnabled;
 
@@ -82,9 +86,19 @@ public final class GboardSwipeDismissRuntime {
             return false;
         }
         float density = holder.getResources().getDisplayMetrics().density;
-        ViewConfiguration vc = ViewConfiguration.get(holder.getContext());
-        float touchSlop = vc.getScaledTouchSlop();
-        long longPressTimeout = ViewConfiguration.getLongPressTimeout();
+        float touchSlop;
+        long longPressTimeout;
+        if (density == cachedTouchConfigDensity) {
+            touchSlop = cachedTouchSlop;
+            longPressTimeout = cachedLongPressTimeout;
+        } else {
+            ViewConfiguration vc = ViewConfiguration.get(holder.getContext());
+            touchSlop = vc.getScaledTouchSlop();
+            longPressTimeout = ViewConfiguration.getLongPressTimeout();
+            cachedTouchSlop = touchSlop;
+            cachedLongPressTimeout = longPressTimeout;
+            cachedTouchConfigDensity = density;
+        }
         if (!gesture.move(event.getPointerId(pointerIndex), event.getRawX(), event.getRawY(),
                 density, touchSlop, event.getEventTime(), longPressTimeout)) {
             return false;
@@ -130,6 +144,9 @@ public final class GboardSwipeDismissRuntime {
         }
         lastSettingsReadMs = now;
         cachedEnabled = GboardSwipeDismissSettings.readEnabled(context);
+        if (cachedTouchConfigDensity >= 0f) {
+            cachedLongPressTimeout = ViewConfiguration.getLongPressTimeout();
+        }
         return cachedEnabled;
     }
 
@@ -152,7 +169,7 @@ public final class GboardSwipeDismissRuntime {
     }
 
     private static boolean isHeaderStart(View holder, MotionEvent event) {
-        int[] location = new int[2];
+        int[] location = HEADER_LOCATION.get();
         holder.getLocationOnScreen(location);
         return GboardSwipeDismissGesture.isHeaderStart(
                 event.getRawX(), event.getRawY(), location[0], location[1],
@@ -162,6 +179,9 @@ public final class GboardSwipeDismissRuntime {
     public static void reset() {
         GESTURES.clear();
         headerId = 0;
+        cachedTouchConfigDensity = -1f;
+        cachedTouchSlop = 0f;
+        cachedLongPressTimeout = 0L;
         lastSettingsReadMs = -SETTINGS_CACHE_MS;
         cachedEnabled = false;
     }

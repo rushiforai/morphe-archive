@@ -1,0 +1,44 @@
+name: Check Pokecardex version
+
+# Opens an issue when the Play Store has a Pokecardex version that the
+# patches don't list in Constants.kt yet.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Check Play Store version
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read versions
+        id: versions
+        run: python3 .github/scripts/check_play_version.py
+
+      # One issue per version: skip if any issue, open or closed, already
+      # has this title.
+      - name: Open issue
+        if: steps.versions.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.versions.outputs.version }}
+        run: |
+          title="Pokecardex $VERSION is on the Play Store"
+          existing=$(gh issue list --state all --search "\"$title\" in:title" --json title --jq "map(select(.title == \"$title\")) | length")
+          if [ "$existing" != "0" ]; then
+            echo "Issue already exists: $title"
+            exit 0
+          fi
+          gh issue create --title "$title" --body "Pokecardex $VERSION is out on the [Play Store](https://play.google.com/store/apps/details?id=com.application.pokecardex), but \`Constants.kt\` doesn't list it as a patch target yet.
+
+          To support it:
+          - Decompile the new version and check that every fingerprint still matches.
+          - Add \`AppTarget(version = \"$VERSION\")\` to \`Constants.kt\`.
+          - Patch the APKM and test on the phone."

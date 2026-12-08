@@ -127,7 +127,7 @@ public final class DriveTokenRecovery {
                     .getDeclaredMethod(name, types);
                 method.setAccessible(true);
             } catch (ReflectiveOperationException | RuntimeException failure) {
-                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "GoogleAuthUtil getToken not found", failure);
+                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "GoogleAuthUtil getToken not found", failure);
                 throw failure;
             }
             getTokenMethod = method;
@@ -170,7 +170,7 @@ public final class DriveTokenRecovery {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (SecurityException e) {
-                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG wake bind refused", e);
+                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "microG wake bind refused", e);
             } finally {
                 try {
                     app.unbindService(connection);
@@ -181,11 +181,11 @@ public final class DriveTokenRecovery {
             boolean stillStopped = isStopped(context, MICROG_PACKAGE);
             String message = "microG was stopped before Drive getToken; wake bind=" + bound
                 + ", connected=" + connectedInTime + ", stopped now=" + stillStopped;
-            if (stillStopped) NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message);
-            else NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message);
+            if (stillStopped) NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, message);
+            else NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, message);
         } catch (Throwable failure) {
             // Waking microG is best effort; getToken still runs and reports its own failure.
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG wake failed", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "microG wake failed", failure);
         }
     }
 
@@ -202,7 +202,7 @@ public final class DriveTokenRecovery {
         try {
             return context == null ? "unknown" : String.valueOf(isStopped(context, MICROG_PACKAGE));
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG stopped state unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "microG stopped state unavailable", failure);
             return "unknown";
         }
     }
@@ -224,13 +224,13 @@ public final class DriveTokenRecovery {
                     .append("; email=").append(account.name == null || account.name.isEmpty() ? "missing" : "present");
             }
             if (isUserRecoverable(failure)) {
-                NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message.toString());
+                NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, message.toString());
             } else {
-                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message.toString(), failure);
+                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, message.toString(), failure);
             }
         } catch (Throwable diagnostics) {
             // Diagnostics must never change how Zalo handles the failure.
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "token failure diagnostics failed", diagnostics);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "token failure diagnostics failed", diagnostics);
         }
     }
 
@@ -261,7 +261,7 @@ public final class DriveTokenRecovery {
             }
             return Boolean.TRUE.equals(method.invoke(null, context)) ? "gms-api" : "legacy-bind";
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "token path check unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "token path check unavailable", failure);
             return "unknown";
         }
     }
@@ -280,7 +280,7 @@ public final class DriveTokenRecovery {
                         logQuietly("Drive token retry skipped: no email in request (state " + state + ")");
                         break;
                     }
-                    NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token refresh failed (state " + state + "), retrying in " + delay + " ms");
+                    NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token refresh failed (state " + state + "), retrying in " + delay + " ms");
                     Thread.sleep(delay);
                     result = invoke(useCase, retryRequest);
                     retries++;
@@ -297,10 +297,10 @@ public final class DriveTokenRecovery {
                 notifyMicroGStoppedIfNeeded();
             }
         } catch (InterruptedException e) {
-            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token retry interrupted");
+            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token retry interrupted");
             Thread.currentThread().interrupt();
         } catch (RuntimeException | ReflectiveOperationException e) {
-            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token recovery skipped", e);
+            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token recovery skipped", e);
         }
         return result;
     }
@@ -309,29 +309,29 @@ public final class DriveTokenRecovery {
     private static void logRefreshOutcome(int state, int retries) {
         try {
             if (state == STATE_OK) {
-                if (retries > 0) NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token recovered after " + retries + " retries");
+                if (retries > 0) NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token recovered after " + retries + " retries");
             } else if (state != STATE_NEEDS_USER) {
-                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token refresh still failing after " + retries + " retries (state " + state + ")"
+                NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token refresh still failing after " + retries + " retries (state " + state + ")"
                     + (isMainThread() ? " [main thread, not retried]" : "") + "; " + deviceContext());
             }
         } catch (Throwable failure) {
             // Diagnostics must never affect the refresh result.
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "refresh outcome diagnostics failed", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "refresh outcome diagnostics failed", failure);
         }
     }
 
     private static void logQuietly(String message) {
         try {
-            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message);
+            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, message);
         } catch (Throwable failure) {
             // Diagnostics must never affect the refresh result.
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "retry diagnostics failed", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "retry diagnostics failed", failure);
         }
     }
 
     /** Network, background restriction, process importance and microG / Play services state. Never throws. */
     private static String deviceContext() {
-        Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+        Context context = ZaloEnv.appContext(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
         if (context == null) return "context unavailable";
         StringBuilder out = new StringBuilder();
         out.append("network=").append(networkState(context));
@@ -340,7 +340,7 @@ public final class DriveTokenRecovery {
             ActivityManager manager = context.getSystemService(ActivityManager.class);
             out.append(manager == null || Build.VERSION.SDK_INT < 28 ? "unknown" : manager.isBackgroundRestricted());
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "background restriction unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "background restriction unavailable", failure);
             out.append("unknown");
         }
         out.append("; importance=");
@@ -350,7 +350,7 @@ public final class DriveTokenRecovery {
             out.append(info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
                 ? "foreground" : "background").append(" (").append(info.importance).append(')');
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "process importance unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "process importance unavailable", failure);
             out.append("unknown");
         }
         out.append("; microG=").append(packageState(context, MICROG_PACKAGE, false));
@@ -370,10 +370,10 @@ public final class DriveTokenRecovery {
             return (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ? "internet" : "no-internet")
                 + (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? ",validated" : ",unvalidated");
         } catch (SecurityException failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "network state needs ACCESS_NETWORK_STATE", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "network state needs ACCESS_NETWORK_STATE", failure);
             return "no-permission";
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "network state unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "network state unavailable", failure);
             return "unknown";
         }
     }
@@ -388,10 +388,10 @@ public final class DriveTokenRecovery {
             return (app == null || app.enabled ? "enabled" : "disabled") + " " + version;
         } catch (PackageManager.NameNotFoundException failure) {
             // An answer, not a failure: the package is not installed.
-            NezumiLog.d(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, packageName + " not installed");
+            NezumiLog.d(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, packageName + " not installed");
             return "missing";
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "package state of " + packageName + " unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "package state of " + packageName + " unavailable", failure);
             return "unknown";
         }
     }
@@ -477,7 +477,7 @@ public final class DriveTokenRecovery {
     }
 
     private static void notifyConsentNeeded(Intent consent) {
-        Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+        Context context = ZaloEnv.appContext(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
         if (context == null || consent == null) return;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
@@ -485,7 +485,7 @@ public final class DriveTokenRecovery {
 
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);
+        boolean vietnamese = ZaloEnv.isVietnamese(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, context);
         String title = vietnamese ? "Cần xác nhận lại Google Drive" : "Confirm Google Drive access";
         String text = vietnamese
             ? "microG cần bạn cho phép lại để Zalo tiếp tục sao lưu. Chạm để xác nhận."
@@ -502,7 +502,7 @@ public final class DriveTokenRecovery {
      */
     private static void notifyMicroGStoppedIfNeeded() {
         try {
-            Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+            Context context = ZaloEnv.appContext(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
             if (context == null || !isStopped(context, MICROG_PACKAGE)) return;
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             long now = System.currentTimeMillis();
@@ -510,23 +510,23 @@ public final class DriveTokenRecovery {
             Intent open = context.getPackageManager().getLaunchIntentForPackage(MICROG_PACKAGE);
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (open == null || manager == null) return;
-            boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);
+            boolean vietnamese = ZaloEnv.isVietnamese(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, context);
             String title = vietnamese ? "Sao lưu Google Drive bị gián đoạn" : "Google Drive backup paused";
             String text = vietnamese
                 ? "microG đã bị hệ thống dừng nên Zalo không lấy được quyền Drive. Chạm để mở microG, sau đó sao lưu sẽ tự chạy lại."
                 : "The system stopped microG, so Zalo cannot get Drive access. Tap to open microG and backups will resume.";
             if (postNotification(context, manager, STOPPED_NOTIFICATION_ID, open, title, text)) {
                 prefs.edit().putLong(KEY_LAST_STOPPED_NOTIFIED, now).apply();
-                NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Posted microG stopped notification");
+                NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Posted microG stopped notification");
             }
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG stopped notification failed", failure);
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "microG stopped notification failed", failure);
         }
     }
 
     private static boolean postNotification(Context context, NotificationManager manager, int id, Intent target,
                                             String title, String text) {
-        boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);
+        boolean vietnamese = ZaloEnv.isVietnamese(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, context);
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
                 vietnamese ? "Sao lưu Google Drive" : "Google Drive backup",
@@ -547,13 +547,13 @@ public final class DriveTokenRecovery {
             manager.notify(id, notification);
             return true;
         } catch (SecurityException e) {
-            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Cannot post Drive notification", e);
+            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Cannot post Drive notification", e);
             return false;
         }
     }
 
     private static void cancelConsentNotification() {
-        Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+        Context context = ZaloEnv.appContext(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
         if (context == null) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {

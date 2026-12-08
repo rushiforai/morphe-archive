@@ -39,3 +39,17 @@ internal object AppInitActivityValidationFingerprint : Fingerprint(
         string("validate_app_init_activity"),
     ),
 )
+
+internal object DexGuardSecurityResultToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    filters = listOf(
+        string(", isApkTampered="),
+    ),
+)
+
+internal object CredVisaSdkGetInstanceFingerprint : Fingerprint(
+    filters = listOf(
+        string("[CredVisaSDK] getInstance: invoked | isDeviceSecure="),
+    ),
+)

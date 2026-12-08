@@ -131,7 +131,7 @@ class GboardBackupRestorePatchContractTest {
             "patches/src/main/resources/gboard/gboard-port-product-catalog.json"
         const val SETTINGS_REGISTRY_PATH =
             "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/" +
-                "GboardMoreSettingsGroupFeature.java"
+                "GboardPatchesSettingsFeatureRegistry.java"
         val SETTINGS_TEXT_PATHS = listOf(
             "extensions/extension/src/main/settings-text/values/gboard_settings_strings.xml",
             "extensions/extension/src/main/settings-text/values-b+zh+Hant/gboard_settings_strings.xml",

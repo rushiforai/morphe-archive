@@ -31,8 +31,17 @@ internal val hideNavigationTabsPatch = bytecodePatch(
         // middle of an instruction, and the verifier rejected the home screen's
         // whole class, so Maps crashed on launch.
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val bind = if (is2647) BottomTabStripBindFingerprint2647 else BottomTabStripBindFingerprint
-        val holderType = if (is2647) "Lbzsx;" else "Lbvgo;"
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val bind = when {
+            is2647 -> BottomTabStripBindFingerprint2647
+            is2649 -> BottomTabStripBindFingerprint2649
+            else -> BottomTabStripBindFingerprint
+        }
+        val holderType = when {
+            is2647 -> "Lbzsx;"
+            is2649 -> "Lbvtc;"
+            else -> "Lbvgo;"
+        }
         val method = bind.method
         val insertAt = bind.instructionMatches.last().index + 1
         method.addInstructionsWithLabels(

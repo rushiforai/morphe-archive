@@ -869,6 +869,12 @@
 "to": 11071,
 "what": "WaveformIcon"
 },
+"13804": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/VideoDenyIcon.tsx",
+"to": 15656,
+"what": "VideoDenyIcon"
+},
 "13846": {
 "confidence": "exact",
 "path": "design/components/Icon/native/redesign/generated/BookmarkIcon.tsx",
@@ -1234,6 +1240,12 @@
 "path": "modules/user_profile/native/UserProfileUpsellCard.tsx",
 "to": 17116,
 "what": "UserProfileUpsellCard"
+},
+"15933": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatCheckIcon.tsx",
+"to": 17419,
+"what": "ChatCheckIcon"
 },
 "15975": {
 "confidence": "superset",
@@ -1624,6 +1636,12 @@
 "path": "modules/voice_panel/native/controls/VoicePanelVoiceControlsButtons.tsx",
 "to": 20117,
 "what": "VoicePanelVoiceControlsButtons"
+},
+"18745": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ListBulletsIcon.tsx",
+"to": 20503,
+"what": "ListBulletsIcon"
 },
 "18772": {
 "confidence": "superset",
@@ -3076,6 +3094,12 @@
 "path": "modules/quests/QuestActionCreators.tsx",
 "to": 10133,
 "what": "QuestActionCreators"
+},
+"9623": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PhoneHangUpIcon.tsx",
+"to": 9104,
+"what": "PhoneHangUpIcon"
 },
 "9648": {
 "confidence": "exact",

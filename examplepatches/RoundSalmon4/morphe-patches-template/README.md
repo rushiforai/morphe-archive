@@ -2,7 +2,7 @@
 
 Morphe patches for apps I use.
 
-## ð©¹ Patches list
+## 📦 Patches list
 
 <!-- PATCHES_START EXPANDED -->
 > **[v1.0.8](https://github.com/RoundSalmon4/morphe-patches-template/releases/tag/v1.0.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
@@ -18,22 +18,21 @@ Morphe patches for apps I use.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Premium](#unlock-premium) | Unlocks all premium features. |  |
-
 </details>
 
 <!-- PATCHES_END -->
 
-## ð Get started
+## 🚀 Get started
 
 To start using these patches, add this repository URL as a patch source in Morphe Manager:
 
 https://github.com/RoundSalmon4/morphe-patches-template
 
-## ð ï¸ Building
+## 🏗️ Building
 
 To build RoundSalmon4 Patches,
 you can follow the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation).
 
-## ð License
+## 📋 License
 
 RoundSalmon4 Patches are licensed under the [GNU General Public License v3.0](LICENSE)

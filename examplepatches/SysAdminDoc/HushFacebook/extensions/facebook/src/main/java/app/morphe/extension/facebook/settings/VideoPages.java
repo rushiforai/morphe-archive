@@ -183,6 +183,11 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.FOLLOWED_REELS_ONLY,
                     L10n.t("The Reels tab only shows reels from people and Pages you follow, starting with the next "
                             + "batch Facebook loads. The tab can take longer to fill. Off by default.")));
+            // Read as each batch of reels arrives, so a change shows from the next batch (#693).
+            reels.addPreference(toggle(context, Settings.HIDE_FEW_LIKE_REELS,
+                    L10n.t("The Reels tab leaves out reels with fewer likes than the number below, starting with the "
+                            + "next batch Facebook loads. Reels that come without a like count stay. Off by default.")));
+            reels.addPreference(HushfacebookPreferenceFragment.likeFloorRow(context));
             reels.addPreference(toggle(context, Settings.REEL_CLEAN_MODE,
                     L10n.t("Opens reels and videos in Facebook's Clean mode, which hides the buttons down the side. You can "
                             + "still leave Clean mode as usual. Off by default, since it hasn't been tried on a real "
@@ -307,6 +312,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HIDE_REEL_AI_LABEL,
                     L10n.t("Takes the \"AI content\" or \"AI info\" label off reels Facebook marks as made with AI. "
                             + "A change shows from the next reel.")));
+            // Asked with the AI label, and as each reel's chips are built.
+            reels.addPreference(toggle(context, Settings.HIDE_REEL_SUPPORT_LABEL,
+                    L10n.t("Takes the \"Show your support\" label off reels and Watch videos, under the caption. "
+                            + "Other labels stay. A change shows from the next reel.")));
             // Asked each time a reel's caption is built, collapsed or open.
             reels.addPreference(toggle(context, Settings.HIDE_REEL_HASHTAGS,
                     L10n.t("Takes the hashtags off reel captions, like the block of tags at the end. A hashtag "

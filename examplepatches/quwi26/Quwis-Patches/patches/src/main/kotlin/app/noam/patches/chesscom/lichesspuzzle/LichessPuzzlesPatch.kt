@@ -68,6 +68,7 @@ private const val PATH_STATS_41028 = "Lcom/chess/features/path/ui/r2;"
 private const val PATH_STATS_41029 = "Lcom/chess/features/path/ui/v2;"
 // 4.10.31 swaps them back around: r2 is the path stats again and v2 is a screen model.
 private const val PATH_STATS_41031 = "Lcom/chess/features/path/ui/r2;"
+private const val PATH_STATS_41033 = "Lcom/chess/features/path/ui/t2;"
 private const val RATING_STATS = "Lcom/chess/features/puzzles/db/model/o;"
 private const val RATING_STATS_41027 = "Lcom/chess/features/puzzles/db/model/n;"
 private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/p0\$q0;"
@@ -103,6 +104,10 @@ private const val HUB_USER_41028 = "Lcom/chess/features/puzzles/home/ui/p0;"
 private const val HUB_STATE_41029 = "Lcom/chess/features/puzzles/home/ui/j0;"
 private const val HUB_PATH_41029 = "Lcom/chess/features/puzzles/home/ui/m0;"
 private const val HUB_USER_41029 = "Lcom/chess/features/puzzles/home/ui/n0;"
+// 4.10.33 moved the hub state back to f0; the path is i0 and the user is j0.
+private const val HUB_STATE_41033 = "Lcom/chess/features/puzzles/home/ui/f0;"
+private const val HUB_PATH_41033 = "Lcom/chess/features/puzzles/home/ui/i0;"
+private const val HUB_USER_41033 = "Lcom/chess/features/puzzles/home/ui/j0;"
 // 4.10.31 renumbered the Rated puzzles screens: the Classic layout state is o0$a, its rating
 // graph r and the graph's points s. The screen states moved from r$m0/r$r0 to t$m0/t$r0.
 private const val CLASSIC_STATE_41031 = "Lcom/chess/features/puzzles/rated/ui/o0\$a;"
@@ -110,6 +115,9 @@ private const val RATING_HISTORY_41031 = "Lcom/chess/features/puzzles/rated/ui/r
 private const val RATING_POINT_41031 = "Lcom/chess/features/puzzles/rated/ui/s;"
 private const val SETTINGS_LOADED_41031 = "Lcom/chess/features/puzzles/rated/t\$m0;"
 private const val STATS_LOADED_41031 = "Lcom/chess/features/puzzles/rated/t\$r0;"
+// 4.10.33 renumbered the Rated puzzles screens again: s$m0 and s$r0.
+private const val SETTINGS_LOADED_41033 = "Lcom/chess/features/puzzles/rated/s\$m0;"
+private const val STATS_LOADED_41033 = "Lcom/chess/features/puzzles/rated/s\$r0;"
 private const val UNIT = "sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;\nreturn-object v0"
 private const val NOTHING = "const/4 v0, 0x0\nreturn-object v0"
 
@@ -176,6 +184,12 @@ val lichessPuzzlesPatch = bytecodePatch(
                 method.parameterTypes.map(CharSequence::toString) ==
                 listOf(PUZZLE_SETTINGS, "Lcom/chess/coach/Coach;", MODE, "Lapp/rive/RiveFileSource;")
         } == true
+        // 4.10.33 keeps the 4.10.31 puzzle models but renumbers the hub state to f0.
+        val v41033 = classDefByOrNull(HUB_STATE_41033)?.methods?.any { method ->
+            method.name == "<init>" && method.parameterTypes.size == 17 &&
+                method.parameterTypes[6].toString() == HUB_USER_41033 &&
+                method.parameterTypes[7].toString() == HUB_PATH_41033
+        } == true
         val classicStateType = when {
             v41031 -> CLASSIC_STATE_41031
             v41027 -> CLASSIC_STATE_41027
@@ -191,9 +205,10 @@ val lichessPuzzlesPatch = bytecodePatch(
             v41027 -> RATING_POINT_41027
             else -> RATING_POINT
         }
-        val solutionType = if (v41031 || v41027) SOLUTION_41027 else SOLUTION
-        val ratingStatsType = if (v41031 || v41027) RATING_STATS_41027 else RATING_STATS
+        val solutionType = if (v41031 || v41027 || v41033) SOLUTION_41027 else SOLUTION
+        val ratingStatsType = if (v41031 || v41027 || v41033) RATING_STATS_41027 else RATING_STATS
         val pathStatsType = when {
+            v41033 -> PATH_STATS_41033
             v41031 -> PATH_STATS_41031
             v41029 -> PATH_STATS_41029
             v41028 -> PATH_STATS_41028
@@ -496,6 +511,12 @@ val lichessPuzzlesPatch = bytecodePatch(
             )
         }
         when {
+            classDefByOrNull(HUB_STATE_41033)?.methods?.any { method ->
+                method.name == "<init>" && method.parameterTypes.size == 17 &&
+                    method.parameterTypes[6].toString() == HUB_USER_41033 &&
+                    method.parameterTypes[7].toString() == HUB_PATH_41033
+            } == true ->
+                hookHubState(HUB_STATE_41033, HUB_PATH_41033, HUB_USER_41033, arity = 17, pathIndex = 7, userIndex = 6)
             v41029 ->
                 hookHubState(HUB_STATE_41029, HUB_PATH_41029, HUB_USER_41029, arity = 17, pathIndex = 7, userIndex = 6)
             v41028 ->
@@ -622,10 +643,10 @@ val lichessPuzzlesPatch = bytecodePatch(
             .whileSession("const/4 v0, 0x0\nreturn v0")
         // 4.10.31 renamed this state to t$m0; older builds have a same-named class of their own,
         // so only look it up when the build is 4.10.31.
-        val settingsLoaded = if (v41031) {
-            mutableClassDefBy(SETTINGS_LOADED_41031)
-        } else {
-            mutableClassDefByOrNull(SETTINGS_LOADED)
+        val settingsLoaded = when {
+            v41033 -> mutableClassDefBy(SETTINGS_LOADED_41033)
+            v41031 -> mutableClassDefBy(SETTINGS_LOADED_41031)
+            else -> mutableClassDefByOrNull(SETTINGS_LOADED)
                 ?: mutableClassDefByOrNull(SETTINGS_LOADED_41029)
                 ?: mutableClassDefBy("Lcom/chess/features/puzzles/rated/t\$l0;")
         }
@@ -708,10 +729,10 @@ val lichessPuzzlesPatch = bytecodePatch(
         }
 
         // The Classic layout needs path stats, which guest mode never loads.
-        val statsLoaded = if (v41031) {
-            mutableClassDefBy(STATS_LOADED_41031)
-        } else {
-            mutableClassDefByOrNull(STATS_LOADED)
+        val statsLoaded = when {
+            v41033 -> mutableClassDefBy(STATS_LOADED_41033)
+            v41031 -> mutableClassDefBy(STATS_LOADED_41031)
+            else -> mutableClassDefByOrNull(STATS_LOADED)
                 ?: mutableClassDefByOrNull(STATS_LOADED_41029)
                 ?: mutableClassDefBy("Lcom/chess/features/puzzles/rated/t\$q0;")
         }

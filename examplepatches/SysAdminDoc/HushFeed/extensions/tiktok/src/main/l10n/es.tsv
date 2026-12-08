@@ -322,6 +322,7 @@ Pick the actions to remove from the share sheet. Names you typed by hand that Ti
 Choose what reaches your feed	Elige qué llega a tu feed
 Choose which bottom tabs stay visible.	Elige qué pestañas inferiores siguen visibles.
 Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	Elige qué pestañas del feed siguen visibles. Si solo queda For You, se oculta el nombre de su pestaña.
+Choose which feed tabs stay visible. For You always stays.	Elige qué pestañas del feed siguen visibles. For You siempre se queda.
 Choose which rows and controls appear	Elige qué filas y controles aparecen
 Clear all	Borrar todo
 Clear all Lab data (overrides, switch, recordings)	Borrar todos los datos del Lab (sustituciones, interruptor, grabaciones)
@@ -732,6 +733,11 @@ Keep going	Seguir
 Keep the Favorites tab	Mantener la pestaña Favoritos
 Dark Favorites popup	Ventana de Favoritos oscura
 When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.	Cuando TikTok está en modo oscuro, la lista de colecciones que aparece al mantener pulsado el botón de Favoritos también es oscura en lugar de blanca.
+# context: App > Profile: a switch that adds a search field to TikTok's Add to collection sheet, shown when saving a video to a collection (#623)
+Search in Add to collection	Buscar en Añadir a colección
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.	Añade un campo de búsqueda arriba del panel Añadir a colección. Muestra las colecciones cuyo nombre tiene cualquier palabra que escribas.
+# context: the hint inside that search field, over the list of the user's collections (#623)
+Search collections	Buscar colecciones
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.	Mantener el reloj y los iconos de estado fuera de la pantalla mientras TikTok está abierto. Desliza desde arriba para verlos.
 Keep the screen's refresh rate	Mantener la tasa de refresco de la pantalla
 Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.	Mantiene la velocidad elegida para el siguiente video. Desactivado, cada video nuevo empieza a 1x y una elección manual dura solo ese video.
@@ -956,6 +962,9 @@ Remove feed ads	Quitar los anuncios del feed
 Remove feed ads, creator commission posts, paid partnerships, and branded content.	Quita los anuncios del feed, las publicaciones con comisión para creadores, las colaboraciones pagadas y el contenido de marca.
 Hide voting cards and poll results above the comments, including polls that have ended.	Oculta las tarjetas de votación y sus resultados sobre los comentarios, incluidas las encuestas finalizadas.
 Hide the Share via row.	Ocultar la fila Compartir con.
+# context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
+Keep Repost	Mantener Republicar
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	Con Ocultar las apps para compartir activado, Republicar se queda en la fila Compartir con y solo se van las apps.
 Hide the actions row of the share sheet.	Ocultar la fila de acciones del panel de compartir.
 Cuts the tracking bits out of links you share.	Quita las partes de seguimiento de los enlaces que compartes.
 Remove watermark	Quitar la marca de agua
@@ -1657,6 +1666,9 @@ When to send	Cuándo enviar
 The time of day the message goes out.	La hora del día a la que sale el mensaje.
 Message	Mensaje
 What gets sent each day.	Lo que se envía cada día.
+# context: Inbox > Keep a streak going: a switch that sends TikTok's spark (the streak button in a chat's action bar) instead of the typed message (#626)
+Send a spark instead	Enviar una chispa en su lugar
+Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.	Envía la chispa propia de TikTok, la que envía el botón de racha en un chat, en lugar del mensaje.
 Send it now	Enviar ahora
 Sends today's message right away. The daily one then waits for tomorrow.	Envía el mensaje de hoy ahora mismo. El diario espera entonces a mañana.
 Turn on Keep a streak going first	Activa primero Mantener una racha
@@ -2345,7 +2357,7 @@ Bold	Negrita
 Extra bold	Extranegrita
 Caption height in Clear display	Altura de los subtítulos con los controles ocultos
 Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Sube el subtítulo que se mantiene con los controles ocultos por encima de su sitio habitual. Usa 0 para el sitio habitual, o hasta %1$d.
-Also on opened videos	También en los videos abiertos
+Hide the search bar on opened videos	Ocultar la barra de búsqueda en los videos abiertos
 Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.	Oculta la barra de búsqueda de la parte superior de los videos que abres desde la búsqueda, un perfil o tu historial de visualización. El botón Atrás se mantiene.
 Hide profile views	Ocultar las visualizaciones del perfil
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Oculta el botón de visualizaciones del perfil de la parte superior de tu perfil. Tu ajuste del historial de visualizaciones del perfil no cambia.
@@ -2646,6 +2658,12 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	El pulgar hacia abajo en cada comentario bloquea a quien comenta en vez de dar No me gusta. Sus comentarios salen de la lista al instante y aparece un banner para deshacer.
 Hide like counts on comments	Ocultar los me gusta de los comentarios
 Hide the number beside the heart on each comment. The heart still works.	Oculta el número junto al corazón en cada comentario. El corazón sigue funcionando.
+# context: Comments > Hiding: a switch that hides the Add comment bar under the comment list in the comments sheet (#622)
+Hide the comment bar	Ocultar la barra de comentario
+Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.	Oculta la barra para escribir un comentario debajo de los comentarios, para que la lista ocupe todo el panel.
+# context: Comments > Hiding: a switch that hides the like heart, and its count, on each comment (#622)
+Hide the heart on comments	Ocultar el corazón de los comentarios
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.	Oculta el corazón y el número a su lado en cada comentario y respuesta. El pulgar hacia abajo se queda.
 Hide the thumbs down on comments	Ocultar el pulgar hacia abajo de los comentarios
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.	Oculta el pulgar hacia abajo junto al corazón en cada comentario. Se queda mientras El pulgar hacia abajo bloquea a quien comenta esté activado.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.	Oculta la fila de amigos de arriba del menú de compartir y del menú que abre una pulsación larga en un comentario.
@@ -3164,6 +3182,9 @@ Fade the name, date and caption	Atenuar el nombre, la fecha y la descripción
 Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.	Muestra el nombre del creador, la fecha, la descripción y la línea de música sobre el vídeo a este nivel, y se pueden seguir tocando. En 100 siguen a Atenuar los controles del vídeo. En 0 se ocultan.
 LIVE buttons in the long-press menu	Botones de LIVE en el menú de pulsación larga
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.	Quita los botones Grabar y Toque automático y el ojo del Modo fantasma del vídeo y los pone en el menú que aparece al mantener pulsado el centro de un LIVE.
+# context: Playback > LIVE controls: a switch that adds a row to TikTok's own panel from a full-screen LIVE's share button; the row opens Hushfeed's menu for the LIVE (#554)
+Hushfeed menu in a LIVE's share panel	Menú de Hushfeed en el panel de compartir de un LIVE
+Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.	Añade una fila Menú de Hushfeed al panel que abre el botón de compartir de un LIVE. Muestra el menú de la ventana pequeña sobre la sala, para cambiar la calidad, grabar o compartir sin salir de la pantalla completa.
 Auto tap started	Toque automático iniciado
 Hide stories from accounts you don't follow	Ocultar historias de cuentas que no sigues
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.	Las historias de cuentas que no sigues salen de la bandeja de historias. Las historias de cuentas que sigues se quedan.
@@ -3653,6 +3674,8 @@ No LIVE found to share. Reopen the LIVE.	Sin LIVE para compartir. Reabre el LIVE
 The small window's button opens	El botón de la ventana pequeña abre
 # context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
 Hushfeed menu	Menú de Hushfeed
+# context: what a screen reader says for the menu button in a LIVE's small window while Hushfeed records that LIVE (#413)
+Hushfeed menu, recording	Menú de Hushfeed, grabando
 # context: The other choice of that row: Android's own share menu
 Your phone's share sheet	El menú para compartir de tu teléfono
 # context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
@@ -3906,3 +3929,27 @@ Likes today: %1$d, follows: %2$d	Me gusta hoy: %1$d, seguimientos: %2$d
 %1$d of %2$d follows today	%1$d de %2$d seguimientos hoy
 # context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
 Wait a moment before your next like or follow	Espera un poco antes de otro me gusta o seguimiento
+# context: Inbox > Streak: missed messages, a time and a message per chat (#637)
+A different time for each chat	Una hora distinta para cada chat
+Each chat gets a random time of its own in the window, so the messages don't all go out at once.	Cada chat recibe su propia hora aleatoria dentro del intervalo, para que los mensajes no salgan todos a la vez.
+A different message for each chat	Un mensaje distinto para cada chat
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.	Elige un mensaje al día para cada chat entre las líneas de Mensaje. Pon cada mensaje en su propia línea.
+Add built-in messages	Añadir mensajes incluidos
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.	Añade unos mensajes cortos con emojis que vienen con Hushfeed a los que puede elegir.
+Missed messages	Mensajes perdidos
+Each try that didn't go through, newest first, with the chat and why.	Cada intento que no salió, el más reciente primero, con el chat y el motivo.
+Nothing was missed	No se perdió nada
+Try %1$d of %2$d.	Intento %1$d de %2$d.
+No more tries that day.	No hay más intentos ese día.
+The chat didn't turn up on this account.	El chat no apareció en esta cuenta.
+Nobody was signed in to TikTok.	No había nadie con sesión iniciada en TikTok.
+A different account was signed in.	Había otra cuenta con la sesión iniciada.
+TikTok's messages didn't start in time.	Los mensajes de TikTok no se iniciaron a tiempo.
+TikTok may have taken it. Delivery isn't confirmed.	Puede que TikTok lo aceptara. La entrega no está confirmada.
+TikTok didn't take the message.	TikTok no aceptó el mensaje.
+# context: Inbox: hide the banner at the top of the Inbox that says Subscribe to get emails when people interact with your account (#641)
+Hide the email prompt	Ocultar la sugerencia de correo
+The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	El banner de la parte superior de la bandeja de entrada que te pide suscribirte a correos sobre tu cuenta deja de mostrarse y no vuelve a los pocos días.
+# context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
+Hide TikTok's sticker sets	Ocultar los packs de stickers de TikTok
+The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Los packs de stickers que TikTok añade al panel de stickers en comentarios y chats, los que no puedes quitar, dejan de mostrarse. Los packs que creaste o añadiste se quedan.

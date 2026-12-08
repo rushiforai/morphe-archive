@@ -1140,8 +1140,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	电池
 Stop the background heartbeat	禁用背景存活上报
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram 每隔一两分钟就会唤醒手机，即使屏幕关闭也一样，目的只是记录自己仍在运行。此选项会停止该行为。消息、通知与画面上的功能不受影响。
-Stop the analytics upload alarm	禁用分析数据上传闹钟
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram 会设置闹钟，在五分钟后唤醒手机并发送使用事件。此选项会禁用该闹钟，事件改在下次使用应用程序时发送。
+Skip the upload wake-up	跳过上传唤醒
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram 会设置闹钟，在五分钟后唤醒手机以发送使用事件。此选项只跳过这次唤醒，Instagram 仍会在下次使用应用程序时发送相同的事件。
 Stop background feed refresh	停止背景动态更新
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Instagram 大约每半小时会唤醒手机，提前下载你的动态。此选项会停止该行为。动态改在打开应用程序时加载，消息与通知仍会照常送达。
 Stop background photo scans	停止背景照片扫描
@@ -1543,7 +1543,7 @@ Hide AI-labeled reels	隐藏标示为 AI 的 Reels
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	略过带有 Instagram 原生 AI 标签的 Reels。没有该标签的 Reel 仍会保留，即使内容由 AI 制作。
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	隐藏名称下方的 AI 标签
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	移除 Reels 和帖子名称下方那一行的 AI 信息、AI 生成主页标签、“使用 AI 翻译”和 Meta AI 标注。歌曲和地点会保留.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	移除 Reels 和帖子名称下方那一行的 AI 信息、AI 生成主页标签、“使用 AI 翻译”和 Meta AI 标注，并移除说明文字里的“用 AI 翻译”提示。歌曲和地点会保留.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	直接保存所有页面
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	在轮播帖子点击下载图标时，直接保存所有页面，不再询问。有音乐的照片会保存为照片。
@@ -2800,7 +2800,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	让 Reel 保持在其他面板上方
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Reel 的赞和播放次数、分享和更多菜单会像评论一样只打开一半，Reel 仍在上方继续播放。
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Reel 的赞和播放次数、分享和更多菜单会像评论一样只打开一半，Reel 留在上方。打开赞和播放次数或分享时，Reel 会继续播放。
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	隐藏速度锁定消息
 # context: Summary of Hide the speed lock message (#702)
@@ -2859,13 +2859,13 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	先显示暂停按钮
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	点击正在播放的视频会显示暂停按钮，视频继续播放。点击按钮即可暂停。按钮显示时点击其他地方会在 Reels 中打开视频，除非已开启点击动态视频时留在动态.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	点击正在播放的视频会显示暂停按钮，视频继续播放。点击按钮即可暂停。按钮显示时点击其他地方会在 Reels 中打开视频，即使已开启点击动态视频时留在动态。
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	点击正在播放的 Reel 会显示暂停按钮，Reel 继续播放。点击按钮即可暂停。按钮显示时点击其他地方会让按钮消失。若点击 Reel 的操作设为静音，点击会改为静音.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	长按时显示浮动按钮
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	长按 Reel 会暂停播放，并在手指周围显示圆形按钮，取代 Instagram 的菜单。点击其中一个即可使用。点击其他地方或按返回键即可关闭。按钮关闭后 Reel 会继续播放，除非你之前已经暂停了它。菜单内容多于按钮所能显示时，会照常打开菜单.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	长按 Reel 会暂停播放，并在手指周围显示圆形按钮，取代 Instagram 的菜单。点击其中一个即可使用，或按住不放、滑到其中一个再松开。点击其他地方或按返回键即可关闭，也可以先滑离按钮再松开。按钮关闭后 Reel 会继续播放，除非你之前已经暂停了它。菜单内容多于按钮所能显示时，会照常打开菜单.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	举报
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3760,3 +3760,103 @@ A reel you open from Search or Explore plays with the tab bar under it, and its 
 No menu on a long press	长按时不打开菜单
 # context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
 Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	长按 Reel 不再打开 Instagram 的菜单。按住边缘仍会以 2 倍速播放，开启“长按时显示浮动按钮”时仍会显示其按钮.
+# context: Layout page, title of the switch that plays reels and feed videos on a SurfaceView so frames are timed by the screen (#868)
+Smoother video playback	更流畅的视频播放
+# context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
+Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	在屏幕自己掌握时机的图层上播放 Reels 和动态中的视频，丢掉或重复显示的帧会更少。HDR 视频可能看起来更亮。改变视频外观的开关，比如玻璃、模糊、环境光、“帖子圆角”和“禁用 HDR 亮度提升”，需要通常的视图，所以只要其中一个开着，视频就留在通常的视图上.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	贴图使用你的字体
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	你添加的位置、提及和话题标签贴图会使用“你的快拍字体”中的第一个字体。手机会把贴图画进快拍，所以观看者也会看到这个字体.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	隐藏精选快拍的圆环
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	个人主页上的精选快拍不再显示圆环，新快拍加入后也不会给它上色。封面保持不变。
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	AI 信息
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Meta AI 选项
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	阴影强度
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	分享的帖子使用你的字体
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	分享到快拍的帖子上的名称会使用“你的快拍字体”中的第一个字体。手机会把名称画进快拍，所以观看者也会看到这个字体.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	搜索结果先打开“账户”
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	搜索结果会打开在“账户”标签，而不是“为你推荐”。其他标签点一下就能切换.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	离开小窗口时继续播放 Reel
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	在 Instagram 小窗口中播放的 Reel，重新全屏打开时会继续播放。你在小窗口中暂停的 Reel 会保持暂停。
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Android 对话泡设置
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	打开 Android 中 Instagram 的对话泡页面。必须在那里允许对话泡，聊天的对话泡才会显示。
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	跳过地图介绍
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram 会把地图介绍当成已看过，所以打开消息或地图时不会再弹出来。地图仍可正常打开。
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	在首页顶栏下方以雾面玻璃般的模糊效果显示你的动态。消息、探索和个人主页的顶栏下方也会柔和地模糊。
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	提示消息显示在标签栏上方
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGram 自己的简短消息（例如“已保存”）会显示在标签栏正上方，外观和标签栏一样。开启“玻璃标签栏”时为玻璃效果，关闭时使用标签栏的颜色。没有标签栏的界面和 Instagram 自己的消息仍显示在原来的位置。
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Reels 透明状态栏
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reels 视频会延伸到时钟后方，而不是停在黑色横条下方，顶部有淡淡的阴影让时钟保持清晰。Reels 的顶部栏留在时钟下方。当“全屏幕 Reels”隐藏状态栏时，以它为优先。
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	消息栏边框
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	在聊天的消息栏周围画出清晰的线条，让它在花哨的聊天主题或明亮的照片上也很醒目。
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	玻璃菜单边框更亮
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	让玻璃菜单的边框更亮、更宽，深色菜单就不会融进黑色屏幕里。
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	玻璃对话框
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGram 自己的对话框，例如刷新列表或开始通话前的询问，会像菜单一样显示在圆角玻璃上。
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	保留隐藏账户的 Reels
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	隐藏账户的 Reels 和视频仍会出现在首页，它们的照片和轮播帖子仍保持隐藏。变更后请下拉刷新首页。
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	保留隐藏账户的照片和轮播帖子
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	隐藏账户的照片和轮播帖子仍会出现在首页，它们的 Reels 和视频仍保持隐藏。变更后请下拉刷新首页。
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Reels 的感兴趣按钮
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	在 Reel 旁的不感兴趣上方加入感兴趣图标，点击即可运行与菜单中“感兴趣”相同的操作。
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Reels 默认显示已关注
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Reels 标签页会打开在已关注，就像 Instagram 记住你选过它时那样。请先在那里选一次已关注。你仍可在顶部切换回去。
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Reels 名称和说明使用强调色
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Reels 上的作者名称和说明会改用你选择的颜色，不再是白色。在上方选择“自订”可使用任意颜色。请重新启动 Instagram 以查看变更。
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	搜索结果中的日期按钮
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	在搜索结果顶部加一个日历按钮。在那里选择开始和结束日期即可开启“按日期筛选搜索结果”，选择“任意日期”则关闭。
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	任意日期
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	重新搜索即可看到变更。
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	结束时显示重播按钮
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	停在最后一帧的动态视频或 Reels 会在中间显示一个圆形重播按钮。点按即可从头再看一遍。
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	重播
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Reel 菜单中的不再推荐
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	在 Reel 三个点打开的菜单中，于“不感兴趣”上方添加“不再推荐此账户的帖子”。点按后会执行“不感兴趣”，然后在随后的问题中选择 Instagram 自己的选项，停止推荐该账户。
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	不再推荐此账户的帖子

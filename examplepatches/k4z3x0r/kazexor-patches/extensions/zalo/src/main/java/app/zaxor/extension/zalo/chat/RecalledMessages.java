@@ -5,6 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Base64;
 import android.view.View;
 import java.nio.charset.StandardCharsets;
@@ -447,8 +450,54 @@ public final class RecalledMessages {
         }
     }
 
+    private static final String LABEL_SEPARATOR = " - ";
+    private static Context labelContext;
+
     public static String recalledLabel(Context context) {
         return ZaloEnv.isVietnamese(Patch.KEEP_RECALLED_MESSAGES, context) ? "Đã thu hồi" : "Recalled";
+    }
+
+    /** Footer time for non-ChatRow views (ChatLeftRichMessageMC). Appends a highlighted recall label. */
+    public static CharSequence labelRecallTime(Object message, CharSequence original) {
+        return isIncomingRecall(message) ? recallTimeText(original) : original;
+    }
+
+    /** Footer time for non-ChatRow views exposing getMessage() (ChatRowWebContentPlus). */
+    public static CharSequence labelRecallRowTime(Object row, CharSequence original) {
+        return hasRecallLabel(row) ? recallTimeText(original) : original;
+    }
+
+    /** Sets footer time on TextView directly without clobbering caller bytecode registers. */
+    public static void setLabeledRecallTime(Object message, android.widget.TextView view, CharSequence original) {
+        if (view != null) {
+            view.setText(labelRecallTime(message, original));
+        }
+    }
+
+    /** Sets row footer time on TextView directly without clobbering caller bytecode registers. */
+    public static void setLabeledRecallRowTime(Object row, android.widget.TextView view, CharSequence original) {
+        if (view != null) {
+            view.setText(labelRecallRowTime(row, original));
+        }
+    }
+
+    private static CharSequence recallTimeText(CharSequence original) {
+        try {
+            Context context = labelContext;
+            if (context == null) context = labelContext = ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES);
+            if (context == null) return original;
+            String label = recalledLabel(context);
+            String prefix = original == null || original.length() == 0 ? "" : original + LABEL_SEPARATOR;
+            SpannableString text = new SpannableString(prefix + label);
+            boolean dark = ZaloUi.isDarkMode(context);
+            text.setSpan(new ForegroundColorSpan(dark ? 0xFFFF6B81 : 0xFFC8102E),
+                prefix.length(), text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ZaxorLog.i(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "text footer hit");
+            return text;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "text footer label failed", failure);
+            return original;
+        }
     }
 
     public static boolean isRecalledMessagesKept(Context context) {

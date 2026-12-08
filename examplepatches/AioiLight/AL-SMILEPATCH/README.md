@@ -15,12 +15,15 @@ GPL ライセンスの通り、このプロジェクトの成果物は現状の�
 
 ## 機能一覧
 
+- Add outline to comments - コメントに縁どりを追加します
 - Enable background play and PiP - ピクチャーインピクチャーをバックグラウンドで使えるようにします
 - Force PiP mode - ホーム画面に戻った時などに、ピクチャーインピクチャーにします
 - Long press for 2x speed - 再生画面を長押ししたとき、倍速で再生するようにします
 - Show toast on startup - 起動時にトーストを表示して、パッチが当たっていることを確認できるようにします
 - Smooth comment rendering - 流れるコメントの滑らかさを向上させます
 - Swipe to fullscreen - 再生画面を上にスワイプして横画面にしたり、下にスワイプして縦画面に戻ったりできるようにします
+- True black dark theme - ダークモードを真っ黒にします (有機 EL ディスプレイ向け)
+- Use dynamic color accent - アクセントカラーとして端末のダイナミックカラー (Material You) を使用します
 
 他にもあるかも……？
 

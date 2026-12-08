@@ -337,7 +337,7 @@ see_through_tab_bar_standard	Standard
 see_through_tab_bar_light	Più trasparente
 see_through_tab_bar_clear	La più trasparente
 see_through_tab_bar_picked	%1$s si vedrà dopo il riavvio di Messenger
-see_through_tab_bar_help	Smerigliata lascia intravedere meno chat e La più trasparente di più.
+see_through_tab_bar_help	Smerigliata sfoca le chat dietro la barra su Android 12 e versioni successive, e La più trasparente ne lascia vedere di più.
 story_row_size_picked	La fila delle storie è ora al %1$s
 story_row_size_help	%1$s è il più vicino alla dimensione di Messenger e %2$s il più piccolo.
 thin_story_rings_picked	Anelli delle storie al %1$s
@@ -489,6 +489,9 @@ follow_phone_theme	Segui la modalità scura del telefono
 follow_phone_theme_help	Rende scure queste impostazioni quando il telefono è in modalità scura e chiare quando non lo è. Messenger resta com'è.
 light_follows_phone	Segui la modalità scura del telefono è attivo, quindi l'aspetto lo sceglie il telefono. La tua scelta è salvata.
 theme_help	Scuro per impostazione predefinita. La tua scelta resta salvata.
+settings_language	Lingua delle impostazioni
+settings_language_follow	Come Messenger
+settings_language_help	La lingua di queste impostazioni e dei messaggi di HushMessenger. Messenger mantiene la sua.
 theme_status_wallpaper	Material You prende i colori dallo sfondo. Scegli un accento o incolla un tema per usare i tuoi.
 theme_status_saved	Il tuo tema %s è salvato. Material You lo usa finché è attivo.
 theme_status_unnamed	Il tuo tema è salvato. Material You lo usa finché è attivo.
@@ -742,6 +745,7 @@ message_log_by_date	Dal più recente
 message_log_all_chats	Tutte le chat
 message_log_chat_count	Messaggi: %s
 message_log_no_match	Nessun messaggio salvato corrisponde.
+message_log_no_unsent	Nessun messaggio annullato da quando è iniziato il registro.
 message_log_save_text	Salva come testo
 message_log_save_csv	Salva come CSV
 message_log_save_help	Salva quello che vedi. Il file non è crittografato.
@@ -779,6 +783,14 @@ message_log_keep_voice_help	Scarica un messaggio vocale quando viene registrato,
 message_log_clip_play	Riproduci il messaggio vocale
 message_log_clip_stop	Ferma
 message_log_clip_missing	Non è stato possibile riprodurre questo messaggio vocale.
+message_log_seek	Posizione nella clip
+message_log_media_save	Salva
+message_log_media_saved	Salvato.
+message_log_media_save_failed	Impossibile salvarlo. Riprova.
+message_log_media_delete	Elimina
+message_log_media_deleted	Eliminato dal registro.
+message_log_media_delete_failed	Impossibile eliminarlo. Riprova.
+message_log_media_restore_failed	Impossibile ripristinarlo.
 message_log_button	Pulsante in cima a Chat
 message_log_button_help	Mette un orologio accanto al pulsante del nuovo messaggio. Toccalo per aprire il registro.
 message_log_menu_row	Riga nella scheda Menu

@@ -1,0 +1,8 @@
+{
+  "documentType": "provider-registry",
+  "schemaVersion": 1,
+  "providers": [
+    { "id": "alpha-provider", "name": "Alpha Provider", "officialLinks": [], "aliases": [{ "type": "provider", "value": "shared" }], "corporateRelationships": [] },
+    { "id": "beta-provider", "name": "Beta Provider", "officialLinks": [], "aliases": [{ "type": "provider", "value": "shared" }], "corporateRelationships": [] }
+  ]
+}

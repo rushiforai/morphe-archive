@@ -1,14 +1,17 @@
-# GTA Mods: Morphe patches (San Andreas DE and Chinatown Wars)
+# GTA Mods: Morphe patches (San Andreas DE, San Andreas classic and Chinatown Wars)
 
 [Morphe](https://morphe.software) patches for two Rockstar games on Android, no PC and no root needed:
 
 - **GTA: San Andreas – Definitive Edition** (`com.rockstargames.gtasa.de` **1.87.0**, arm64): the AML mod loader and
   PC mod ports. The mods are built in
   [GTASA-DE-Android-ModLoader](https://github.com/RAZORRZR0/GTASA-DE-Android-ModLoader).
+- **GTA: San Andreas, classic** (`com.rockstargames.gtasa` **2.11.311**, arm64): a mod loader (port of the PC
+  modloader) and engine performance fixes: about 40% more FPS with heavy mods, a 60 FPS unlock, a performance overlay
+  and a benchmark. See [GTA: San Andreas (classic)](#gta-san-andreas-classic) below.
 - **GTA: Chinatown Wars** (`com.rockstargames.gtactw` **4.4.243**, arm64): a cheat menu, and a loader for HD texture
   packs and replacement radio stations. See [GTA: Chinatown Wars](#gta-chinatown-wars) below.
 
-The sections up to *GTA: Chinatown Wars* are about San Andreas.
+The sections up to *GTA: Chinatown Wars* are about San Andreas – Definitive Edition.
 
 ## Use
 
@@ -40,7 +43,7 @@ The sections up to *GTA: Chinatown Wars* are about San Andreas.
 > Morphe Manager shows the patches as new: check your selection once before patching.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.6.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;13 patches total
+> **[v1.7.0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
 <details open>
 <summary>📦 GTA: SA&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
@@ -64,6 +67,34 @@ The sections up to *GTA: Chinatown Wars* are about San Andreas.
 | [Fix prop physics](#fix-prop-physics) | Adds GTA Prop Fix, which restores the original game's physics for knocked-over props: lamp posts, traffic lights, signs, bins and hydrants fall and roll with world and car collision instead of DE's physics, and broken pieces land on the ground instead of falling through the map. |  |
 | [Load pak mods](#load-pak-mods) | Loads Unreal .pak mod files from Android/data/com.rockstargames.gtasa.de/paks/ when the game starts, above the game's own paks, so PC Definitive Edition pak mods work as-is. Copy the .pak files there and restart the game. |  |
 | [Play loading screen music](#play-loading-screen-music) | Plays one of the game's eight loading-screen themes while a save loads, like the PC SALoadingMusic mod. |  |
+
+</details>
+
+<details open>
+<summary>📦 GTA: SA (classic)&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
+<br>
+
+**Package name:** `com.rockstargames.gtasa`
+
+**🎯 Supported versions:**
+
+| 2.11.311 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Add CLEO script support](#add-cleo-script-support) | CLEO Android ported to 2.11: runs .csa and .csi scripts from modloader/CLEO/, with the swipe-down CLEO menu. Adds the car spawner and cheats menu scripts. |  |
+| [Add PS2 graphics](#add-ps2-graphics) | SkyGFX: PS2 shaders, lighting, sun, colour filter and glow. Filter and glow need Effects on High. |  |
+| [Add benchmark mode](#add-benchmark-mode) | At every start, flies the player from Grove Street to San Fierro and shows average FPS, 1% low and stutters. Results go to PerfOverlay/Benchmark.txt. | • Speed<br>• Start delay |
+| [Add distant lights](#add-distant-lights) | Project2DFX: lamps and traffic lights visible to the horizon, longer view and draw distance. Costs FPS: the game and render threads are about 20% busier; lower the distances in SALodLights.ini for more FPS. |  |
+| [Add extra map props](#add-extra-map-props) | Project Props 4: thousands of props across the map. Downloads 90 MB while patching, so it needs internet. Needs Raise game limits. |  |
+| [Add mod loader](#add-mod-loader) | Mod Loader (port of thelink2012's modloader). Put mods in folders under Android/data/com.rockstargames.gtasa/files/modloader/; manage them in Options, Mod Loader. |  |
+| [Raise CPU clocks for late frames](#raise-cpu-clocks-for-late-frames) | Asks Android (13+) to raise CPU clocks when frames run late. | • Target frame rate |
+| [Raise game limits](#raise-game-limits) | Open Limit Adjuster: raises the game's pools to PC "unlimited" sizes, so big map and vehicle mods don't crash. |  |
+| [Show performance overlay](#show-performance-overlay) | RTSS-style overlay: FPS, frame time, lows, graph, CPU, RAM, battery, temperature. Edit PerfOverlay.ini to change it. | • Position<br>• Text size<br>• Frame time graph<br>• CPU, RAM, battery and temperature |
+| [Speed up rendering](#speed-up-rendering) | Lock-free render queue and no redundant eglMakeCurrent. Benchmark: 41.7 to 68.8 FPS average. |  |
+| [Unlock 60 FPS](#unlock-60-fps) | Stops the game from locking itself to 30 FPS after a few minutes under 50 FPS. | • Frame limiter |
+| [Use PS2 weather colours](#use-ps2-weather-colours) | PS2 1.03 time cycle (sky, light, fog, water colours) and seabed. Made for Add PS2 graphics. |  |
 
 </details>
 
@@ -191,11 +222,57 @@ imports the GTA IV radio on the phone. A PC is only needed to turn other music f
 **Space needed.** The patched APK is about the size of the original. HD textures: 965 MB. A GTA IV radio part about
 700 MB.
 
+## GTA: San Andreas (classic)
+
+For `com.rockstargames.gtasa` **2.11.311** (arm64), the full single APK (about 2.6 GB), not the Definitive Edition.
+
+1. In Morphe Manager add this patch source: `https://github.com/RAZORRZR0/gtasa-de-morphe-patches`
+   ([add](https://morphe.software/add-source?github=RAZORRZR0/gtasa-de-morphe-patches)). It is the same source as for
+   the other games.
+2. Select GTA: SA (classic) 2.11.311, tick the patches, set their options, patch, install.
+   **The first install replaces the Play Store game, which deletes `Android/data/com.rockstargames.gtasa/`, including
+   your saves (`files/GTASAsf*.b`)**: copy that folder somewhere first and copy it back after installing. Later
+   re-patches are updates and keep everything.
+3. To change a patch's options, patch again: the settings a patch sets (marked `; set by the patch` in the `.ini`) take
+   the new values at every re-patch; the rest of the file keeps yours.
+
+| Patch | Default | What it does |
+|---|---|---|
+| **Add mod loader** | on | [Mod Loader for Android](https://github.com/RAZORRZR0/modloader-android), a port of thelink2012's modloader. Mods go in folders under `files/modloader/`; Options → Mod Loader turns them on and off. |
+| **Speed up rendering** | on | The render queue runs without a lock, and the render thread skips `eglMakeCurrent` when its context is already current (the driver submits GPU work on each call). Benchmark flight: **41.7 → 68.8 FPS** average, frames over 50 ms 62 → 13. |
+| **Unlock 60 FPS** | on | Stops the game from locking itself to 30 FPS. Option: limiter off, on, or as unpatched. |
+| **Raise CPU clocks for late frames** | on | Android performance hint (13+): higher CPU clocks when frames run late. Option: target 60, 45 or 30 FPS. |
+| **Show performance overlay** | off | RTSS-style overlay: FPS, frame time, lows, graph, CPU, RAM, battery, temperature. Options: corner, size, graph, system lines. |
+| **Add benchmark mode** | off | At every start, flies from Grove Street to San Fierro and reports average FPS, 1% low and stutters (also in `PerfOverlay/Benchmark.txt`). Options: speed, delay. |
+| **Raise game limits** | on | [Open Limit Adjuster](https://github.com/RAZORRZR0/III.VC.SA.LimitAdjuster-Android): pools raised to PC `unlimited` sizes, so big mods don't crash. |
+| **Add distant lights** | on | [Project2DFX](https://github.com/RAZORRZR0/Project2DFX-Android): lights to the horizon, longer view and draw distance. **Costs FPS**: the game and render threads are about 20% busier; lower the distances in `SALodLights.ini` for more FPS. |
+| **Add PS2 graphics** | on | SkyGFX: PS2 shaders, lighting, sun, colour filter and glow (filter and glow need Effects on High). |
+| **Use PS2 weather colours** | on | PS2 1.03 time cycle and seabed. Made for **Add PS2 graphics**. |
+| **Add CLEO script support** | off | [CLEO Android](https://github.com/RAZORRZR0/CLEO-ANDROID) ported to 2.11 arm64: `.csa` scripts start with the game, `.csi` scripts from the CLEO menu (swipe from the top of the screen to the bottom through the centre). Scripts go in `files/modloader/CLEO/`; the car spawner and cheats menu scripts come with it. |
+| **Add extra map props** | on | [Project Props 4](https://github.com/user-grinch/Project-Props): thousands of props. Downloads 90 MB while patching (needs internet), each file hash-checked. Needs **Raise game limits**. |
+
+Each mod goes into its own folder under `files/modloader/`, under the name its README suggests, so it replaces a copy
+installed by hand. No `.ini` is shipped for them: each plugin writes its own on the first start, and your edits to it
+survive re-patches.
+
+The performance patches use two plugins: PerfBoost (`files/modloader/PerfBoost/`) for *Speed up rendering*, *Unlock 60
+FPS* and *Raise CPU clocks for late frames*, and PerfOverlay (`files/modloader/PerfOverlay/`) for the overlay and the
+benchmark. Each patch turns its own part on in `PerfBoost.ini` or `PerfOverlay.ini`. Their logs are logcat tags
+`PerfBoost` and `PerfOverlay`; the mod loader's is `files/modloader/modloader.log`.
+
 ## Credits
 
 - **Rubbish-DE**: the PC mod by **H4V3NART**, ported here to Android (AML mod and on-device pak builder).
 - **Project Props 4**: [user-grinch](https://github.com/user-grinch/Project-Props).
 - **AML** (Android Mod Loader): RusJJ.
+- **Mod Loader** (classic SA): the PC [modloader](https://github.com/thelink2012/modloader) by thelink2012 (MIT),
+  ported in [modloader-android](https://github.com/RAZORRZR0/modloader-android). PerfOverlay, PerfBoost (the render queue
+  fix) and the benchmark: RAZORRZR0.
+- **Classic SA mods** (ported to 2.11 by RAZORRZR0): Open Limit Adjuster by ThirteenAG and the
+  [GTAmodding](https://github.com/GTAmodding/III.VC.SA.LimitAdjuster) community (MIT);
+  [Project2DFX](https://github.com/ThirteenAG/III.VC.SA.IV.Project2DFX) by ThirteenAG (GPL-3.0); SkyGFX from aap's
+  [skygfx](https://github.com/aap/skygfx) and JuniorDjjr's SkyGfx Extended; the PS2 time cycle and seabed are from GTA:
+  San Andreas for PS2 1.03 (Rockstar Games), extracted by Kevin.
 - **AMD FidelityFX Super Resolution 1** (FSR in *Add PS2 graphics*): AMD, MIT license.
 - **SA:COOP** (*Add online co-op*): the original co-op mod and its animation packs by
   [Karimov-Akbar](https://github.com/Karimov-Akbar/sa-coop) (MIT); Definitive Edition port:
@@ -231,6 +308,14 @@ imports the GTA IV radio on the phone. A PC is only needed to turn other music f
   station logos) and its text loading (`InitGlobalText`). *Download HD texture pack* calls `ctw.packs.Packs.installHd()`
   there; the menu's Packs tab copies a picked folder (Storage Access Framework) to `files/radio/`. Sources:
   `native/ctw/`, `extensions/extension/src/main/java/ctw/`.
+- Classic San Andreas uses the same `Boot` and the same spot: its hidden libraries patch adds `libmodloader.so` and its
+  `libstd.*.so` plugins to `lib/arm64-v8a/`, and *Add mod loader* calls `Boot.startModloader()` in `GameNative`'s static
+  init right after `loadLibrary("Game")` (and removes a `loadLibrary("modloader")` from a build patched by
+  modloader-android's `tools/patch_apk.sh`). Its mods go in `assets/gtade/files/`, which `Boot` copies, at any depth,
+  to `Android/data/com.rockstargames.gtasa/files/` before loading `libmodloader.so`. An `.ini` line ending in
+  `; set by the patch` takes the patch's value at every re-patch. The plugins find the game's code by `libGame.so`'s
+  exported symbols and by instruction patterns, never by address. Sources: `native/sa/build.sh` builds them from
+  modloader-android, PerfOverlay-Android and PerfBoost-Android; patches in `patches/src/main/kotlin/sa/`.
 
 ## Build
 
@@ -238,6 +323,8 @@ imports the GTA IV radio on the phone. A PC is only needed to turn other music f
 ./sync-mods.sh <path to GTASA-DE-Android-ModLoader> <path to sa-coop-de>
 # after loader/build_aml_arm64.sh and mods/build.sh in the first, android/build.sh in the second
 native/ctw/build.sh   # Chinatown Wars mods -> patches/src/main/resources/ctw/
+native/sa/build.sh    # classic SA: modloader, PerfOverlay and PerfBoost -> patches/src/main/resources/sa/
+                      # (MODLOADER=<modloader-android> PERFOVERLAY=<PerfOverlay-Android> PERFBOOST=<PerfBoost-Android>)
 GITHUB_ACTOR=<user> GITHUB_TOKEN=<token with read:packages> ./gradlew buildAndroid
 # -> patches/build/libs/patches-<version>.mpp
 ```
@@ -247,5 +334,6 @@ Test on a PC with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop):
 
 ## License
 
-GPLv3 (see `LICENSE`). Bundled: AML (RusJJ, MIT), AMD FSR 1 shaders (MIT) and the mods from the mod loader repo (MIT).
+GPLv3 (see `LICENSE`). Bundled: AML (RusJJ, MIT), AMD FSR 1 shaders (MIT), the mods from the mod loader repo (MIT), and
+for classic SA, modloader-android (MIT), PerfOverlay (MIT) and PerfBoost (MIT).
 No game files, game art or music are bundled.

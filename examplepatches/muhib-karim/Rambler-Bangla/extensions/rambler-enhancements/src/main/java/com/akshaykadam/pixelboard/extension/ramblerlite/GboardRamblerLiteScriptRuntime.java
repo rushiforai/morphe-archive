@@ -163,16 +163,39 @@ public final class GboardRamblerLiteScriptRuntime {
         }
         int nativeCount = 0;
         int latinCount = 0;
-        for (String raw : enabledLanguages.split("[,;\\s]+")) {
-            String tag = raw.trim().toLowerCase(Locale.ROOT).replace('_', '-');
+        int len = enabledLanguages.length();
+        int i = 0;
+        while (i < len) {
+            while (i < len) {
+                char c = enabledLanguages.charAt(i);
+                if (c != ',' && c != ';' && !Character.isWhitespace(c)) {
+                    break;
+                }
+                i++;
+            }
+            if (i >= len) {
+                break;
+            }
+            int start = i;
+            while (i < len) {
+                char c = enabledLanguages.charAt(i);
+                if (c == ',' || c == ';' || Character.isWhitespace(c)) {
+                    break;
+                }
+                i++;
+            }
+            String tag = enabledLanguages.substring(start, i)
+                    .toLowerCase(Locale.ROOT)
+                    .replace('_', '-');
             if (tag.isEmpty()) {
                 continue;
             }
-            String base = tag.split("-", 2)[0];
+            int dash = tag.indexOf('-');
+            String base = dash >= 0 ? tag.substring(0, dash) : tag;
             if (!isIndicBase(base)) {
                 continue;
             }
-            if (tag.matches(".*-latn(-.*)?$")) {
+            if (tag.endsWith("-latn") || tag.contains("-latn-")) {
                 latinCount++;
             } else {
                 nativeCount++;

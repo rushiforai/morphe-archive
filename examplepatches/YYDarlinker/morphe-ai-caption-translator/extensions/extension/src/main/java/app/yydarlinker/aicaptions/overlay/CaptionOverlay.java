@@ -313,7 +313,7 @@ public final class CaptionOverlay {
     }
 
     private static boolean blocked() {
-        return NativeCaptionBridge.ccState() != NativeCaptionBridge.ON
+        return NativeCaptionBridge.communityOwnsDisplay() || NativeCaptionBridge.ccState() != NativeCaptionBridge.ON
                 || CaptionPlayer.shortsExitBlocked()
                 || suppressed() || guardedExpansion();
     }
@@ -332,6 +332,14 @@ public final class CaptionOverlay {
     }
 
     // ---- Commands ----
+
+    /** Morphe's separate community caption layer has priority during its session. */
+    public static void onCommunityCaptionOwnership(boolean active) {
+        main(() -> {
+            if (active) hideView();
+            else render();
+        });
+    }
 
     public static void setActivity(Activity a) {
         CaptionPlayer.setOwner(a);
@@ -1771,7 +1779,8 @@ public final class CaptionOverlay {
         CaptionPresentationBudget nextBudget = classBudget(text, measuredSpec, inner,
                 presentationTier, screenWidth, screenHeight, presentationDecision.currentClass());
         float preferred = nextBudget.preferredPx, minimum = nextBudget.minimumPx;
-        boolean ownedCaption = !pending.status && !pending.waiting && !pending.text.isEmpty() && timed;
+        boolean caption = !pending.status && !pending.waiting && !pending.text.isEmpty();
+        boolean ownedCaption = caption && timed;
         if (!forceContent
                 && !classChanged
                 && canReuseCommittedPage(preferred, measuredSpec, ownedCaption, inner)) {

@@ -16,6 +16,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
+import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
@@ -25,6 +26,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
@@ -33,6 +35,7 @@ import android.telephony.SubscriptionInfo;
 import android.telephony.TelephonyManager;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.View;
@@ -56,6 +59,7 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.json.JSONArray;
@@ -74,8 +78,21 @@ public final class NetflixRuntime {
     private static volatile long lastProfileAutoAtMs;
     private static volatile boolean profileAutoSelectedThisSession;
     private static volatile WeakReference<Activity> activePlayerRef;
+    private static volatile WeakReference<Object> activePlaybackSessionRef;
+    private static volatile String activeSpeedSetMethod = "";
     private static volatile Handler sleepHandler;
     private static volatile Runnable sleepRunnable;
+    private static volatile Runnable sleepFadeRunnable;
+    private static volatile long sleepTimerEndElapsedMs;
+    private static volatile boolean sleepAtEndOfEpisode;
+    private static volatile int sleepFadeOriginalVolume = -1;
+    private static volatile int sleepFadeGeneration;
+    private static volatile long lastBackPressElapsedMs;
+    private static volatile long allowExitUntilElapsedMs;
+    private static final Set<String> REGISTERED_BROWSE_ACTIVITIES =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    private static final ConcurrentHashMap<Class<?>, Method> SUPPORT_FM_METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Method> BACK_DISPATCHER_METHOD_CACHE = new ConcurrentHashMap<>();
     private static volatile String activeProfileGuid;
     private static volatile String lastCatalogLocaleLog;
     private static volatile String lastHomeFilterLog;
@@ -128,8 +145,16 @@ public final class NetflixRuntime {
     }
 
     public static void onApplicationCreate(Context context) {
+        try {
+            if (android.os.Process.isIsolated()) {
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         NetflixSettings.init(context);
         NetflixLifecycleController.register(context);
+        NetflixDeviceAudioProfile.register(context);
+        NetflixNoisyGuard.register(context);
         NetflixProxyRouter.applyFromSettings();
         registerDynamicShortcuts(context);
     }
@@ -144,6 +169,14 @@ public final class NetflixRuntime {
 
     public static boolean isFeatureActive(String featureId) {
         return NetflixSettings.isActive(featureId);
+    }
+
+    public static boolean shouldBlockBackExit(Activity activity) {
+        return NetflixDoubleBackExit.shouldBlockBackExit(activity);
+    }
+
+    public static boolean onPlayerDispatchKeyEvent(Activity activity, KeyEvent event) {
+        return NetflixVolumeKeySeek.onDispatchKeyEvent(activity, event);
     }
 
     // ---------------------------------------------------------------- Playback & Player Hooks
@@ -230,6 +263,10 @@ public final class NetflixRuntime {
     }
 
     public static void applyPersistentSpeedIfNeeded(Object session, boolean playWhenReady, String setMethodName, String getMethodName) {
+        if (session != null && setMethodName != null && !setMethodName.isEmpty()) {
+            activePlaybackSessionRef = new WeakReference<>(session);
+            activeSpeedSetMethod = setMethodName;
+        }
         if (!playWhenReady || session == null || !NetflixSettings.isActive(NetflixPatchFeature.PERSISTENT_PLAYBACK_SPEED)) {
             return;
         }
@@ -261,6 +298,215 @@ public final class NetflixRuntime {
         }
     }
 
+    /** Applies a new playback speed immediately on the active session (if live) and persists it. */
+    public static boolean applyLivePlaybackSpeed(float speed) {
+        if (speed < 0.5f || speed > 3.0f) {
+            return false;
+        }
+        onUserSelectedPlaybackSpeed(speed);
+        WeakReference<Object> ref = activePlaybackSessionRef;
+        Object session = ref != null ? ref.get() : null;
+        String methodName = activeSpeedSetMethod;
+        if (session == null || methodName == null || methodName.isEmpty()) {
+            return false;
+        }
+        try {
+            Method sm = session.getClass().getMethod(methodName, float.class);
+            sm.invoke(session, speed);
+            NetflixLogger.info("Applied live playback speed: " + speed + "x");
+            return true;
+        } catch (Throwable t) {
+            NetflixLogger.warn("applyLivePlaybackSpeed fallback to saved: " + t.getMessage());
+            return false;
+        }
+    }
+
+    /** Registers a structural BottomTab browse Activity class name for Double-Back Exit detection. */
+    public static void registerBrowseActivityClass(String className) {
+        if (className != null && !className.isEmpty()) {
+            REGISTERED_BROWSE_ACTIVITIES.add(className);
+        }
+    }
+
+    static boolean isBrowseExitCandidate(Activity activity) {
+        if (activity == null) return false;
+        if (NetflixLifecycleController.isPlayerActivity(activity)
+                || activity instanceof NetflixSettingsActivity
+                || activity instanceof HiddenCategoriesActivity
+                || activity instanceof SurpriseMeActivity) {
+            return false;
+        }
+        String name = activity.getClass().getName();
+        if (name.contains("Settings") || name.contains("Login") || name.contains("ProfileSelection")) {
+            return false;
+        }
+        if (REGISTERED_BROWSE_ACTIVITIES.contains(name)
+                || name.contains("HomeActivity")
+                || name.contains("MainActivity")) {
+            return true;
+        }
+        try {
+            return activity.isTaskRoot();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean hasSupportFragmentBackStack(Object fm, int depth) {
+        if (fm == null || depth > 4) return false;
+        try {
+            Object cnt = fm.getClass().getMethod("getBackStackEntryCount").invoke(fm);
+            if (cnt instanceof Integer && ((Integer) cnt) > 0) return true;
+            Object frags = fm.getClass().getMethod("getFragments").invoke(fm);
+            if (frags instanceof List) {
+                for (Object f : (List<?>) frags) {
+                    if (f == null) continue;
+                    try {
+                        Object visible = f.getClass().getMethod("isVisible").invoke(f);
+                        if (!Boolean.TRUE.equals(visible)) continue;
+                        Object childFm = f.getClass().getMethod("getChildFragmentManager").invoke(f);
+                        if (hasSupportFragmentBackStack(childFm, depth + 1)) return true;
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    static boolean hasEnabledOnBackPressedCallback(Activity activity) {
+        if (activity == null) return false;
+        try {
+            Class<?> cls = activity.getClass();
+            Method m = BACK_DISPATCHER_METHOD_CACHE.get(cls);
+            if (m == null && !BACK_DISPATCHER_METHOD_CACHE.containsKey(cls)) {
+                try { m = cls.getMethod("getOnBackPressedDispatcher"); } catch (NoSuchMethodException ignored) { m = null; }
+                if (m != null) BACK_DISPATCHER_METHOD_CACHE.put(cls, m);
+            }
+            if (m != null) {
+                Object disp = m.invoke(activity);
+                if (disp != null) {
+                    Object has = disp.getClass().getMethod("hasEnabledCallbacks").invoke(disp);
+                    if (Boolean.TRUE.equals(has)) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    static boolean hasOpenFragmentBackStack(Activity activity) {
+        if (activity == null) return false;
+        try {
+            if (activity.getFragmentManager() != null
+                    && activity.getFragmentManager().getBackStackEntryCount() > 0) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> cls = activity.getClass();
+            Method m = SUPPORT_FM_METHOD_CACHE.get(cls);
+            if (m == null && !SUPPORT_FM_METHOD_CACHE.containsKey(cls)) {
+                try {
+                    m = cls.getMethod("getSupportFragmentManager");
+                } catch (NoSuchMethodException ignored) {
+                    m = null;
+                }
+                if (m != null) {
+                    SUPPORT_FM_METHOD_CACHE.put(cls, m);
+                }
+            }
+            if (m != null) {
+                Object fm = m.invoke(activity);
+                if (hasSupportFragmentBackStack(fm, 0)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    static boolean hasActiveNavigationHandler(Activity activity) {
+        if (activity == null) return false;
+        try {
+            if (!activity.isTaskRoot()) return true;
+        } catch (Throwable ignored) {}
+        return hasOpenFragmentBackStack(activity) || hasEnabledOnBackPressedCallback(activity);
+    }
+
+    public static boolean shouldConsumeBackExit(Activity activity) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.DOUBLE_BACK_EXIT)) {
+            return false;
+        }
+        if (NetflixAppLock.isLocked()) {
+            return true;
+        }
+        if (!isBrowseExitCandidate(activity) || hasActiveNavigationHandler(activity)) {
+            return false;
+        }
+        long now = monotonicNowMs();
+        if (allowExitUntilElapsedMs > 0L && now <= allowExitUntilElapsedMs) {
+            return false;
+        }
+        if (lastBackPressElapsedMs > 0L && now - lastBackPressElapsedMs <= 2000L) {
+            lastBackPressElapsedMs = 0L;
+            allowExitUntilElapsedMs = now + 250L;
+            return false;
+        }
+        lastBackPressElapsedMs = now;
+        try {
+            Toast.makeText(
+                    activity,
+                    NetflixI18n.t("Nhấn Quay lại lần nữa để thoát Netflix", "Press Back again to exit Netflix"),
+                    Toast.LENGTH_SHORT
+            ).show();
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    static void resetBackExitForTest() {
+        lastBackPressElapsedMs = 0L;
+        allowExitUntilElapsedMs = 0L;
+    }
+
+    private static long monotonicNowMs() {
+        try {
+            long e = SystemClock.elapsedRealtime();
+            if (e > 0L) return e;
+        } catch (Throwable ignored) {
+        }
+        return System.currentTimeMillis();
+    }
+
+    /** Pauses active playback cleanly when headphones disconnect (ACTION_AUDIO_BECOMING_NOISY). */
+    public static void pausePlaybackForNoisyOutput(Context ctx) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.AUTO_PAUSE_NOISY)) {
+            return;
+        }
+        WeakReference<Activity> playerRef = activePlayerRef;
+        Activity player = playerRef != null ? playerRef.get() : null;
+        boolean playerAlive = player != null && !player.isFinishing() && !player.isDestroyed();
+        WeakReference<Object> sessionRef = activePlaybackSessionRef;
+        boolean sessionAlive = sessionRef != null && sessionRef.get() != null;
+        if (!playerAlive && !sessionAlive) {
+            return;
+        }
+        Context app = ctx != null ? ctx.getApplicationContext() : NetflixSettings.getAppContext();
+        if (app == null) return;
+        try {
+            AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && (playerAlive || am.isMusicActive())) {
+                long t = monotonicNowMs();
+                am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                NetflixLogger.info("Audio output became noisy (headphones unplugged) -> dispatched MEDIA_PAUSE");
+            }
+        } catch (Throwable t) {
+            NetflixLogger.warn("pausePlaybackForNoisyOutput skipped: " + t.getMessage());
+        }
+    }
+
     public static boolean shouldDisableContentAdvisory(boolean original) {
         if (NetflixSettings.isActive(NetflixPatchFeature.HIDE_CONTENT_ADVISORY)) {
             return true;
@@ -269,6 +515,9 @@ public final class NetflixRuntime {
     }
 
     public static void onWatchCreditsCta(final Object onClickZeroArg) {
+        if (consumeEndOfEpisodeSleepTimer()) {
+            return;
+        }
         if (onClickZeroArg == null || !NetflixSettings.isActive(NetflixPatchFeature.DISABLE_POST_PLAY_SHRINK)) {
             return;
         }
@@ -394,14 +643,50 @@ public final class NetflixRuntime {
             cancelSleepTimer();
             return;
         }
-        long endMs = System.currentTimeMillis() + (minutes * 60_000L);
-        NetflixSettings.setSleepTimerMinutes(minutes);
-        NetflixSettings.setSleepTimerEndMs(endMs);
+        int clamped = Math.min(240, minutes);
+        sleepFadeGeneration++;
+        sleepAtEndOfEpisode = false;
+        restoreFadeVolumeIfNeeded();
+        long delayMs = clamped * 60_000L;
+        sleepTimerEndElapsedMs = monotonicNowMs() + delayMs;
+        long endWallMs = System.currentTimeMillis() + delayMs;
+        NetflixSettings.setSleepTimerMinutes(clamped);
+        NetflixSettings.setSleepTimerEndMs(endWallMs);
         rescheduleSleepTimerIfNeeded();
-        NetflixLogger.info("Sleep timer started for " + minutes + " min");
+        NetflixPlayerToolbox.refreshActivePlayerUi();
+        NetflixLogger.info("Sleep timer started for " + clamped + " min");
+    }
+
+    public static void startSleepAtEndOfEpisode() {
+        cancelSleepTimer();
+        sleepAtEndOfEpisode = true;
+        NetflixPlayerToolbox.refreshActivePlayerUi();
+        NetflixLogger.info("Sleep timer armed for End of Episode");
+    }
+
+    public static boolean isSleepAtEndOfEpisode() {
+        return sleepAtEndOfEpisode;
+    }
+
+    public static boolean consumeEndOfEpisodeSleepTimer() {
+        if (!sleepAtEndOfEpisode) {
+            return false;
+        }
+        sleepAtEndOfEpisode = false;
+        executeSleepStop();
+        return true;
+    }
+
+    public static void extendSleepTimer(int deltaMinutes) {
+        if (deltaMinutes <= 0) return;
+        int cur = getSleepTimerRemainingMinutes();
+        startSleepTimer(Math.min(240, cur + deltaMinutes));
     }
 
     public static void cancelSleepTimer() {
+        sleepFadeGeneration++;
+        sleepAtEndOfEpisode = false;
+        sleepTimerEndElapsedMs = 0L;
         NetflixSettings.setSleepTimerMinutes(0);
         NetflixSettings.setSleepTimerEndMs(0L);
         Handler h = sleepHandler;
@@ -409,37 +694,61 @@ public final class NetflixRuntime {
         if (h != null && r != null) {
             h.removeCallbacks(r);
         }
+        Runnable fr = sleepFadeRunnable;
+        if (h != null && fr != null) {
+            h.removeCallbacks(fr);
+        }
         sleepRunnable = null;
+        sleepFadeRunnable = null;
+        restoreFadeVolumeIfNeeded();
+        NetflixPlayerToolbox.refreshActivePlayerUi();
         NetflixLogger.info("Sleep timer cancelled");
     }
 
     public static int getSleepTimerRemainingMinutes() {
-        long end = NetflixSettings.getSleepTimerEndMs();
-        if (end <= 0L) {
-            return 0;
-        }
-        long rem = end - System.currentTimeMillis();
+        long rem = getSleepTimerRemainingMs();
         if (rem <= 0L) {
             return 0;
         }
         return (int) Math.max(1L, (rem + 59_999L) / 60_000L);
     }
 
+    private static long getSleepTimerRemainingMs() {
+        long mono = sleepTimerEndElapsedMs;
+        if (mono > 0L) {
+            return mono - monotonicNowMs();
+        }
+        long wallEnd = NetflixSettings.getSleepTimerEndMs();
+        if (wallEnd <= 0L) {
+            return 0L;
+        }
+        long rem = wallEnd - System.currentTimeMillis();
+        if (rem > 0L) {
+            sleepTimerEndElapsedMs = monotonicNowMs() + rem;
+        }
+        return rem;
+    }
+
     private static void rescheduleSleepTimerIfNeeded() {
-        long end = NetflixSettings.getSleepTimerEndMs();
-        if (end <= 0L) {
-            return;
-        }
-        long delay = end - System.currentTimeMillis();
+        long delay = getSleepTimerRemainingMs();
         if (delay <= 0L) {
-            executeSleepStop();
+            if (NetflixSettings.getSleepTimerEndMs() > 0L || sleepTimerEndElapsedMs > 0L) {
+                executeSleepStop();
+            }
             return;
         }
-        if (sleepHandler == null) {
-            sleepHandler = new Handler(Looper.getMainLooper());
+        try {
+            if (sleepHandler == null) {
+                sleepHandler = new Handler(Looper.getMainLooper());
+            }
+        } catch (Throwable ignored) {
+            return;
         }
         if (sleepRunnable != null) {
             sleepHandler.removeCallbacks(sleepRunnable);
+        }
+        if (sleepFadeRunnable != null) {
+            sleepHandler.removeCallbacks(sleepFadeRunnable);
         }
         sleepRunnable = new Runnable() {
             @Override
@@ -448,23 +757,96 @@ public final class NetflixRuntime {
             }
         };
         sleepHandler.postDelayed(sleepRunnable, delay);
+        if (delay > 32_000L) {
+            sleepFadeRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    beginSmoothSleepFadeOut();
+                }
+            };
+            sleepHandler.postDelayed(sleepFadeRunnable, delay - 30_000L);
+        }
+    }
+
+    private static void beginSmoothSleepFadeOut() {
+        final Context ctx = NetflixSettings.getAppContext();
+        if (ctx == null || sleepHandler == null) return;
+        try {
+            final AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            final int orig = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (orig <= 1) return;
+            if (sleepFadeOriginalVolume < 0) {
+                sleepFadeOriginalVolume = orig;
+            }
+            final int gen = ++sleepFadeGeneration;
+            final int steps = 5;
+            for (int step = 1; step <= steps; step++) {
+                final int targetVol = Math.max(0, Math.round(orig * (1.0f - (step / (float) steps))));
+                sleepHandler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (sleepFadeGeneration != gen || sleepTimerEndElapsedMs <= 0L) return;
+                        try {
+                            am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }, step * 5_500L);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void restoreFadeVolumeIfNeeded() {
+        final int orig = sleepFadeOriginalVolume;
+        if (orig < 0) return;
+        sleepFadeOriginalVolume = -1;
+        Context ctx = NetflixSettings.getAppContext();
+        if (ctx == null) return;
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, orig, 0);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void executeSleepStop() {
+        sleepFadeGeneration++;
+        sleepAtEndOfEpisode = false;
+        sleepTimerEndElapsedMs = 0L;
         NetflixSettings.setSleepTimerMinutes(0);
         NetflixSettings.setSleepTimerEndMs(0L);
+        final int volumeToRestore = sleepFadeOriginalVolume;
+        sleepFadeOriginalVolume = -1;
         try {
-            Context ctx = NetflixSettings.getAppContext();
+            final Context ctx = NetflixSettings.getAppContext();
             if (ctx != null) {
-                android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                final AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
                 if (am != null) {
-                    am.requestAudioFocus(null, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN);
+                    am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
                 }
             }
             WeakReference<Activity> ref = activePlayerRef;
             Activity act = ref == null ? null : ref.get();
             if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                 act.finish();
+            }
+            if (volumeToRestore >= 0 && ctx != null && sleepHandler != null) {
+                sleepHandler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                            if (am != null) {
+                                am.setStreamVolume(AudioManager.STREAM_MUSIC, volumeToRestore, 0);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }, 1500L);
             }
             if (ctx != null) {
                 Toast.makeText(
@@ -473,6 +855,7 @@ public final class NetflixRuntime {
                         Toast.LENGTH_LONG
                 ).show();
             }
+            NetflixPlayerToolbox.refreshActivePlayerUi();
             NetflixLogger.info("Sleep timer triggered; playback stopped");
         } catch (Throwable t) {
             NetflixLogger.error("Sleep timer execution failed", t);
@@ -1755,6 +2138,10 @@ public final class NetflixRuntime {
         return NetflixAudioDsp.onAudioTrackBuilt(track);
     }
 
+    public static int setAudioTrackVolume(AudioTrack track, float volume) {
+        return NetflixAudioDsp.setAudioTrackVolume(track, volume);
+    }
+
     public static void refreshAudioVolumeBoost() {
         NetflixAudioDsp.refresh();
     }
@@ -2824,13 +3211,23 @@ public final class NetflixRuntime {
         NetflixSettings.init(activity);
     }
 
-    public static void openSettings(Context context) {
+    public static void openSettings(final Context context) {
         if (context == null) {
             return;
         }
         try {
             if (context instanceof Activity) {
-                NetflixSettingsDialog.show((Activity) context);
+                final Activity act = (Activity) context;
+                if (NetflixAppLock.isLockEnabled()) {
+                    NetflixAppLock.ensureUnlocked(act, new Runnable() {
+                        @Override
+                        public void run() {
+                            NetflixSettingsDialog.show(act);
+                        }
+                    });
+                } else {
+                    NetflixSettingsDialog.show(act);
+                }
             } else {
                 Intent i = new Intent(context, NetflixSettingsActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

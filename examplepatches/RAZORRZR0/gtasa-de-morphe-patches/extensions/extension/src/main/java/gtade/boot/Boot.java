@@ -17,25 +17,50 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * GameActivity's static init calls start() right after loadLibrary("UE4") (Mod loader patch).
- * The mod patches put their files in assets/gtade/{mods,configs,cleo,coop/packs}/. After each (re)patch this copies them
- * to the same folders of Android/data/<game>, where AML, CLEO and SA:COOP load them, then loads AML. An existing .ini is
- * rebuilt from the new one with the user's values kept (mergeIni), so renamed or removed settings never leave stale keys
+ * GameActivity's static init calls start() right after loadLibrary("UE4") (Mod loader patch); classic GTA: SA's
+ * GameNative calls startModloader() right after loadLibrary("Game").
+ * The mod patches put their files in assets/gtade/{mods,configs,cleo,coop/packs}/, and classic SA's in assets/gtade/files/
+ * (any depth). After each (re)patch this copies them to the same folders of Android/data/<game>, where AML, CLEO, SA:COOP
+ * and classic SA's modloader load them, then loads AML or modloader. An existing .ini is rebuilt from the new one with
+ * the user's values kept (mergeIni) except on lines the patch sets, so renamed or removed settings never leave stale keys
  * or labels. With the Rubbish-DE patch it also builds that mod's model pak into paks/ from the game's own data
  * (RubbishPak). Mod libraries, SA:COOP's packs and paks from an earlier patch that are no longer included are deleted.
  */
 public final class Boot {
     private static final String TAG = "GTADEBoot";
     private static final String STATE = "mods/.gtade_patched";  // line 1: APK update time; then installed mod paths
+    static final String SET_BY_PATCH = "; set by the patch";
     private static final String RUBBISH_PAK = "904-Rubbish-DE_P.pak";
 
     public static void start() {
+        syncSafely();
+        System.loadLibrary("AML");
+    }
+
+    /** Classic GTA: SA 2.11: its files go to Android/data/<game>/files/modloader/, read by libmodloader.so. */
+    public static void startModloader() {
+        syncSafely();
+        System.loadLibrary("modloader");
+    }
+
+    private static void syncSafely() {
         try {
             sync();
         } catch (Throwable t) {
             Log.w(TAG, "mod sync failed, starting with the current mods", t);
         }
-        System.loadLibrary("AML");
+    }
+
+    /** Every file under the asset folder [dir], as paths relative to assets/gtade/. */
+    private static void listTree(AssetManager assets, String dir, List<String> out) throws IOException {
+        String[] names = assets.list("gtade/" + dir);
+        if (names == null) return;
+        for (String n : names) {
+            String path = dir + "/" + n;
+            String[] sub = assets.list("gtade/" + path);
+            if (sub != null && sub.length > 0) listTree(assets, path, out);
+            else out.add(path);
+        }
     }
 
     private static void sync() throws Exception {
@@ -54,30 +79,34 @@ public final class Boot {
 
         AssetManager assets = app.getAssets();
         List<String> now = new ArrayList<>();
+        List<String> paths = new ArrayList<>();
         for (String dir : new String[]{"mods", "configs", "cleo", "coop/packs"}) {
             String[] names = assets.list("gtade/" + dir);
-            if (names == null) continue;
-            for (String n : names) {
-                String path = dir + "/" + n;
-                File dst = new File(root, path);
-                if (dir.equals("mods") || dir.equals("coop/packs")) now.add(path);  // removed again with their patch
-                if (n.endsWith(".ini") && dst.exists()) {
-                    String user = readFile(dst), merged = mergeIni(user, readAsset(assets, "gtade/" + path));
-                    if (!merged.equals(user)) {
-                        writeAtomic(dst, merged.getBytes(StandardCharsets.UTF_8));
-                        Log.i(TAG, "updated settings in " + path);
-                    }
-                    continue;
+            if (names != null) for (String n : names) paths.add(dir + "/" + n);
+        }
+        listTree(assets, "files", paths);
+        for (String path : paths) {
+            String n = path.substring(path.lastIndexOf('/') + 1);
+            File dst = new File(root, path);
+            // removed again with their patch; settings stay
+            if (path.startsWith("mods/") || path.startsWith("coop/packs/") || (path.startsWith("files/") && !n.endsWith(".ini")))
+                now.add(path);
+            if (n.endsWith(".ini") && dst.exists()) {
+                String user = readFile(dst), merged = mergeIni(user, readAsset(assets, "gtade/" + path));
+                if (!merged.equals(user)) {
+                    writeAtomic(dst, merged.getBytes(StandardCharsets.UTF_8));
+                    Log.i(TAG, "updated settings in " + path);
                 }
-                dst.getParentFile().mkdirs();
-                File tmp = new File(dst.getPath() + ".tmp");
-                try (InputStream in = assets.open("gtade/" + path); OutputStream out = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[1 << 16];
-                    for (int k; (k = in.read(buf)) > 0; ) out.write(buf, 0, k);
-                }
-                if (!tmp.renameTo(dst)) throw new IllegalStateException("cannot write " + dst);
-                Log.i(TAG, "installed " + path);
+                continue;
             }
+            dst.getParentFile().mkdirs();
+            File tmp = new File(dst.getPath() + ".tmp");
+            try (InputStream in = assets.open("gtade/" + path); OutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[1 << 16];
+                for (int k; (k = in.read(buf)) > 0; ) out.write(buf, 0, k);
+            }
+            if (!tmp.renameTo(dst)) throw new IllegalStateException("cannot write " + dst);
+            Log.i(TAG, "installed " + path);
         }
         String rubbishSlots = readAsset(assets, "gtade/rubbish/slots.json");
         if (rubbishSlots != null) {  // Rubbish-DE patch: its model pak is built from this device's game data
@@ -164,7 +193,8 @@ public final class Boot {
                 sections.remove(t);
             }
             int eq = l.indexOf('=');
-            String v = eq > 0 && !t.startsWith(";") && !t.startsWith("#")
+            // A line the patch sets (its options) takes the patch's value at every patch
+            String v = eq > 0 && !t.startsWith(";") && !t.startsWith("#") && !l.contains(SET_BY_PATCH)
                     ? values.get(section + "\n" + l.substring(0, eq).trim()) : null;
             out.append(v != null ? l.substring(0, eq + 1) + v : l);
             if (i < lines.length - 1) out.append('\n');

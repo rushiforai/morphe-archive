@@ -1,0 +1,509 @@
+--------- beginning of main
+12-07 13:39:31.970  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+--------- beginning of system
+12-07 13:39:31.985  1352  3124 D FreecessHandler: skipping freeze app.morphe.android.apps.youtube.music(10573) result : 12
+12-07 13:39:31.987  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.002  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.018  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.035  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.054  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.056   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.070  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.086  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.102  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.119  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.136  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.152  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.156   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.168  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.186  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.195  1352  8614 D BSOHChargingDataCollector:  BSOH Sys-servce ... 
+12-07 13:39:32.195  1352  8614 D BSOHChargingDataCollector: performBatteryWork++
+12-07 13:39:32.196  1352  8614 D BSOHChargingDataCollector: performBatteryWork battery com.android.server.bsoh.device.PrimeBattery@ec8e2a4
+12-07 13:39:32.198  1352  8614 D BSOHChargingDataCollector: primeBatt readVoltage from sysFsBattVolt,  path : /sys/class/power_supply/battery/batt_voltage_now
+12-07 13:39:32.202  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.212  1352  8614 D BSOHChargingDataCollector: 0 	 BattData addData data : BattData { voltage:3.795, current:1.568, soc:0.06, temperature:34.7, status:2, timestamp:1796630972211, voltage_chg:null}
+12-07 13:39:32.212  1352  8614 D BSOHChargingDataCollector: performBatteryWork--
+12-07 13:39:32.217  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.236  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.253  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.256   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.260   594   594 D io_stats: !@   8,0 r 35875070 769700727 w 7525228 121590104 d 1630754 104944180 f 679760 603160 iot 16133568 0 th 0 0 0 pt 0 inp 0 0 128656.346
+12-07 13:39:32.270  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.286  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.300  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.317  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.336  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.352  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.356   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.370  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.386  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.403  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.419  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.435  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.454  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.457   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.469  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.487  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.503  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.519  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.535  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.553  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.558   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.568  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.584  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.603  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.620  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.637  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.651  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.658   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.670  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.687  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.704  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.719  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.736  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.752  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.759   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.770  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.786  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.803  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.818  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.836  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.852  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.859   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.870  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.885  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.900  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.918  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.936  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.953  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.960   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:32.969  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:32.986  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.002  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.019  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.036  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.051  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.069  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.073   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.086  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.104  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.118  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.136  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.153  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.167  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.173   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.184  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.197  1352  8614 D BSOHChargingDataCollector:  BSOH Sys-servce ... 
+12-07 13:39:33.197  1352  8614 D BSOHChargingDataCollector: performBatteryWork++
+12-07 13:39:33.197  1352  8614 D BSOHChargingDataCollector: performBatteryWork battery com.android.server.bsoh.device.PrimeBattery@ec8e2a4
+12-07 13:39:33.197  1352  8614 D BSOHChargingDataCollector: primeBatt readVoltage from sysFsBattVolt,  path : /sys/class/power_supply/battery/batt_voltage_now
+12-07 13:39:33.202  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.208  1352  8614 D BSOHChargingDataCollector: 0 	 BattData addData data : BattData { voltage:3.794, current:1.521, soc:0.06, temperature:34.7, status:2, timestamp:1796630973207, voltage_chg:null}
+12-07 13:39:33.208  1352  8614 D BSOHChargingDataCollector: performBatteryWork--
+12-07 13:39:33.219  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.237  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.252  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.270  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.274   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.287  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.303  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.320  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.336  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.353  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.370  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.374   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.387  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.402  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.419  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.436  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.453  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.469  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.475   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.484  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.503  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.520  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.536  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.553  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.568  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.576   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.586  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.592  1352  1590 D WifiStaIfaceHidlImpl: getCachedScanData is not implemented by HIDL
+12-07 13:39:33.602  1352  1603 D ConnectivityService: notifyType CALLBACK_CAP_CHANGED for [104 WIFI]
+12-07 13:39:33.603  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.603  1352  1652 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-07 13:39:33.603  1352  1652 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-07 13:39:33.616  2174  8027 I WifiPickerTracker: DefaultNetworkCallback : onCapabilitiesChanged
+12-07 13:39:33.617  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.619 10638  8731 D ConnectivityManager: StackLog: [android.net.ConnectivityManager.sendRequestForNetwork(ConnectivityManager.java:4690)] [android.net.ConnectivityManager.sendRequestForNetwork(ConnectivityManager.java:4860)] [android.net.ConnectivityManager.sendRequestForNetwork(ConnectivityManager.java:4866)] [android.net.ConnectivityManager.registerNetworkCallback(ConnectivityManager.java:5280)] [android.net.ConnectivityManager.registerNetworkCallback(ConnectivityManager.java:5250)] [elbs.a(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):34)] [mqx.a(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):19)] [elch.j(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):19)] [elch.Q(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):15)] [elch.M(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):7)] [elch.J(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):23)] [elby.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):9)] [buba.d(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):50)] [buba.c(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):27)] [buba.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):32)] [java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)] [java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)] [buhe.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):8)] [java.lang.Thread.run(Thread.java:1571)]
+12-07 13:39:33.624  1352  1603 D ConnectivityService: Rematched networks [computed 0ms] [applied 1ms] [issued 1]
+12-07 13:39:33.624  6152  6310 D ConnectivityManager: StackLog: [android.net.ConnectivityManager.sendRequestForNetwork(ConnectivityManager.java:4690)] [android.net.ConnectivityManager.sendRequestForNetwork(ConnectivityManager.java:4860)] [android.net.ConnectivityManager.sendRequestForNetwork(ConnectivityManager.java:4866)] [android.net.ConnectivityManager.registerNetworkCallback(ConnectivityManager.java:5280)] [android.net.ConnectivityManager.registerNetworkCallback(ConnectivityManager.java:5250)] [elbs.a(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):34)] [mqx.a(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):19)] [elch.j(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):19)] [elch.Q(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):15)] [elch.M(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):7)] [elch.J(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):23)] [elby.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):9)] [buba.d(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):50)] [buba.c(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):5)] [buba.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):32)] [java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)] [java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)] [buhe.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):8)] [java.lang.Thread.run(Thread.java:1571)]
+12-07 13:39:33.624  1352  1603 D ConnectivityService: NetworkReassignment : no changes
+12-07 13:39:33.628  1352  1603 D ConnectivityService: Rematched networks [computed 0ms] [applied 1ms] [issued 0]
+12-07 13:39:33.628  1352  1603 D ConnectivityService: NetworkReassignment : no changes
+12-07 13:39:33.629  6152  6310 D ConnectivityManager: StackLog: [android.net.ConnectivityManager.unregisterNetworkCallback(ConnectivityManager.java:5527)] [elch.j(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):47)] [elch.Q(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):15)] [elch.M(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):7)] [elch.J(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):23)] [elby.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):9)] [buba.d(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):50)] [buba.c(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):5)] [buba.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):32)] [java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)] [java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)] [buhe.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):8)] [java.lang.Thread.run(Thread.java:1571)]
+12-07 13:39:33.631  6152  6310 I NearbyMediums: Wifi changed new SSID: "Manu@WiFi"
+12-07 13:39:33.631  6152  6310 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-07 13:39:33.631  2174  8027 I WifiPickerTracker: NetworkCallback : onCapabilitiesChanged
+12-07 13:39:33.632  2174  8027 D WifiPickerTracker: updateWifiEntries capabilities
+12-07 13:39:33.632  1352  1703 I SemWifiLinkQualityMonitor: Link stat: -58.0 / 0 / 0 / 1.33 (8) / 680 / 6 || 100.0 : 680.00 / 0.5 : 0.75 / 0.55 : 0.30 / G (G) || 4b6bd19a5260: 0.115 / 69.795 / D / V || N NC / 0 0 0 0 / Y 2.0 / Y -1 0.000 0.000 / Y / X 0 / 128657718 0 0 || 1.349 || 100 || Invalid
+12-07 13:39:33.633  1352  3485 D SemWifiUsabilityStatsMonitor: onWifiUsabilityStats - seqNum 18993, isSameBssidAndFreq true
+12-07 13:39:33.633 10638  8731 D ConnectivityManager: StackLog: [android.net.ConnectivityManager.unregisterNetworkCallback(ConnectivityManager.java:5527)] [elch.j(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):47)] [elch.Q(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):15)] [elch.M(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):7)] [elch.J(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):23)] [elby.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):9)] [buba.d(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):50)] [buba.c(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):27)] [buba.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):32)] [java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)] [java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)] [buhe.run(:com.google.android.gms@264633035@26.46.33 (260400-1025939565):8)] [java.lang.Thread.run(Thread.java:1571)]
+12-07 13:39:33.634 10638  8731 I NearbyMediums: Wifi changed new SSID: "Manu@WiFi"
+12-07 13:39:33.634 10638  8731 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-07 13:39:33.634  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.635  2174  8027 D WifiPickerTracker: update AutoHotspot Entries() : bleAccessPoints -> 0
+12-07 13:39:33.636  2174  8027 D WifiPickerTracker: update AutoHotspotMcf Entries() : bleAccessPoints -> 0
+12-07 13:39:33.636  2174  8027 D WifiPickerTracker: handleNetworkCapabilitiesChanged
+12-07 13:39:33.642  9958  9963 I d.stickercenter: Background concurrent mark compact GC freed 12MB AllocSpace bytes, 3(60KB) LOS objects, 91% free, 2256KB/26MB, paused 177us,6.789ms total 32.220ms
+12-07 13:39:33.643 10638 10676 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-07 13:39:33.643 10638 10676 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-07 13:39:33.646  1352  1652 D SemWifiApNsd:Client: lpInterface:wlan0
+12-07 13:39:33.646  1352  1652 D SemWifiSwitchForIndividualAppsService: stopTCPMonitoring : already stopped
+12-07 13:39:33.646  1352  1652 I WifiConnectivityMonitor.NCC: sNetworkCallback(oCC) FULL : 104(valid: true/captive: false)
+12-07 13:39:33.647  1352  1652 I WifiConnectivityMonitor.NCC: [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=87127Kbps LinkDnBandwidth>=59202Kbps TransportInfo: <SSID: <unknown ssid>, BSSID: 02:00:00:**:**:00, MAC: 02:00:00:**:**:00, IP: /192.***.*.8, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -58, Link speed: 680Mbps, Tx Link speed: 680Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 422Mbps, Rx Link speed: 6Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 735Mbps, Frequency: 5260MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -58 AdminUids: [1000] SSID: "Manu@WiFi" UnderlyingNetworks: Null]
+12-07 13:39:33.647  1352  1734 D WifiConnectivityMonitor: HANDLE_ON_CAPABILITIES_CHANGED
+12-07 13:39:33.647  1352  1734 I SemWifiConfigManager: addOrUpdateNetwork "Manu@WiFi"WPA_PSK (unchanged)
+12-07 13:39:33.647  1352  1734 D WifiConnectivityMonitor: "Manu@WiFi"WPA_PSK markRssiAtInvalidated : -127 time=0
+12-07 13:39:33.647  1352  1652 D [STDP]NetworkInfoCollector: onCapabilitiesChanged - SSID: <unknown ssid>, BSSID: 02:00:00:00:00:00, MAC: 02:00:00:00:00:00, IP: /192.168.1.8, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -58, Link speed: 680Mbps, Tx Link speed: 680Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 422Mbps, Rx Link speed: 6Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 735Mbps, Frequency: 5260MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-07 13:39:33.647  1352  1652 D [STDP]NetworkInfoCollector: onCapabilitiesChanged - SSID: <unknown ssid>, BSSID: 02:00:00:00:00:00, MAC: 02:00:00:00:00:00, IP: /192.168.1.8, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -58, Link speed: 680Mbps, Tx Link speed: 680Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 422Mbps, Rx Link speed: 6Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 735Mbps, Frequency: 5260MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-07 13:39:33.647  1352  1734 I WifiConnectivityMonitor: determineMode : MODE_NON_SWITCHABLE_BY_POOR_NETWORK_DETECTION_DISABLED
+12-07 13:39:33.647  1352  1734 D OpenNetworkQos[4.00]: updateBssidNoInternet: mBssidNoInternet = false
+12-07 13:39:33.647  1352  1734 D OpenNetworkQos[4.00]: getOpenNetworkQosNoInternetStatus: false
+12-07 13:39:33.647  1352  1734 D OpenNetworkQos[4.00]: getOpenNetworkQosScores: 26 30 20 
+12-07 13:39:33.648  1352  1734 I WifiProfileShare: network QoS data was changed (internet), updateQoSData networkType: true, qosData: false
+12-07 13:39:33.648  1352  3171 D WifiProfileShare: nearby scanning settings stop
+12-07 13:39:33.648  1352  3171 V WifiProfileShare.Caster: checkAndGetShareData - nearby scanning
+12-07 13:39:33.650  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.667  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.681  1813  1871 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-07 13:39:33.682  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 2
+12-07 13:39:33.682  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:33.682  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:33.682  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:33.683  1813  1871 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-07 13:39:33.685  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.686   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.686  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-07 13:39:33.686  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:33.686  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:33.686  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-07 13:39:33.687  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-07 13:39:33.687  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:33.687  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:33.687  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:33.688  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 2
+12-07 13:39:33.688  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:33.688  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:33.688  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:33.692  1813  1871 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-07 13:39:33.692  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-07 13:39:33.692  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:33.692  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:33.692  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-07 13:39:33.694  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-07 13:39:33.694  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:33.694  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:33.694  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:33.702  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.712  4539  4539 I HBD     : f onCapabilityChanged  setNetworkState currentNetworkState : wifi 
+12-07 13:39:33.712  4539  4539 I HBD     : g LogTag.TAG_LMDOWNLOAD network status is changed.
+12-07 13:39:33.718  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.734  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.753  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.770  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.786  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.788   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.803  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.818  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.836  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.854  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.868  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.887  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.889   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:33.903  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.920  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.936  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.953  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.969  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.986  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:33.990   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.002  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.019  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.036  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.051  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.069  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.085  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.090   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.102  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.119  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.121 10638  8731 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [                 contacts = {contacts=214, raw_contacts=1038, data=4651, account={secphone(1)=0, secphone(2)=0, google(3)=216, sim(4)=165, sim2(5)=0, agg(6)=0, google(7)=0, google(8)=0, google(9)=0, google(11)=0, samsung(12)=0, whatsapp(16)=186, telegram(31)=1, com.jio.jse.account(86)=249, telegram(122)=32, com.samsung.android.spay.coreapps.contacts(175)=0, com.microsoft.appmanager(184)=0, google(231)=0, telegram(258)=0, com.github.android(273)=0, coreapp(498)=3, com.whatsapp.w4b(567)=186, app.revanced(628)=0, app.revanced(629)=0, com.facebook.auth.login(852)=0, com.twitter.android.auth.login(948)=0, com.reddit.account(951)=0, www.instagram.com(954)=0}, trash=0, trash_acc={}, trash_sync=0, database=contacts2.db} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [               aggregated = {[122]=3, [3,122,86,16,567]=1, [3,122,86]=1, [3,16,122,567]=1, [3,16,122,86,3,16,122,86,567,567]=1, [3,16,122,86,567]=1, [3,16,567,86]=1, [3,16,86,122,567]=3, [3,16,86,567]=12, [3,4,16,16,86,122,567,567]=1, [3,4]=6, [3,86,122,16,567]=2, [3,86,122,4,16,16,567,567]=1, [3,86,122,4,16,567]=1, [3,86,16,122,567]=1, [3,86,16,567,122]=2, [3,86,16,567]=11, [3,86,16,86,567]=1, [3,86,4,122,16,567]=1, [3,86,4,16,122,567]=1, [3,86,4,16,16,567,567]=1, [3,86,4,16,567]=79, [3,86,4,16,86,567,498]=1, [3,86,4,16,86,567]=1, [3,86,4,567,16]=1, [3,86,4,86,16,567]=1, [3,86,4]=23, [3,86,567,122,16]=1, [3,86,86,122,4,16,16,567,567]=1, [3,86,86,3,122,122,4,16,567]=1, [3,86,86,3,4,4,16,16,567,567]=1, [3,86,86,4,16,16,498,567,567]=1, [3,86,86,4,16,16,567,567]=7, [3,86,86,4,16,567,498]=1, [3,86,86,4,16,567,567,16]=1, [3,86,86,4,16,567]=8, [3,86,86,4]=3, [3,86,86,86,4,16,16,567,567]=2, [3,86,86,86,4,16,86,122,567]=1, [3,86,86,86,4,86,16,122,567,16,567]=1, [3,86]=8, [31,122]=1, [3]=2, [86,122,3,4,16,567]=1, [86,3,122,4,16,567]=1, [86,3,4,16,16,567,567]=1, [86,3,4,16,567]=9, [86,3,4]=3, [86,86,3,4,16,122,567]=1, [86,86,3,4,16,567]=1, [86,86,4,3,16,86,567]=1, [86,86]=1} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [                  request = {} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [                    calls = {types={[100]=65, [300]=500, [500]=3, [1000]=1929, [1150]=3}, database=calllog.db} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [                  profile = {contacts=0, raw_contacts=0, data=0, account={secphone(1)=0, google(2)=0, sim(3)=0, sim2(4)=0, agg(5)=0, google(6)=0, google(7)=0, google(8)=0, google(10)=0, samsung(11)=0, whatsapp(15)=0, telegram(30)=0, com.jio.jse.account(84)=0, telegram(120)=0, com.samsung.android.spay.coreapps.contacts(171)=0, com.microsoft.appmanager(178)=0, google(218)=0, telegram(240)=0, com.github.android(249)=0, coreapp(472)=0, com.whatsapp.w4b(541)=0, app.revanced(602)=0, app.revanced(603)=0, com.facebook.auth.login(824)=0, com.twitter.android.auth.login(920)=0, com.reddit.account(923)=0, www.instagram.com(926)=0}, trash=0, trash_acc={}, trash_sync=0, database=profile.db} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [               sa_profile = {contacts=1, raw_contacts=1, data=2, account={secphone(1)=1, google(2)=0, sim(3)=0, sim2(4)=0, agg(5)=0, google(6)=0, google(7)=0, google(8)=0, google(10)=0, samsung(11)=0, whatsapp(15)=0, telegram(30)=0, com.jio.jse.account(84)=0, telegram(120)=0, com.samsung.android.spay.coreapps.contacts(171)=0, com.microsoft.appmanager(178)=0, google(218)=0, telegram(240)=0, com.github.android(249)=0, coreapp(472)=0, com.whatsapp.w4b(541)=0, app.revanced(602)=0, app.revanced(603)=0, com.facebook.auth.login(824)=0, com.twitter.android.auth.login(920)=0, com.reddit.account(923)=0, www.instagram.com(926)=0}, trash=0, trash_acc={}, trash_sync=0, database=profile_sa.db} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: [                      etc = {binders=0, country_iso=IN, version=16.0.29, db_version=2103, db_size=6, db_wal_size=0, csc=/INS, sec_enabled=false, is_roaming=false} ]
+12-07 13:39:34.125 27268 27329 V CpEventLog(u0): [P] cp_state: ------------------------------------------------------------------------------
+12-07 13:39:34.135  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.151  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.169  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.187  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.191   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.198  1352  8614 D BSOHChargingDataCollector:  BSOH Sys-servce ... 
+12-07 13:39:34.200  1352  8614 D BSOHChargingDataCollector: performBatteryWork++
+12-07 13:39:34.200  1352  8614 D BSOHChargingDataCollector: performBatteryWork battery com.android.server.bsoh.device.PrimeBattery@ec8e2a4
+12-07 13:39:34.200  1352  8614 D BSOHChargingDataCollector: primeBatt readVoltage from sysFsBattVolt,  path : /sys/class/power_supply/battery/batt_voltage_now
+12-07 13:39:34.204  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.211  1352  8614 D BSOHChargingDataCollector: 0 	 BattData addData data : BattData { voltage:3.796, current:1.497, soc:0.06, temperature:34.7, status:2, timestamp:1796630974211, voltage_chg:null}
+12-07 13:39:34.211  1352  8614 D BSOHChargingDataCollector: performBatteryWork--
+12-07 13:39:34.219  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.234  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.253  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.262   594   594 D io_stats: !@   8,0 r 35875070 769700727 w 7525229 121590108 d 1630754 104944180 f 679760 603160 iot 16133576 0 th 0 0 0 pt 0 inp 0 0 128658.348
+12-07 13:39:34.263   594   594 D io_stats: !@ Read_top(KB): g.kustom.widget(8688) 20
+12-07 13:39:34.263   594   594 D io_stats: !@ Write_top(KB): soft.appmanager(2630) 24 g.kustom.widget(8688) 24 vendor.samsung.(943) 8
+12-07 13:39:34.268  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.284  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.292   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.303  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.313  1352  1505 D ActivityManager: freezing 9948 com.x8bit.bitwarden
+12-07 13:39:34.318  1352  1505 I UMR     : B|Compact com.x8bit.bitwarden(9948)
+12-07 13:39:34.319  1352  1603 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-07 13:39:34.319  1352  1603 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-07 13:39:34.319  1352  1603 D InetDiagMessage: Destroyed live tcp sockets for uids={10522} in 2ms
+12-07 13:39:34.320  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.336  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.352  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.369  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.385  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.392   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.403  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.405  4691  4869 I BtScan.ScanController: onScanResult to scannerId: 4- eventType=0x10, addressType=1, address=XX:XX:XX:XX:1B:DC, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-39, periodicAdvInt=0x0
+12-07 13:39:34.417  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.433  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.451  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.468  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.484  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.492   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.501  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.518  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.535  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.552  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.568  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.585  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.587  1352  1505 I UMR     : E|Compact d_rss=-38780KB
+12-07 13:39:34.592   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.602  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.619  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.636  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.652  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.669  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.687  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.693   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.702  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.720  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.735  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.753  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.768  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.787  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.804  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.806   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.819  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.835  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.853  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.868  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.886  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.903  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.907   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:34.920  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.935  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.952  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.967  1813  1871 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-07 13:39:34.968  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 2
+12-07 13:39:34.968  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:34.968  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:34.968  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:34.970  1813  1871 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-07 13:39:34.970  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:34.971  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-07 13:39:34.971  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:34.972  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:34.972  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-07 13:39:34.974  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-07 13:39:34.974  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:34.974  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:34.974  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:34.975  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 2
+12-07 13:39:34.975  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:34.975  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:34.975  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:34.978  1813  1871 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-07 13:39:34.979  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-07 13:39:34.979  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:34.979  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:34.979  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-07 13:39:34.983  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-07 13:39:34.983  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:34.984  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:34.984  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:34.986  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.003  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.008   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.020  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.035  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.052  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.070  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.087  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.104  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.108   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.119  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.135  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.154  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.170  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.186  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.199  1352  8614 D BSOHChargingDataCollector:  BSOH Sys-servce ... 
+12-07 13:39:35.199  1352  8614 D BSOHChargingDataCollector: performBatteryWork++
+12-07 13:39:35.199  1352  8614 D BSOHChargingDataCollector: performBatteryWork battery com.android.server.bsoh.device.PrimeBattery@ec8e2a4
+12-07 13:39:35.200  1352  8614 D BSOHChargingDataCollector: primeBatt readVoltage from sysFsBattVolt,  path : /sys/class/power_supply/battery/batt_voltage_now
+12-07 13:39:35.201  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.209   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.212  1352  8614 D BSOHChargingDataCollector: 0 	 BattData addData data : BattData { voltage:3.796, current:1.528, soc:0.06, temperature:34.7, status:2, timestamp:1796630975212, voltage_chg:null}
+12-07 13:39:35.215  1352  8614 D BSOHChargingDataCollector: performBatteryWork--
+12-07 13:39:35.219  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.236  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.251  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.269  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.285  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.301  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.310   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.319  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.336  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.353  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.370  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.386  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.403  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.420  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.424   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.438  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.454  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.471  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.486  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.503  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.520  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.524   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.536  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.551  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.571  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.588  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.604  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.618  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.624   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.634  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.652  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.670  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.684  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.701  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.718  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.725   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.732   939 21135 W C2BqBuffer: last successful dequeue was 1103453955 us ago, 0 consecutive failures
+12-07 13:39:35.737  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.754  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.770  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.787  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.802  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.819  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.826   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.838  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.854  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.870  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.887  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.903  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.918  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.936  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.939   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:35.954  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.970  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:35.987  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.004  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.018  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.035  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.040   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:36.053  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.070  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.086  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.104  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.118  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.136  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.140   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:36.153  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.170  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.186  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.201  1352  8614 D BSOHChargingDataCollector:  BSOH Sys-servce ... 
+12-07 13:39:36.202  1352  8614 D BSOHChargingDataCollector: performBatteryWork++
+12-07 13:39:36.202  1352  8614 D BSOHChargingDataCollector: performBatteryWork battery com.android.server.bsoh.device.PrimeBattery@ec8e2a4
+12-07 13:39:36.203  1352  8614 D BSOHChargingDataCollector: primeBatt readVoltage from sysFsBattVolt,  path : /sys/class/power_supply/battery/batt_voltage_now
+12-07 13:39:36.203  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.219  1352  8614 D BSOHChargingDataCollector: 0 	 BattData addData data : BattData { voltage:3.789, current:1.52, soc:0.06, temperature:34.7, status:2, timestamp:1796630976219, voltage_chg:null}
+12-07 13:39:36.220  1352  8614 D BSOHChargingDataCollector: performBatteryWork--
+12-07 13:39:36.220  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.236  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.241   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:36.253  1813  1871 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-07 13:39:36.253  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 2
+12-07 13:39:36.253  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:36.254  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:36.254  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:36.254  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.255  1813  1871 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-07 13:39:36.255  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-07 13:39:36.255  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:36.255  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:36.255  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-07 13:39:36.256  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-07 13:39:36.256  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:36.256  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:36.256  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:36.260  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 2
+12-07 13:39:36.260  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:36.260  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:36.260  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:36.261  1813  1871 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-07 13:39:36.261  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-07 13:39:36.261  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:36.261  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:36.261  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-07 13:39:36.263  1813  1871 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-07 13:39:36.263  1813  1871 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-07 13:39:36.263  1813  1871 V SatelliteController: satelliteConfigParser is not ready
+12-07 13:39:36.263  1813  1871 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-07 13:39:36.264   594   594 D io_stats: !@   8,0 r 35875091 769700895 w 7525235 121590220 d 1630754 104944180 f 679760 603160 iot 16133592 0 th 0 0 0 pt 0 inp 0 0 128660.350
+12-07 13:39:36.268  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.287  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.303  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.321  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.337  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.341   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:36.354  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.369  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.386  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.403  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.420  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.437  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.442   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:36.451  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.469  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.484  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.501  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.518  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.537  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.542   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]
+12-07 13:39:36.553  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.568  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.577  1105  1105 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '500''
+12-07 13:39:36.585  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.603  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.620  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.636  5742  5742 E s.youtube.music: Invalid resource ID 0x00000007.
+12-07 13:39:36.643   986   986 I SurfaceFlinger: InputSurface is created [VRI-InputMethod$_4539#62604]

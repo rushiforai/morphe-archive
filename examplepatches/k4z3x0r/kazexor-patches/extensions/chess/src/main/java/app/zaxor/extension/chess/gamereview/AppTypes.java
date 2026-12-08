@@ -13,6 +13,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.List;
 
 import app.zaxor.extension.chess.Utils;
@@ -139,15 +140,47 @@ final class AppTypes {
         return Class.forName(agdPrefix + nested);
     }
 
-    /** Public constructor with the most parameters (the primary data-class constructor). */
+    /**
+     * Public constructor with the most parameters (the primary data-class constructor). Skips
+     * Kotlin default-arg / kotlinx.serialization marker constructors and the kotlinx.serialization
+     * twin Chess.com 4.10.29+ keeps public, which prepends 1–2 seen-fields bitmask {@code int}s:
+     * {@code (int seen, ...)} or {@code (int seen0, int seen1, ...)}.
+     */
     static Constructor<?> primaryCtor(Class<?> cls) {
+        Constructor<?>[] all = cls.getConstructors();
         Constructor<?> best = null;
-        for (Constructor<?> k : cls.getConstructors()) {
+        for (Constructor<?> k : all) {
             Class<?>[] p = k.getParameterTypes();
-            if (p.length > 0 && p[p.length - 1].getName().equals("kotlin.jvm.internal.DefaultConstructorMarker")) continue;
+            if (p.length > 0) {
+                String lastName = p[p.length - 1].getName();
+                if (lastName.equals("kotlin.jvm.internal.DefaultConstructorMarker")
+                        || lastName.endsWith("SerializationConstructorMarker")) {
+                    continue;
+                }
+            }
+            if (isSeenMaskTwin(p, all)) continue;
             if (best == null || p.length > best.getParameterTypes().length) best = k;
         }
         return best;
+    }
+
+    private static boolean isSeenMaskTwin(Class<?>[] p, Constructor<?>[] all) {
+        int maxMasks = Math.min(2, p.length - 1);
+        for (int masks = 1; masks <= maxMasks; masks++) {
+            boolean allIntPrefix = true;
+            for (int i = 0; i < masks; i++) {
+                if (p[i] != int.class) {
+                    allIntPrefix = false;
+                    break;
+                }
+            }
+            if (!allIntPrefix) break;
+            Class<?>[] rest = Arrays.copyOfRange(p, masks, p.length);
+            for (Constructor<?> other : all) {
+                if (Arrays.equals(other.getParameterTypes(), rest)) return true;
+            }
+        }
+        return false;
     }
 
     static Object defaultFor(Class<?> t) {

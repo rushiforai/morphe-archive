@@ -2,7 +2,7 @@
 
 > **Target Verified Baseline:** `9.95.0 build 3 74918` (`netflix-9.95.0-74918.apks`, SHA-256 `CFF08A3063AE3D018F3E393B7EE6A8D44F0BA38B5960C6BFCE6B8FFA9023B362`, `minSdk = 28`, `arm64-v8a`)
 > **Latest Official Stable Discovered:** `9.96.0 build 7 74946` / `build 10 74962` (listed as experimental targets in `NetflixConstants.kt`; structural hooks engineered for 9.88–9.96+ resilience)
-> **Total Shipped Modular Patches:** **60 patches** (`59` synced features in `NetflixPatchFeature` + `NetflixSettingsMenuPatch`)
+> **Total Shipped Modular Patches:** **68 patches** (`67` synced features in `NetflixPatchFeature` + `NetflixSettingsMenuPatch`)
 
 ## 1. Upstream & Ecosystem Source Inventory
 

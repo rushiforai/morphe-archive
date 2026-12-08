@@ -387,13 +387,20 @@ public final class RamblerEnhancementsActivity extends Activity {
             String defInstr = RamblerMuseStatsBridge.readCustomInstruction(this).trim();
             List<RamblerCustomInstructionRules.Rule> rules =
                     RamblerCustomInstructionRules.readRules(this);
+            List<RamblerCustomInstructionRules.LocaleRule> localeRules =
+                    RamblerCustomInstructionRules.readLocaleRules(this);
             java.util.Set<String> disabled =
                     RamblerCustomInstructionRules.readDisabledApps(this);
-            String badge = !rules.isEmpty()
-                    ? (rules.size() + (rules.size() == 1 ? " rule" : " rules"))
+            int totalRules = rules.size() + localeRules.size();
+            String badge = totalRules > 0
+                    ? (totalRules + (totalRules == 1 ? " rule" : " rules"))
                     : (defInstr.isEmpty() ? "Empty" : "Default");
             String summary = (defInstr.isEmpty() ? "Default empty" : "Default set")
                     + " · " + rules.size() + (rules.size() == 1 ? " app rule" : " app rules")
+                    + (localeRules.isEmpty()
+                            ? ""
+                            : (" · " + localeRules.size()
+                                    + (localeRules.size() == 1 ? " language" : " languages")))
                     + (disabled.isEmpty() ? "" : (" · " + disabled.size() + " disabled"));
             addRow("Instructions & app rules", summary, badge, true,
                     () -> openSection(SECTION_CUSTOM_INSTRUCTIONS));
@@ -805,6 +812,58 @@ public final class RamblerEnhancementsActivity extends Activity {
                         },
                         null)));
 
+        addSectionHeader("Per-language rules (by keyboard locale)");
+        List<RamblerCustomInstructionRules.LocaleRule> localeRules =
+                RamblerCustomInstructionRules.readLocaleRules(this);
+        for (RamblerCustomInstructionRules.LocaleRule localeRule : localeRules) {
+            String preview = localeRule.instruction.length() > 96
+                    ? localeRule.instruction.substring(0, 96) + "…"
+                    : localeRule.instruction;
+            String title = localeRule.displayLabel().equalsIgnoreCase(localeRule.localeTag)
+                    ? localeRule.localeTag
+                    : (localeRule.displayLabel() + " (" + localeRule.localeTag + ")");
+            addRow(
+                    title,
+                    preview,
+                    localeRule.enabled ? localeRule.localeTag : "Paused",
+                    true,
+                    () -> RamblerAppRuleDialogs.showLocaleRuleEditorDialog(
+                            this,
+                            localeRule,
+                            updated -> {
+                                RamblerCustomInstructionRules.upsertLocaleRule(
+                                        this, updated, localeRule.localeTag);
+                                showToast("Saved \"" + updated.localeTag + "\" language rule.");
+                                refreshUi();
+                            },
+                            () -> showConfirmDialog(
+                                    "Delete \"" + title + "\" rule?",
+                                    "Rambler will stop applying this per-language instruction.",
+                                    () -> {
+                                        RamblerCustomInstructionRules.deleteLocaleRule(
+                                                this, localeRule.localeTag);
+                                        showToast("Deleted language rule.");
+                                        refreshUi();
+                                    })));
+        }
+        addRow(
+                "+ Add language rule",
+                "Apply automatic tone, spelling, or formatting instructions whenever you switch keyboard languages (e.g. en-gb, es, de, ja). Stacks with Default and app rules.",
+                localeRules.isEmpty()
+                        ? "Add"
+                        : (localeRules.size() + " saved"),
+                true,
+                () -> RamblerAppRuleDialogs.showLocaleRuleEditorDialog(
+                        this,
+                        null,
+                        created -> {
+                            RamblerCustomInstructionRules.upsertLocaleRule(this, created, null);
+                            showToast("Added \"" + created.localeTag + "\" language rule.");
+                            refreshUi();
+                        },
+                        null));
+
+        addSectionHeader("Exclusions");
         addRow(
                 "Disabled apps",
                 disabledApps.isEmpty()
@@ -848,11 +907,31 @@ public final class RamblerEnhancementsActivity extends Activity {
                         refreshUi();
                     });
             addToggleRow(
+                    "Smart cursor after edit",
+                    "After mid-text edits, place the cursor right after the changed words instead of jumping to the end (Gboard 18.8+).",
+                    RamblerEnhancementsSettings.readSmartCursorAfterEditEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeSmartCursorAfterEditEnabled(this, checked);
+                        refreshUi();
+                    });
+            addToggleRow(
                     "Re-select after edit",
                     "Keep edited text highlighted for chained voice edits (off by default so follow-up dictations append cleanly).",
                     RamblerEnhancementsSettings.readReselectAfterEditEnabled(this),
                     checked -> {
                         RamblerEnhancementsSettings.writeReselectAfterEditEnabled(this, checked);
+                        refreshUi();
+                    });
+        }
+        if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING
+                || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
+            addToggleRow(
+                    "Keep transcript on undo",
+                    "Let Undo toggle back and forth between \"Full transcript\" and \"Cleaned up\" instead of clearing after one revert.",
+                    RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writePreserveTranscriptOnUndoEnabled(
+                                this, checked);
                         refreshUi();
                     });
         }
@@ -890,7 +969,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             boolean soundsOn = RamblerEnhancementsSettings.readDictationSoundsEnabled(this);
             addToggleRow(
                     "Dictation sounds",
-                    "Play subtle cues when listening starts and when dictated text commits (silences Gboard's stock mic beep; silent on stop or empty results).",
+                    "Replace Gboard's stock mic beep with custom Start & Commit cues (turn off to keep Gboard's original sound; silent on stop or empty results).",
                     soundsOn,
                     checked -> {
                         RamblerEnhancementsSettings.writeDictationSoundsEnabled(this, checked);
@@ -1316,6 +1395,29 @@ public final class RamblerEnhancementsActivity extends Activity {
                                 });
                             }));
             addDictionaryActionBar(hasWords);
+        }
+
+        if (RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                || RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+            addSectionHeader("Accuracy & matching");
+            addToggleRow(
+                    "Strict name & word guard",
+                    "Requires an exact phonetic match before substituting a contact or dictionary word — stops Rambler from falsely replacing ordinary words with similar-sounding names.",
+                    RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeStrictBiasingGuardEnabled(this, checked);
+                        refreshUi();
+                    });
+            addToggleRow(
+                    "Dual-stream phonetic arbitration",
+                    "EXPERIMENTAL",
+                    "Runs biased and unbiased recognition in parallel and only keeps dictionary/contact swaps that match phonetically. Uses ~2× voice upload bandwidth.",
+                    RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeDualStreamArbitrationEnabled(
+                                this, checked);
+                        refreshUi();
+                    });
         }
 
         if (RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {

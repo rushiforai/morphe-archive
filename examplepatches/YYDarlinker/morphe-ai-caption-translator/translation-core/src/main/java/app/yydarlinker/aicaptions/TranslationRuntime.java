@@ -51,7 +51,7 @@ public final class TranslationRuntime {
 
         protected void stopped() {}
 
-        protected void suppressNative(boolean force) {}
+        protected void sessionDisplayChanged() {}
 
         protected PlaybackState playbackState() {
             return null;
@@ -165,8 +165,8 @@ public final class TranslationRuntime {
         if (host != null) host.stopped();
     }
 
-    static void suppressNative(boolean force) {
-        if (host != null) host.suppressNative(force);
+    static void sessionDisplayChanged() {
+        if (host != null) host.sessionDisplayChanged();
     }
 
     static PlaybackState playbackState() {

@@ -1,0 +1,109 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 15,
+            "start": 15
+          },
+          "note": "Architecture lists Mixpanel, Airbridge, Adjust, Sentry and PairIP.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 83,
+            "start": 60
+          },
+          "note": "Documentation describes Mixpanel, Adjust, AAID, Sentry and Integrity surfaces.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-ashtoncofer-buzz-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.ashtoncofer.Buzz",
+      "patchId": "Remove Tracking and Analytics",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeNote": "Documentation documents the tracking and attribution surface named by the patch; compiled metadata declares the patch for 1.72.0. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "1.72.0",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 154,
+            "start": 154
+          },
+          "note": "Documentation describes filtering commercial feed advertisements and marketplace cards.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-ashtoncofer-buzz-002",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.ashtoncofer.Buzz",
+      "patchId": "Remove Ads",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeNote": "Documentation documents commercial feed advertisement filtering; compiled metadata declares Remove Ads for 1.72.0. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "1.72.0",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.ashtoncofer.Buzz",
+  "schemaVersion": 1
+}

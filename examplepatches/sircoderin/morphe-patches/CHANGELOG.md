@@ -1,3 +1,9 @@
+## [1.3.6](https://github.com/sircoderin/morphe-patches/compare/v1.3.5...v1.3.6) (2026-12-07)
+
+### 🚀 Updated App Support
+
+* **kvaesitso:** support Kvaesitso 1.42.0 ([c75c6f1](https://github.com/sircoderin/morphe-patches/commit/c75c6f14450808619e265bfdeb8b9e50be83b6ea))
+
 ## [1.3.5](https://github.com/sircoderin/morphe-patches/compare/v1.3.4...v1.3.5) (2026-12-06)
 
 ### 🐛 Bug Fixes

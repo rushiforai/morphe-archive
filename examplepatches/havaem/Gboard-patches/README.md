@@ -20,55 +20,97 @@ A fork of [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-pat
 
 ## What's added in this fork
 
-### Custom Stickers
+Features built in this fork on top of everything upstream ships.
 
-Make your own sticker packs from your own images. They show up in Gboard's Stickers tab next to the official ones.
+<details>
+  <summary><code>Custom Stickers</code></summary>
 
-- Add PNG, WebP, JPEG or GIF images, a bunch at a time. Sharing from Google Photos or another app works too. GIF and WebP up to 512 px and 1 MB stay animated.
-- Built-in editor: remove a plain background, round the corners, add an outline. The original is kept, so you can always change your mind later. You can edit several stickers at once.
-- Set default edits per pack, e.g. a white outline on everything you add.
-- Drag to reorder stickers and packs, pick a cover, hide a pack from the keyboard without deleting it.
-- Export a pack as a ZIP, or **Export all packs** into one ZIP as a backup.
-- Import those ZIPs back, WhatsApp `.wastickers` files, or just a ZIP full of images.
-- Got an image in the clipboard? Select it in edit mode and tap the image button to drop it into a pack.
-- Tap a sticker and give it as many **Tags** as you like, like `cười` and `haha`; tags you used before are one tap away. **Tag stickers** in each pack lists every sticker with its tags, and tagged stickers show a **#** on the grid. Type a matching word and the sticker shows up above the keyboard; tap it to send. Case and accents don't matter.
+  Make sticker packs from your own PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab next to the official ones. Add images in bulk or share them from Google Photos and other apps; GIF and WebP up to 512 px and 1 MB stay animated.
 
-Heads-up: Messenger only treats images with a transparent background as stickers. Anything else gets sent as a photo, so use Remove background or Outline on photos.
+  A built-in editor removes plain backgrounds, rounds corners, and adds outlines, on one sticker or several at once, while keeping the original so edits can be undone later. Packs can have default edits, a chosen cover, drag-and-drop ordering, and can be hidden from the keyboard without being deleted. Images in the clipboard can be dropped straight into a pack.
 
-### Text Expander
+  Packs export as a ZIP, or all at once into one backup ZIP, and import from those ZIPs, WhatsApp <code>.wastickers</code> files, or a plain ZIP of images.
 
-Type a shortcut like `;addr`, hit Space, and it turns into your full address. Shortcuts live in **Patches → Keyboard tools → Text Expander**.
+  Stickers can carry any number of tags, such as <code>cười</code> or <code>haha</code>. Typing a matching word, ignoring case and accents, shows the sticker above the keyboard to send with one tap. Tagged stickers show a <b>#</b> on the grid, and <b>Tag stickers</b> lists every sticker in a pack with its tags.
 
-You can put `{date}`, `{time}` and `{clipboard}` in the text, and `{cursor}` to say where the cursor ends up. It never fires in password fields, and only the on-screen Space key triggers it.
+  Note: Messenger only treats images with a transparent background as stickers and sends anything else as a photo, so use Remove background or Outline on photos.
+</details>
 
-Dates and times can be shifted and formatted: `{date+7d}` is a week from today, `{date-1m}` a month ago (units `d`, `w`, `m` for months, `y`, `h`, `min`), and `{date:dd/MM/yyyy}` or `{time:HH:mm}` picks the format. They combine, like `{date+1d:EEEE dd/MM}`.
+<details>
+  <summary><code>Text Expander</code></summary>
 
-A shortcut can be limited to some apps with **Every app / Only in** in its dialog, so `;hi` can be formal in Gmail and casual everywhere else: the one set for the app wins. The list offers apps you have opened the keyboard in, since Android doesn't let a keyboard see every installed app.
+  Type a shortcut such as <code>;addr</code>, press Space, and it expands into the saved text. Shortcuts are managed under <b>Patches → Keyboard tools → Text Expander</b>, never fire in password fields, and are triggered only by the on-screen Space key.
 
-Each shortcut is added and edited in one dialog, with buttons that insert the variables. **Export shortcuts** and **Import shortcuts** move them to another phone.
+  Text can include <code>{date}</code>, <code>{time}</code>, <code>{clipboard}</code>, and <code>{cursor}</code> for the final cursor position. Dates and times can be shifted and formatted, for example <code>{date+7d}</code>, <code>{date-1m}</code>, <code>{time:HH:mm}</code>, or <code>{date+1d:EEEE dd/MM}</code> (units <code>d</code>, <code>w</code>, <code>m</code>, <code>y</code>, <code>h</code>, <code>min</code>).
 
-Gboard's own personal dictionary (**Settings → Dictionary → Personal dictionary**) only offers a word in the suggestion strip when you type its shortcut. Turn on **Replace personal dictionary shortcuts** and Space replaces those shortcuts too. It reads both Gboard's own personal dictionary and Android's. If a Text Expander shortcut has the same name, it wins.
+  A shortcut can be limited to selected apps, so <code>;hi</code> can be formal in Gmail and casual elsewhere; the app-specific one wins. Matching shortcuts are suggested above the keyboard while typing, and shortcuts can be exported and imported between phones.
 
-While you type, shortcuts that start with your word show up above the keyboard with the start of their text, so you can tap one instead of remembering it exactly.
+  Optionally, Space also replaces shortcuts from Gboard's and Android's personal dictionary, which Gboard normally only offers as a suggestion. A Text Expander shortcut with the same name takes priority.
 
-Select text with accents and a **Remove accents** chip shows above the keyboard: `Nguyễn Văn Á` becomes `Nguyen Van A`, handy for usernames, file names and plain SMS. Turn it off with **Remove accents from selected text**.
+  Selecting accented text shows a <b>Remove accents</b> chip that turns <code>Nguyễn Văn Á</code> into <code>Nguyen Van A</code>, handy for usernames, file names, and plain SMS.
 
-### Vietnamese Tone Style
+  Optionally (off by default), with text selected, typing an opening mark such as <code>(</code>, <code>[</code>, <code>"</code>, <code>*</code> or <code>“</code> wraps the selection instead of replacing it: <code>word</code> becomes <code>(word)</code>. The text stays selected, so typing <code>*</code> twice makes <code>**word**</code>.
+</details>
 
-Pick where the tone mark goes in words ending in oa, oe and uy: old style `hòa`, `thủy` or new style `hoà`, `thuỷ`. Gboard's own output is kept until you pick one under **Patches → Keyboard Tools & Shortcuts → Vietnamese Tone Style**.
+<details>
+  <summary><code>Vietnamese Tone Style</code></summary>
 
-### Clipboard search
+  Choose where the tone mark goes in words ending in oa, oe, and uy: old style (<code>hòa</code>, <code>thủy</code>) or new style (<code>hoà</code>, <code>thuỷ</code>). Gboard's own output is kept until you pick one.
+</details>
 
-**Clipboard Enhancements** puts a Search button on the right of the clipboard header. Type a word, tap Search, and only matching clips stay. Case and accents don't matter, so `tieng viet` finds `Tiếng Việt`.
+<details>
+  <summary><code>Per-App Language</code></summary>
 
-Want only one kind of clip? Add `#link`, `#image` or `#text`, e.g. `#link github`. Tap the button again or close the clipboard to clear it.
+  Remembers the keyboard language you last used in each app and switches to it when the keyboard opens there, so Zalo can stay in Vietnamese while a terminal stays in English. Remembered apps are listed in settings and can be forgotten with a tap; languages removed from Gboard are skipped.
+</details>
 
-### Other differences
+<details>
+  <summary><code>Per-App Suggestions Off</code></summary>
 
-- The app is named **GboardHavaem** by default.
-- **Incognito mode** can turn itself on in apps you choose (**Always incognito in these apps**).
-- **More settings → Bug report** saves versions, patched features, settings and recent logs in one text file to attach to an issue. Text settings are saved as their length only.
-- **Snippets & Scripts** has two more examples that rewrite text with Gemini or Claude using your own API key.
+  Turns off the suggestion strip and autocorrect only in the apps you choose, such as terminals or flashcard apps. Gboard otherwise ignores an app's request to hide suggestions unless the app is one of Google's.
+</details>
+
+<details>
+  <summary><code>Suggestion Strip Slots</code></summary>
+
+  Lets the suggestion strip above the keys show 5 words instead of Gboard's 3. It stays at 3 until you pick 5 under <b>Patches → Keyboard Tools &amp; Shortcuts → Suggestion Strip Slots</b>. The best match stays in the middle. A new count shows after the keyboard reloads, for example after switching apps.
+</details>
+
+<details>
+  <summary><code>Swipe Space to Switch Language</code></summary>
+
+  Swipe right on the space bar for the next keyboard language and left for the previous one, instead of moving the cursor. With only one language enabled, the swipe still moves the cursor. Off by default in the patch list; needs Android 9 or later.
+</details>
+
+<details>
+  <summary><code>Autocorrect Toolbar Button</code></summary>
+
+  <b>Toolbar Editing Buttons</b> gains an <b>Autocorrect on/off</b> button that flips Gboard's own Auto-correction setting with one tap and shows whether it is now on or off.
+</details>
+
+<details>
+  <summary><code>Clipboard Search</code></summary>
+
+  Adds a Search button to the clipboard header in <b>Clipboard Enhancements</b>. Matching ignores case and accents, so <code>tieng viet</code> finds <code>Tiếng Việt</code>, and <code>#link</code>, <code>#image</code>, or <code>#text</code> limits results to one kind of clip.
+</details>
+
+<details>
+  <summary><code>Always Incognito in Selected Apps</code></summary>
+
+  Lets <b>Incognito Mode Toggle</b> turn Incognito mode on automatically in the apps you choose.
+</details>
+
+<details>
+  <summary><code>Bug Report</code></summary>
+
+  <b>More settings → Bug report</b> saves app versions, patched features, settings, and recent logs to one text file to attach to an issue. Text settings are recorded as their length only.
+</details>
+
+<details>
+  <summary><code>Other Changes</code></summary>
+
+  The app is named <b>GboardHavaem</b> by default, and <b>Snippets &amp; Scripts</b> includes extra examples that rewrite text with Gemini or Claude using your own API key.
+</details>
 
 <details>
 <summary><b>Patches from the original project</b></summary>
@@ -96,7 +138,7 @@ Lets you enhance clipboard retention time, item count limits, preview lines, cou
 <details>
   <summary><code>Web Clipboard</code></summary>
 
-Hosts a phone-powered Web Clipboard portal that lets desktop browsers sync with Gboard over the same LAN, with a pairing code gate and an optional Quick Settings Tile.
+Hosts a phone-powered Web Clipboard portal that lets desktop browsers sync with Gboard over the same LAN, with a rate-limited pairing code gate, a per-phone HTTPS key and an optional Quick Settings Tile.
 
 Preview:
 
@@ -123,14 +165,14 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
 <details>
   <summary><code>Frosted Glass</code></summary>
 
-Adds live background blur and custom-theme transparency to the keyboard. Available on Android 12+ devices that support cross-window blur, with custom themes such as Animal Black.
+Adds live background blur and custom-theme transparency to the keyboard. Available on Android 12+ devices that support cross-window blur, with custom themes such as Animal Black. Key transparency also covers suggestion chips, toolbar menu items and clipboard cards.
 
 </details>
 
 <details>
   <summary><code>FTP Server</code></summary>
 
-Hosts an FTP server on your phone so desktop FTP clients can browse, upload, download, and resume file transfers over the same LAN. It supports anonymous or password-protected access, a configurable control and passive port range, read-only mode, <code>/sdcard</code> or a user-selected folder as the root, live transfer progress, retained partial uploads, and an optional Quick Settings Tile.
+Hosts an FTP server on your phone so desktop FTP clients can browse, upload, download, and resume file transfers over the same LAN. It supports password-protected access or optional read-only anonymous access, a configurable control and passive port range, read-only mode, <code>/sdcard</code> or a user-selected folder as the root, live transfer progress, retained partial uploads, and an optional Quick Settings Tile.
 
 </details>
 
@@ -152,7 +194,7 @@ Hide accented Latin letter variants in letter long-press popups while keeping lo
   <summary><code>Toolbar Editing Buttons</code></summary>
 
 Add editing and cursor buttons such as Select All, Copy, Cut, Paste, Forward Delete,
-Home/End, Tab, and arrows to the menu. Drag them to the top toolbar and use them with
+Home/End, Tab, arrows, and an Autocorrect on/off switch to the menu. Drag them to the top toolbar and use them with
 different keyboard languages in supported editors. Button labels follow the Patches
 settings language.
 
@@ -163,7 +205,9 @@ settings language.
 
 Insert saved text snippets or run JavaScript scripts from a floating panel opened by a
 toolbar button. Actions can be organized into groups and reordered. Examples include
-rewriting text with Gemini or Claude using your own API key.
+rewriting text with Gemini or Claude using your own API key, kept in script storage so exported
+scripts do not contain it. Actions can be pinned to the
+toolbar or the second toolbar row, and text a script replaced can be undone.
 
 </details>
 
@@ -172,7 +216,8 @@ rewriting text with Gemini or Claude using your own API key.
 
 Keep a persistent second row of Gboard toolbar buttons visible even while typing. Choose
 which toolbar buttons appear, reorder them, place the row above or below the primary
-toolbar, and show or hide it instantly with a toggle button on the primary toolbar.
+toolbar, set how many icons fit in one row, and show or hide it instantly with a toggle
+button on the primary toolbar.
 
 </details>
 
@@ -193,7 +238,7 @@ Adds a dedicated symbols tab and a quick access entry from the comma long-press 
 <details>
   <summary><code>Custom Stickers</code></summary>
 
-Create your own sticker packs from PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab alongside the official packs. Tag stickers to have them suggested above the keyboard when you type a matching word.
+Create your own sticker packs from PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab alongside the official packs. Tag stickers to have them suggested above the keyboard when you type a matching word, in fields that accept images.
 
 </details>
 
@@ -221,7 +266,7 @@ Hold Shift and press Backspace to delete the character after the cursor, like th
 <details>
   <summary><code>Text Expander</code></summary>
 
-Type a shortcut and press Space to replace it with longer text you set up. Expansions can use `{date}`, `{time}`, shifted and formatted dates like `{date+7d}` and `{date:dd/MM}`, `{clipboard}` and `{cursor}`, and a shortcut can be limited to some apps. Selected text can have its accents removed with one tap. Matching shortcuts are suggested above the keyboard while you type, and shortcuts can be exported and imported. Optionally replaces shortcuts from Gboard's personal dictionary on Space too, instead of only suggesting their word.
+Type a shortcut and press Space to replace it with longer text you set up. Expansions can use `{date}`, `{time}`, shifted and formatted dates like `{date+7d}` and `{date:dd/MM}`, `{clipboard}` and `{cursor}`, and a shortcut can be limited to some apps. Selected text can have its accents removed with one tap, and optionally typing ( [ " * or another opening mark wraps the selection instead of replacing it. Matching shortcuts are suggested above the keyboard while you type, and shortcuts can be exported and imported. Optionally replaces shortcuts from Gboard's personal dictionary on Space too, instead of only suggesting their word.
 
 </details>
 
@@ -229,6 +274,34 @@ Type a shortcut and press Space to replace it with longer text you set up. Expan
   <summary><code>Vietnamese Tone Style</code></summary>
 
 Choose where Vietnamese tone marks go in words ending in oa, oe and uy: old style (hòa, thủy) or new style (hoà, thuỷ).
+
+</details>
+
+<details>
+  <summary><code>Per-App Language</code></summary>
+
+Remembers the keyboard language you last used in each app and switches back to it when you return to that app.
+
+</details>
+
+<details>
+  <summary><code>Per-App Suggestions Off</code></summary>
+
+Turns off suggestions and autocorrect in the apps you pick, and leaves every other app alone.
+
+</details>
+
+<details>
+  <summary><code>Suggestion Strip Slots</code></summary>
+
+Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default).
+
+</details>
+
+<details>
+  <summary><code>Swipe Space to Switch Language</code></summary>
+
+Swipe left or right on the space bar to switch keyboard language instead of moving the cursor.
 
 </details>
 

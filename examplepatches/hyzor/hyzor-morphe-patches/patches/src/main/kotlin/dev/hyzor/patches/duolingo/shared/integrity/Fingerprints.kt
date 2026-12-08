@@ -24,17 +24,19 @@ object EmailLoginRequestCtorFingerprint : Fingerprint(
 )
 
 /**
- * The email login request builder (`j3o.G0(String, String)` in 6.104.5, `k3o.G0` in 6.104.3,
- * previously `LoginFragmentViewModel`). It is the only method returning `EmailLoginRequest`, and
- * it loads the empty integrity signal with a `sget-object` before constructing the request.
+ * The email login request builder (`ahn.b(String, String, String)` in 6.107.4, previously the
+ * instance method `j3o.G0(String, String)`). It is the only static method returning
+ * `EmailLoginRequest`, and it loads the empty integrity signal with a `sget-object` right
+ * before constructing the request (the instance `(String, String)` wrapper that delegates to it
+ * no longer loads the signal itself).
  *
  * The class name is obfuscated and changed between versions, so this matches on the return type
  * and parameters instead.
  */
 object EmailLoginBuilderFingerprint : Fingerprint(
     returnType = "Lcom/duolingo/data/signuplogin/LoginRequest\$EmailLoginRequest;",
-    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-    isStatic = false,
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    isStatic = true,
     filters = listOf(
         opcode(Opcode.SGET_OBJECT),
     ),

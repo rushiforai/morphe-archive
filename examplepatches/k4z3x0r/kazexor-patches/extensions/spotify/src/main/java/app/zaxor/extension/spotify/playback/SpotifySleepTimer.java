@@ -43,7 +43,7 @@ public final class SpotifySleepTimer {
     private static final long FADE_WINDOW_MS = 30_000L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    private static Runnable finishTask;
+    private static volatile Runnable finishTask;
     private static Runnable fadeTask;
     private static long endAtUptimeMs;
     private static volatile boolean endOfTrackArmed;
@@ -76,7 +76,7 @@ public final class SpotifySleepTimer {
     }
 
     public static void start(Context context, int minutes) {
-        if (context == null || minutes <= 0) return;
+        if (context == null || minutes <= 0 || !SpotifySettings.isActive("sleep_timer_studio")) return;
         Context app = context.getApplicationContext();
         cancelInternal(app);
         SpotifySettings.setSleepLastMinutes(minutes);
@@ -91,7 +91,7 @@ public final class SpotifySleepTimer {
     }
 
     public static void startEndOfTrack(Context context) {
-        if (context == null) return;
+        if (context == null || !SpotifySettings.isActive("sleep_timer_studio")) return;
         Context app = context.getApplicationContext();
         cancelInternal(app);
         endOfTrackArmed = true;
@@ -104,7 +104,7 @@ public final class SpotifySleepTimer {
     }
 
     public static void extend(Context context, int minutes) {
-        if (context == null || minutes <= 0 || finishTask == null) return;
+        if (context == null || minutes <= 0 || finishTask == null || !SpotifySettings.isActive("sleep_timer_studio")) return;
         Context app = context.getApplicationContext();
         long left = remainingMillis();
         cancelInternal(app);
@@ -114,6 +114,12 @@ public final class SpotifySleepTimer {
         SpotifyRuntime.updateFloatingPillBadge();
         Toast.makeText(app, SpotifyI18n.t("Sleep timer extended +" + minutes + " min", "Đã gia hạn thêm +" + minutes + " phút"),
                 Toast.LENGTH_SHORT).show();
+    }
+
+    public static void cancelSilently(Context context) {
+        Context app = context != null ? context.getApplicationContext() : SpotifySettings.getAppContext();
+        cancelInternal(app);
+        SpotifyRuntime.updateFloatingPillBadge();
     }
 
     public static void stop(Context context) {
@@ -128,7 +134,19 @@ public final class SpotifySleepTimer {
         }
     }
 
+    /** Cancels any active timer silently when Sleep Timer feature is disabled or Master Paused. */
+    public static void cancelIfDisabled() {
+        if (!SpotifySettings.isActive("sleep_timer_studio") && isRunning()) {
+            cancelInternal(SpotifySettings.getAppContext());
+            SpotifyRuntime.updateFloatingPillBadge();
+        }
+    }
+
     static void onPlayerState(SpotifyEsperanto.PlayerState state) {
+        if (!SpotifySettings.isActive("sleep_timer_studio")) {
+            cancelIfDisabled();
+            return;
+        }
         if (!endOfTrackArmed || state == null || state.trackUid == null) return;
         if (armedTrackUid == null) {
             armedTrackUid = state.trackUid;
@@ -149,8 +167,32 @@ public final class SpotifySleepTimer {
         }
     }
 
+    private static int[] parseFavoriteMinutes(String csv) {
+        java.util.List<Integer> list = new java.util.ArrayList<>();
+        if (csv != null) {
+            for (String part : csv.split(",")) {
+                try {
+                    int m = Integer.parseInt(part.trim());
+                    if (m >= 1 && m <= 180 && !list.contains(m)) {
+                        list.add(m);
+                        if (list.size() >= 6) break;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        if (list.isEmpty()) return new int[]{15, 30, 45, 60};
+        int[] out = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) out[i] = list.get(i);
+        return out;
+    }
+
     private static void schedule(Context app, long delayMs) {
         finishTask = () -> {
+            if (!SpotifySettings.isActive("sleep_timer_studio")) {
+                cancelSilently(app);
+                return;
+            }
             finishTask = null;
             if (fadeTask != null) {
                 MAIN.removeCallbacks(fadeTask);
@@ -166,6 +208,10 @@ public final class SpotifySleepTimer {
         fadeTask = new Runnable() {
             @Override public void run() {
                 if (finishTask == null) return;
+                if (!SpotifySettings.isActive("sleep_timer_studio")) {
+                    cancelSilently(app);
+                    return;
+                }
                 long left = remainingMillis();
                 SpotifyRuntime.updateFloatingPillBadge();
                 if (left <= 0L) return;
@@ -223,6 +269,13 @@ public final class SpotifySleepTimer {
     /** Displays the interactive Spotify-Emerald circular Sleep Timer dialog. */
     public static void showDialog(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (!SpotifySettings.isActive("sleep_timer_studio")) {
+            cancelIfDisabled();
+            Toast.makeText(activity, SpotifyI18n.t(
+                    "Sleep Timer Studio is disabled or Master Paused",
+                    "Hẹn giờ ngủ đang tắt hoặc đang bật Tạm dừng toàn bộ"), Toast.LENGTH_SHORT).show();
+            return;
+        }
         final float density = activity.getResources().getDisplayMetrics().density;
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -262,15 +315,15 @@ public final class SpotifySleepTimer {
             dialog.dismiss();
         });
 
-        // Quick preset chips (15 / 30 / 45 / 60 min)
+        // Quick preset chips parsed from configurable SpotifySettings.getSleepFavorites()
         LinearLayout presets = new LinearLayout(activity);
         presets.setOrientation(LinearLayout.HORIZONTAL);
         presets.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams presetsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         presetsLp.topMargin = dp(density, 10);
-        int[] defaults = {15, 30, 45, 60};
-        for (int min : defaults) {
+        int[] favoriteMins = parseFavoriteMinutes(SpotifySettings.getSleepFavorites());
+        for (int min : favoriteMins) {
             TextView chip = makeChip(activity, density, min + (SpotifyI18n.isVietnamese() ? "p" : "m"), 0xFF1E2622, Color.WHITE);
             chip.setOnClickListener(v -> {
                 selectedMinutes[0] = min;

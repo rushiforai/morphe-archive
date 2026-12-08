@@ -66,8 +66,8 @@ private val removeAdIdResourcePatch = resourcePatch(
 
 @Suppress("unused")
 val anhpanBlockAdsPatch = bytecodePatch(
-    name = "Block ads & tracking",
-    description = "Removes ads from chats and feed, and stops analytics and crash reporting.",
+    name = "Remove ads & tracking",
+    description = "Removes ads from chats and feed, and completely stops background tracking, usage logging, and crash reports.",
     default = true,
 ) {
     compatibleWith(
@@ -164,6 +164,31 @@ val anhpanBlockAdsPatch = bytecodePatch(
             CrashlyticsLog,
             CrashlyticsSetUserId,
             CrashlyticsSetEnabled,
+        ).forEach { fp ->
+            fp.matchAll(0..1).singleOrNull()?.method?.addInstructions(0, "return-void")
+        }
+
+        // 7. Zalo AdsTrackingManager alarms (SubmitBatch / HitUrls), receiver & event sinks.
+        listOf(
+            AdsTrackingInitFingerprint,
+            AdsTrackingSubmitBatchAlarmFingerprint,
+            AdsTrackingHitUrlsAlarmFingerprint,
+            AdsTrackingReceiverOnReceiveFingerprint,
+            AdsTrackingEventSink261101,
+            AdsTrackingImpressionSink261101,
+            AdsTrackingPersistSink261101,
+            ZAdsTrackingCheckSingleFingerprint,
+            ZAdsTrackingCheckListFingerprint,
+        ).forEach { fp ->
+            fp.matchAll(0..1).singleOrNull()?.method?.addInstructions(0, "return-void")
+        }
+
+        // 8. Zalo ActionLog periodic alarm & telemetry flush sinks.
+        listOf(
+            ActionLogScheduleAlarm261101,
+            ActionLogReceiverOnReceiveFingerprint,
+            ActionLogEnqueue261101,
+            ActionLogFlush261101,
         ).forEach { fp ->
             fp.matchAll(0..1).singleOrNull()?.method?.addInstructions(0, "return-void")
         }
@@ -278,4 +303,120 @@ private object CrashlyticsSetEnabled : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
     parameters = listOf("Z"),
+)
+
+private object AdsTrackingInitFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.zing.zalo.ads.receiver.AdsTrackingManager.SubmitBatch"),
+        string("com.zing.zalo.ads.receiver.AdsTrackingManager.HitUrls"),
+        string("ADS_TRACKING_SUBMIT_INTERVAL"),
+    ),
+)
+
+private object AdsTrackingSubmitBatchAlarmFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        string("com.zing.zalo.ads.receiver.AdsTrackingManager.SubmitBatch"),
+        methodCall(definingClass = "Landroid/app/AlarmManager;", name = "set"),
+    ),
+)
+
+private object AdsTrackingHitUrlsAlarmFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        string("com.zing.zalo.ads.receiver.AdsTrackingManager.HitUrls"),
+        methodCall(definingClass = "Landroid/app/AlarmManager;", name = "set"),
+    ),
+)
+
+private object AdsTrackingReceiverOnReceiveFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/ads/manager/AdsTrackingReceiver;",
+    name = "onReceive",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
+)
+
+private object AdsTrackingEventSink261101 : Fingerprint(
+    definingClass = "Ljs;",
+    name = "l",
+    returnType = "V",
+    parameters = listOf(
+        "I",
+        "I",
+        "I",
+        "J",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/util/ArrayList;",
+    ),
+)
+
+private object AdsTrackingImpressionSink261101 : Fingerprint(
+    definingClass = "Ljs;",
+    name = "e",
+    returnType = "V",
+    parameters = listOf(
+        "I",
+        "I",
+        "J",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+    ),
+)
+
+private object AdsTrackingPersistSink261101 : Fingerprint(
+    definingClass = "Ljs;",
+    name = "s",
+    returnType = "V",
+    parameters = listOf("Ljq;"),
+)
+
+private object ZAdsTrackingCheckSingleFingerprint : Fingerprint(
+    definingClass = "Lcom/adtima/ads/ZAdsTracking;",
+    name = "checkIfHaveInventory",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+)
+
+private object ZAdsTrackingCheckListFingerprint : Fingerprint(
+    definingClass = "Lcom/adtima/ads/ZAdsTracking;",
+    name = "checkIfHaveInventory",
+    returnType = "V",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+
+private object ActionLogScheduleAlarm261101 : Fingerprint(
+    definingClass = "Lfj;",
+    name = "e",
+    returnType = "V",
+    parameters = listOf("J"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/app/AlarmManager;", name = "set"),
+    ),
+)
+
+private object ActionLogReceiverOnReceiveFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/actionlog/receiver/ActionLogReceiver;",
+    name = "onReceive",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
+)
+
+private object ActionLogEnqueue261101 : Fingerprint(
+    definingClass = "Lrh;",
+    name = "f",
+    returnType = "V",
+    parameters = listOf("Lyc;"),
+)
+
+private object ActionLogFlush261101 : Fingerprint(
+    definingClass = "Lrh;",
+    name = "j",
+    returnType = "V",
+    parameters = emptyList(),
 )

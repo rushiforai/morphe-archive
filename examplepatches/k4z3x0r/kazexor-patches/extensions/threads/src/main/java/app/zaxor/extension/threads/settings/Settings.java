@@ -114,6 +114,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting CONFIRM_REPOST = new BooleanSetting("zaxor_threads_confirm_repost", FALSE);
     public static final BooleanSetting CONSCIOUS_USAGE_GATE = new BooleanSetting("zaxor_threads_conscious_usage_gate", FALSE);
 
+    // Threads X0R Wave J: Monochrome Reading & Local Drafts Vault
+    public static final BooleanSetting GRAYSCALE_READING_MODE = new BooleanSetting("zaxor_threads_grayscale_reading_mode", FALSE);
+    public static final BooleanSetting LOCAL_NOTES_VAULT = new BooleanSetting("zaxor_threads_local_notes_vault", FALSE);
+
     static {
         // Security controls must stay active even under Master Pause, CrashGuard Safe Mode,
         // or the external hushthreads-safe-mode marker file so pause can never bypass App Lock.

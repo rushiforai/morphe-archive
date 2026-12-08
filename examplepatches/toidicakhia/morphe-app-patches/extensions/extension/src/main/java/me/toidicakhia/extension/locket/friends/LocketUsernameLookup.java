@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.text.TextUtils;
-import android.util.Log;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -27,6 +26,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Username-search fallback for modified builds where Play Integrity cannot
@@ -75,7 +76,7 @@ public final class LocketUsernameLookup {
             try {
                 result = lookupBlocking(url, username, authToken);
             } catch (Exception error) {
-                Log.w(TAG, "Username fallback failed for @" + username, error);
+                LocketLogger.w(TAG, "Username fallback failed for @" + username, error);
                 result = error(message(error), 502);
             }
             return wrap(result);
@@ -140,7 +141,7 @@ public final class LocketUsernameLookup {
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
-                Log.d(TAG, "Public page for @" + username + " returned HTTP " + status);
+                LocketLogger.d(TAG, "Public page for @" + username + " returned HTTP " + status);
                 return null;
             }
             String page = read(connection.getInputStream());

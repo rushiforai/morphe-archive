@@ -49,7 +49,7 @@ public class MenuItemsTest {
     /** Stand-in for Instagram's option enum: the names are all the hooks read. */
     private enum Option { REPORT, REPORT_AD, MUTE_USER, UNFOLLOW_USER, NOT_INTERESTED, INTERESTED, WHY_AM_I_SEEING_THIS,
         PLAYBACK_SPEED, PLAYBACK_CONTROLS, SAVE, DOWNLOAD, SEE_MORE, SEE_FEWER, ABOUT_THIS_ACCOUNT, QR_CODE,
-        HUSHGRAM_POST_DETAILS, HUSHGRAM_POST_BLOCK, HUSHGRAM_HIDE_ACCOUNT }
+        HUSHGRAM_POST_DETAILS, HUSHGRAM_POST_BLOCK, HUSHGRAM_HIDE_ACCOUNT, GEN_AI_INFO, CONTENT_DEEP_DIVE, AI_REMIX }
 
     /** A feed menu row the way Instagram's hold theirs: the option in a field of its own type. */
     private static final class Row {
@@ -150,6 +150,25 @@ public class MenuItemsTest {
         assertEquals(before, rows.toString());
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains("IllegalAccessException"));
+    }
+
+    /**
+     * #1017: a post's AI info row and its Meta AI rows (AI_REMIX in the icon row, CONTENT_DEEP_DIVE in a
+     * reel's menu) go when their items are unticked, each on its own, and stay otherwise.
+     */
+    @Test
+    public void theAiRowsGoByTheirOwnItems() {
+        List<Row> rows = new ArrayList<>(Arrays.asList(new Row("Save", Option.SAVE), new Row("AI info", Option.GEN_AI_INFO),
+                new Row("Remix with AI", Option.AI_REMIX), new Row("Report", Option.REPORT)));
+        MenuItems.feedRows(rows, () -> hiding("REPORT"), () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Save/SAVE, AI info/GEN_AI_INFO, Remix with AI/AI_REMIX]", rows.toString());
+        MenuItems.feedRows(rows, () -> hiding("AI_INFO"), () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Save/SAVE, Remix with AI/AI_REMIX]", rows.toString());
+        MenuItems.feedRows(rows, () -> hiding("META_AI"), () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Save/SAVE]", rows.toString());
+        assertTrue(MenuItems.reelRow(Option.CONTENT_DEEP_DIVE, () -> hiding("META_AI")));
+        assertFalse(MenuItems.reelRow(Option.CONTENT_DEEP_DIVE, () -> hiding("AI_INFO")));
+        assertFalse(MenuItems.reelRow(Option.GEN_AI_INFO, () -> hiding("META_AI")));
     }
 
     @Test
@@ -373,6 +392,31 @@ public class MenuItemsTest {
         assertFalse(HookStatus.report().toString().contains(MenuItems.ORDERED));
     }
 
+    /**
+     * #1016: a feed post's three dots open Instagram's simplified sheet, which keeps the rows whose
+     * option is in one list of options and sorts them by where that option stands in the list, so the
+     * order the builder's rows were put in never shows. The list, with the options HushGram adds to it,
+     * comes back in Menu order's order, Instagram's after; Instagram's own list is left as it came.
+     */
+    @Test
+    public void theShortMenusListOfOptionsTakesMenuOrder() {
+        List<Object> kept = Collections.unmodifiableList(Arrays.asList(Option.WHY_AM_I_SEEING_THIS, Option.SEE_MORE,
+                Option.SEE_FEWER, Option.REPORT, Option.DOWNLOAD, Option.HUSHGRAM_POST_DETAILS, Option.PLAYBACK_SPEED, Option.SAVE));
+        List<String> order = MenuItems.postOrder("NOT_INTERESTED,DETAILS,DOWNLOAD,PLAYBACK_SPEED");
+        List<?> sorted = MenuItems.shortOptions(kept, () -> order);
+        assertEquals(Arrays.asList(Option.SEE_FEWER, Option.HUSHGRAM_POST_DETAILS, Option.DOWNLOAD, Option.PLAYBACK_SPEED,
+                Option.WHY_AM_I_SEEING_THIS, Option.SEE_MORE, Option.REPORT, Option.SAVE), sorted);
+        assertEquals(Option.WHY_AM_I_SEEING_THIS, kept.get(0));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(MenuItems.ORDERED + " 1"));
+
+        HookStatus.clear();
+        assertSame("with no order the list comes back as itself", kept, MenuItems.shortOptions(kept, Collections::emptyList));
+        assertSame("and in order already, too", sorted, MenuItems.shortOptions(sorted, () -> order));
+        assertFalse(HookStatus.report().toString().contains(MenuItems.ORDERED));
+        assertEquals("a list that isn't there stays so", null, MenuItems.shortOptions(null, () -> order));
+    }
+
     @Test
     public void anEmptyOrderLeavesTheFeedMenuAsBuilt() {
         List<Row> rows = feedMenu();
@@ -545,6 +589,10 @@ public class MenuItemsTest {
                 return "HUSHGRAM_POST_BLOCK";
             case "HIDE_ACCOUNT":
                 return "HUSHGRAM_HIDE_ACCOUNT";
+            case "AI_INFO":
+                return "GEN_AI_INFO";
+            case "META_AI":
+                return "CONTENT_DEEP_DIVE";
             default:
                 return item;
         }

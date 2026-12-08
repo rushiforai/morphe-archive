@@ -28,14 +28,77 @@
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.1](https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.0](https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **8 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-| # | App | Patches | Version | Package |
-|---|---|---|---|---|
-| 1 | [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 2 | `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
-| 2 | [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 2 | `90100 (9.0.1)`, `90200 (9.0.2)`, `90301 (9.0.3)`, `90400 (9.0.4)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
-| 3 | [**Tap Translate Screen - EZ Screen Translator**](PATCHES.md#tap-translate-screen-ez-screen-translator-comtap_to_translatesnap_translate) | 2 | `1.127` | [`com.tap_to_translate.snap_translate`](https://play.google.com/store/apps/details?id=com.tap_to_translate.snap_translate) |
-| 4 | [**WPS Office**](PATCHES.md#wps-office-cnwpsmoffice_eng) | 3 | `26.11.2` | [`cn.wps.moffice_eng`](https://play.google.com/store/apps/details?id=cn.wps.moffice_eng) |
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>App</th>
+      <th>Patches</th>
+      <th>Version</th>
+      <th width="260">Package</th>
+    </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td>1</td>
+    <td><a href="PATCHES.md#chineseskill-comchineseskill"><strong>ChineseSkill</strong></a></td>
+    <td>3</td>
+    <td><code>6.6.84</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=com.chineseskill"><code>com.chineseskill</code></a></td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><a href="PATCHES.md#duolingo-comduolingo"><strong>Duolingo</strong></a></td>
+    <td>2</td>
+    <td><code>6.107.4</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=com.duolingo"><code>com.duolingo</code></a></td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><a href="PATCHES.md#locus-map-menionandroidlocus"><strong>Locus&nbsp;Map</strong></a></td>
+    <td>1</td>
+    <td><code>4.37.1</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=menion.android.locus"><code>menion.android.locus</code></a></td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td><a href="PATCHES.md#nova-launcher-comteslacoilswlauncher"><strong>Nova&nbsp;Launcher</strong></a></td>
+    <td>2</td>
+    <td><code>90100&nbsp;(9.0.1)</code>,&nbsp;<code>90200&nbsp;(9.0.2)</code>,&nbsp;<code>90301&nbsp;(9.0.3)</code>,&nbsp;<code>90400&nbsp;(9.0.4)</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher"><code>com.teslacoilsw.launcher</code></a></td>
+  </tr>
+  <tr>
+    <td>5</td>
+    <td><a href="PATCHES.md#pitch-trainer-comeartrainingpitchtrainer"><strong>Pitch&nbsp;Trainer</strong></a></td>
+    <td>3</td>
+    <td><code>6.7.2</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=com.eartraining.pitchtrainer"><code>com.eartraining.pitchtrainer</code></a></td>
+  </tr>
+  <tr>
+    <td>6</td>
+    <td><a href="PATCHES.md#simply-piano-comjoytunessimplypiano"><strong>Simply&nbsp;Piano</strong></a></td>
+    <td>2</td>
+    <td><code>7.33.11</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=com.joytunes.simplypiano"><code>com.joytunes.simplypiano</code></a></td>
+  </tr>
+  <tr>
+    <td>7</td>
+    <td><a href="PATCHES.md#tap-translate-screen-ez-screen-translator-comtap_to_translatesnap_translate"><strong>Tap&nbsp;Translate&nbsp;Screen&nbsp;&#8209;&nbsp;EZ&nbsp;Screen&nbsp;Translator</strong></a></td>
+    <td>2</td>
+    <td><code>1.127</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=com.tap_to_translate.snap_translate"><code>com.tap_to_translate.snap_translate</code></a></td>
+  </tr>
+  <tr>
+    <td>8</td>
+    <td><a href="PATCHES.md#wps-office-cnwpsmoffice_eng"><strong>WPS&nbsp;Office</strong></a></td>
+    <td>2</td>
+    <td><code>26.11.2</code></td>
+    <td><a href="https://play.google.com/store/apps/details?id=cn.wps.moffice_eng"><code>cn.wps.moffice_eng</code></a></td>
+  </tr>
+  </tbody>
+</table>
 <!-- PATCHES_END -->
 
 <img src=".github/assets/divider.svg" width="100%" alt="" />

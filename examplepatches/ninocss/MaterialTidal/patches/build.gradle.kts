@@ -15,6 +15,7 @@ patches {
 dependencies {
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.gson)
+    testImplementation(libs.okhttp)
 }
 
 tasks.register<JavaExec>("generatePatchesList") {
@@ -35,17 +36,23 @@ tasks.register<JavaExec>("generatePatchesList") {
 
 tasks.register<JavaExec>("verifyPatchTidal") {
     group = "verification"
-    description = "End-to-end verification of MaterialTidal patches against tidal.apkm"
+    description = "End-to-end verification of MaterialTidal patches against tidal.xapk and tidal.apkm"
     dependsOn("buildAndroid", "testClasses")
 
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("dev.materialtidal.verify.VerifyPatchTidalKt")
 
     val jarTask = tasks.named<org.gradle.jvm.tasks.Jar>("jar")
+    val archiveCandidates = listOf("tidal.xapk", "tidal.apkm")
+        .map { rootProject.file(it) }
+        .filter { it.isFile }
+        .ifEmpty { listOf(rootProject.file("tidal.apkm")) }
     args(
-        rootProject.file("tidal.apkm").absolutePath,
-        jarTask.get().archiveFile.get().asFile.absolutePath,
-        layout.buildDirectory.dir("tmp/verify").get().asFile.absolutePath,
+        listOf(
+            archiveCandidates.first().absolutePath,
+            jarTask.get().archiveFile.get().asFile.absolutePath,
+            layout.buildDirectory.dir("tmp/verify").get().asFile.absolutePath,
+        ) + archiveCandidates.drop(1).map { it.absolutePath },
     )
     jvmArgs("-Xmx4g")
 }
@@ -122,6 +129,32 @@ tasks.register<JavaExec>("verifyWaveformSeekbar") {
 
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("dev.materialtidal.waveform.VerifyWaveformSeekbarKt")
+
+    args(
+        rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,
+    )
+}
+
+tasks.register<JavaExec>("verifyExpressiveWidget") {
+    group = "verification"
+    description = "Unit tests for M3 Expressive homescreen widget layout solver, bitmap bounds, cover URLs, and config overrides"
+    dependsOn(":extensions:tidal:compileReleaseJavaWithJavac", "testClasses")
+
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.materialtidal.widget.VerifyExpressiveWidgetKt")
+
+    args(
+        rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,
+    )
+}
+
+tasks.register<JavaExec>("verifyDynamicCache") {
+    group = "verification"
+    description = "Unit tests for Dynamic Smart Caching policies, SWR store, palette cache, lyrics disk cache, and memory budgets"
+    dependsOn(":extensions:tidal:compileReleaseJavaWithJavac", "testClasses")
+
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.materialtidal.cache.VerifyDynamicCacheKt")
 
     args(
         rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,

@@ -13,4 +13,6 @@ android {
 dependencies {
     compileOnly(libs.androidx.recyclerview)
     compileOnly(libs.androidx.core)
+    compileOnly(libs.androidx.fragment)
+    compileOnly(libs.okhttp)
 }

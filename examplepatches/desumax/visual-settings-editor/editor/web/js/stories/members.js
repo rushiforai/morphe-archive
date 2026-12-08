@@ -1,19 +1,19 @@
 "use strict";
 // Which settings each tab holds (buildMembers), sub-options (buildKids) and each setting's tab (sectionOf).
-import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, classicParentsOk } from "../core.js";
 import { inVersion, availOk } from "./version.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
-import { unmetClauses, availKeys } from "../list.js";
+import { unmetClauses, availKeys } from "../list-needs.js";
 
 function inScope(p, scopes) { return scopes.some(([s, sub]) => p.screen === s && (p.subScreen || null) === sub); }
 // Settings without a preview or animation that sit in the main list of a Morphe screen but belong with
-// another tab's settings (Max, Nov 20: organised by where they act, not by Morphe's menu)
+// another tab's settings (organised by where they act, not by Morphe's menu)
 const MISC_HOME = {
   morphe_seek_notification_media_fast_forward_length: "miniplayer", morphe_seek_notification_media_rewind_length: "miniplayer",
   // Ghost mode's buttons: "Play in Ghost mode" in a video's three-dot menu (the Home feed's menu) and the top bar toggle;
-  // the player button already sits with the player's overlay buttons (Max, Dec 3: own tab + buttons where they show)
+  // the player button already sits with the player's overlay buttons (own tab + buttons where they show)
   morphe_ghost_play_flyout_button: "feed", morphe_ghost_play_toolbar_button: "nav",
 };
 function buildMembers() {
@@ -26,14 +26,14 @@ function buildMembers() {
   for (const p of CAT.preferences) {
     if (assigned.has(p.key) || !inVersion(p.key) || p.type === "screen") continue; // sub-screen links are navigation, not settings
     // the settings' own top row (Morphe's "About": version and links, above every screen) is no setting of
-    // any tab; the catalogue had filed it under Shorts, where it did nothing (Max, Nov 25)
+    // any tab; the catalogue had filed it under Shorts, where it did nothing
     if (p.locationConfidence === "root") continue;
     // a Morphe sub-screen no screen here names yet (Morphe 2.5.0-dev.8 added Hold gesture, Casting, Ghost mode, Duration
     // filter...) goes where its Morphe screen's own settings are (Player: Behaviour, Feed: Home, General: App look), as
-    // in Morphe, not to Miscellaneous (Max, Dec 2: check the new settings sit where Morphe puts them)
+    // in Morphe, not to Miscellaneous (check the new settings sit where Morphe puts them)
     // a setting that sits beside its parent on the parent's Morphe screen goes where that parent went (Glass navigation
     // bar edge, new in Morphe 2.5.0-dev.8, follows Enable glass navigation bar to the Navigation bar tab; it had
-    // landed in App look, where the parent is not: Max, Dec 2, it looked missing)
+    // landed in App look, where the parent is not: it looked missing)
     const par = (p.parents || []).find(x => !x.covered && x.mode !== "not" && A[x.key] && assigned.has(x.key) && PREF[x.key].screen === p.screen && PREF[x.key].subScreen === p.subScreen);
     const s = (par && SECTIONS.find(s => s.id === A[par.key].section)) || SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes))
       || (p.subScreen ? SECTIONS.find(s => s.scopes && inScope({ screen: p.screen, subScreen: null }, s.scopes)) : null);
@@ -53,20 +53,20 @@ const MANUAL_PARENT = {
   morphe_restore_pinch_to_zoom: { key: "morphe_disable_fullscreen_zoom_gesture", mode: "not" },
   morphe_player_overlay_opacity: { key: "morphe_hide_player_control_buttons_background", always: true },
   // the clear button belongs with Loop count (Morphe has them on one screen); it works whether or not the
-  // loop count is on, so it always shows in that card (Max, Nov 24)
+  // loop count is on, so it always shows in that card
   morphe_loop_count_clear: { key: "morphe_loop_count", always: true },
   // with the swap on, Create lives in the top bar (its own toggle there); this one only acts on the bottom bar
   morphe_hide_create_button: { key: "morphe_swap_create_with_notifications_button", mode: "not" },
   morphe_hide_toolbar_notification_button: { key: "morphe_swap_create_with_notifications_button", mode: "not" },
 };
-// Navigation bar style is its own card above Glass navigation bar (Max, Nov 25): nested in the glass card,
+// Navigation bar style is its own card above Glass navigation bar: nested in the glass card,
 // its Opaque made the glass bar unavailable and took the glass bar and Narrow navigation buttons with it
 const NOT_PARENT = {};
 // Two settings that are alternatives, not a setting and its sub-option: the second stays its own row,
 // greyed out (with its lock) while the first is on. Enhanced Ambient mode takes the place of Ambient mode,
-// so nesting "Ambient mode" under "Enhanced Ambient mode" read as one of Enhanced's options (Max, Nov 23 PM).
+// so nesting "Ambient mode" under "Enhanced Ambient mode" read as one of Enhanced's options.
 // The top bar's Create and Notifications buttons depend on the swap, a navigation bar card, but they sit with the other
-// top bar cards, not inside the Navigation bar group (Max, Dec 1: "Notifications button" in the navigation bar
+// top bar cards, not inside the Navigation bar group ("Notifications button" in the navigation bar
 // group said "Toolbar")
 const NO_NEST = new Set(["morphe_disable_ambient_mode", "morphe_hide_toolbar_create_button", "morphe_hide_toolbar_notification_button"]);
 let DIRECT_PARENT = {};
@@ -100,9 +100,9 @@ function buildKids() {
       // (Audio time stretching needs the speed menu and Audio pitch controls: it belongs under the latter)
       // Morphe's "any of these" parents work the same way: Keywords to hide is used when any of the four keyword
       // switches is on, so it hangs under none of them (it was nested under Comments by keywords alone and stayed
-      // locked with Home videos by keywords on, Max, Dec 1)
+      // locked with Home videos by keywords on)
       // Unless Morphe names it as one of them's sub-setting: a key that extends one parent's key belongs under that
-      // parent, whichever of the others can unlock it too (Max, Dec 2, round 14: Use on any external display,
+      // parent, whichever of the others can unlock it too (Use on any external display,
       // morphe_change_form_factor_car_display_any, is Automotive layout on car displays' sub-setting; the same for
       // Avoid display cutout under Hide status bar, and any new setting Morphe names so)
       const anyAll = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
@@ -113,10 +113,10 @@ function buildKids() {
       const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
-      // needs both others; picking the first match put it under Show in portrait, above its real parent, Max, Nov 24)
+      // needs both others; picking the first match put it under Show in portrait, above its real parent)
       // The same goes for a rule that needs several settings at once: DeepL API key needs Translate live chat
       // AND Translation provider set to DeepL, and belongs under the provider, which itself needs the switch
-      // (it spawned under the switch, far from the menu that unlocks it, Max, Dec 1)
+      // (it spawned under the switch, far from the menu that unlocks it)
       const upOf = x => new Set([...(PREF[x]?.parents || []).map(z => z.key), ...(PREF[x] ? avOf(x)[1] : [])]);
       const deepest = list => { const needs = x => list.filter(y => y !== x && upOf(x).has(y)).length; return list.reduce((b, x) => needs(x) > (b ? needs(b) : 0) ? x : b, null) || list[0]; };
       const near = ps.length ? deepest(ps) : null;
@@ -125,7 +125,7 @@ function buildKids() {
     }
   }
   // A setting unlocked by any of several peers comes after the last of them, as a sub-option comes after its parent
-  // (Max, Dec 2: Use on any external display, used with Automotive layout or Auto-hide navigation bar on car
+  // (Use on any external display, used with Automotive layout or Auto-hide navigation bar on car
   // displays, sat between the two, above the second; every such setting, new ones included, follows its peers)
   for (const s of SECTIONS) for (const part of ["live", "misc"]) {
     const arr = MEMBERS[s.id][part];
@@ -150,7 +150,7 @@ function kidVisible(k, depth = 0, from = null) {
   if (m && (m.mode === "not" ? !!state[m.key] : !state[m.key])) return false;
   // a parent that is unavailable only because of the sub-option asking does not take that sub-option with
   // it: Navigation bar style sits in the glass bar's card, and its Opaque makes the glass bar unavailable,
-  // which hid the style itself, so it could not be set back (Max, Nov 25)
+  // which hid the style itself, so it could not be set back
   if (!classicParentsOk(k)) return false;
   // unavailable because of a setting beside it, not above it (the glass bar while Navigation bar style is
   // Opaque): the card stays, locked, and leads to that setting; only a parent's state folds a card away

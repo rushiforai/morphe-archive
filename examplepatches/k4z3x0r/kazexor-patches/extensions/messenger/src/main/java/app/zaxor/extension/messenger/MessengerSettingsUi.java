@@ -34,6 +34,12 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * Messenger X0R Studio v5 Design System ("Obsidian Velvet" Dark & "Porcelain Silk" Light).
  *
@@ -49,6 +55,8 @@ final class MessengerSettingsUi {
 
     final Context context;
     final boolean light;
+    final AuroraConfig auroraConfig;
+    final AuroraTokens.AuroraPalette aurora;
 
     // Core Tonal Surface Palette
     final int background;
@@ -87,41 +95,74 @@ final class MessengerSettingsUi {
     final int error;
     final int errorSurface;
 
-    MessengerSettingsUi(Context context, boolean light) {
+    static AuroraTokens.BrandSpec brandSpec(Context context) {
+        boolean vi = !"en".equals(MessengerSettings.getLanguage())
+                && ("vi".equals(MessengerSettings.getLanguage())
+                || java.util.Locale.getDefault().getLanguage().startsWith("vi"));
+        String hostVer = AuroraHubChrome.resolveHostVersion(context);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Bộ lọc thông minh Đang tắt / ★ Yêu thích / ◷ Gần đây ngay trong tab Tính năng",
+                        "Tối ưu màn hình 120Hz/144Hz, tương phản WCAG 2.1 AA tự động & kính mờ Glassmorphism",
+                        "Hệ sinh thái Messenger X0R toàn diện: Ẩn đã xem, Lưu tin thu hồi, Khóa sinh trắc học & Quicksnap"
+                }
+                : new String[]{
+                        "Aurora X0R futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Smart Filters: Inactive / ★ Favorites / ◷ Recent with 1-tap starring on every feature row",
+                        "120Hz/144Hz refresh tuning, automatic WCAG 2.1 AA contrast guard & frosted Glassmorphism",
+                        "Full Messenger X0R suite: Stealth Privacy, Unsent Message Log, Biometric Lock & Quicksnap"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Messenger X0R",
+                vi ? "Aurora X0R Studio • 100% không cần Root" : "Aurora X0R Studio • 100% Non-Root",
+                BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFF2563EB,
+                0xFF7C3AED,
+                0xFF22D3EE,
+                "https://github.com/K4Z3X0R/kazexor-patches",
+                changelog
+        );
+    }
+
+    MessengerSettingsUi(Context context, boolean requestedLight) {
         this.context = context;
-        this.light = light;
+        this.auroraConfig = AuroraConfig.load(context);
+        this.aurora = AuroraTokens.resolve(context, !requestedLight, auroraConfig, brandSpec(context));
+        this.light = !aurora.dark;
 
-        background = light ? 0xFFF3F4F8 : 0xFF090A0F;
-        surface = light ? 0xFFFFFFFF : 0xFF14161F;
-        surfaceElevated = light ? 0xFFE9ECF3 : 0xFF1D202C;
-        dockSurface = light ? 0xFCFFFFFF : 0xF5151824;
-        dialog = light ? 0xFFFFFFFF : 0xFF14161F;
-        rimBorder = light ? 0x160F172A : 0x1EFFFFFF;
-        divider = light ? 0x120F172A : 0x14FFFFFF;
+        background = aurora.bgMid;
+        surface = aurora.cardBase;
+        surfaceElevated = aurora.cardElevated;
+        dockSurface = aurora.dockBg;
+        dialog = aurora.cardBase;
+        rimBorder = aurora.cardBorder;
+        divider = aurora.divider;
 
-        text = light ? 0xFF0F172A : 0xFFF8FAFC;
-        muted = light ? 0xFF64748B : 0xFF94A3B8;
-        subtle = light ? 0xFF94A3B8 : 0xFF64748B;
-        hint = light ? 0xFF64748B : 0xFF7B879B;
+        text = aurora.textPrimary;
+        muted = aurora.textSecondary;
+        subtle = aurora.textMuted;
+        hint = aurora.textMuted;
 
-        accent = light ? 0xFF2563EB : 0xFF60A5FA;
-        accentFill = light ? 0xFF2563EB : 0xFF3B7BF8;
-        accentDeep = light ? 0xFF4F46E5 : 0xFF5B5EF4;
-        onAccent = 0xFFFFFFFF;
-        accentTintSurface = light ? 0x1A2563EB : 0x263B82F6;
+        accent = aurora.accent;
+        accentFill = aurora.accent;
+        accentDeep = aurora.accentSecondary;
+        onAccent = aurora.onAccent;
+        accentTintSurface = withAlpha(aurora.accent, light ? 0x1A : 0x28);
 
         switchOff = light ? 0xFFCBD5E1 : 0xFF2D3344;
         switchDisabled = light ? 0xFFE2E8F0 : 0xFF1E222F;
-        ripple = (accentFill & 0x00FFFFFF) | 0x24000000;
-        selection = (accentFill & 0x00FFFFFF) | 0x3D000000;
+        ripple = withAlpha(accentFill, 0x28);
+        selection = withAlpha(accentFill, 0x3D);
 
-        success = light ? 0xFF059669 : 0xFF34D399;
-        successSurface = light ? 0x1A059669 : 0x2234D399;
-        warning = light ? 0xFFB45309 : 0xFFFBBF24;
-        warningSurface = light ? 0x1FD97706 : 0x26F59E0B;
-        warningBorder = light ? 0x40D97706 : 0x45F59E0B;
-        error = light ? 0xFFDC2626 : 0xFFFB7185;
-        errorSurface = light ? 0x18DC2626 : 0x24F43F5E;
+        success = aurora.success;
+        successSurface = withAlpha(aurora.success, light ? 0x1A : 0x24);
+        warning = aurora.warning;
+        warningSurface = withAlpha(aurora.warning, light ? 0x1F : 0x28);
+        warningBorder = withAlpha(aurora.warning, 0x48);
+        error = aurora.danger;
+        errorSurface = withAlpha(aurora.danger, light ? 0x18 : 0x26);
     }
 
     int dp(int value) {
@@ -216,32 +257,25 @@ final class MessengerSettingsUi {
         return shape(fill, border, radiusDp, strokeDp, false);
     }
 
-    /** Sculpted One UI 7 / iOS 26 tonal card background with whisper-thin 1px specular rim. */
-    GradientDrawable sculptedCardBg(int radiusDp) {
-        return shape(surface, rimBorder, radiusDp, Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.75f)), true);
+    /** Sculpted Aurora X0R frosted glass card background honoring corner radius, specular rim & holo mode. */
+    Drawable sculptedCardBg(int radiusDp) {
+        return AuroraGraphics.makeGlassCard(context, aurora, false, false, 0);
     }
 
-    /** Centerpiece ambient Hero Bento card gradient (midnight-indigo velvet in Dark, soft sky-white silk in Light). */
+    /** Centerpiece ambient Hero Bento card gradient driven by Aurora tokens. */
     GradientDrawable heroBentoBg() {
         GradientDrawable d = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                light
-                        ? new int[]{0xFFEEF2FF, 0xFFFFFFFF, 0xFFF5F3FF}
-                        : new int[]{0xFF171E38, 0xFF141724, 0xFF191529});
-        d.setCornerRadius(dp(BENTO_RADIUS));
+                new int[]{aurora.heroStart, aurora.heroMid, aurora.heroEnd});
+        d.setCornerRadius(dp(Math.max(12, aurora.cornerRadiusDp + 2)));
         d.setStroke(Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.9f)),
-                light ? 0x222563EB : 0x3360A5FA);
+                aurora.cardBorder);
         return d;
     }
 
-    /** Floating frosted bottom pill navigation dock background. */
-    GradientDrawable dockBg() {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(dockSurface);
-        d.setCornerRadius(dp(27));
-        d.setStroke(Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.95f)),
-                light ? 0x260F172A : 0x26FFFFFF);
-        return d;
+    /** Floating frosted bottom pill navigation dock background powered by Aurora glass engine. */
+    Drawable dockBg() {
+        return AuroraGraphics.makeGlassCard(context, aurora, true, false, 0);
     }
 
     /** Non-clickable bottom dissolve scrim so scrolling cards melt cleanly behind the floating dock. */
@@ -550,15 +584,18 @@ final class MessengerSettingsUi {
         return sw;
     }
 
-    /** Tactile subtle press-scale micro-interaction (0.97f spring) for Bento tiles, chips & dock buttons. */
+    /** Tactile subtle press-scale micro-interaction respecting system & Aurora Reduced Motion. */
     static void attachPressSpring(final View v) {
         v.setOnTouchListener((view, ev) -> {
+            AuroraConfig cfg = AuroraConfig.load(view.getContext());
+            if (cfg.effectiveMotionSpeedPct() == 0 || cfg.effectiveMotionIntensity() == AuroraConfig.MOTION_OFF
+                    || AuroraMotion.isReducedMotion(view.getContext(), null)) return false;
             int act = ev.getActionMasked();
             if (act == MotionEvent.ACTION_DOWN) {
                 view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80L).start();
             } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                 view.animate().scaleX(1f).scaleY(1f).setDuration(150L)
-                        .setInterpolator(new OvershootInterpolator(1.3f)).start();
+                        .setInterpolator(AuroraMotion.SPRING_FAST).start();
             }
             return false;
         });

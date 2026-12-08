@@ -168,4 +168,16 @@ public final class GboardTextExpanderTest {
         assertFalse(GboardTextExpander.validShortcut(""));
         assertFalse(GboardTextExpander.validShortcut("x".repeat(33)));
     }
+
+    @Test
+    public void wrapCloseMatchesOpeningMarksOnly() {
+        assertEquals(")", GboardTextExpander.wrapClose("("));
+        assertEquals("\"", GboardTextExpander.wrapClose("\""));
+        assertEquals("*", GboardTextExpander.wrapClose("*"));
+        assertEquals("”", GboardTextExpander.wrapClose("“"));
+        assertNull(GboardTextExpander.wrapClose("a"));
+        assertNull(GboardTextExpander.wrapClose(")"));
+        assertNull(GboardTextExpander.wrapClose("(("));
+        assertNull(GboardTextExpander.wrapClose(null));
+    }
 }

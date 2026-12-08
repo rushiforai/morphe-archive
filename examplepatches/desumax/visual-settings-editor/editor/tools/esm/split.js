@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// esm/split: Phase 3 of the ES modules plan, pure moves (nothing is rewritten, only placed in another file):
+// esm/split: Phases 3, 4 and 11 of the ES modules plan, pure moves (nothing is rewritten, only placed in another file):
 //   - scenes.js becomes web/js/scenes/, one file per preview screen (or family of screens), in the old
 //     order, so everything still runs in the same sequence (Phase 3);
 //   - scenarios.js and scenario-kit.js become web/js/stories/, demos.js web/js/demos/, by topic, in the
 //     old order (Phase 4);
 //   - $ and the paint helpers (textSwap, paint) move from list.js into web/js/dom.js, which runs before
-//     core.js (they only declare functions, so running earlier changes nothing).
+//     core.js (they only declare functions, so running earlier changes nothing);
+//   - list.js keeps its first part, and its later parts become list-*.js right after it (Phase 11).
 // Then web/index.html lists the new files in their place, and tools/esm/convert.js (run at the end)
 // writes every file's imports. Running it again changes nothing.
 //
@@ -124,6 +125,66 @@ function splitDom() {
   return true;
 }
 
-const did = [...SPLITS.map(splitFile), splitDom() && "list.js -> dom.js"].filter(Boolean);
+// ---- Phase 11: list.js -> list.js and list-*.js, by part, in the old order --------------------------
+// list.js keeps its first part (and its name, which the app layer and the docs use); each later part
+// becomes a file of its own right after it.
+const KEEP_SPLITS = [
+  { src: "list.js", pieces: [
+    ["list", null, "Rendering the settings list: its paint, the main menu's paint, and the animation tour (web only)."],
+    ["list-menu", "function renderTabs(", "The main menu: tabs, the screens' and groups' order, the menu's frame and zoom, the preview stage's redraws."],
+    ["list-words", "const MARGINS = ", "Cards' words: hugging parts, descriptions in their shared form, typed lines."],
+    ["list-controls", "const FMT_FILL = ", "Each setting's control: switches, pills, wheels, text and list boxes."],
+    ["list-needs", "function shortNeed(", "What a locked setting needs: its lock line and the rule's unmet parts."],
+    ["list-dialogs", "const ACTION_ROWS = ", "Action rows and the editor's own dialogs: import and export, text, menu filter, colour, Series Tracker, links."],
+    ["list-fit", "function deepKidPill(", "Fitting cards: sub-option pills, families and areas, two-column packing, titles and their reflow."],
+    ["list-render", "function rowTitle(", "Drawing the list: rows, shared cards, order by place in the preview, renderList, unlocking."],
+    ["list-glide", "let optCtx = null;", "Option pills' fitting, and the glide: one motion for every picked thumb."],
+    ["list-lock", "// ---- The lock on a locked setting", "The lock on a locked setting's control, and its opening."],
+    ["list-search", "// ------------------------------------------------------------------ search", "Search."],
+    ["list-popups", "// ------------------------------------------------------------------ restart handling", "The restart prompt, and popups that grow out of what was tapped."],
+    ["list-changes", "function designPreview(", "The design sample popup, change confirmations and warnings, resets, and the bar that hides on scroll."],
+  ] },
+  { src: "stories/screens.js", pieces: [
+    ["stories/screens", null, "Stories: app look, navigation, ambient mode, captions, comments, Shorts and other screens."],
+    ["stories/screens-car", "// ---------- Car displays", "Stories: car displays (ChangeFormFactorPatch)."],
+    ["stories/screens-series", "// ---------- Series Tracker", "Stories: Series Tracker."],
+    ["stories/screens-icons", "// ---------- App icon and Notification icon", "Stories: App icon and Notification icon."],
+    ["stories/screens-more", "// ---------- New in Morphe 2.5", "Stories: settings new in Morphe 2.5, and Miscellaneous settings the live preview can't show."],
+  ] },
+  { src: "stories/playback.js", pieces: [
+    ["stories/playback", null, "Stories: playback."],
+    ["stories/playback-ghost", "// ---------- Ghost mode tab", "Stories: the Ghost mode tab (GhostPlayPatch and its dialogs)."],
+    ["stories/playback-more", "// ---------- New in Morphe 2.5, batch 2d", "Stories: Copy transcript, video alignment, video effects (Morphe 2.5)."],
+  ] },
+];
+function splitKeep({ src: name, pieces }) {
+  const src = path.join(JS, name);
+  if (fs.existsSync(path.join(JS, pieces[1][0] + ".js"))) return false;
+  const lines = classic(read(src)).split("\n");
+  const cuts = [0];
+  pieces.slice(1).forEach(([, m], i) => cuts.push(cutAt(lines, m, cuts[i] + 1)));
+  pieces.forEach(([piece, , desc], i) => {
+    let body = lines.slice(cuts[i], i + 1 < cuts.length ? cuts[i + 1] : lines.length).join("\n");
+    body = body.replace(/^\n+/, "").replace(/\n+$/, "") + "\n";
+    if (i === 0) body = body.replace(/^("use strict";\n)\/\/ [^\n]*\n/, `$1// ${desc}\n`);
+    fs.writeFileSync(path.join(JS, piece + ".js"), i ? HEAD(desc) + "\n" + body : body);
+  });
+  let html = read(HTML);
+  if (!html.includes(preload(name))) throw new Error("index.html: no preload line for " + name);
+  html = html.replace(preload(name), pieces.map(([n]) => preload(`${n}.js`)).join(""));
+  fs.writeFileSync(HTML, html);
+  return `${name} -> ${pieces.map(([n]) => n + ".js").join(", ")}`;
+}
+
+// an id counter the icons count up from another file now: a function in its owner does it (seams.js gives
+// setters for plain writes only)
+function markCounter() {
+  const own = path.join(JS, "stories/screens.js"), icons = path.join(JS, "stories/screens-icons.js");
+  if (!fs.existsSync(icons) || !read(icons).includes("(++markN)")) return false;
+  fs.writeFileSync(own, read(own).replace("let markN = 0;\n", "let markN = 0;\nfunction nextMarkN() { return ++markN; } // a new id for each drawn mark, also for the icons in screens-icons.js\n"));
+  fs.writeFileSync(icons, read(icons).split("(++markN)").join("nextMarkN()"));
+  return true;
+}
+const did = [...SPLITS.map(splitFile), splitDom() && "list.js -> dom.js", ...KEEP_SPLITS.map(splitKeep), markCounter() && "markN counter"].filter(Boolean);
 console.log(did.length ? "split: " + did.join(", ") : "split: nothing to do");
 cp.execFileSync(process.execPath, [path.join(__dirname, "convert.js")], { stdio: "inherit" });

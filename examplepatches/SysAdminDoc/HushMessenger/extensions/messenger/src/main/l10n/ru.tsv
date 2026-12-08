@@ -337,7 +337,7 @@ see_through_tab_bar_standard	Стандартная
 see_through_tab_bar_light	Прозрачнее
 see_through_tab_bar_clear	Самая прозрачная
 see_through_tab_bar_picked	«%1$s» появится после перезапуска Messenger
-see_through_tab_bar_help	Сквозь «Матовую» ваши чаты видны меньше всего, а сквозь «Самую прозрачную» больше всего.
+see_through_tab_bar_help	«Матовая» размывает чаты под панелью на Android 12 и новее, а сквозь «Самую прозрачную» их видно больше всего.
 story_row_size_picked	Размер ряда историй: %1$s
 story_row_size_help	%1$s ближе всего к размеру в Messenger, а %2$s самый маленький.
 thin_story_rings_picked	Кольца историй: %1$s
@@ -489,6 +489,9 @@ follow_phone_theme	Следовать тёмной теме телефона
 follow_phone_theme_help	Эти настройки становятся тёмными, когда на телефоне включена тёмная тема, и светлыми, когда нет. Сам Messenger не меняется.
 light_follows_phone	Включено «Следовать тёмной теме телефона», поэтому вид выбирает телефон. Ваш выбор сохранён.
 theme_help	По умолчанию тёмная. Ваш выбор остаётся сохранённым.
+settings_language	Язык настроек
+settings_language_follow	Как в Messenger
+settings_language_help	Язык этих настроек и сообщений самого HushMessenger. Messenger остаётся на своём языке.
 theme_status_wallpaper	Material You берёт цвета из ваших обоев. Выберите акцентный цвет или вставьте тему, чтобы использовать свои.
 theme_status_saved	Ваша тема «%s» сохранена. Material You использует её, пока он включён.
 theme_status_unnamed	Ваша тема сохранена. Material You использует её, пока он включён.
@@ -742,6 +745,7 @@ message_log_by_date	Сначала новые
 message_log_all_chats	Все чаты
 message_log_chat_count	Сообщений: %s
 message_log_no_match	Нет подходящих сохранённых сообщений.
+message_log_no_unsent	С начала журнала ничего не было отменено.
 message_log_save_text	Сохранить как текст
 message_log_save_csv	Сохранить как CSV
 message_log_save_help	Сохраняет то, что сейчас показано. Файл не зашифрован.
@@ -779,6 +783,14 @@ message_log_keep_voice_help	Скачивает голосовое сообщен
 message_log_clip_play	Воспроизвести голосовое сообщение
 message_log_clip_stop	Остановить
 message_log_clip_missing	Не удалось воспроизвести это голосовое сообщение.
+message_log_seek	Позиция в записи
+message_log_media_save	Сохранить
+message_log_media_saved	Сохранено.
+message_log_media_save_failed	Не удалось сохранить. Попробуйте ещё раз.
+message_log_media_delete	Удалить
+message_log_media_deleted	Удалено из журнала.
+message_log_media_delete_failed	Не удалось удалить. Попробуйте ещё раз.
+message_log_media_restore_failed	Не удалось вернуть.
 message_log_button	Кнопка вверху экрана «Чаты»
 message_log_button_help	Добавляет часы рядом с кнопкой нового сообщения. Нажмите на них, чтобы открыть журнал.
 message_log_menu_row	Строка во вкладке «Меню»

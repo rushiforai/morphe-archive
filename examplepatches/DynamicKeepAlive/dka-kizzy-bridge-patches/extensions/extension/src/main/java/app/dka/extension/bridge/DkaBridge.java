@@ -38,9 +38,12 @@ public final class DkaBridge {
     private static final Pattern VIDEO_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
     private static final long SAME_ID_MIN_INTERVAL_MS = 2000;
 
+    private static final String MORPHE_MUSIC_SETTINGS = "app.morphe.extension.music.settings.Settings";
+
     private static volatile Context context;
     private static String lastVideoId = "";
     private static long lastSentAt;
+    private static boolean checkedMorpheDiscordRpc;
 
     private DkaBridge() {
     }
@@ -109,6 +112,30 @@ public final class DkaBridge {
         }
     }
 
+    /**
+     * Morphe's YouTube Music has its own built-in Discord Rich Presence patch. With it switched on
+     * together with DKA-Kizzy, two presences would be put on the same Discord profile, so this logs
+     * a warning (once). It is checked on the first video, never at app start: Morphe's Settings
+     * class needs the app context, and touching it earlier could break Morphe's own start-up.
+     * Everything here is reflection and failures are ignored, so it works with any Morphe version.
+     */
+    private static void warnIfMorpheDiscordRpcIsOn() {
+        synchronized (DkaBridge.class) {
+            if (checkedMorpheDiscordRpc) return;
+            checkedMorpheDiscordRpc = true;
+        }
+        try {
+            Object setting = Class.forName(MORPHE_MUSIC_SETTINGS).getField("DISCORD_RPC_ENABLED").get(null);
+            Object value = setting.getClass().getMethod("get").invoke(setting);
+            if (Boolean.TRUE.equals(value)) {
+                Log.w(TAG, "Morphe's own Discord Rich Presence is also on. Both it and DKA-Kizzy show a "
+                        + "presence on your Discord profile: switch one of them off.");
+            }
+        } catch (Throwable ignored) {
+            // not YouTube Music, an older Morphe, or the setting moved: nothing to warn about
+        }
+    }
+
     /** Sends the id to DKA-Kizzy. The same id is not sent again within two seconds. */
     static void send(String videoId) {
         try {
@@ -121,6 +148,8 @@ public final class DkaBridge {
                 lastVideoId = videoId;
                 lastSentAt = now;
             }
+
+            warnIfMorpheDiscordRpcIsOn();
 
             Intent intent = new Intent(ACTION);
             intent.setPackage(TARGET_PACKAGE);

@@ -29,9 +29,12 @@ object Constants {
      * isStandAloneSaAppInstalled, and native psiDecrypt.
      *
      * 1.8.55.6: every patch fingerprint matches (verified by a full patch run), and the Samsung
-     * device gate is disassembly-identical after its obfuscated slot moved mm.e → om.e. It is
-     * NOT runtime-verified on that build — the reflective extraction chain (sk.b→f4.X(),
-     * CryptoManager.a, native psiDecrypt) is unconfirmed there.
+     * device gate is disassembly-identical after its obfuscated slot moved mm.e → om.e. The Dagger
+     * component that holds CryptoManager was renamed there (f4.X() → c4.Z()), which used to break
+     * extraction on this build; DtDi now reaches CryptoManager via the Hilt-stable
+     * application.generatedComponent() and a return-type scan, so it no longer depends on those
+     * obfuscated names. Confirmed by disassembly on 1.8.55.6 (generatedComponent present,
+     * CryptoManager.a(String) unchanged); full on-device runtime there is still unconfirmed.
      */
     val COMPATIBILITY_SMARTTHINGS = Compatibility(
         name = "SmartThings",
@@ -39,7 +42,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1C8CF5, // SmartThings blue
         targets = listOf(
-            // Fingerprints confirmed on this build; runtime not yet tested on a real device.
+            // Patch fingerprints + extraction chain confirmed by disassembly; on-device not yet tested.
             AppTarget(version = "1.8.55.6"),
             // Confirmed working — recommended / suggested by Morphe Manager.
             AppTarget(version = "1.8.54.23"),

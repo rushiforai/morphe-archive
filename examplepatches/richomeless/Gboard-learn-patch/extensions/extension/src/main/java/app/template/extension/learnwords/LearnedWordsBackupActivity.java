@@ -121,7 +121,11 @@ public final class LearnedWordsBackupActivity extends Activity {
         root.addView(exportButton, wrap(0, 0, 0, dp(12)));
 
         importButton = button("Import backup", v -> startImport());
-        root.addView(importButton, wrap(0, 0, 0, dp(20)));
+        root.addView(importButton, wrap(0, 0, 0, dp(12)));
+
+        Button viewButton = button("View learned words",
+                v -> startActivity(new Intent(this, LearnedWordsListActivity.class)));
+        root.addView(viewButton, wrap(0, 0, 0, dp(20)));
 
         statusView = text("", 15, false, textSecondary());
         root.addView(statusView, wrap(0, 0, 0, 0));

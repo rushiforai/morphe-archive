@@ -34,7 +34,7 @@ private const val BOXING = "Lkotlin/coroutines/jvm/internal/Boxing;"
 @Suppress("unused")
 val unlockPlusBenefitsInMyTherapyPatch = patch(
     name = "Unlock Plus benefits",
-    description = "Grants the local Plus state the app reads for ad-free access, extra calendar days and the PDF entry point.",
+    description = "Unlocks local Plus benefits, including ad-free access, extended calendar history, and PDF export.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MYTHERAPY)

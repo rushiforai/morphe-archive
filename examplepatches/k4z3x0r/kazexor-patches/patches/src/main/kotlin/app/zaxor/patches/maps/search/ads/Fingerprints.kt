@@ -101,7 +101,9 @@ internal object SearchRowsFingerprint : Fingerprint(
     name = "M",
     returnType = "Ljava/util/List;",
     parameters = emptyList(),
-    custom = { method, _ -> method.definingClass == "Lavuz;" || method.definingClass == "Lawgw;" },
+    custom = { method, _ ->
+        method.definingClass == "Lavuz;" || method.definingClass == "Lawgw;" || method.definingClass == "Lawms;"
+    },
 )
 
 /**
@@ -158,4 +160,39 @@ internal object AdPlacemarkFactoryFingerprint2647 : Fingerprint(
     name = "c",
     returnType = "Lantt;",
     parameters = listOf("Lcfht;"),
+)
+
+/** 26.49 keeps the four ad paths under the new search-response types. */
+internal object AdsListBuilderFingerprint2649A : Fingerprint(
+    name = "h",
+    returnType = "V",
+    parameters = listOf("Lcfld;", "Llve;"),
+)
+
+internal object AdsListBuilderFingerprint2649B : Fingerprint(
+    name = "h",
+    returnType = "V",
+    parameters = listOf("Lcfld;", "Llve;", "Lbdor;"),
+)
+
+internal object SearchAdPinsDrawerFingerprint2649 : Fingerprint(
+    name = "c",
+    returnType = "V",
+    parameters = listOf("Lcfle;", "I", "Llve;"),
+)
+
+internal object AdPinCalloutFingerprint2649 : Fingerprint(
+    name = "b",
+    returnType = "Lbwsl;",
+    parameters = listOf("Lcfle;"),
+    filters = listOf(
+        methodCall(definingClass = "Ljava/util/List;", name = "isEmpty", opcode = Opcode.INVOKE_INTERFACE),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+    ),
+)
+
+internal object AdPlacemarkFactoryFingerprint2649 : Fingerprint(
+    name = "c",
+    returnType = "Lanyy;",
+    parameters = listOf("Lcfld;"),
 )

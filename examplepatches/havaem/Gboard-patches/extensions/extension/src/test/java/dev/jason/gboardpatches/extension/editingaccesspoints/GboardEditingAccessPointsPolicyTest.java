@@ -64,8 +64,11 @@ public class GboardEditingAccessPointsPolicyTest {
             if (action.dispatchType == EditorAction.DispatchType.KEY_EVENT) {
                 assertTrue(action.name(), action.keyCode > 0);
                 assertEquals(action.name(), 0, action.contextMenuId);
-            } else {
+            } else if (action.dispatchType == EditorAction.DispatchType.CONTEXT_MENU) {
                 assertNotEquals(action.name(), 0, action.contextMenuId);
+                assertEquals(action.name(), 0, action.keyCode);
+            } else {
+                assertEquals(action.name(), 0, action.contextMenuId);
                 assertEquals(action.name(), 0, action.keyCode);
             }
         }

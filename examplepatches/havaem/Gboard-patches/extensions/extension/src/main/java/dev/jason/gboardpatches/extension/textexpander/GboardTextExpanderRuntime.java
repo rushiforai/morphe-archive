@@ -17,6 +17,8 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 
 import java.io.File;
@@ -58,7 +60,8 @@ public final class GboardTextExpanderRuntime {
                         || GboardTextExpanderSettings.SHORTCUTS.equals(key)
                         || GboardTextExpanderSettings.SUGGESTIONS.equals(key)
                         || GboardTextExpanderSettings.PERSONAL_DICTIONARY.equals(key)
-                        || GboardTextExpanderSettings.STRIP_ACCENTS.equals(key)) {
+                        || GboardTextExpanderSettings.STRIP_ACCENTS.equals(key)
+                        || GboardTextExpanderSettings.WRAP_SELECTION.equals(key)) {
                     snapshot = Snapshot.read(preferences);
                 }
             };
@@ -75,6 +78,9 @@ public final class GboardTextExpanderRuntime {
             if (current == null) {
                 load(ime);
                 return false;
+            }
+            if (current.enabled && current.wrapSelection && wrapSelection(ime, event)) {
+                return true;
             }
             if (current.enabled && current.personalDictionary) watchDictionary(ime);
             Map<String, String> words = current.personalDictionary ? dictionary
@@ -178,23 +184,56 @@ public final class GboardTextExpanderRuntime {
     }
 
     private static boolean isSpacePress(Object event) throws ReflectiveOperationException {
+        Object entry = softPress(event);
+        if (entry == null || binding.code.getInt(entry) != SPACE) return false;
+        // Gboard's Space softkey carries data=" " as its payload.
+        Object payload = binding.payload.get(entry);
+        return payload == null || " ".equals(String.valueOf(payload));
+    }
+
+    /** The single key entry of a soft-key PRESS, or null for anything else. */
+    private static Object softPress(Object event) throws ReflectiveOperationException {
         GboardShiftDeleteEventBinding events = binding;
         if (events == null || events.eventType() != event.getClass()) {
             events = GboardShiftDeleteEventBinding.resolve(event.getClass());
             binding = events;
         }
-        if (events.hardwareEvent.get(event) != null || events.metadata.get(event) == null) {
-            return false;
+        if (events.hardwareEvent.get(event) != null || events.metadata.get(event) == null
+                || !(events.action.get(event) instanceof Enum<?> action)
+                || !"PRESS".equals(action.name())) {
+            return null;
         }
         Object entries = events.entries.get(event);
-        if (entries == null || Array.getLength(entries) != 1) return false;
-        Object entry = Array.get(entries, 0);
-        if (entry == null || events.code.getInt(entry) != SPACE) return false;
-        // Gboard's Space softkey carries data=" " as its payload.
-        Object payload = events.payload.get(entry);
-        return (payload == null || " ".equals(String.valueOf(payload)))
-                && events.action.get(event) instanceof Enum<?> action
-                && "PRESS".equals(action.name());
+        if (entries == null || Array.getLength(entries) != 1) return null;
+        return Array.get(entries, 0);
+    }
+
+    /**
+     * Typing an opening mark such as ( or " while text is selected wraps the selection instead
+     * of replacing it, and keeps the inner text selected so a second mark wraps again (**bold**).
+     */
+    private static boolean wrapSelection(InputMethodService ime, Object event)
+            throws ReflectiveOperationException {
+        Object entry = softPress(event);
+        String close = entry == null ? null
+                : GboardTextExpander.wrapClose(binding.payload.get(entry));
+        InputConnection input = close == null ? null : ime.getCurrentInputConnection();
+        CharSequence selected = input == null ? null : input.getSelectedText(0);
+        if (TextUtils.isEmpty(selected)) return false;
+        String open = String.valueOf(binding.payload.get(entry));
+        ExtractedText extracted = input.getExtractedText(new ExtractedTextRequest(), 0);
+        input.beginBatchEdit();
+        try {
+            input.commitText(open + selected + close, 1);
+            if (extracted != null && extracted.selectionStart >= 0) {
+                int start = extracted.startOffset
+                        + Math.min(extracted.selectionStart, extracted.selectionEnd) + 1;
+                input.setSelection(start, start + selected.length());
+            }
+        } finally {
+            input.endBatchEdit();
+        }
+        return true;
     }
 
     private static boolean expand(InputMethodService ime, Map<String, String> shortcuts,
@@ -365,14 +404,16 @@ public final class GboardTextExpanderRuntime {
         final boolean suggestions;
         final boolean personalDictionary;
         final boolean stripAccents;
+        final boolean wrapSelection;
         final Map<String, String> shortcuts;
 
         Snapshot(boolean enabled, boolean suggestions, boolean personalDictionary,
-                boolean stripAccents, Map<String, String> shortcuts) {
+                boolean stripAccents, boolean wrapSelection, Map<String, String> shortcuts) {
             this.enabled = enabled;
             this.suggestions = suggestions;
             this.personalDictionary = personalDictionary;
             this.stripAccents = stripAccents;
+            this.wrapSelection = wrapSelection;
             this.shortcuts = shortcuts;
         }
 
@@ -381,6 +422,7 @@ public final class GboardTextExpanderRuntime {
                     GboardTextExpanderSettings.suggestions(preferences),
                     GboardTextExpanderSettings.personalDictionary(preferences),
                     GboardTextExpanderSettings.stripAccents(preferences),
+                    GboardTextExpanderSettings.wrapSelection(preferences),
                     Collections.unmodifiableMap(GboardTextExpanderSettings.shortcuts(preferences)));
         }
     }

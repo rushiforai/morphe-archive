@@ -33,6 +33,7 @@ public enum Patch {
     CUSTOMIZE_NAVIGATION_TABS("customize-navigation-tabs", "navigation.NavigationTabs", "navigation.NavigationTabsPage"),
     FIX_VIDEO_CALL_VOLUME("fix-video-call-volume", "call.VideoCallAudioFix"),
     DRIVE_BACKUP_VIA_MICROG("drive-backup-via-microg", "backup."),
+    GOOGLE_MAPS_VIA_MICROG("google-maps-via-microg", "backup.MapsMicroG", "backup.MapsLocationSource"),
     HIDE_BUSINESS_BOX_IN_MESSAGES("hide-business-box-in-messages", "messages.MessagesTab#isBusinessBoxHidden"),
     HIDE_MEDIA_BOX_IN_MESSAGES("hide-media-box-in-messages", "messages.MessagesTab#isMediaBoxHidden"),
     HIDE_OA_ACCOUNTS_IN_MESSAGES("hide-oa-accounts-in-messages", "messages.OfficialAccounts"),
@@ -249,7 +250,10 @@ public enum Patch {
     SMART_AUTO_REPLY("smart-auto-reply", "messages.SmartAutoReply"),
     OFFLINE_CHAT_EXPORTER("offline-chat-exporter", "chat.ChatExporter"),
     CONFIRM_SEND_GUARD("confirm-send-guard", "chat.ConfirmSendGuard"),
-    PER_CONTACT_SOUNDS("per-contact-sounds", "sound.PerContactSounds");
+    PER_CONTACT_SOUNDS("per-contact-sounds", "sound.PerContactSounds"),
+    LOCAL_MESSAGE_REMINDERS("local-message-reminders", "chat.MessageReminders", "chat.ReminderReceiver"),
+    MEDIA_INFO("media-info", "media.MediaInfoInspector"),
+    CHAT_FOCUS_READER("chat-focus-reader", "ui.ChatFocusReader");
 
     static final String EXTENSION_PACKAGE = "app.zaxor.extension.zalo.";
 
@@ -276,7 +280,9 @@ public enum Patch {
      * not extension code. Unlisted extension code is {@link #CORE}.
      */
     static Patch ownerOf(String className, String methodName) {
-        if (className == null || !className.startsWith(EXTENSION_PACKAGE)) return null;
+        if (className == null) return null;
+        if (className.startsWith("app.zaxor.aurora.")) return CORE;
+        if (!className.startsWith(EXTENSION_PACKAGE)) return null;
         Map<String, Patch> index = ownerIndex;
         if (index == null) {
             index = new HashMap<>();

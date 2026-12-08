@@ -26,6 +26,18 @@ public final class SurpriseMeActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        NetflixSettings.init(this);
+        if (!NetflixSettings.isActive(NetflixPatchFeature.HIDDEN_CATEGORIES)) {
+            Toast.makeText(this, NetflixI18n.t(
+                    "Thể loại ẩn đang tắt hoặc đang tạm dừng.",
+                    "Hidden Categories is disabled or paused."), Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        NetflixAppLock.ensureUnlocked(this, this::launchRandomGenreAndFinish);
+    }
+
+    private void launchRandomGenreAndFinish() {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(getAssets().open(ASSET), StandardCharsets.UTF_8))) {
             List<String> ids = new ArrayList<>();

@@ -539,9 +539,17 @@ public final class SpotifyPlaybackExtras {
 
     // ---- 100% Offline Local Listening Statistics ----
 
+    private static long monotonicStatsNowMs() {
+        try {
+            long e = SystemClock.elapsedRealtime();
+            if (e > 0L) return e;
+        } catch (Throwable ignored) {}
+        return System.currentTimeMillis();
+    }
+
     private static void handleListeningStats(Context context, SpotifyEsperanto.PlayerState state) {
         if (state.advertisement) return;
-        long now = System.currentTimeMillis();
+        long now = monotonicStatsNowMs();
         if (activeStatsUid != null && !activeStatsUid.equals(state.trackUid)) {
             long elapsed = Math.min(Math.max(0L, now - activeStatsStartMs), 3_600_000L);
             if (elapsed >= 10_000L) {
@@ -570,6 +578,27 @@ public final class SpotifyPlaybackExtras {
                     .putInt("total_plays", plays)
                     .putLong("total_ms", totalMs)
                     .putInt(hourKey, hourCount);
+            Map<String, ?> all = p.getAll();
+            if (artist != null && !artist.trim().isEmpty()) {
+                String cleanArtist = artist.trim();
+                if (cleanArtist.length() > 100) cleanArtist = cleanArtist.substring(0, 100);
+                String aKey = "artist_" + cleanArtist;
+                ed.putInt(aKey, p.getInt(aKey, 0) + 1);
+                List<Map.Entry<String, Integer>> artistEntries = new ArrayList<>();
+                for (Map.Entry<String, ?> e : all.entrySet()) {
+                    if (e.getKey().startsWith("artist_") && e.getValue() instanceof Integer) {
+                        artistEntries.add(new java.util.AbstractMap.SimpleEntry<>(e.getKey(), (Integer) e.getValue()));
+                    }
+                }
+                if (artistEntries.size() > PRUNE_STATS_THRESHOLD) {
+                    Collections.sort(artistEntries, (a, b) -> Integer.compare(a.getValue(), b.getValue()));
+                    int dropCount = artistEntries.size() - MAX_STATS_TRACKS;
+                    for (int i = 0; i < dropCount; i++) {
+                        String dropKey = artistEntries.get(i).getKey();
+                        if (!aKey.equals(dropKey)) ed.remove(dropKey);
+                    }
+                }
+            }
             if (title != null && !title.isEmpty()) {
                 String label = artist != null && !artist.isEmpty() ? title + " — " + artist : title;
                 if (label.length() > 160) label = label.substring(0, 160);
@@ -577,7 +606,6 @@ public final class SpotifyPlaybackExtras {
                 int newCount = p.getInt(tKey, 0) + 1;
                 ed.putInt(tKey, newCount);
                 // Keep SharedPreferences XML bounded by pruning lowest-count track keys above threshold.
-                Map<String, ?> all = p.getAll();
                 List<Map.Entry<String, Integer>> trackEntries = new ArrayList<>();
                 for (Map.Entry<String, ?> e : all.entrySet()) {
                     if (e.getKey().startsWith("track_") && e.getValue() instanceof Integer) {
@@ -613,14 +641,19 @@ public final class SpotifyPlaybackExtras {
                     peakHour = h;
                 }
             }
-            List<Map.Entry<String, Integer>> top = new ArrayList<>();
+            List<Map.Entry<String, Integer>> topTracks = new ArrayList<>();
+            List<Map.Entry<String, Integer>> topArtists = new ArrayList<>();
             for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
                 if (e.getKey().startsWith("track_") && e.getValue() instanceof Integer) {
-                    top.add(new java.util.AbstractMap.SimpleEntry<>(
+                    topTracks.add(new java.util.AbstractMap.SimpleEntry<>(
                             e.getKey().substring("track_".length()), (Integer) e.getValue()));
+                } else if (e.getKey().startsWith("artist_") && e.getValue() instanceof Integer) {
+                    topArtists.add(new java.util.AbstractMap.SimpleEntry<>(
+                            e.getKey().substring("artist_".length()), (Integer) e.getValue()));
                 }
             }
-            Collections.sort(top, (a, b) -> Integer.compare(b.getValue(), a.getValue()));
+            Collections.sort(topTracks, (a, b) -> Integer.compare(b.getValue(), a.getValue()));
+            Collections.sort(topArtists, (a, b) -> Integer.compare(b.getValue(), a.getValue()));
             StringBuilder sb = new StringBuilder();
             sb.append(SpotifyI18n.t("Total plays: ", "Tổng lượt nghe: ")).append(plays).append('\n');
             sb.append(SpotifyI18n.t("Listening time: ", "Tổng thời lượng: ")).append(mins)
@@ -629,12 +662,20 @@ public final class SpotifyPlaybackExtras {
                 sb.append(SpotifyI18n.t("Peak hour: ", "Khung giờ nghe đỉnh: "))
                         .append(String.format(Locale.US, "%02d:00–%02d:59", peakHour, peakHour)).append('\n');
             }
-            if (!top.isEmpty()) {
-                sb.append('\n').append(SpotifyI18n.t("Top played tracks:", "Top bài nghe nhiều nhất:")).append('\n');
-                int limit = Math.min(10, top.size());
+            if (!topArtists.isEmpty()) {
+                sb.append('\n').append(SpotifyI18n.t("Top played artists:", "Top nghệ sĩ nghe nhiều nhất:")).append('\n');
+                int limit = Math.min(10, topArtists.size());
                 for (int i = 0; i < limit; i++) {
-                    sb.append(i + 1).append(". ").append(top.get(i).getKey())
-                            .append(" (").append(top.get(i).getValue()).append("×)\n");
+                    sb.append(i + 1).append(". ").append(topArtists.get(i).getKey())
+                            .append(" (").append(topArtists.get(i).getValue()).append("×)\n");
+                }
+            }
+            if (!topTracks.isEmpty()) {
+                sb.append('\n').append(SpotifyI18n.t("Top played tracks:", "Top bài nghe nhiều nhất:")).append('\n');
+                int limit = Math.min(10, topTracks.size());
+                for (int i = 0; i < limit; i++) {
+                    sb.append(i + 1).append(". ").append(topTracks.get(i).getKey())
+                            .append(" (").append(topTracks.get(i).getValue()).append("×)\n");
                 }
             }
             return sb.toString().trim();

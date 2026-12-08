@@ -123,6 +123,8 @@ for compiler_jar in "${KOTLIN_COMPILER_JARS[@]}"; do
 done
 for kt_group in "${KT_GROUPS[@]}"; do
     mapfile -t KT_SOURCES < <(find "${kt_group}" -name "*.kt" | sort)
+    printf '%s
+' "${KT_SOURCES[@]}" > "${BUILD_DIR}/kotlin-sources.txt"
     echo "  ${kt_group} (${#KT_SOURCES[@]} files)"
     # Write sources to an argument file to avoid the Windows command-line length
     # limit when a group contains hundreds of Kotlin files.

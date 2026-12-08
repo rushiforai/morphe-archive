@@ -42,7 +42,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val unlockPremiumInCleanXPatch = patch(
     name = "Unlock premium",
-    description = "Grants the local premium state the app reads for its paywall and gated features (deleting photos, videos, apps, contacts and emails, swipe clean, video compression).",
+    description = "Unlocks premium features locally, including swipe clean, video compression, and photo, video, app, contact, and email cleanup.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CLEANX)

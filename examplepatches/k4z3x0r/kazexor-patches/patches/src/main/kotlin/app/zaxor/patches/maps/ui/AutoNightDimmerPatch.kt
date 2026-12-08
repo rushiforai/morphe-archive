@@ -15,7 +15,7 @@ val autoNightDimmerPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
-    dependsOn(sharedExtensionPatch, applicationStartHookPatch, activityContextHookPatch, screenComfortPatch)
+    dependsOn(sharedExtensionPatch, applicationStartHookPatch, activityContextHookPatch, screenComfortPatch, app.zaxor.patches.maps.ui.customization.customizationScreenPatch)
 
     execute {
         markZaxorPatched("autoNightDimmerPatched")

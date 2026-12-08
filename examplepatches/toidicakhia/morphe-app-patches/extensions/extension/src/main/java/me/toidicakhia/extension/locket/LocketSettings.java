@@ -3,6 +3,8 @@ package me.toidicakhia.extension.locket;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
 /** Persistent switches for the Locket Extra menu. */
 public final class LocketSettings {
 
@@ -66,6 +68,7 @@ public final class LocketSettings {
     public static void init(Context context) {
         Context application = context.getApplicationContext();
         appContext = application != null ? application : context;
+        LocketLogger.init(appContext);
     }
 
     /** Application context used by extension hooks that have no activity. */

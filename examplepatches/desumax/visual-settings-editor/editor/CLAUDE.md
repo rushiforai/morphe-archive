@@ -1,6 +1,6 @@
 # Visual editor: working rules
 
-- **Every bug Max reports gets a regression check**: `tools/regress/regress.js` for behaviour,
+- **Every bug Max reports gets a regression check**: `tools/regress/checks/` for behaviour,
   `tools/animcheck/probe.js` rules for animation and layout. Confirm it fails on the old code and
   passes on the fix (see tools/regress/README.md).
 - **Tests**: Max's standing rule is to skip tests unless he asks, with one exception: a "fix it

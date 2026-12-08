@@ -43,6 +43,7 @@ val commentEmojiReplyPatch =
                     section = POSTS,
                     title = "Emoji reply on long-press",
                     summary = "Press and hold a comment to reply with an emoji. The emoji is posted right away; some communities remove very short replies.",
+                    aiHint = "React quickly to comments by holding them down to send an icon",
                     default = true,
                 ),
             )

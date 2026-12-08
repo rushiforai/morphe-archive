@@ -1,5 +1,7 @@
 package dev.jason.gboardpatches.extension.webclipboard;
 
+import dev.jason.gboardpatches.extension.prefs.SecretBox;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -78,14 +80,16 @@ public final class WebClipboardPreferences {
         }
 
         Object rawLoopbackToken = preferences.getAll().get(PREF_KEY_LOOPBACK_INGRESS_TOKEN);
-        String loopbackIngressToken =
-                rawLoopbackToken instanceof String token && isUsableLoopbackIngressToken(token)
-                        ? token
-                        : nextLoopbackIngressToken();
+        String storedLoopbackToken = rawLoopbackToken instanceof String
+                ? SecretBox.decrypt((String) rawLoopbackToken) : null;
+        String loopbackIngressToken = isUsableLoopbackIngressToken(storedLoopbackToken)
+                ? storedLoopbackToken
+                : nextLoopbackIngressToken();
         if (!(rawLoopbackToken instanceof String)
-                || !loopbackIngressToken.equals(rawLoopbackToken)) {
+                || !loopbackIngressToken.equals(storedLoopbackToken)) {
             editor = ensureEditor(editor, preferences);
-            editor.putString(PREF_KEY_LOOPBACK_INGRESS_TOKEN, loopbackIngressToken);
+            editor.putString(PREF_KEY_LOOPBACK_INGRESS_TOKEN,
+                    SecretBox.encrypt(loopbackIngressToken));
         }
 
         if (editor != null) {
@@ -214,7 +218,9 @@ public final class WebClipboardPreferences {
             return DEFAULT_LOOPBACK_INGRESS_TOKEN;
         }
         Object rawToken = preferences.getAll().get(PREF_KEY_LOOPBACK_INGRESS_TOKEN);
-        if (rawToken instanceof String token && isUsableLoopbackIngressToken(token)) {
+        String token = rawToken instanceof String
+                ? SecretBox.decrypt((String) rawToken) : null;
+        if (isUsableLoopbackIngressToken(token)) {
             return token;
         }
         return DEFAULT_LOOPBACK_INGRESS_TOKEN;
@@ -227,7 +233,9 @@ public final class WebClipboardPreferences {
         String sanitized = isUsableLoopbackIngressToken(token)
                 ? token
                 : nextLoopbackIngressToken();
-        preferences.edit().putString(PREF_KEY_LOOPBACK_INGRESS_TOKEN, sanitized).commit();
+        preferences.edit()
+                .putString(PREF_KEY_LOOPBACK_INGRESS_TOKEN, SecretBox.encrypt(sanitized))
+                .commit();
     }
 
     public static int sanitizePort(int port) {

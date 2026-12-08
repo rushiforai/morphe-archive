@@ -10,7 +10,7 @@
 // nav.go(state) where each motion starts and ends.
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { searching } from "./list.js";
+import { searching } from "./list-search.js";
 
 // Where the page is
 const NAV_STATES = {

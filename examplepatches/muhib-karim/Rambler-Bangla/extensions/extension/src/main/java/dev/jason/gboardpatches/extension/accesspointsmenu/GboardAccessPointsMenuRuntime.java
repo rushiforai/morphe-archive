@@ -52,11 +52,14 @@ public final class GboardAccessPointsMenuRuntime {
         try {
             String key = GboardAccessPointsMenuSettings.PREF_KEY_ENABLED;
             if (!preferences.contains(key)) return GboardAccessPointsMenuSettings.DEFAULT_ENABLED;
-            Object raw = preferences.getAll().get(key);
-            if (raw instanceof Boolean) return (Boolean) raw;
-            if (raw instanceof String && "true".equalsIgnoreCase((String) raw)) return true;
-            if (raw instanceof String && "false".equalsIgnoreCase((String) raw)) return false;
-            return null;
+            try {
+                return preferences.getBoolean(key, GboardAccessPointsMenuSettings.DEFAULT_ENABLED);
+            } catch (ClassCastException wrongType) {
+                String raw = preferences.getString(key, null);
+                if ("true".equalsIgnoreCase(raw)) return true;
+                if ("false".equalsIgnoreCase(raw)) return false;
+                return null;
+            }
         } catch (Throwable ignored) { return null; }
     }
 

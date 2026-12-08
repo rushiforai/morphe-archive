@@ -1,8 +1,11 @@
 package app.zaxor.extension.instagram;
 
+import android.view.View;
+
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,17 +32,59 @@ public final class InstagramNetworkAndFeedHelpers {
     };
 
     // Verified real Pando LiveTreeJNI field hashCodes in Instagram 457.0.0.55.73 (Java String.hashCode())
-    private static final int HASH_IS_PAID_PARTNERSHIP = "is_paid_partnership".hashCode();                  // 933367942
     private static final int HASH_LIKE_AND_VIEW_COUNTS_DISABLED = "like_and_view_counts_disabled".hashCode(); // -1301662067
     private static final int HASH_HIDE_LIKE_AND_VIEW_COUNTS = "hide_like_and_view_counts".hashCode();       // -1679589397
-    private static final int HASH_IS_AI_GENERATED = "is_ai_generated".hashCode();                           // -2001199315
-    private static final int HASH_GEN_AI_DETECTION_METHOD = "gen_ai_detection_method".hashCode();           // -1145007197
-    private static final int HASH_SHOULD_READ_ATTRIBUTION_LABEL = "should_read_attribution_label".hashCode();
     private static final int HASH_CAN_REPOST = "can_repost".hashCode();                                     // -1294833502
     private static final int HASH_CAN_VIEWER_RESHARE = "can_viewer_reshare".hashCode();                     // 1051141294
     private static final int HASH_ENABLE_MEDIA_NOTES_PRODUCTION = "enable_media_notes_production".hashCode();
 
     private InstagramNetworkAndFeedHelpers() {
+    }
+
+    // ── 0. Patch-Filled Pando & Model Bridges (Zero Reflection) ────────────────
+
+    public static Object feedItemMedia(Object item) {
+        return null;
+    }
+
+    public static String feedItemKindName(Object item) {
+        return null;
+    }
+
+    public static boolean mediaHasAdDetails(Object media) {
+        return false;
+    }
+
+    public static Object reelsItemMedia(Object reelsItem) {
+        return null;
+    }
+
+    public static Boolean mediaIsPaidPartnership(Object media) {
+        return null;
+    }
+
+    public static String mediaBoostedStatus(Object media) {
+        return null;
+    }
+
+    public static Object mediaAiLabelInfo(Object media) {
+        return null;
+    }
+
+    public static Boolean aiLabelReads(Object labelInfo) {
+        return null;
+    }
+
+    public static String aiLabelText(Object labelInfo) {
+        return null;
+    }
+
+    public static String trayItemKindName(Object trayItem) {
+        return null;
+    }
+
+    public static Object trayCacheEntryItem(Object entry) {
+        return null;
     }
 
     // ── 1. Unified TigonServiceLayer.startRequest Gate ─────────────────────────
@@ -89,8 +134,8 @@ public final class InstagramNetworkAndFeedHelpers {
                 return true;
             }
         }
-        if (InstagramPrivacyAndDmHelpers.isDmSeenHidden()) {
-            if (lowerPath.contains("direct_v2/threads") && lowerPath.contains("/seen")) {
+        if (lowerPath.contains("direct_v2/threads") && lowerPath.contains("/seen")) {
+            if (InstagramPrivacyAndDmHelpers.isDmSeenHiddenForNetwork()) {
                 return true;
             }
         }
@@ -112,8 +157,7 @@ public final class InstagramNetworkAndFeedHelpers {
             }
         }
         if (InstagramSettings.isActive(InstagramPatchFeature.MAKE_EPHEMERAL_PERMANENT)) {
-            if (lowerPath.contains("direct_v2/visual_threads")
-                    && (lowerPath.contains("item_seen") || lowerPath.contains("expire") || lowerPath.contains("replay"))) {
+            if (lowerPath.contains("direct_v2/visual_threads") && lowerPath.contains("expire")) {
                 return true;
             }
         }
@@ -173,6 +217,12 @@ public final class InstagramNetworkAndFeedHelpers {
         }
         if (InstagramSettings.isActive(InstagramPatchFeature.DISABLE_HIGHLIGHTS)) {
             if (lowerPath.contains("/highlights/") && lowerPath.contains("highlights_tray")) {
+                return true;
+            }
+        }
+        if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_PROFILE_SUGGESTED_ACCOUNTS)) {
+            if (lowerPath.contains("/api/v1/discover/chaining") || lowerPath.contains("profile_chaining")
+                    || lowerPath.contains("chaining_upsell")) {
                 return true;
             }
         }
@@ -351,6 +401,259 @@ public final class InstagramNetworkAndFeedHelpers {
         return item;
     }
 
+    public static boolean isMediaPaidPartnership(Object media) {
+        if (media == null) {
+            return false;
+        }
+        try {
+            if (Boolean.TRUE.equals(mediaIsPaidPartnership(media))) {
+                return true;
+            }
+            String boosted = mediaBoostedStatus(media);
+            if (boosted != null) {
+                String low = boosted.trim().toLowerCase(Locale.US);
+                if (!low.isEmpty() && !"not_boosted".equals(low) && !"none".equals(low)
+                        && !"unavailable".equals(low) && !"not_eligible".equals(low)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static boolean isMediaAiLabeled(Object media) {
+        if (media == null) {
+            return false;
+        }
+        try {
+            Object info = mediaAiLabelInfo(media);
+            if (info == null) {
+                return false;
+            }
+            if (Boolean.TRUE.equals(aiLabelReads(info))) {
+                String txt = aiLabelText(info);
+                return txt != null && !txt.trim().isEmpty();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * Filters parsed FeedItem units across Home, Explore chains, and contextual feeds:
+     * drops sponsored posts, ad pivots, Meta AI feed units, paid partnerships, and AI-labeled posts.
+     */
+    public static Object filterParsedFeedItem(Object item) {
+        if (item == null || InstagramSettings.isMasterPaused()) {
+            return item;
+        }
+        try {
+            String kind = feedItemKindName(item);
+            if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_FEED_ADS)) {
+                if ("INTENT_AWARE_AD_PIVOT".equals(kind) || "STAND_ALONE_MULTI_AD_PIVOT".equals(kind)) {
+                    InstagramSettings.recordAdBlocked();
+                    return null;
+                }
+            }
+            if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_META_AI)) {
+                if ("VIBES_IN_FEED_UNIT".equals(kind)
+                        || "HATCH_IMMERSIVE_IN_FEED_UNIT".equals(kind)
+                        || "MEMU_IN_FEED_UNIT".equals(kind)) {
+                    InstagramSettings.recordAdBlocked();
+                    return null;
+                }
+            }
+            Object media = feedItemMedia(item);
+            if (media != null) {
+                if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_FEED_ADS) && mediaHasAdDetails(media)) {
+                    InstagramSettings.recordAdBlocked();
+                    return null;
+                }
+                if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_PAID_PARTNERSHIPS)
+                        && isMediaPaidPartnership(media)) {
+                    InstagramSettings.recordAdBlocked();
+                    return null;
+                }
+                if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_AI_LABELED_CONTENT)
+                        && isMediaAiLabeled(media)) {
+                    InstagramSettings.recordAdBlocked();
+                    return null;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return item;
+    }
+
+    private static boolean isAlgorithmicReelsModule(String moduleName) {
+        if (moduleName == null || moduleName.isEmpty()) {
+            return true;
+        }
+        String low = moduleName.toLowerCase(Locale.US);
+        // Keep Reels the user deliberately opened from DMs, profiles, saved, or search results
+        if (low.contains("direct") || low.contains("profile") || low.contains("saved")
+                || low.contains("collection") || low.contains("hashtag") || low.contains("audio_page")
+                || low.contains("single") || low.contains("deep_link")) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Filters Reels viewer pages (clips_delivery_prefetch) for Paid Partnerships and AI-Labeled Reels
+     * while preserving Reels opened directly from DMs/profiles and never returning an empty page.
+     */
+    @SuppressWarnings("unchecked")
+    public static List filterReelsPage(List items, String moduleName) {
+        if (items == null || items.isEmpty() || InstagramSettings.isMasterPaused()) {
+            return items;
+        }
+        boolean dropPaid = InstagramSettings.isActive(InstagramPatchFeature.HIDE_PAID_PARTNERSHIPS);
+        boolean dropAi = InstagramSettings.isActive(InstagramPatchFeature.HIDE_AI_LABELED_CONTENT);
+        if (!dropPaid && !dropAi) {
+            return items;
+        }
+        if (!isAlgorithmicReelsModule(moduleName)) {
+            return items;
+        }
+        try {
+            ArrayList<Object> kept = new ArrayList<>(items.size());
+            boolean droppedAny = false;
+            for (Object entry : items) {
+                Object media = reelsItemMedia(entry);
+                if (media != null) {
+                    if (dropPaid && isMediaPaidPartnership(media)) {
+                        droppedAny = true;
+                        InstagramSettings.recordAdBlocked();
+                        continue;
+                    }
+                    if (dropAi && isMediaAiLabeled(media)) {
+                        droppedAny = true;
+                        InstagramSettings.recordAdBlocked();
+                        continue;
+                    }
+                }
+                kept.add(entry);
+            }
+            if (!droppedAny || kept.isEmpty()) {
+                // Never return an empty page if every item matched so pagination doesn't stall
+                return items;
+            }
+            return kept;
+        } catch (Throwable ignored) {
+            return items;
+        }
+    }
+
+    public static boolean filterCommentAdsFlag(boolean original) {
+        if (original && InstagramSettings.isActive(InstagramPatchFeature.HIDE_FEED_ADS)) {
+            InstagramSettings.recordAdBlocked();
+            return false;
+        }
+        return original;
+    }
+
+    public static String filterCommentCardType(String original) {
+        if (original != null && InstagramSettings.isActive(InstagramPatchFeature.HIDE_FEED_ADS)) {
+            InstagramSettings.recordAdBlocked();
+            return null;
+        }
+        return original;
+    }
+
+    public static String filterHomeBarMetaAiButton(String buttonName) {
+        if (buttonName == null || !InstagramSettings.isActive(InstagramPatchFeature.HIDE_META_AI)) {
+            return buttonName;
+        }
+        if ("meta_ai".equals(buttonName) || "hatch".equals(buttonName)) {
+            InstagramSettings.recordAdBlocked();
+            return null;
+        }
+        return buttonName;
+    }
+
+    public static View filterMetaAiFollowUpView(View view) {
+        if (view != null && InstagramSettings.isActive(InstagramPatchFeature.HIDE_META_AI)) {
+            return null;
+        }
+        return view;
+    }
+
+    // ── 3b. Stories Tray & Suggested Stories Filters (Zero Empty Shimmers) ─────
+
+    public static boolean shouldHideStoriesTray() {
+        if (InstagramSettings.isMasterPaused()) {
+            return false;
+        }
+        return InstagramSettings.isActive(InstagramPatchFeature.HIDE_STORIES_TRAY)
+                || InstagramSettings.isActive(InstagramPatchFeature.CHAT_ONLY_MODE);
+    }
+
+    private static boolean isSuggestedTrayKind(String kind) {
+        return "SUGGESTED_USER".equals(kind)
+                || "SUGGESTED_USER_REEL".equals(kind)
+                || "SUGGESTED_CREATOR_REEL".equals(kind);
+    }
+
+    public static Object filterStoriesTrayItem(Object item) {
+        if (item == null || InstagramSettings.isMasterPaused()) {
+            return item;
+        }
+        if (shouldHideStoriesTray()) {
+            return null;
+        }
+        if (InstagramSettings.isActive(InstagramPatchFeature.HIDE_SUGGESTED_STORIES)) {
+            try {
+                if (isSuggestedTrayKind(trayItemKindName(item))) {
+                    InstagramSettings.recordAdBlocked();
+                    return null;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return item;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static ArrayList filterStoriesTrayRemaining(ArrayList ids) {
+        if (ids == null || ids.isEmpty() || InstagramSettings.isMasterPaused()) {
+            return ids;
+        }
+        if (shouldHideStoriesTray()) {
+            return new ArrayList();
+        }
+        return ids;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List filterStoredStoriesTray(List entries) {
+        if (entries == null || entries.isEmpty() || InstagramSettings.isMasterPaused()) {
+            return entries;
+        }
+        if (shouldHideStoriesTray()) {
+            return new ArrayList<>();
+        }
+        if (!InstagramSettings.isActive(InstagramPatchFeature.HIDE_SUGGESTED_STORIES)) {
+            return entries;
+        }
+        try {
+            ArrayList<Object> kept = new ArrayList<>(entries.size());
+            boolean dropped = false;
+            for (Object e : entries) {
+                Object item = trayCacheEntryItem(e);
+                if (item != null && isSuggestedTrayKind(trayItemKindName(item))) {
+                    dropped = true;
+                    continue;
+                }
+                kept.add(e);
+            }
+            return dropped ? kept : entries;
+        } catch (Throwable ignored) {
+            return entries;
+        }
+    }
+
     public static boolean shouldHideExploreGrid(Object sections) {
         if (InstagramSettings.isMasterPaused()) {
             return false;
@@ -397,6 +700,10 @@ public final class InstagramNetworkAndFeedHelpers {
 
     public static boolean shouldKeepProfileHighlights() {
         return !InstagramSettings.isActive(InstagramPatchFeature.DISABLE_HIGHLIGHTS);
+    }
+
+    public static boolean shouldKeepProfileSuggestedAccounts() {
+        return !InstagramSettings.isActive(InstagramPatchFeature.HIDE_PROFILE_SUGGESTED_ACCOUNTS);
     }
 
     public static boolean shouldSkipRecentSearchSave() {
@@ -494,18 +801,6 @@ public final class InstagramNetworkAndFeedHelpers {
         if (original == null || !original) {
             return original;
         }
-        if (hashCode == HASH_IS_PAID_PARTNERSHIP
-                && InstagramSettings.isActive(InstagramPatchFeature.HIDE_PAID_PARTNERSHIPS)) {
-            InstagramSettings.recordAdBlocked();
-            return Boolean.FALSE;
-        }
-        if ((hashCode == HASH_IS_AI_GENERATED
-                || hashCode == HASH_GEN_AI_DETECTION_METHOD
-                || hashCode == HASH_SHOULD_READ_ATTRIBUTION_LABEL)
-                && InstagramSettings.isActive(InstagramPatchFeature.HIDE_AI_LABELED_CONTENT)) {
-            InstagramSettings.recordAdBlocked();
-            return Boolean.FALSE;
-        }
         if ((hashCode == HASH_CAN_REPOST
                 || hashCode == HASH_CAN_VIEWER_RESHARE
                 || hashCode == HASH_ENABLE_MEDIA_NOTES_PRODUCTION)
@@ -527,5 +822,61 @@ public final class InstagramNetworkAndFeedHelpers {
 
     public static boolean shouldHideComments() {
         return InstagramSettings.isActive(InstagramPatchFeature.HIDE_COMMENTS_EVERYWHERE);
+    }
+
+    // ── 10. Wave 4: Skip Collections Tray & Keep Place in Home ─────────────────
+
+    public static boolean shouldSkipCollectionsTray() {
+        try {
+            return InstagramSettings.isActive(InstagramPatchFeature.SKIP_COLLECTIONS_TRAY);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static long filterHomeTimeAway(long awayMs) {
+        try {
+            return InstagramSettings.isActive(InstagramPatchFeature.KEEP_HOME_SCROLL_PLACE) ? 0L : awayMs;
+        } catch (Throwable ignored) {
+            return awayMs;
+        }
+    }
+
+    public static Object filterHomeReloadDecision(Object decision, Object nothingToDo) {
+        try {
+            if (decision == nothingToDo || !InstagramSettings.isActive(InstagramPatchFeature.KEEP_HOME_SCROLL_PLACE)) {
+                return decision;
+            }
+            return nothingToDo;
+        } catch (Throwable ignored) {
+            return decision;
+        }
+    }
+
+    public static boolean shouldSkipHomeBackgroundReload() {
+        try {
+            return InstagramSettings.isActive(InstagramPatchFeature.KEEP_HOME_SCROLL_PLACE);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean shouldSkipHomeAppReset() {
+        try {
+            return InstagramSettings.isActive(InstagramPatchFeature.KEEP_HOME_SCROLL_PLACE);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static Object filterHomeAppResetPlan(Object plan) {
+        try {
+            if (plan == null || !InstagramSettings.isActive(InstagramPatchFeature.KEEP_HOME_SCROLL_PLACE)) {
+                return plan;
+            }
+            return null;
+        } catch (Throwable ignored) {
+            return plan;
+        }
     }
 }

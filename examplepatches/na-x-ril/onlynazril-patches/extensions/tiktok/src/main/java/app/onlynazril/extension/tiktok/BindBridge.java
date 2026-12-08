@@ -30,6 +30,15 @@ public final class BindBridge {
     private static final ThreadLocal<String> CURRENT_SURFACE = new ThreadLocal<>();
     private static final long SURFACE_WINDOW_MS = 200L;
 
+    /**
+     * One handler for the process. A bind happened per item, and each one built a Handler, a
+     * Looper lookup and a Message just to clear a ThreadLocal 200 ms later.
+     */
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** The pending clear, so a new bind replaces the old one instead of queueing another. */
+    private static final Runnable CLEAR = () -> CURRENT_SURFACE.remove();
+
     private static boolean announcedFeed;
     private static int bindLogs = 60;
 
@@ -58,14 +67,16 @@ public final class BindBridge {
         markSurface(Surfaces.FEED);
         captureItem(videoItemParams);
         // One line per bind: the same item bound twice in a row is what a re-render is, and this is
-        // the only place it can be seen.
-        if (bindLogs-- > 0) {
-            Object aweme = Reflect.property(videoItemParams, "getAweme", "mAweme");
-            Object author = Reflect.property(aweme, "getAuthor", "author");
-            Debug.print("feed bind @" + RegionSource.handleOf(author)
-                    + " aid=" + Reflect.string(aweme, "getAid", "aid")
-                    + " pos=" + Reflect.property(videoItemParams, "getCurrentPosition", "currentPosition") + Debug.by(4));
-        }
+        // the only place it can be seen. The reads behind it are reflection, so they are skipped
+        // once the budget is spent rather than built and then dropped by the log.
+        if (bindLogs <= 0) return;
+        bindLogs--;
+        Object aweme = Reflect.property(videoItemParams, "getAweme", "mAweme");
+        Object author = Reflect.property(aweme, "getAuthor", "author");
+        Debug.print("feed bind @" + RegionSource.handleOf(author)
+                + " aid=" + Reflect.string(aweme, "getAid", "aid")
+                + " pos=" + Reflect.property(videoItemParams, "getCurrentPosition", "currentPosition")
+                + Debug.by(4));
     }
 
     /** Secondary capture: any other place that touches the item's region. */
@@ -104,9 +115,10 @@ public final class BindBridge {
     private static void markSurface(String surface) {
         CURRENT_SURFACE.set(surface);
         try {
-            new Handler(Looper.getMainLooper())
-                    .postDelayed(() -> CURRENT_SURFACE.remove(), SURFACE_WINDOW_MS);
+            MAIN.removeCallbacks(CLEAR);
+            MAIN.postDelayed(CLEAR, SURFACE_WINDOW_MS);
         } catch (Throwable ignored) {
+            // A bind before the main looper exists leaves the marker to the next bind.
         }
     }
 }

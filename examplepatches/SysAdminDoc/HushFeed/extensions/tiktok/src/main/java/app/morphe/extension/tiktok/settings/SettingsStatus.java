@@ -159,6 +159,18 @@ public class SettingsStatus {
     public static void enableLiteClearDisplay() {
         liteClearDisplayEnabled = true;
     }
+    /** Feed tab navigation hooked TikTok Lite's top and bottom tab lists (#629). */
+    public static boolean liteFeedTabsEnabled = false;
+
+    public static void enableLiteFeedTabs() {
+        liteFeedTabsEnabled = true;
+    }
+    /** Hide video overlays reaches TikTok Lite's feed cells (#628): the right column, caption and related search. */
+    public static boolean liteFeedOverlaysEnabled = false;
+
+    public static void enableLiteFeedOverlays() {
+        liteFeedOverlaysEnabled = true;
+    }
     public static boolean inboxFilterEnabled = false;
     public static boolean inboxFilterTabsEnabled = false;
     public static boolean messageSearchRebuildEnabled = false;
@@ -839,6 +851,13 @@ public class SettingsStatus {
         hideCommentEggsEnabled = true;
     }
 
+    /** Hide TikTok's sticker sets found the sticker panel's curated sets section and hooked it. */
+    public static boolean hideTikTokStickerSetsEnabled = false;
+
+    public static void enableHideTikTokStickerSets() {
+        hideTikTokStickerSetsEnabled = true;
+    }
+
     public static void enableCommentSortControls() {
         commentSortControlsEnabled = true;
     }
@@ -1060,6 +1079,13 @@ public class SettingsStatus {
 
     public static void enableGroupChatBanner() {
         groupChatBannerEnabled = true;
+    }
+
+    /** Hide inbox items found the email sign-up banner's resume on this build and hooked it. */
+    public static boolean inboxEmailBannerEnabled = false;
+
+    public static void enableInboxEmailBanner() {
+        inboxEmailBannerEnabled = true;
     }
 
     /** Hide inbox items found the stories tray's On this day cell on this build and hooked its bind. */

@@ -17,13 +17,12 @@ const big7 = (i, t, extra = "", h = "height:38px") => `<div><div class="th7" sty
 // A menu row's words wrap onto a second line when the phone is too narrow for them, as Android menus do:
 // on one line they ran out past the phone's edge and were cut mid-word ("Allow ads on this cha").
 const item7 = (icon, t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ico7(icon)}<span style="min-width:0;overflow-wrap:break-word">${t}</span></div>`;
-// (.pl7: the words sit in the middle of the pill, by their letters, not their line box; Max, Dec 2: the filter bars)
+// (.pl7: the words sit in the middle of the pill, by their letters, not their line box; the filter bars)
 const chip7 = (t, hi) => `<span class="pl7" style="flex:none;padding:2px 5px;border-radius:5px;background:${hi ? "#f1f1f1" : "#272727"};color:${hi ? "#0f0f0f" : "#ddd"};font-size:6px">${t}</span>`;
 const chips7 = (list) => `<div style="display:flex;gap:3px;overflow:hidden">${list.map((t, i) => chip7(t, i === 0)).join("")}</div>`;
 const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
 // A Short filling the phone: video, its channel line at the bottom and the action column on the right.
-// Messages on it go in the free middle (SHORT_PILL), never over the channel line at the bottom.
-const SHORT_PILL = "44%";
+// Messages on it go in the free middle, never over the channel line at the bottom.
 // A swipe to the next Short (shared): the one on screen slides up while the next slides in under the
 // finger, together, as in the app. The next one used to pop in only after the screen had gone black,
 // which read as the picture being replaced. What belongs to a Short (its speed readout, a LIVE badge)
@@ -50,8 +49,8 @@ function x7(dev, el) {
   dev.insertAdjacentHTML("beforeend", `<div class="x7" style="left:${r.left + r.width / 2 - s / 2 - 3}px;top:${r.top + r.height / 2 - s / 2 - 3}px;width:${s}px;height:${s}px">${ico7("close", s, "#ff0033")}</div>`);
   return dev.lastElementChild;
 }
-// the X blinks once it is in, so the eye finds it (Max, Dec 2: Series in navigation bar, Hide side), and keeps
-// blinking until the round ends (Max, Dec 2: Search comments; the next round draws the phones again)
+// the X blinks once it is in, so the eye finds it (Series in navigation bar, Hide side), and keeps
+// blinking until the round ends (Search comments; the next round draws the phones again)
 const flashX7 = x => x && x.animate([{ opacity: 1 }, { opacity: .15, offset: .5 }, { opacity: 1 }], { duration: 460 * scStretch, delay: 320, iterations: Infinity, easing: "ease-in-out" });
 function clock7(dev, label) {
   dev.insertAdjacentHTML("beforeend", `<div class="clock7"><div class="face"><i class="h"></i><i class="m"></i></div><span>${label}</span></div>`);
@@ -60,7 +59,7 @@ function clock7(dev, label) {
 function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "toggle" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
 // The finger goes to a part of the phone (its middle, or a point inside it given as fractions).
 // A part's flash (flash7: two pulses of a blue ring) settles as the finger is sent to it: the second pulse landed
-// with the tap and read as a double tap (Max, Dec 1: Download post images).
+// with the tap and read as a double tap (Download post images).
 function calmFlash(el) {
   const dev = el.closest(".dev"); if (!dev) return;
   dev.querySelectorAll("*").forEach(x => {
@@ -83,11 +82,11 @@ function fingerOn(dev, f, el, fx = .5, fy = .5, ms = 0) {
   fingerTo(f, (r.left - d.left + r.width * fx) / k - dev.clientLeft, (r.top - d.top + r.height * fy) / k - dev.clientTop, ms);
 }
 // Every "mark, then remove" story (a part of the page outlined in red, then folded away) runs on one
-// clock, so all of them change speed together (Max, Nov 24: 30% faster than the 350 / 1050 / 1700 ms
+// clock, so all of them change speed together (30% faster than the 350 / 1050 / 1700 ms
 // they had). The fold itself is .tgt7's transition (motion.css), sped up the same way.
 // A part that fills the phone up to its edges (a scrim, a gradient) has its red outline drawn inside
 // itself: drawn outside, the phone cut off all but one side, which read as a stray red line across the
-// video (Max, Nov 25: Tap and hold gradient).
+// video (Tap and hold gradient).
 function atEdges7(e) {
   const d = e.closest(".dev"); if (!d) return false;
   const r = e.getBoundingClientRect(), o = d.getBoundingClientRect(), s = o.width / (d.offsetWidth || 1), c = d.clientLeft * s, k = 2.5 * s;
@@ -95,7 +94,7 @@ function atEdges7(e) {
 }
 // No wait before a part goes, as the main preview hides a part on a toggle (select.js unghost: it folds away at once
 // while its outline fades): the outline comes on with the phone and the part starts folding a frame later, in every
-// outline-then-remove story (Max, Dec 2: Channel tab filter, "why is there a delay at all? remove it, this is not how
+// outline-then-remove story (Channel tab filter, "why is there a delay at all? remove it, this is not how
 // other UI element toggles work in other screens. copy the behaviour"; it was 150 / 450 ms, before that 245 / 735)
 const MARK_T = { mark: 0, gone: 40, unmark: 360 };
 function markGone(targets, remove, o = {}) {
@@ -121,7 +120,7 @@ function hidePage(sec, key, sit, page, o = {}) {
 }
 const feed7 = (inner, title = "YouTube") => top7(title) + chips7(["All", "Music", "Live", "Gaming"]) + inner;
 const search7 = (q, inner) => `<div style="display:flex;gap:4px;align-items:center">${ico7("back")}<div style="flex:1;min-width:0;height:11px;border-radius:6px;background:#272727;font-size:6.5px;line-height:11px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${q}</div>${ico7("mic")}</div>` + inner;
-const you7 = (inner) => top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]}"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari · View channel</div></div></div>` + inner;
+const you7 = (inner) => top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari · View channel</div></div></div>` + inner;
 const player7 = (i = 3, inner = "") => `<div class="plv7" style="height:52px;border-radius:2px;background:${ART[i]};position:relative;margin:-6px -6px 0">${inner}</div>`;
 const chat7 = (rows) => rows.map(([c, n, t]) => `<div style="display:flex;gap:3px;font-size:6px;line-height:1.3"><span style="width:7px;height:7px;border-radius:50%;background:${AV[c]};flex:none"></span><span><b style="color:#aaa">${n}</b> ${t}</span></div>`).join("");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
@@ -129,11 +128,11 @@ const chat7 = (rows) => rows.map(([c, n, t]) => `<div style="display:flex;gap:3p
 export { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, short7, nav7, sheetRows, x7, flashX7, clock7,
   check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 };
 expose({ ico7: () => ico7, top7: () => top7, row7: () => row7, big7: () => big7, item7: () => item7, chip7: () => chip7,
-  chips7: () => chips7, tgt7: () => tgt7, SHORT_PILL: () => SHORT_PILL, swipeShort7: () => swipeShort7,
-  short7: () => short7, nav7: () => nav7, sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7,
-  clock7: () => clock7, check7: () => check7, calmFlash: () => calmFlash, fingerOn: () => fingerOn,
-  atEdges7: () => atEdges7, MARK_T: () => MARK_T, markGone: () => markGone, hidePage: () => hidePage,
-  feed7: () => feed7, search7: () => search7, you7: () => you7, player7: () => player7, chat7: () => chat7 },
+  chips7: () => chips7, tgt7: () => tgt7, swipeShort7: () => swipeShort7, short7: () => short7, nav7: () => nav7,
+  sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7, clock7: () => clock7, check7: () => check7,
+  calmFlash: () => calmFlash, fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T,
+  markGone: () => markGone, hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7,
+  player7: () => player7, chat7: () => chat7 },
   { swipeShort7: v => (swipeShort7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v), check7: v => (check7 = v),
   calmFlash: v => (calmFlash = v), fingerOn: v => (fingerOn = v), atEdges7: v => (atEdges7 = v),
   markGone: v => (markGone = v), hidePage: v => (hidePage = v) });

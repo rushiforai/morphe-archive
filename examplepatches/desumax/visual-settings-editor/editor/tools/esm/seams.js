@@ -38,6 +38,7 @@ const setterOf = n => TAKEN[n] || "set" + n[0].toUpperCase() + n.slice(1);
 const edits = {}; // file -> [{ start, end, text }]
 const add = (f, start, end, text) => (edits[f] = edits[f] || []).push({ start, end, text });
 const need = {}; // owner file -> Set of names that need a setter or a hook
+const have = {}; // owner file -> Set of names whose setter is there already
 const parents = new Map();
 for (const { ast } of parsed) estraverse.traverse(ast, { enter(node, parent) { parents.set(node, parent); }, fallback: "iteration" });
 const codeOf = f => parsed.find(p => p.f === f).code;
@@ -51,7 +52,9 @@ for (const { file, name, owner, ref } of refs) {
     continue;
   }
   const set = setterOf(name);
-  if (decl[set]) throw new Error(`${set} already exists (${decl[set]})`);
+  // a setter made by an earlier run (the writer was in the same file then) is used as it is
+  if (decl[set] && !(decl[set] === owner && new RegExp(`function ${set}\\(v\\) \\{ return \\(${name} = v\\); \\}`).test(codeOf(owner)))) throw new Error(`${set} already exists (${decl[set]})`);
+  if (decl[set]) (have[owner] = have[owner] || new Set()).add(name);
   if (p.type === "AssignmentExpression" && p.left === id) {
     const rhs = code.slice(p.right.range[0], p.right.range[1]);
     const value = p.operator === "=" ? rhs : `${name} ${p.operator.slice(0, -1)} (${rhs})`;
@@ -64,6 +67,7 @@ for (const { file, name, owner, ref } of refs) {
 for (const [owner, names] of Object.entries(need)) {
   const { sm, code } = parsed.find(p => p.f === owner), after = new Map();
   for (const n of names) {
+    if (have[owner] && have[owner].has(n)) continue;
     const v = sm.globalScope.set.get(n), def = v.defs[0];
     const stmt = def.type === "Variable" ? def.parent : def.node; // VariableDeclaration or FunctionDeclaration
     const eol = code.indexOf("\n", stmt.range[1]), at = eol < 0 ? code.length : eol, line = HOOKED.includes(n) ? `hook("${n}", f => { ${n} = f; });` : `function ${setterOf(n)}(v) { return (${n} = v); }`;

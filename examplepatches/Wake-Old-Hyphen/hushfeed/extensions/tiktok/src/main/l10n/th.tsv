@@ -325,6 +325,7 @@ Pick the actions to remove from the share sheet. Names you typed by hand that Ti
 Choose what reaches your feed	เลือกสิ่งที่จะปรากฏในฟีดของคุณ
 Choose which bottom tabs stay visible.	เลือกแท็บด้านล่างที่จะให้แสดงอยู่
 Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	เลือกแท็บฟีดที่จะให้แสดงอยู่ หากเหลือเพียง สำหรับคุณ ชื่อแท็บจะถูกซ่อนไว้
+Choose which feed tabs stay visible. For You always stays.	เลือกแท็บฟีดที่จะให้แสดงอยู่ สำหรับคุณ จะแสดงอยู่เสมอ
 Choose which rows and controls appear	เลือกแถวและการควบคุมที่จะให้แสดง
 Clear all	ล้างทั้งหมด
 Clear all Lab data (overrides, switch, recordings)	ล้างข้อมูล Lab ทั้งหมด (การแทนที่, สวิตช์, การบันทึก)
@@ -735,6 +736,11 @@ Keep going	ดำเนินการต่อ
 Keep the Favorites tab	คงแท็บรายการโปรดไว้
 Dark Favorites popup	ป๊อปอัปรายการโปรดแบบมืด
 When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.	เมื่อ TikTok อยู่ในโหมดมืด รายการคอลเลกชันที่คุณเห็นเมื่อกดปุ่มรายการโปรดค้างไว้จะเป็นสีมืดแทนที่จะเป็นสีขาว
+# context: App > Profile: a switch that adds a search field to TikTok's Add to collection sheet, shown when saving a video to a collection (#623)
+Search in Add to collection	ค้นหาใน "เพิ่มลงในคอลเลกชัน"
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.	เพิ่มช่องค้นหาที่ด้านบนของแผง "เพิ่มลงในคอลเลกชัน" โดยแสดงคอลเลกชันที่ชื่อมีคำใดก็ได้ที่คุณพิมพ์
+# context: the hint inside that search field, over the list of the user's collections (#623)
+Search collections	ค้นหาคอลเลกชัน
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.	ซ่อนนาฬิกาและไอคอนสถานะออกจากหน้าจอขณะเปิดใช้งาน TikTok ปัดลงจากด้านบนเพื่อดูชั่วคราว
 Keep the screen's refresh rate	คงอัตรารีเฟรชของหน้าจอไว้
 Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.	ใช้ความเร็วที่คุณเลือกต่อไปยังวิดีโอถัดไป หากปิด แต่ละวิดีโอใหม่จะเริ่มที่ 1x และการเลือกด้วยตนเองจะมีผลเฉพาะวิดีโอนั้นเท่านั้น
@@ -959,6 +965,9 @@ Remove feed ads	ลบโฆษณาในฟีด
 Remove feed ads, creator commission posts, paid partnerships, and branded content.	ลบโฆษณาในฟีด โพสต์ที่มีค่าคอมมิชชันของครีเอเตอร์ ความร่วมมือแบบชำระเงิน และเนื้อหาที่มีแบรนด์
 Hide voting cards and poll results above the comments, including polls that have ended.	ซ่อนการ์ดโหวตและผลโพลที่อยู่เหนือความคิดเห็น รวมถึงโพลที่สิ้นสุดแล้ว
 Hide the Share via row.	ซ่อนแถว "แชร์ผ่าน"
+# context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
+Keep Repost	เก็บปุ่มรีโพสต์ไว้
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	เมื่อเปิดซ่อนแอปสำหรับแชร์ ปุ่มรีโพสต์จะยังอยู่ในแถว "แชร์ผ่าน" และซ่อนเฉพาะแอป
 Hide the actions row of the share sheet.	ซ่อนแถวการดำเนินการของเมนูแชร์
 Cuts the tracking bits out of links you share.	ตัดพารามิเตอร์ติดตามออกจากลิงก์ที่คุณแชร์
 Remove watermark	ลบลายน้ำ
@@ -1660,6 +1669,9 @@ When to send	เวลาที่จะส่ง
 The time of day the message goes out.	ช่วงเวลาของวันที่ข้อความจะถูกส่งออกไป
 Message	ข้อความ
 What gets sent each day.	สิ่งที่จะถูกส่งในแต่ละวัน
+# context: Inbox > Keep a streak going: a switch that sends TikTok's spark (the streak button in a chat's action bar) instead of the typed message (#626)
+Send a spark instead	ส่งประกายไฟแทน
+Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.	ส่งประกายไฟของ TikTok เอง แบบเดียวกับที่ปุ่มสตรีคในแชตส่ง แทนข้อความ
 Send it now	ส่งเลยตอนนี้
 Sends today's message right away. The daily one then waits for tomorrow.	ส่งข้อความของวันนี้ทันที ข้อความประจำวันจะรอส่งอีกครั้งในวันพรุ่งนี้
 Turn on Keep a streak going first	เปิด "รักษาสตรีคไว้อย่างต่อเนื่อง" ก่อน
@@ -2348,7 +2360,7 @@ Bold	หนา
 Extra bold	หนาพิเศษ
 Caption height in Clear display	ความสูงของคำบรรยายในการแสดงผลที่ชัดเจน
 Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	ยกคำบรรยายที่คงไว้ให้สูงกว่าตำแหน่งปกติในการแสดงผลที่ชัดเจน ใช้ 0 สำหรับตำแหน่งปกติ หรือสูงสุดไม่เกิน %1$d
-Also on opened videos	บนวิดีโอที่เปิดอยู่ด้วย
+Hide the search bar on opened videos	ซ่อนแถบค้นหาบนวิดีโอที่เปิดอยู่
 Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.	ซ่อนแถบค้นหาที่ด้านบนของวิดีโอที่คุณเปิดจากการค้นหา โปรไฟล์ หรือประวัติการดูของคุณ โดยปุ่มย้อนกลับจะยังคงอยู่
 Hide profile views	ซ่อนการดูโปรไฟล์
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	ซ่อนปุ่มการดูโปรไฟล์ที่ด้านบนของโปรไฟล์คุณ การตั้งค่าประวัติการดูโปรไฟล์ของคุณจะไม่เปลี่ยนแปลง
@@ -2649,6 +2661,12 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	การกดไม่ชอบในแต่ละความคิดเห็นจะบล็อกผู้แสดงความคิดเห็นแทนการกดไม่ชอบ ความคิดเห็นของพวกเขาจะถูกลบออกจากรายการทันทีและจะมีแถบเลิกทำปรากฏตามมา
 Hide like counts on comments	ซ่อนจำนวนการถูกใจในความคิดเห็น
 Hide the number beside the heart on each comment. The heart still works.	ซ่อนตัวเลขข้างรูปหัวใจในแต่ละความคิดเห็น รูปหัวใจยังคงใช้งานได้ตามปกติ
+# context: Comments > Hiding: a switch that hides the Add comment bar under the comment list in the comments sheet (#622)
+Hide the comment bar	ซ่อนแถบความคิดเห็น
+Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.	ซ่อนแถบเพิ่มความคิดเห็นใต้รายการความคิดเห็น เพื่อให้รายการเต็มแผง
+# context: Comments > Hiding: a switch that hides the like heart, and its count, on each comment (#622)
+Hide the heart on comments	ซ่อนรูปหัวใจในความคิดเห็น
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.	ซ่อนรูปหัวใจและตัวเลขข้าง ๆ ในแต่ละความคิดเห็นและการตอบกลับ ปุ่มไม่ชอบยังอยู่
 Hide the thumbs down on comments	ซ่อนปุ่มไม่ชอบในความคิดเห็น
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.	ซ่อนปุ่มไม่ชอบข้างรูปหัวใจในแต่ละความคิดเห็น ปุ่มจะยังคงอยู่เมื่อเปิดใช้งาน "การกดไม่ชอบจะบล็อกผู้แสดงความคิดเห็น"
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.	ซ่อนแถวเพื่อนที่ด้านบนของแผ่นเมนูแชร์และในเมนูที่เปิดขึ้นเมื่อแตะค้างที่ความคิดเห็น
@@ -3167,6 +3185,9 @@ Fade the name, date and caption	เฟดชื่อ วันที่ แล�
 Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.	แสดงชื่อครีเอเตอร์ วันที่ คำบรรยาย และบรรทัดเพลงบนวิดีโอที่ระดับนี้ และยังแตะได้ตามเดิม ที่ 100 จะเป็นไปตาม เฟดตัวควบคุมวิดีโอ. ที่ 0 จะถูกซ่อน
 LIVE buttons in the long-press menu	ปุ่ม LIVE ในเมนูกดค้าง
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.	นำปุ่ม บันทึก และ แตะอัตโนมัติ รวมถึงไอคอนตาของโหมดล่องหน ออกจากวิดีโอ แล้วไปไว้ในเมนูที่เปิดขึ้นเมื่อกดค้างตรงกลาง LIVE
+# context: Playback > LIVE controls: a switch that adds a row to TikTok's own panel from a full-screen LIVE's share button; the row opens Hushfeed's menu for the LIVE (#554)
+Hushfeed menu in a LIVE's share panel	เมนู Hushfeed ในแผงแชร์ของ LIVE
+Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.	เพิ่มแถวเมนู Hushfeed ในแผงที่ปุ่มแชร์ของ LIVE เปิดขึ้น แถวนี้แสดงเมนูของหน้าต่างขนาดเล็กทับห้อง คุณจึงเปลี่ยนคุณภาพ บันทึก หรือแชร์ได้โดยไม่ต้องออกจากโหมดเต็มหน้าจอ
 Auto tap started	เริ่มแตะอัตโนมัติแล้ว
 Hide stories from accounts you don't follow	ซ่อนสตอรี่จากบัญชีที่คุณไม่ได้ติดตาม
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.	สตอรี่จากบัญชีที่คุณไม่ได้ติดตามจะหายไปจากถาดสตอรี่ ส่วนสตอรี่จากบัญชีที่คุณติดตามยังคงอยู่
@@ -3656,6 +3677,8 @@ No LIVE found to share. Reopen the LIVE.	ไม่พบ LIVE ที่จะแ
 The small window's button opens	ปุ่มในหน้าต่างขนาดเล็กเปิด
 # context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
 Hushfeed menu	เมนู Hushfeed
+# context: what a screen reader says for the menu button in a LIVE's small window while Hushfeed records that LIVE (#413)
+Hushfeed menu, recording	เมนู Hushfeed กำลังบันทึก
 # context: The other choice of that row: Android's own share menu
 Your phone's share sheet	เมนูแชร์ของโทรศัพท์
 # context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
@@ -3909,3 +3932,27 @@ Likes today: %1$d, follows: %2$d	ถูกใจวันนี้: %1$d ติ�
 %1$d of %2$d follows today	ติดตามวันนี้ %1$d จาก %2$d
 # context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
 Wait a moment before your next like or follow	รอสักครู่ก่อนถูกใจหรือติดตามครั้งถัดไป
+# context: Inbox > Streak: missed messages, a time and a message per chat (#637)
+A different time for each chat	เวลาต่างกันสำหรับแต่ละแชท
+Each chat gets a random time of its own in the window, so the messages don't all go out at once.	แต่ละแชทจะได้เวลาสุ่มของตัวเองในช่วงเวลา ข้อความจะได้ไม่ส่งออกไปพร้อมกันทั้งหมด
+A different message for each chat	ข้อความต่างกันสำหรับแต่ละแชท
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.	เลือกข้อความวันละหนึ่งข้อความให้แต่ละแชทจากบรรทัดในข้อความ ใส่แต่ละข้อความไว้คนละบรรทัด
+Add built-in messages	เพิ่มข้อความในตัว
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.	เพิ่มข้อความอีโมจิสั้นๆ ที่มากับ Hushfeed เข้าไปในตัวเลือก
+Missed messages	ข้อความที่พลาด
+Each try that didn't go through, newest first, with the chat and why.	ทุกครั้งที่ส่งไม่สำเร็จ ล่าสุดก่อน พร้อมแชทและสาเหตุ
+Nothing was missed	ไม่มีอะไรพลาด
+Try %1$d of %2$d.	ครั้งที่ %1$d จาก %2$d
+No more tries that day.	วันนั้นไม่มีการลองอีกแล้ว
+The chat didn't turn up on this account.	ไม่พบแชทนี้ในบัญชีนี้
+Nobody was signed in to TikTok.	ไม่มีใครลงชื่อเข้าใช้ TikTok
+A different account was signed in.	มีบัญชีอื่นลงชื่อเข้าใช้อยู่
+TikTok's messages didn't start in time.	ข้อความของ TikTok ไม่เริ่มทันเวลา
+TikTok may have taken it. Delivery isn't confirmed.	TikTok อาจรับไปแล้ว แต่ยังยืนยันการส่งถึงไม่ได้
+TikTok didn't take the message.	TikTok ไม่รับข้อความ
+# context: Inbox: hide the banner at the top of the Inbox that says Subscribe to get emails when people interact with your account (#641)
+Hide the email prompt	ซ่อนข้อความชวนรับอีเมล
+The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	แบนเนอร์ด้านบนของกล่องขาเข้าที่ชวนให้คุณสมัครรับอีเมลเกี่ยวกับบัญชีจะไม่แสดงอีก และไม่กลับมาหลังผ่านไปไม่กี่วัน
+# context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
+Hide TikTok's sticker sets	ซ่อนชุดสติกเกอร์ของ TikTok
+The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	ชุดสติกเกอร์ที่ TikTok เพิ่มไว้ในแผงสติกเกอร์ของความคิดเห็นและแชท ซึ่งคุณลบไม่ได้ จะไม่แสดงอีก ส่วนชุดที่คุณสร้างหรือเพิ่มไว้ยังอยู่เหมือนเดิม

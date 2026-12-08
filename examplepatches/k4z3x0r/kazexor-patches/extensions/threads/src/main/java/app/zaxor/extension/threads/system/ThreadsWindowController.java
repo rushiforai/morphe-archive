@@ -7,6 +7,9 @@ package app.zaxor.extension.threads.system;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
 import android.os.Build;
 import android.view.Display;
 import android.view.View;
@@ -71,6 +74,8 @@ public final class ThreadsWindowController {
     private static final Map<Window, Boolean> OWNED_REFRESH_RATE =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Window, Boolean> OWNED_HDR_CLAMP =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Window, Boolean> OWNED_GRAYSCALE =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Activity, Boolean> OWNED_RECENTS_DISABLED =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -139,6 +144,7 @@ public final class ThreadsWindowController {
             OWNED_KEEP_AWAKE.remove(w);
             OWNED_REFRESH_RATE.remove(w);
             OWNED_HDR_CLAMP.remove(w);
+            OWNED_GRAYSCALE.remove(w);
         }
         OWNED_RECENTS_DISABLED.remove(activity);
         ORIGINAL_ORIENTATION.remove(activity);
@@ -157,6 +163,7 @@ public final class ThreadsWindowController {
         applyRefreshRate(activity);
         applyHdrDisable(activity);
         applyNightDimmer(activity.getWindow(), activity);
+        applyGrayscaleMode(activity.getWindow());
         applyLandscapeOrientation(activity);
         DoubleBackExit.syncBackInvokedCallback(activity);
     }
@@ -173,6 +180,7 @@ public final class ThreadsWindowController {
         if (context != null) {
             applyNightDimmer(window, context);
         }
+        applyGrayscaleMode(window);
     }
 
     /** Applies or clears Zaxor-owned FLAG_KEEP_SCREEN_ON on any Activity or Dialog window. */
@@ -417,6 +425,40 @@ public final class ThreadsWindowController {
         int g = Math.round(132f * warmShare);
         int b = Math.round(22f * warmShare);
         return ((alpha & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+    }
+
+    /**
+     * Converts a grayscale strength string ("100", "70", "40") into a ColorMatrix saturation
+     * factor in [0.0f..1.0f] (100% grayscale -> 0.0f saturation).
+     */
+    public static float computeGrayscaleSaturation(String rawStrength) {
+        int pct = parseIntClamped(rawStrength, 100, 0, 100);
+        return Math.max(0.0f, Math.min(1.0f, 1.0f - (pct / 100.0f)));
+    }
+
+    private static void applyGrayscaleMode(Window window) {
+        if (!SettingsStatus.grayscaleReadingMode() || window == null) return;
+        try {
+            HookStatus.invoked(FamilyNames.GRAYSCALE_READING_MODE);
+            View decor = window.getDecorView();
+            if (decor == null) return;
+            if (!Settings.GRAYSCALE_READING_MODE.get()) {
+                if (Boolean.TRUE.equals(OWNED_GRAYSCALE.remove(window))) {
+                    decor.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+                return;
+            }
+            float sat = computeGrayscaleSaturation(ThreadsX0rSettings.GRAYSCALE_STRENGTH.get());
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(sat);
+            Paint paint = new Paint();
+            paint.setColorFilter(new ColorMatrixColorFilter(cm));
+            decor.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+            OWNED_GRAYSCALE.put(window, Boolean.TRUE);
+            HookStatus.counted(FamilyNames.GRAYSCALE_READING_MODE, "grayscale active");
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.GRAYSCALE_READING_MODE, "grayscale", t);
+        }
     }
 
     private static void applyLandscapeOrientation(Activity activity) {

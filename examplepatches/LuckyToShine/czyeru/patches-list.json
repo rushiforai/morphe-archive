@@ -1,7 +1,69 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.15.0",
   "patches": [
+    {
+      "name": "AMOLED dark theme",
+      "description": "Replaces dark-mode grey backgrounds, dialogs, bottom sheets, and system bar scrims with true AMOLED black.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "surfaceColor",
+          "title": "Card and dialog surface color",
+          "description": "Color for dark-mode cards, dialogs, and bottom sheets over the #000000 background.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#000000",
+          "values": {
+            "Pure black (#000000)": "#000000",
+            "Subtle cards & sheets (#0A0A0A)": "#0A0A0A"
+          }
+        },
+        {
+          "key": "cardDimming",
+          "title": "Activity card brightness in dark mode",
+          "description": "Brightness multiplier applied to activity card colors when dark mode is active.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "0.8",
+          "values": {
+            "Default (80%)": "0.8",
+            "Vibrant full brightness (100%)": "1.0",
+            "Deep OLED (65%)": "0.65"
+          }
+        }
+      ]
+    },
     {
       "name": "AMOLED dark theme",
       "description": "Makes TikTok's dark mode backgrounds pure black, or a dark color you pick in this patch's options. Black lets OLED screens switch those pixels off. Light mode doesn't change.",
@@ -20,6 +82,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -100,12 +169,12 @@
           "packageName": "com.snowcorp.stickerly.android",
           "name": "Sticker.ly",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#2E5FFF",
           "signatures": null,
           "targets": [
             {
-              "version": "3.37.0",
+              "version": "3.43.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -133,6 +202,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -225,6 +301,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -235,6 +318,52 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Ad blocker",
+      "description": "Stops the banner ads and the ironSource and Tapjoy ad services from starting. Rewarded ads and Tapjoy offers stop working unless you keep them.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "blockAds",
+          "title": "Block ads",
+          "description": "Turn off to change nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepRewardedAds",
+          "title": "Keep rewarded ads",
+          "description": "Keep the ads and Tapjoy offers you open yourself for Cat Food and other rewards. Only banner ads are blocked.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Advanced downloads",
@@ -257,6 +386,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -287,6 +423,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -344,6 +487,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -372,6 +522,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -424,6 +581,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -455,6 +619,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -485,9 +656,45 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Battle pillarbox HUD",
+      "description": "Adds a time and frame counter, a cannon timer you start yourself, and repeated deploy taps at positions you choose. Any touch stops the taps.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -511,6 +718,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -542,6 +756,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -594,6 +815,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -623,6 +851,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -654,6 +889,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -683,6 +925,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -715,9 +964,45 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bulk Normal Ticket roller",
+      "description": "Adds a button to the Normal Capsule and storage screens that repeats taps at positions you choose. Any touch stops it.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -745,6 +1030,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -771,6 +1063,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -811,6 +1110,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -839,6 +1145,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -890,6 +1203,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -940,6 +1260,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -968,6 +1295,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1022,6 +1356,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1074,6 +1415,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1103,6 +1451,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1153,6 +1508,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1205,6 +1567,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1215,6 +1584,316 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Custom Officer's Club card",
+      "description": "Uses your own pictures for the card background and avatar of the Officers' Club. Choose them here or later inside the game, on the club screen.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "backgroundPath",
+          "title": "Card background (PNG)",
+          "description": "Optional. Best at 388x240 or the same shape. Other shapes are cropped.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "avatarPath",
+          "title": "Avatar (PNG)",
+          "description": "Optional. Best at 166x128 or the same shape. Other shapes are cropped.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom audio and logo",
+      "description": "Replaces the startup logo and the music files stored inside the app. Music that the game downloads is not affected.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "logo",
+          "title": "Logo",
+          "description": "PNG image with the same size as the original, 1024x768.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd000",
+          "title": "snd000.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd034",
+          "title": "snd034.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd062",
+          "title": "snd062.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd164",
+          "title": "snd164.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd165",
+          "title": "snd165.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd166",
+          "title": "snd166.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd171",
+          "title": "snd171.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd172",
+          "title": "snd172.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd173",
+          "title": "snd173.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd174",
+          "title": "snd174.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd175",
+          "title": "snd175.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd176",
+          "title": "snd176.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd177",
+          "title": "snd177.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd178",
+          "title": "snd178.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd179",
+          "title": "snd179.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd180",
+          "title": "snd180.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd181",
+          "title": "snd181.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd182",
+          "title": "snd182.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd183",
+          "title": "snd183.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd184",
+          "title": "snd184.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd185",
+          "title": "snd185.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd186",
+          "title": "snd186.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd187",
+          "title": "snd187.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd193",
+          "title": "snd193.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd195",
+          "title": "snd195.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Custom collection covers",
@@ -1234,6 +1913,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1246,8 +1932,52 @@
       "options": []
     },
     {
+      "name": "Custom font",
+      "description": "Replaces the app font with your own .ttf or .otf file.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fontPath",
+          "title": "Font file",
+          "description": "A .ttf or .otf font. It is stored inside the app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Custom icons",
-      "description": "Adds your own vector icons (.xml files) to the icon picker. Put the files in Android/data/com.razeeman.util.simpletimetracker/files/custom_icons, then open the icon picker. They are at the end of the list and show in your activity color.",
+      "description": "Adds custom vector (.xml, .svg) and full-color image (.png, .webp) icons from Android/data/com.razeeman.util.simpletimetracker/files/custom_icons to the icon picker with filename search.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -1260,6 +1990,13 @@
           "appIconColor": "#2196F3",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "1.60",
               "versionCodes": null,
@@ -1287,6 +2024,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1446,6 +2190,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1479,6 +2230,35 @@
       "options": []
     },
     {
+      "name": "Deck screenshot and presets",
+      "description": "Adds a screenshot button and named deck notes to the Equip screen. Notes are plain text on this phone. They do not read or change your real deck.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Default collection",
       "description": "Hold one of your collections and choose \"Save new favorites here\" to also save every new favorite there. Off until you turn it on in Erudite settings > Collections and choose a collection.",
       "default": true,
@@ -1496,6 +2276,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1527,6 +2314,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1557,6 +2351,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1675,6 +2476,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1724,6 +2532,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1775,6 +2590,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1825,6 +2647,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1858,6 +2687,33 @@
       "options": []
     },
     {
+      "name": "Disable screen transitions",
+      "description": "Opens every screen at once, without the sliding or fading animation between screens.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "edu.uvmnet.servicio_alumno",
+          "name": "Conexión Lince UVM",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#D7282F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.0.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable telemetry",
       "description": "Stops TikTok sending usage statistics and crash reports to TikTok and the tracking services it uses, so less of what you do in the app leaves your phone. Starts off. Turn it on in Erudite settings > Privacy.",
       "default": true,
@@ -1875,6 +2731,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1906,6 +2769,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -1957,6 +2827,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -1985,6 +2862,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2036,6 +2920,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2086,6 +2977,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2133,6 +3031,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2185,6 +3090,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2218,6 +3130,77 @@
       "options": []
     },
     {
+      "name": "Expanded activity palette",
+      "description": "Adds 12 OLED neon, pastel, and dark slate swatches to the activity color picker.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Export a collection",
+      "description": "Adds Export to the menu you get by holding a collection card. It saves that collection to Downloads as a CSV or JSON file, read live, or from the last favorites scan when TikTok does not answer.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Export your favorites",
       "description": "Adds a button in Erudite settings > Collections that saves your scanned favorites to Downloads as a CSV or JSON file.",
       "default": true,
@@ -2234,6 +3217,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2263,6 +3253,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2314,6 +3311,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2363,6 +3367,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2414,6 +3425,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2442,6 +3460,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2494,6 +3519,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2543,6 +3575,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2595,6 +3634,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2623,6 +3669,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2654,6 +3707,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2680,6 +3740,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2731,6 +3798,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2759,6 +3833,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2809,6 +3890,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2861,6 +3949,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2890,6 +3985,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -2921,6 +4023,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -2950,6 +4059,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3000,6 +4116,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3052,6 +4175,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3100,7 +4230,48 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Rate Us",
+      "description": "Removes the Rate Us Play Store row from Settings while keeping version and feedback entries.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3130,6 +4301,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3161,6 +4339,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3189,6 +4374,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3240,6 +4432,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3289,6 +4488,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3340,6 +4546,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3389,6 +4602,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3441,6 +4661,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3470,6 +4697,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3501,6 +4735,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3529,6 +4770,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3581,6 +4829,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3610,6 +4865,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3641,6 +4903,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3669,6 +4938,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3748,6 +5024,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3779,6 +5062,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3809,6 +5099,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3837,6 +5134,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3889,6 +5193,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -3917,6 +5228,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3951,6 +5269,35 @@
       "options": []
     },
     {
+      "name": "Inline stat inspector",
+      "description": "Adds a searchable window with cat, enemy and stage stats, read from the game files.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep a streak going",
       "description": "Sends a daily message you choose to people you pick, at a time you set, so your message streaks keep going on days you don't open TikTok. Starts off. Turn it on in Hushfeed settings > Inbox.",
       "default": true,
@@ -3969,6 +5316,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -3998,6 +5352,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4050,6 +5411,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4080,6 +5448,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4108,6 +5483,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4166,6 +5548,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4217,6 +5606,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4246,6 +5642,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4277,6 +5680,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4307,6 +5717,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4336,6 +5753,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4369,6 +5793,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4399,6 +5830,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4427,6 +5865,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4478,6 +5923,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4528,6 +5980,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4557,6 +6016,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4589,6 +6055,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4619,7 +6092,191 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material 3 bottom sheets",
+      "description": "Gives bottom sheets 28dp Material 3 top corners and a drag handle in place of the chevron.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material 3 navigation pill",
+      "description": "Draws a Material 3 pill behind the selected tab of the main navigation bar, at the top or the bottom.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material You",
+      "description": "Wallpaper colors on Android 12+ (including dialogs, charts, notifications and the splash screen), Material 3 components and expressive shapes. Each part except the splash color can be turned off in Settings > Morphe.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material You widgets",
+      "description": "Wallpaper colors and the launcher's corner radius for the home screen widgets on Android 12+.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a Morphe row to Settings, in place of Rate Us, to turn the theme patches on and off.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4677,6 +6334,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4706,6 +6370,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4737,6 +6408,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4790,6 +6468,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4818,6 +6503,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4870,6 +6562,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4903,6 +6602,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4934,6 +6640,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -4963,6 +6676,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -4994,6 +6714,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5024,6 +6751,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5052,6 +6786,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5104,6 +6845,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5133,6 +6881,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5217,7 +6972,48 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Readable text on bright colors",
+      "description": "Turns activity card text black when the card color is too bright for white text.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -5246,6 +7042,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5294,6 +7097,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5345,6 +7155,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5375,6 +7192,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5404,6 +7228,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5430,6 +7261,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5461,6 +7299,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5487,6 +7332,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5527,6 +7379,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5557,6 +7416,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5585,6 +7451,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5636,6 +7509,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5664,6 +7544,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5715,6 +7602,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5743,6 +7637,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5793,6 +7694,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5846,6 +7754,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5875,6 +7790,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5908,6 +7830,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -5937,6 +7866,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -5989,6 +7925,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6017,6 +7960,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6067,6 +8017,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6119,6 +8076,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6149,7 +8113,41 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip splash animation",
+      "description": "Ends the logo animation at start-up after its first frame instead of 2.4 seconds. The app still checks your session before it opens.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "edu.uvmnet.servicio_alumno",
+          "name": "Conexión Lince UVM",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#D7282F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.0.63",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6178,6 +8176,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6209,6 +8214,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6238,6 +8250,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6266,6 +8285,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6318,6 +8344,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6347,6 +8380,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6378,6 +8418,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6407,6 +8454,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6438,6 +8492,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6468,6 +8529,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6496,6 +8564,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6548,6 +8623,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6579,6 +8661,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6612,6 +8701,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6640,6 +8736,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6671,6 +8774,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6699,6 +8809,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6733,6 +8850,40 @@
       "options": []
     },
     {
+      "name": "True activity colors",
+      "description": "Shows activity colors exactly as picked in dark mode instead of dimming them to 80% brightness.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Trust user certificates",
       "description": "Lets TikTok trust security certificates you install yourself, so a tool like mitmproxy can show what the app sends. The risk: anyone who gets a certificate onto your phone can read TikTok's traffic too. Use it only on a test phone.",
       "default": false,
@@ -6747,6 +8898,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6778,6 +8936,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -6807,6 +8972,13 @@
           "appIconColor": "#FE2C55",
           "signatures": null,
           "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "48.0.2",
               "versionCodes": null,
@@ -6838,7 +9010,79 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upgrade MAX button",
+      "description": "Adds +10 and MAX buttons to the upgrade screen. They tap the game's own Level Up button at a normal speed. Drag a marker onto Level Up once before the first use.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use system emojis",
+      "description": "Removes the bundled 10.8 MB Noto Color Emoji font and uses your phone's system emojis.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6868,7 +9112,48 @@
           "signatures": null,
           "targets": [
             {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Wallpaper colors in color picker",
+      "description": "Adds a row of 9 wallpaper colors to the activity color picker on Android 12+. A picked color is saved as a fixed color and does not change with later wallpapers.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.razeeman.util.simpletimetracker",
+          "name": "Simple Time Tracker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.60",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

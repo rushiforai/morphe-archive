@@ -31,7 +31,12 @@ public final class AudioHapticsControl {
     /** Direct 1-for-1 drop-in wrapper for SoundPool.play(...) — zero register clobbering. */
     public static int play(SoundPool pool, int soundId, float leftVolume, float rightVolume, int priority, int loop, float rate) {
         if (pool == null) return 0;
-        return pool.play(soundId, scaleVolume(leftVolume), scaleVolume(rightVolume), priority, loop, rate);
+        float lv = scaleVolume(leftVolume);
+        float rv = scaleVolume(rightVolume);
+        if (lv <= 0f && rv <= 0f) return 0;
+        int customStream = SoundPacks.tryPlay(soundId, lv, rv);
+        if (customStream != 0) return customStream;
+        return pool.play(soundId, lv, rv, priority, loop, rate);
     }
 
     /** Called right before SoundPool.play(...) to scale left/right channel gain cleanly. */

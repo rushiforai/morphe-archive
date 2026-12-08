@@ -47,6 +47,7 @@ import app.morphe.extension.facebook.comments.CommentsHeight;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
 import app.morphe.extension.facebook.reels.BurnInWait;
+import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.reels.CleanReturn;
 import app.morphe.extension.facebook.reels.GrayOver;
 import app.morphe.extension.facebook.reels.HoldReaction;
@@ -194,8 +195,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String CHECK_NOW = "action_check_for_release";
     /** The Supported links row's key. It stores nothing either. */
     static final String SUPPORTED_LINKS = "action_supported_links";
-    /** The key of the overview row explaining a missing re-signed build fix. */
-    static final String MISSING_RESTORE_TRUST = "action_missing_restore_trust";
+    /** The start of the key of each row for another app holding Facebook's addresses, numbered (#644). */
+    static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
     static final String SOFT_ICONS = "action_soft_icons";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
@@ -213,6 +214,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** The row that asks GitHub for the newest release now, and says what the last try found. */
     @Nullable
     private Preference checkNowRow;
+
+    /** Each row for another app holding Facebook's addresses, by key, as the page was built (#644). */
+    private final Map<String, SupportedLinks.OtherHolder> otherLinkHolders = new HashMap<>();
 
     /** Where a settings file waiting on the person's answer is kept across the page being rebuilt. */
     static final String PENDING_IMPORT_STATE = "hushfacebook_pending_import";
@@ -402,7 +406,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         screen.addPreference(jumpRow(context));
         // It sits among the section rows, which all lead with a mark.
         screen.addPreference(mark(FavoriteSwitchesScreen.row(this, context), SettingsIcons.SWITCHES));
-        // The list shows them above Switches that are on (SettingsNavigation.rebuild).
+        // The list shows them near its end, after Switches that are on (SettingsNavigation.addBottom).
         HushfacebookPages.backup(this, screen, context);
 
         // The sections in the order they come on the page, each in its category page's class.
@@ -429,12 +433,14 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         dropEmptySubheadings(screen);
 
         // The overview shows these under the card by key. Last in the model, they move no other row.
-        Preference restore = missingRestoreTrustRow(context, build);
-        if (restore != null) screen.addPreference(restore);
         Preference soft = softIconsRow(context);
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
         if (lacking != null) screen.addPreference(lacking);
+        // The list shows it after Switches that are on (SettingsNavigation.addBottom). It reads the
+        // sections above, so it comes once they're built, and it's left out when none is marked.
+        Preference metaSees = MetaSeesScreen.row(this, screen, context);
+        if (metaSees != null) screen.addPreference(metaSees);
     }
 
     /**
@@ -651,7 +657,12 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Nullable
     private static Preference missingDefaultsRow(Context context, Set<PatchFamily> build) {
         List<String> missing = PatchFamily.missingDefaults(build);
-        missing.remove(PatchFamily.RESTORE_TRUST.patchName);
+        // Every build opens profiles, posts and Marketplace listings without Restore screens (#676), so
+        // it's listed like any other default. A Root Mount install carries Meta's key and has nothing
+        // for it to do.
+        if (missing.contains(PatchFamily.RESTORE_TRUST.patchName) && FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
+            missing.remove(PatchFamily.RESTORE_TRUST.patchName);
+        }
         if (missing.isEmpty()) return null;
         List<String> names = new ArrayList<>();
         for (String name : missing) names.add(L10n.isolate(name));
@@ -682,26 +693,6 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             p.setSummary(closed.contentEquals(p.getSummary()) ? open : closed);
             return true;
         });
-        return row;
-    }
-
-    /**
-     * A missing Restore screens patch breaks profiles, photos and posts on ordinary re-signed
-     * installs (#68, #97). Pull it out of the generic missing-defaults list so the overview says
-     * exactly what fails. Root Mount installs still carry Meta's key and do not need this patch.
-     */
-    @Nullable
-    private static Preference missingRestoreTrustRow(Context context, Set<PatchFamily> build) {
-        if (build.contains(PatchFamily.RESTORE_TRUST)) return null;
-        if (FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
-            Logger.printDebug(() -> "Restore screens: not in this build, no warning since this install carries Meta's key");
-            return null;
-        }
-        Logger.printDebug(() -> "Restore screens: not in this build, warning shown on the settings page");
-        Preference row = info(context, L10n.t("Profiles, photos and posts won't open"),
-                L10n.f("Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and "
-                        + "some of Facebook's Settings pages.", L10n.isolate(FamilyNames.RESTORE_TRUST)));
-        row.setKey(MISSING_RESTORE_TRUST);
         return row;
     }
 
@@ -851,6 +842,25 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             });
             rows.add(row);
         }
+        // Any other app holding an address that doesn't open here, Facebook Lite among them (#644),
+        // under its own name on the phone.
+        otherLinkHolders.clear();
+        List<SupportedLinks.OtherHolder> others = SupportedLinks.otherHolders(context, snapshot);
+        for (int i = 0; i < others.size(); i++) {
+            SupportedLinks.OtherHolder other = others.get(i);
+            String key = OTHER_LINK_HOLDER + i;
+            Row row = new Row(context);
+            row.setKey(key);
+            row.setTitle(other.label);
+            row.setPersistent(false);
+            row.setSummary(SupportedLinks.otherHolderSummary(other, snapshot));
+            row.setOnPreferenceClickListener(p -> {
+                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened(other));
+                return true;
+            });
+            otherLinkHolders.put(key, other);
+            rows.add(row);
+        }
         return rows;
     }
 
@@ -863,6 +873,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         for (SupportedLinks.Holder holder : SupportedLinks.Holder.values()) {
             Preference holderRow = findPreference(holder.rowKey);
             if (holderRow != null) holderRow.setSummary(SupportedLinks.holderSummary(holder, snapshot));
+        }
+        for (Map.Entry<String, SupportedLinks.OtherHolder> other : otherLinkHolders.entrySet()) {
+            Preference otherRow = findPreference(other.getKey());
+            if (otherRow != null) otherRow.setSummary(SupportedLinks.otherHolderSummary(other.getValue(), snapshot));
         }
     }
 
@@ -3219,6 +3233,23 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             return false;
         });
         return row;
+    }
+
+    /** Hide reels with few likes' Fewest likes row (#693). */
+    static ValueRows.PercentRow likeFloorRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.REEL_LIKE_FLOOR, L10n.t("Fewest likes"),
+                L10n.f("Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, "
+                                + "from %1$s to %2$s. Leave it blank for %3$s.",
+                        1, ReelLikes.MAX_FLOOR, ReelLikes.DEFAULT_FLOOR),
+                ReelLikes.DEFAULT_FLOOR, HushfacebookPreferenceFragment::likeFloorSummary);
+        // A count of likes, so more digits than a percent row's three.
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(SettingsBackup.LIKE_FLOOR_DIGITS)});
+        return row;
+    }
+
+    /** What the Fewest likes row says for [text], the digits typed there. */
+    static String likeFloorSummary(String text) {
+        return L10n.f("Reels with fewer than %1$s likes leave the Reels tab.", ReelLikes.floor(text));
     }
 
     /** See-through bars' Bar opacity row (#425). */

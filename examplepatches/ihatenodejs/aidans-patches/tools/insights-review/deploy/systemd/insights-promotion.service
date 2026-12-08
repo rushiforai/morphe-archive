@@ -1,0 +1,70 @@
+# Template only. Do not install, start, or enable until the operator approval
+# and endpoint prerequisites in docs/deploy-insights-promotion.md are met.
+#
+# This unit serves the authenticated webhook, publishes the GitHub dashboard and
+# check, and accepts locally submitted signed reports. It performs no model or
+# provider inference and must never receive a provider credential or model flag.
+
+[Unit]
+Description=Insights promotion webhook and gate service (no inference)
+Documentation=file:///opt/aidans-patches-insights/current/docs/deploy-insights-promotion.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=insights-promotion
+Group=insights-promotion
+WorkingDirectory=/opt/aidans-patches-insights/current
+EnvironmentFile=/etc/insights-promotion/promotion.env
+Environment=HOME=/var/lib/insights-promotion
+UnsetEnvironment=OMP_HOME OMP_CONFIG OMP_MODEL OMP_PROVIDER OPENAI_API_KEY ANTHROPIC_API_KEY MISTRAL_API_KEY GITHUB_TOKEN GH_TOKEN
+ExecStart=/usr/local/bin/bun /opt/aidans-patches-insights/current/scripts/insights/promotion-service.ts serve --config /etc/insights-promotion/promotion-service.json
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+KillMode=mixed
+
+# Writable state only. Configuration is a root-owned 0750 directory with
+# service-owned 0600 private files; build artifacts are root-owned and not
+# group/world-writable. Code, configuration, enrollment, keys, and build
+# artifacts are read-only to the service identity.
+UMask=0077
+StateDirectory=insights-promotion
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/insights-promotion
+ReadOnlyPaths=/opt/aidans-patches-insights /etc/insights-promotion /srv/insights-promotion
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RemoveIPC=yes
+LimitCORE=0
+LimitNOFILE=65536
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=insights-promotion
+
+[Install]
+WantedBy=multi-user.target

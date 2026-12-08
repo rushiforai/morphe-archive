@@ -17,8 +17,13 @@
 #include <arm_neon.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
-#include <GLES2/gl2.h>
+#include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
+#include "user_lut_core.h"
+
+#ifndef EGL_OPENGL_ES3_BIT_KHR
+#define EGL_OPENGL_ES3_BIT_KHR 0x00000040
+#endif
 
 #define LOG_TAG "ProPatcher"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -202,6 +207,15 @@ static GradeTuning capture_grade_tuning(JNIEnv* env, jfloatArray snapshot) {
     return tuning;
 }
 
+static int capture_is_p3(JNIEnv* env, jfloatArray snapshot) {
+    if (snapshot && (*env)->GetArrayLength(env, snapshot) >= 17) {
+        float flag = 0.0f;
+        (*env)->GetFloatArrayRegion(env, snapshot, 16, 1, &flag);
+        return flag > 0.5f ? 1 : 0;
+    }
+    return 0;
+}
+
 static pthread_mutex_t s_grade_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static uint8_t s_active_lut_y[256];
@@ -359,6 +373,730 @@ static void update_active_luts(int lookId, GradeTuning tuning) {
     s_active_lut_valid = 1;
 }
 
+static UserLutSlot s_user_luts[MAX_USER_LUTS];
+static uint32_t s_user_lut_gen_counter = 1;
+
+static inline int has_active_grade_tuning(GradeTuning tuning) {
+    return (fabsf(tuning.contrast) > 0.01f ||
+            fabsf(tuning.shadows) > 0.01f ||
+            fabsf(tuning.highlights) > 0.01f ||
+            fabsf(tuning.vibrance) > 0.01f ||
+            fabsf(tuning.tint) > 0.01f ||
+            fabsf(tuning.warmth) > 0.01f ||
+            fabsf(tuning.sharpness - 1.0f) > 0.02f);
+}
+
+static int clone_user_lut_cpu(int look_id, UserLutSlot* dst) {
+    if (!is_user_lut_id(look_id)) return 0;
+    const UserLutSlot* src = &s_user_luts[look_id - USER_LUT_BASE_ID];
+    if (!src->valid || !src->q15_rgb || src->size < USER_LUT_MIN_SIZE || src->size > USER_LUT_MAX_SIZE) {
+        return 0;
+    }
+    const size_t n = (size_t)src->size;
+    const size_t bytes = n * n * n * 3 * sizeof(uint16_t);
+    uint16_t* copy = (uint16_t*)malloc(bytes);
+    if (!copy) return 0;
+    memcpy(copy, src->q15_rgb, bytes);
+    *dst = *src;
+    dst->q15_rgb = copy;
+    dst->atlas_rgba = NULL;
+    dst->cube_rgba_f16 = NULL;
+    return 1;
+}
+
+/* Precomputed sRGB EOTF [0..255] and fast inverse OETF table [0..4096]. */
+static float s_srgb_to_lin_tab[256];
+static float s_lin_to_srgb_tab[4097];
+static pthread_once_t s_srgb_tab_once = PTHREAD_ONCE_INIT;
+
+static void init_srgb_transfer_tables(void) {
+    for (int i = 0; i < 256; i++) {
+        float c = (float)i * (1.0f / 255.0f);
+        s_srgb_to_lin_tab[i] = (c <= 0.04045f)
+            ? (c * (1.0f / 12.92f))
+            : powf((c + 0.055f) * (1.0f / 1.055f), 2.4f);
+    }
+    for (int i = 0; i <= 4096; i++) {
+        float c = (float)i * (1.0f / 4096.0f);
+        s_lin_to_srgb_tab[i] = (c <= 0.0031308f)
+            ? (c * 12.92f)
+            : (1.055f * powf(c, 1.0f / 2.4f) - 0.055f);
+    }
+}
+
+static inline float fast_srgb_to_lin_f(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c <= 0.04045f) return c * (1.0f / 12.92f);
+    if (c <= 1.0f) return powf((c + 0.055f) * (1.0f / 1.055f), 2.4f);
+    return powf((c + 0.055f) * (1.0f / 1.055f), 2.4f);
+}
+
+static inline float fast_lin_to_srgb_f(float c) {
+    if (c <= 0.0f) return 0.0f;
+    if (c >= 1.0f) {
+        return 1.055f * powf(c, 1.0f / 2.4f) - 0.055f;
+    }
+    float scaled = c * 4096.0f;
+    int idx = (int)scaled;
+    if (idx >= 4096) return s_lin_to_srgb_tab[4096];
+    float frac = scaled - (float)idx;
+    return s_lin_to_srgb_tab[idx] + (s_lin_to_srgb_tab[idx + 1] - s_lin_to_srgb_tab[idx]) * frac;
+}
+
+typedef struct {
+    const UserLutSlot* slot;
+    uint8_t* data;
+    uint32_t width;
+    uint32_t height;
+    uint32_t y_start;
+    uint32_t y_end;
+    uint32_t channels;
+    uint32_t stride;
+    float intensity;
+    float wb_r;
+    float wb_g;
+    float wb_b;
+    float shadows;
+    float highlights;
+    float contrast;
+    float vibrance;
+    float halation;
+    float fade;
+    float vignette;
+    const float* halo_map;
+    uint32_t halo_w;
+    uint32_t halo_h;
+    uint32_t halo_ds;
+    int has_wb;
+    int is_p3;
+} UserLutColorArgs;
+
+static float* build_halation_glow_map(const uint8_t* data,
+                                      uint32_t width,
+                                      uint32_t height,
+                                      uint32_t channels,
+                                      uint32_t stride,
+                                      uint32_t* out_w,
+                                      uint32_t* out_h,
+                                      uint32_t* out_ds) {
+    uint32_t min_dim = width < height ? width : height;
+    uint32_t ds = min_dim / 180u;
+    if (ds < 2u) ds = 2u;
+    if (ds > 16u) ds = 16u;
+    uint32_t gw = (width + ds - 1u) / ds;
+    uint32_t gh = (height + ds - 1u) / ds;
+    if (gw < 2u || gh < 2u) return NULL;
+    float* map = (float*)calloc((size_t)gw * gh, sizeof(float));
+    float* tmp = (float*)calloc((size_t)gw * gh, sizeof(float));
+    if (!map || !tmp) {
+        free(map);
+        free(tmp);
+        return NULL;
+    }
+
+    for (uint32_t gy = 0; gy < gh; gy++) {
+        uint32_t y0 = gy * ds;
+        uint32_t y1 = y0 + ds / 2u;
+        if (y0 >= height) y0 = height - 1u;
+        if (y1 >= height) y1 = height - 1u;
+        for (uint32_t gx = 0; gx < gw; gx++) {
+            uint32_t x0 = gx * ds;
+            uint32_t x1 = x0 + ds / 2u;
+            if (x0 >= width) x0 = width - 1u;
+            if (x1 >= width) x1 = width - 1u;
+            uint32_t xs[2] = {x0, x1};
+            uint32_t ys[2] = {y0, y1};
+            float sum = 0.0f;
+            for (int sy = 0; sy < 2; sy++) {
+                const uint8_t* row = data + (size_t)ys[sy] * stride;
+                for (int sx = 0; sx < 2; sx++) {
+                    const uint8_t* p = row + (size_t)xs[sx] * channels;
+                    float pr = (float)p[0] * (1.0f / 255.0f);
+                    float pg = (float)p[1] * (1.0f / 255.0f);
+                    float pb = (float)p[2] * (1.0f / 255.0f);
+                    float lum = 0.2126f * pr + 0.7152f * pg + 0.0722f * pb;
+                    float peak = pr > pg ? (pr > pb ? pr : pb) : (pg > pb ? pg : pb);
+                    float energy = lum + (peak - lum) * 0.35f;
+                    if (energy > 0.42f) {
+                        float t = (energy - 0.42f) * (1.0f / 0.54f);
+                        if (t > 1.0f) t = 1.0f;
+                        sum += t * t * (1.85f - 0.85f * t);
+                    }
+                }
+            }
+            map[(size_t)gy * gw + gx] = sum * 0.25f;
+        }
+    }
+
+    static const float k[5] = {1.0f / 16.0f, 4.0f / 16.0f, 6.0f / 16.0f, 4.0f / 16.0f, 1.0f / 16.0f};
+    for (int pass = 0; pass < 2; pass++) {
+        for (uint32_t gy = 0; gy < gh; gy++) {
+            for (uint32_t gx = 0; gx < gw; gx++) {
+                float acc = 0.0f;
+                for (int d = -2; d <= 2; d++) {
+                    int sx = (int)gx + d;
+                    if (sx < 0) sx = 0;
+                    if (sx >= (int)gw) sx = (int)gw - 1;
+                    acc += map[(size_t)gy * gw + (uint32_t)sx] * k[d + 2];
+                }
+                tmp[(size_t)gy * gw + gx] = acc;
+            }
+        }
+        for (uint32_t gy = 0; gy < gh; gy++) {
+            for (uint32_t gx = 0; gx < gw; gx++) {
+                float acc = 0.0f;
+                for (int d = -2; d <= 2; d++) {
+                    int sy = (int)gy + d;
+                    if (sy < 0) sy = 0;
+                    if (sy >= (int)gh) sy = (int)gh - 1;
+                    acc += tmp[(size_t)sy * gw + gx] * k[d + 2];
+                }
+                map[(size_t)gy * gw + gx] = acc;
+            }
+        }
+    }
+
+    free(tmp);
+    *out_w = gw;
+    *out_h = gh;
+    *out_ds = ds;
+    return map;
+}
+
+static inline float sample_halation_glow(const UserLutColorArgs* args, uint32_t x, uint32_t y) {
+    float fx = ((float)x + 0.5f) / (float)args->halo_ds - 0.5f;
+    float fy = ((float)y + 0.5f) / (float)args->halo_ds - 0.5f;
+    if (fx < 0.0f) fx = 0.0f;
+    if (fy < 0.0f) fy = 0.0f;
+    int x0 = (int)fx;
+    int y0 = (int)fy;
+    int max_x = (int)args->halo_w - 1;
+    int max_y = (int)args->halo_h - 1;
+    if (x0 > max_x) x0 = max_x;
+    if (y0 > max_y) y0 = max_y;
+    int x1 = x0 < max_x ? x0 + 1 : max_x;
+    int y1 = y0 < max_y ? y0 + 1 : max_y;
+    float wx = fx - (float)x0;
+    float wy = fy - (float)y0;
+    const float* m = args->halo_map;
+    uint32_t gw = args->halo_w;
+    float c00 = m[(size_t)y0 * gw + (uint32_t)x0];
+    float c10 = m[(size_t)y0 * gw + (uint32_t)x1];
+    float c01 = m[(size_t)y1 * gw + (uint32_t)x0];
+    float c11 = m[(size_t)y1 * gw + (uint32_t)x1];
+    float top = c00 + (c10 - c00) * wx;
+    float bot = c01 + (c11 - c01) * wx;
+    return top + (bot - top) * wy;
+}
+
+static inline void compute_prelut_wb_gains(float warmth, float tint, float* rg, float* gg, float* bg) {
+    float r = 1.0f + 0.18f * warmth + 0.08f * tint;
+    float g = 1.0f - 0.11f * tint;
+    float b = 1.0f - 0.18f * warmth + 0.08f * tint;
+    if (r < 0.25f) r = 0.25f;
+    if (g < 0.25f) g = 0.25f;
+    if (b < 0.25f) b = 0.25f;
+    float norm = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+    float inv_norm = (norm > 1e-4f) ? (1.0f / norm) : 1.0f;
+    *rg = r * inv_norm;
+    *gg = g * inv_norm;
+    *bg = b * inv_norm;
+}
+
+static void user_lut_grade_color_rows(const UserLutColorArgs* args) {
+    const UserLutSlot* slot = args->slot;
+    const float intensity = args->intensity;
+    const float wb_r = args->wb_r;
+    const float wb_g = args->wb_g;
+    const float wb_b = args->wb_b;
+    const float shadows = args->shadows;
+    const float highlights = args->highlights;
+    const float contrast = args->contrast;
+    const float vibrance = args->vibrance;
+    const int has_wb = args->has_wb;
+    const int is_p3 = args->is_p3;
+    const int has_tone = (fabsf(shadows) > 0.005f || fabsf(highlights) > 0.005f || intensity > 0.001f);
+    const int has_contrast = (fabsf(contrast) > 0.005f);
+    const int has_vibrance = (fabsf(vibrance) > 0.005f);
+    const float halation = args->halation;
+    const float fade = args->fade;
+    const float vignette = args->vignette;
+    const int has_halo = (halation > 0.001f && args->halo_map != NULL);
+    const int has_fade = (fade > 0.001f);
+    const int has_vig = (vignette > 0.001f);
+    const float max_dim = (float)(args->width > args->height ? args->width : args->height);
+    const float sx_norm = (float)args->width / fmaxf(max_dim, 1.0f);
+    const float sy_norm = (float)args->height / fmaxf(max_dim, 1.0f);
+    const float inv_w = 1.0f / fmaxf((float)args->width, 1.0f);
+    const float inv_h = 1.0f / fmaxf((float)args->height, 1.0f);
+
+    for (uint32_t y = args->y_start; y < args->y_end; y++) {
+        uint8_t* px = args->data + (size_t)y * args->stride;
+        const float ny = (((float)y + 0.5f) * inv_h - 0.5f) * sy_norm;
+        for (uint32_t x = 0; x < args->width; x++) {
+            float r, g, b;
+            float res_r = 0.0f, res_g = 0.0f, res_b = 0.0f;
+
+            if (is_p3) {
+                float lr = s_srgb_to_lin_tab[px[0]];
+                float lg = s_srgb_to_lin_tab[px[1]];
+                float lb = s_srgb_to_lin_tab[px[2]];
+                float sr = 1.2249401f * lr - 0.2249402f * lg;
+                float sg = -0.0420569f * lr + 1.0420569f * lg;
+                float sb = -0.0196376f * lr - 0.0786361f * lg + 1.0982736f * lb;
+                float cr = clamp01_f(sr);
+                float cg = clamp01_f(sg);
+                float cb = clamp01_f(sb);
+                res_r = sr - cr;
+                res_g = sg - cg;
+                res_b = sb - cb;
+                r = fast_lin_to_srgb_f(cr);
+                g = fast_lin_to_srgb_f(cg);
+                b = fast_lin_to_srgb_f(cb);
+            } else {
+                r = (float)px[0] * (1.0f / 255.0f);
+                g = (float)px[1] * (1.0f / 255.0f);
+                b = (float)px[2] * (1.0f / 255.0f);
+            }
+
+            /* Pre-LUT White Balance (scene-referred linear light before film curve) */
+            if (has_wb) {
+                float lr = fast_srgb_to_lin_f(r) * wb_r;
+                float lg = fast_srgb_to_lin_f(g) * wb_g;
+                float lb = fast_srgb_to_lin_f(b) * wb_b;
+                float max_c = fmaxf(lr, fmaxf(lg, lb));
+                if (max_c > 1.0f) {
+                    float lum = 0.2126f * lr + 0.7152f * lg + 0.0722f * lb;
+                    if (lum >= 1.0f) {
+                        float scale = 1.0f / max_c;
+                        lr *= scale; lg *= scale; lb *= scale;
+                    } else {
+                        float scale = (1.0f - lum) / fmaxf(max_c - lum, 1e-5f);
+                        lr = lum + (lr - lum) * scale;
+                        lg = lum + (lg - lum) * scale;
+                        lb = lum + (lb - lum) * scale;
+                    }
+                }
+                r = fast_lin_to_srgb_f(lr);
+                g = fast_lin_to_srgb_f(lg);
+                b = fast_lin_to_srgb_f(lb);
+            }
+
+            /* Pre-LUT Shadows / Highlights + gentle filmic highlight shoulder into LUT */
+            if (has_tone) {
+                float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                float zone_delta = 0.0f;
+                if (lum < 0.5f) {
+                    zone_delta = 0.15f * shadows * tone_zone_weight(lum * 2.0f);
+                } else {
+                    zone_delta = (0.16f * highlights - 0.045f * intensity) * tone_zone_weight((lum - 0.5f) * 2.0f);
+                }
+                float y_new = clamp01_f(lum + zone_delta);
+                float ratio = y_new / fmaxf(lum, 1e-4f);
+                float d = y_new - lum;
+                r = clamp01_f(r * (0.35f + 0.65f * ratio) + d * 0.35f);
+                g = clamp01_f(g * (0.35f + 0.65f * ratio) + d * 0.35f);
+                b = clamp01_f(b * (0.35f + 0.65f * ratio) + d * 0.35f);
+            }
+
+            /* Tetrahedral 3D LUT evaluation + intensity blend */
+            float out_r = r, out_g = g, out_b = b;
+            if (intensity > 0.001f) {
+                float lut_r, lut_g, lut_b;
+                user_lut_eval_tetra_f32(slot, r, g, b, &lut_r, &lut_g, &lut_b);
+                out_r = r + (lut_r - r) * intensity;
+                out_g = g + (lut_g - g) * intensity;
+                out_b = b + (lut_b - b) * intensity;
+            }
+
+            /* Post-LUT Contrast & Vibrance */
+            if (has_contrast || has_vibrance) {
+                float lum_g = 0.2126f * out_r + 0.7152f * out_g + 0.0722f * out_b;
+                float y_c = lum_g;
+                if (has_contrast) {
+                    y_c = clamp01_f(lum_g + 1.15f * contrast * lum_g * (1.0f - lum_g) * (lum_g - 0.5f));
+                }
+                float sat = 1.0f;
+                if (has_vibrance) {
+                    float sw = 1.0f;
+                    if (y_c > 0.72f) {
+                        float hw = clamp01_f((1.0f - y_c) * (1.0f / 0.28f));
+                        sw = hw * hw;
+                    }
+                    sat = (vibrance >= 0.0f) ? (1.0f + 0.65f * vibrance * sw) : (1.0f + 0.65f * vibrance);
+                }
+                out_r = clamp01_f(y_c + (out_r - lum_g) * sat);
+                out_g = clamp01_f(y_c + (out_g - lum_g) * sat);
+                out_b = clamp01_f(y_c + (out_b - lum_g) * sat);
+            }
+
+            /* Creative Look Polish: warm halation bloom, optical vignette, matte fade */
+            if (has_halo) {
+                float hg = sample_halation_glow(args, x, y) * halation * 0.52f;
+                float hr = hg;
+                float hgr = hg * 0.56f;
+                float hb = hg * 0.22f;
+                out_r = clamp01_f(out_r + hr * (1.0f - 0.65f * out_r));
+                out_g = clamp01_f(out_g + hgr * (1.0f - 0.65f * out_g));
+                out_b = clamp01_f(out_b + hb * (1.0f - 0.65f * out_b));
+            }
+            if (has_vig) {
+                float nx = (((float)x + 0.5f) * inv_w - 0.5f) * sx_norm;
+                float dist = sqrtf(nx * nx + ny * ny);
+                float t = clamp01_f((dist - 0.18f) * (1.0f / 0.46f));
+                float ss = t * t * (3.0f - 2.0f * t);
+                float vig = 1.0f - vignette * 0.44f * ss;
+                out_r *= vig;
+                out_g *= vig;
+                out_b *= vig;
+            }
+            if (has_fade) {
+                float lift = fade * 0.075f;
+                out_r = lift + out_r * (1.0f - lift);
+                out_g = lift + out_g * (1.0f - lift);
+                out_b = lift + out_b * (1.0f - lift);
+            }
+
+            /* Convert back to Display P3 if input came from P3 pipeline */
+            if (is_p3) {
+                float lr = fast_srgb_to_lin_f(out_r) + res_r * 0.65f;
+                float lg = fast_srgb_to_lin_f(out_g) + res_g * 0.65f;
+                float lb = fast_srgb_to_lin_f(out_b) + res_b * 0.65f;
+                float pr = clamp01_f(0.8224621f * lr + 0.1775380f * lg);
+                float pg = clamp01_f(0.0331942f * lr + 0.9668058f * lg);
+                float pb = clamp01_f(0.0170826f * lr + 0.0723974f * lg + 0.9105200f * lb);
+                out_r = fast_lin_to_srgb_f(pr);
+                out_g = fast_lin_to_srgb_f(pg);
+                out_b = fast_lin_to_srgb_f(pb);
+            }
+
+            /* 4x4 ordered Bayer dithering on quantization to 8-bit */
+            float dither = user_lut_bayer4_unit(x, y);
+            px[0] = lut_clamp_u8((int)floorf(clamp01_f(out_r) * 255.0f + dither));
+            px[1] = lut_clamp_u8((int)floorf(clamp01_f(out_g) * 255.0f + dither));
+            px[2] = lut_clamp_u8((int)floorf(clamp01_f(out_b) * 255.0f + dither));
+            px += args->channels;
+        }
+    }
+}
+
+static void* user_lut_color_worker_main(void* arg) {
+    user_lut_grade_color_rows((const UserLutColorArgs*)arg);
+    return NULL;
+}
+
+static void user_lut_grade_color_mt(const UserLutSlot* slot,
+                                    uint8_t* data,
+                                    uint32_t width,
+                                    uint32_t height,
+                                    uint32_t channels,
+                                    uint32_t stride,
+                                    GradeTuning tuning,
+                                    int is_p3) {
+    if (!slot || !slot->valid || !slot->q15_rgb) return;
+    float intensity = clamp01_f(slot->intensity);
+    float halation = clamp01_f(slot->halation);
+    float fade = clamp01_f(slot->fade);
+    float vignette = clamp01_f(slot->vignette);
+    int has_color_tuning = (fabsf(tuning.contrast) > 0.005f ||
+                            fabsf(tuning.shadows) > 0.005f ||
+                            fabsf(tuning.highlights) > 0.005f ||
+                            fabsf(tuning.vibrance) > 0.005f ||
+                            fabsf(tuning.tint) > 0.005f ||
+                            fabsf(tuning.warmth) > 0.005f);
+    int has_polish = (halation > 0.001f || fade > 0.001f || vignette > 0.001f);
+    if (intensity <= 0.001f && !has_color_tuning && !has_polish) return;
+
+    pthread_once(&s_srgb_tab_once, init_srgb_transfer_tables);
+
+    float wb_r = 1.0f, wb_g = 1.0f, wb_b = 1.0f;
+    int has_wb = (fabsf(tuning.warmth) > 0.005f || fabsf(tuning.tint) > 0.005f);
+    if (has_wb) {
+        compute_prelut_wb_gains(fminf(1.0f, fmaxf(-1.0f, tuning.warmth)),
+                                fminf(1.0f, fmaxf(-1.0f, tuning.tint)),
+                                &wb_r, &wb_g, &wb_b);
+    }
+
+    float* halo_map = NULL;
+    uint32_t halo_w = 0, halo_h = 0, halo_ds = 8;
+    if (halation > 0.001f) {
+        halo_map = build_halation_glow_map(data, width, height, channels, stride,
+                                           &halo_w, &halo_h, &halo_ds);
+    }
+
+    UserLutColorArgs base_args = {
+        .slot = slot,
+        .data = data,
+        .width = width,
+        .height = height,
+        .y_start = 0,
+        .y_end = height,
+        .channels = channels,
+        .stride = stride,
+        .intensity = intensity,
+        .wb_r = wb_r,
+        .wb_g = wb_g,
+        .wb_b = wb_b,
+        .shadows = fminf(1.0f, fmaxf(-1.0f, tuning.shadows)),
+        .highlights = fminf(1.0f, fmaxf(-1.0f, tuning.highlights)),
+        .contrast = fminf(1.0f, fmaxf(-1.0f, tuning.contrast)),
+        .vibrance = fminf(1.0f, fmaxf(-1.0f, tuning.vibrance)),
+        .halation = halation,
+        .fade = fade,
+        .vignette = vignette,
+        .halo_map = halo_map,
+        .halo_w = halo_w,
+        .halo_h = halo_h,
+        .halo_ds = halo_ds,
+        .has_wb = has_wb,
+        .is_p3 = is_p3
+    };
+
+    if (height < 256 || (size_t)width * height < 262144) {
+        user_lut_grade_color_rows(&base_args);
+        free(halo_map);
+        return;
+    }
+
+    const int num_threads = 4;
+    pthread_t threads[4];
+    UserLutColorArgs args[4];
+    uint32_t chunk = height / num_threads;
+    int launched = 0;
+    for (int t = 0; t < num_threads; t++) {
+        args[t] = base_args;
+        args[t].y_start = (uint32_t)t * chunk;
+        args[t].y_end = (t == num_threads - 1) ? height : args[t].y_start + chunk;
+        if (t < num_threads - 1) {
+            if (pthread_create(&threads[launched], NULL, user_lut_color_worker_main, &args[t]) == 0) {
+                launched++;
+            } else {
+                user_lut_color_worker_main(&args[t]);
+            }
+        } else {
+            user_lut_color_worker_main(&args[t]);
+        }
+    }
+    for (int t = 0; t < launched; t++) {
+        pthread_join(threads[t], NULL);
+    }
+    free(halo_map);
+}
+
+static void user_lut_grade_yuv420(const UserLutSlot* slot,
+                                  uint8_t* y_plane, uint32_t y_stride,
+                                  uint8_t* uv_plane, uint32_t uv_stride,
+                                  uint32_t width, uint32_t height, int is_nv21) {
+    if (!slot || !slot->valid || !slot->q15_rgb || slot->intensity <= 0.001f) return;
+    UserLutTables tables;
+    user_lut_build_tables(slot, &tables);
+    int intensity_q8 = (int)lroundf(clamp01_f(slot->intensity) * 256.0f);
+    if (intensity_q8 <= 0) return;
+    if (intensity_q8 > 256) intensity_q8 = 256;
+
+    for (uint32_t y = 0; y + 1 < height; y += 2) {
+        uint8_t* y_row0 = y_plane + (size_t)y * y_stride;
+        uint8_t* y_row1 = y_plane + (size_t)(y + 1) * y_stride;
+        uint8_t* uv_row = uv_plane + (size_t)(y >> 1) * uv_stride;
+        for (uint32_t x = 0; x + 1 < width; x += 2) {
+            int cb = (int)uv_row[is_nv21 ? x + 1 : x] - 128;
+            int cr = (int)uv_row[is_nv21 ? x : x + 1] - 128;
+            int r_uv = (359 * cr) >> 8;
+            int g_uv = (88 * cb + 183 * cr) >> 8;
+            int b_uv = (454 * cb) >> 8;
+
+            int sum_cb = 0, sum_cr = 0;
+            uint8_t* y_ptrs[4] = { &y_row0[x], &y_row0[x + 1], &y_row1[x], &y_row1[x + 1] };
+            for (int k = 0; k < 4; k++) {
+                int yv = *y_ptrs[k];
+                int r0 = lut_clamp_u8(yv + r_uv);
+                int g0 = lut_clamp_u8(yv - g_uv);
+                int b0 = lut_clamp_u8(yv + b_uv);
+                uint32_t px_x = x + (uint32_t)(k & 1);
+                uint32_t px_y = y + (uint32_t)(k >> 1);
+                int bias = user_lut_bayer4_bias_q8(px_x, px_y);
+                uint8_t r1, g1, b1;
+                user_lut_eval_rgb_dither(slot, &tables, r0, g0, b0, intensity_q8, bias, &r1, &g1, &b1);
+                *y_ptrs[k] = lut_clamp_u8((77 * r1 + 150 * g1 + 29 * b1 + 128) >> 8);
+                sum_cb += ((-43 * r1 - 85 * g1 + 128 * b1) >> 8) + 128;
+                sum_cr += ((128 * r1 - 107 * g1 - 21 * b1) >> 8) + 128;
+            }
+            uint8_t avg_u = lut_clamp_u8((sum_cb + 2) >> 2);
+            uint8_t avg_v = lut_clamp_u8((sum_cr + 2) >> 2);
+            uv_row[is_nv21 ? x + 1 : x] = avg_u;
+            uv_row[is_nv21 ? x : x + 1] = avg_v;
+        }
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_google_android_patch_cameralooks_TomteLutManager_nativeSetUserLut(
+    JNIEnv* env, jclass clazz, jint lookId, jint size,
+    jfloatArray domainMin, jfloatArray domainMax, jfloat intensity, jfloatArray rgbData) {
+    (void)clazz;
+    if (!is_user_lut_id(lookId) || !rgbData || size < USER_LUT_MIN_SIZE || size > USER_LUT_MAX_SIZE) {
+        return JNI_FALSE;
+    }
+    jsize expected = size * size * size * 3;
+    if ((*env)->GetArrayLength(env, rgbData) < expected) {
+        return JNI_FALSE;
+    }
+    float dmin[3] = {0.0f, 0.0f, 0.0f};
+    float dmax[3] = {1.0f, 1.0f, 1.0f};
+    if (domainMin && (*env)->GetArrayLength(env, domainMin) >= 3) {
+        (*env)->GetFloatArrayRegion(env, domainMin, 0, 3, dmin);
+    }
+    if (domainMax && (*env)->GetArrayLength(env, domainMax) >= 3) {
+        (*env)->GetFloatArrayRegion(env, domainMax, 0, 3, dmax);
+    }
+    jfloat* data = (*env)->GetFloatArrayElements(env, rgbData, NULL);
+    if (!data) return JNI_FALSE;
+
+    pthread_mutex_lock(&s_grade_lock);
+    uint32_t next_gen = ++s_user_lut_gen_counter;
+    int ok = populate_user_lut_slot(&s_user_luts[lookId - USER_LUT_BASE_ID],
+                                    size, dmin, dmax, intensity, data, next_gen);
+    pthread_mutex_unlock(&s_grade_lock);
+
+    (*env)->ReleaseFloatArrayElements(env, rgbData, data, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_google_android_patch_cameralooks_TomteLutManager_nativeClearUserLut(
+    JNIEnv* env, jclass clazz, jint lookId) {
+    (void)env; (void)clazz;
+    if (!is_user_lut_id(lookId)) return;
+    pthread_mutex_lock(&s_grade_lock);
+    free_user_lut_slot(&s_user_luts[lookId - USER_LUT_BASE_ID]);
+    s_user_lut_gen_counter++;
+    pthread_mutex_unlock(&s_grade_lock);
+}
+
+JNIEXPORT void JNICALL
+Java_com_google_android_patch_cameralooks_TomteLutManager_nativeSetUserLutIntensity(
+    JNIEnv* env, jclass clazz, jint lookId, jfloat intensity) {
+    (void)env; (void)clazz;
+    if (!is_user_lut_id(lookId)) return;
+    pthread_mutex_lock(&s_grade_lock);
+    UserLutSlot* slot = &s_user_luts[lookId - USER_LUT_BASE_ID];
+    if (slot->valid) {
+        slot->intensity = clamp01_f(intensity);
+    }
+    pthread_mutex_unlock(&s_grade_lock);
+}
+
+JNIEXPORT void JNICALL
+Java_com_google_android_patch_cameralooks_TomteLutManager_nativeSetUserLutPolish(
+    JNIEnv* env, jclass clazz, jint lookId, jfloat halation, jfloat fade, jfloat vignette) {
+    (void)env; (void)clazz;
+    if (!is_user_lut_id(lookId)) return;
+    pthread_mutex_lock(&s_grade_lock);
+    UserLutSlot* slot = &s_user_luts[lookId - USER_LUT_BASE_ID];
+    if (slot->valid) {
+        slot->halation = clamp01_f(halation);
+        slot->fade = clamp01_f(fade);
+        slot->vignette = clamp01_f(vignette);
+    }
+    pthread_mutex_unlock(&s_grade_lock);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_google_android_patch_cameralooks_TomteLutManager_nativeGradePreviewPixelsPolished(
+    JNIEnv* env, jclass clazz, jint lookId, jintArray pixels, jint width, jint height,
+    jfloat intensity, jfloat halation, jfloat fade, jfloat vignette) {
+    (void)clazz;
+    if (!is_user_lut_id(lookId) || !pixels || width <= 0 || height <= 0) return JNI_FALSE;
+    jlong total = (jlong)width * (jlong)height;
+    if (total <= 0 || (*env)->GetArrayLength(env, pixels) < total) return JNI_FALSE;
+
+    UserLutSlot local_slot = {0};
+    pthread_mutex_lock(&s_grade_lock);
+    int ok = clone_user_lut_cpu(lookId, &local_slot);
+    pthread_mutex_unlock(&s_grade_lock);
+    if (!ok) return JNI_FALSE;
+
+    local_slot.intensity = clamp01_f(intensity);
+    local_slot.halation = clamp01_f(halation);
+    local_slot.fade = clamp01_f(fade);
+    local_slot.vignette = clamp01_f(vignette);
+
+    jint* argb = (*env)->GetIntArrayElements(env, pixels, NULL);
+    uint8_t* rgb = (uint8_t*)malloc((size_t)total * 3u);
+    if (!argb || !rgb) {
+        if (argb) (*env)->ReleaseIntArrayElements(env, pixels, argb, JNI_ABORT);
+        free(rgb);
+        free_user_lut_slot(&local_slot);
+        return JNI_FALSE;
+    }
+
+    for (jlong i = 0; i < total; i++) {
+        uint32_t px = (uint32_t)argb[i];
+        rgb[i * 3 + 0] = (uint8_t)((px >> 16) & 0xFFu);
+        rgb[i * 3 + 1] = (uint8_t)((px >> 8) & 0xFFu);
+        rgb[i * 3 + 2] = (uint8_t)(px & 0xFFu);
+    }
+
+    GradeTuning zero_tuning = { .sharpness = 1.0f };
+    user_lut_grade_color_mt(&local_slot, rgb, (uint32_t)width, (uint32_t)height, 3u,
+                            (uint32_t)width * 3u, zero_tuning, 0);
+
+    for (jlong i = 0; i < total; i++) {
+        uint32_t a = (uint32_t)argb[i] & 0xFF000000u;
+        argb[i] = (jint)(a | ((uint32_t)rgb[i * 3 + 0] << 16) |
+                         ((uint32_t)rgb[i * 3 + 1] << 8) |
+                         (uint32_t)rgb[i * 3 + 2]);
+    }
+
+    free(rgb);
+    (*env)->ReleaseIntArrayElements(env, pixels, argb, 0);
+    free_user_lut_slot(&local_slot);
+    return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_google_android_patch_cameralooks_TomteLutManager_nativeGradePreviewPixels(
+    JNIEnv* env, jclass clazz, jint lookId, jintArray pixels, jint count, jfloat intensity) {
+    (void)clazz;
+    if (!is_user_lut_id(lookId) || !pixels || count <= 0) return JNI_FALSE;
+    if ((*env)->GetArrayLength(env, pixels) < count) return JNI_FALSE;
+
+    UserLutSlot local_slot = {0};
+    pthread_mutex_lock(&s_grade_lock);
+    int ok = clone_user_lut_cpu(lookId, &local_slot);
+    pthread_mutex_unlock(&s_grade_lock);
+    if (!ok) return JNI_FALSE;
+
+    jint* argb = (*env)->GetIntArrayElements(env, pixels, NULL);
+    if (!argb) {
+        free_user_lut_slot(&local_slot);
+        return JNI_FALSE;
+    }
+
+    UserLutTables tables;
+    user_lut_build_tables(&local_slot, &tables);
+    int intensity_q8 = (int)lroundf(clamp01_f(intensity) * 256.0f);
+    if (intensity_q8 < 0) intensity_q8 = 0;
+    if (intensity_q8 > 256) intensity_q8 = 256;
+
+    for (jint i = 0; i < count; i++) {
+        uint32_t px = (uint32_t)argb[i];
+        int r = (px >> 16) & 0xFF;
+        int g = (px >> 8) & 0xFF;
+        int b = px & 0xFF;
+        uint32_t x = (uint32_t)(i % 160);
+        uint32_t y = (uint32_t)(i / 160);
+        int bias = user_lut_bayer4_bias_q8(x, y);
+        uint8_t rr, gg, bb;
+        user_lut_eval_rgb_dither(&local_slot, &tables, r, g, b, intensity_q8, bias, &rr, &gg, &bb);
+        argb[i] = (jint)((px & 0xFF000000U) | ((uint32_t)rr << 16) | ((uint32_t)gg << 8) | (uint32_t)bb);
+    }
+
+    (*env)->ReleaseIntArrayElements(env, pixels, argb, 0);
+    free_user_lut_slot(&local_slot);
+    return JNI_TRUE;
+}
+
 JNIEXPORT void JNICALL
 Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeSetFineTuning(
     JNIEnv *env, jclass clazz, jfloat contrast, jfloat shadows, jfloat highlights, jfloat vibrance, jfloat tint, jfloat warmth, jfloat sharpness) {
@@ -372,7 +1110,17 @@ typedef struct {
     EGLDisplay display;
     EGLContext context;
     EGLSurface surface;
+    int is_es3;
     GLuint program;
+    GLuint lut_program;
+    GLuint lut_program_es3;
+    GLuint lut_texture;
+    GLuint lut_texture_3d;
+    int lut_loaded_look_id;
+    uint32_t lut_loaded_gen;
+    int lut_size;
+    int lut_atlas_cols;
+    int lut_atlas_rows;
     jlong output_layer;
     int64_t retry_started_ms;
     PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC native_buffer;
@@ -385,7 +1133,15 @@ static int s_preview_key_error;
 
 static void destroy_preview_renderer(void* data) {
     PreviewRenderer* renderer = data;
-    if (eglGetCurrentContext() == renderer->context) {
+    if (renderer->context != EGL_NO_CONTEXT && renderer->surface != EGL_NO_SURFACE &&
+        eglMakeCurrent(renderer->display, renderer->surface, renderer->surface, renderer->context)) {
+        if (renderer->program) glDeleteProgram(renderer->program);
+        if (renderer->lut_program) glDeleteProgram(renderer->lut_program);
+        if (renderer->lut_program_es3) glDeleteProgram(renderer->lut_program_es3);
+        if (renderer->lut_texture) glDeleteTextures(1, &renderer->lut_texture);
+        if (renderer->lut_texture_3d) glDeleteTextures(1, &renderer->lut_texture_3d);
+        eglMakeCurrent(renderer->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    } else if (eglGetCurrentContext() == renderer->context) {
         eglMakeCurrent(renderer->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     }
     if (renderer->context != EGL_NO_CONTEXT) eglDestroyContext(renderer->display, renderer->context);
@@ -445,6 +1201,315 @@ static GLuint create_preview_program(void) {
     return program;
 }
 
+static GLuint link_preview_program(const char* vertex_source, const char* fragment_source) {
+    GLuint vertex = compile_preview_shader(GL_VERTEX_SHADER, vertex_source);
+    GLuint fragment = compile_preview_shader(GL_FRAGMENT_SHADER, fragment_source);
+    GLuint program = 0;
+    if (vertex && fragment) {
+        program = glCreateProgram();
+        glAttachShader(program, vertex);
+        glAttachShader(program, fragment);
+        glBindAttribLocation(program, 0, "position");
+        glLinkProgram(program);
+        GLint linked;
+        glGetProgramiv(program, GL_LINK_STATUS, &linked);
+        if (!linked) {
+            glDeleteProgram(program);
+            program = 0;
+        }
+    }
+    if (vertex) glDeleteShader(vertex);
+    if (fragment) glDeleteShader(fragment);
+    return program;
+}
+
+static GLuint create_user_lut_preview_program_es3(void) {
+    static const char vertex_source[] =
+        "#version 300 es\n"
+        "in vec2 position;\n"
+        "out vec2 uv;\n"
+        "void main() { uv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }";
+    static const char fragment_source[] =
+        "#version 300 es\n"
+        "#extension GL_OES_EGL_image_external_essl3 : require\n"
+        "precision highp float;\n"
+        "precision highp sampler3D;\n"
+        "in vec2 uv;\n"
+        "out vec4 fragColor;\n"
+        "uniform samplerExternalOES frame;\n"
+        "uniform sampler3D lut3d;\n"
+        "uniform float lutSize;\n"
+        "uniform vec3 domMin;\n"
+        "uniform vec3 domInvRange;\n"
+        "uniform float lutIntensity;\n"
+        "uniform vec3 preWB;\n"
+        "uniform vec4 toneParams;\n" /* x=shadows, y=highlights, z=contrast, w=vibrance */
+        "uniform vec4 polishParams;\n" /* x=halation, y=fade, z=vignette, w=0 */
+        "uniform vec2 frameInvDim;\n"
+        "uniform vec2 normScale;\n"
+        "uniform int isP3;\n"
+        "vec3 srgbToLin(vec3 c) {\n"
+        "  vec3 lo = c / 12.92;\n"
+        "  vec3 hi = pow(max((c + 0.055) / 1.055, vec3(0.04045)), vec3(2.4));\n"
+        "  return mix(lo, hi, step(vec3(0.04045), c));\n"
+        "}\n"
+        "vec3 linToSrgb(vec3 c) {\n"
+        "  vec3 lo = c * 12.92;\n"
+        "  vec3 hi = 1.055 * pow(max(c, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055;\n"
+        "  return mix(lo, hi, step(vec3(0.0031308), c));\n"
+        "}\n"
+        "float zoneW(float t) {\n"
+        "  float a = 4.0 * t * (1.0 - t);\n"
+        "  return a * a;\n"
+        "}\n"
+        "float haloWeight(vec3 c) {\n"
+        "  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));\n"
+        "  float peak = max(c.r, max(c.g, c.b));\n"
+        "  float energy = mix(lum, peak, 0.35);\n"
+        "  float t = clamp((energy - 0.42) / 0.54, 0.0, 1.0);\n"
+        "  return t * t * (1.85 - 0.85 * t);\n"
+        "}\n"
+        "vec3 sampleLutTetra(vec3 n) {\n"
+        "  vec3 c = clamp((n - domMin) * domInvRange, 0.0, 1.0) * (lutSize - 1.0);\n"
+        "  int maxI = int(lutSize) - 2;\n"
+        "  ivec3 b = clamp(ivec3(floor(c)), ivec3(0), ivec3(maxI));\n"
+        "  vec3 f = c - vec3(b);\n"
+        "  vec3 p0 = texelFetch(lut3d, b, 0).rgb;\n"
+        "  vec3 p3 = texelFetch(lut3d, b + ivec3(1, 1, 1), 0).rgb;\n"
+        "  vec3 pa, pb;\n"
+        "  float w1, w2, w3;\n"
+        "  if (f.r >= f.g) {\n"
+        "    if (f.g >= f.b) {\n"
+        "      pa = texelFetch(lut3d, b + ivec3(1, 0, 0), 0).rgb;\n"
+        "      pb = texelFetch(lut3d, b + ivec3(1, 1, 0), 0).rgb;\n"
+        "      w1 = f.r; w2 = f.g; w3 = f.b;\n"
+        "    } else if (f.r >= f.b) {\n"
+        "      pa = texelFetch(lut3d, b + ivec3(1, 0, 0), 0).rgb;\n"
+        "      pb = texelFetch(lut3d, b + ivec3(1, 0, 1), 0).rgb;\n"
+        "      w1 = f.r; w2 = f.b; w3 = f.g;\n"
+        "    } else {\n"
+        "      pa = texelFetch(lut3d, b + ivec3(0, 0, 1), 0).rgb;\n"
+        "      pb = texelFetch(lut3d, b + ivec3(1, 0, 1), 0).rgb;\n"
+        "      w1 = f.b; w2 = f.r; w3 = f.g;\n"
+        "    }\n"
+        "  } else {\n"
+        "    if (f.b > f.g) {\n"
+        "      pa = texelFetch(lut3d, b + ivec3(0, 0, 1), 0).rgb;\n"
+        "      pb = texelFetch(lut3d, b + ivec3(0, 1, 1), 0).rgb;\n"
+        "      w1 = f.b; w2 = f.g; w3 = f.r;\n"
+        "    } else if (f.b > f.r) {\n"
+        "      pa = texelFetch(lut3d, b + ivec3(0, 1, 0), 0).rgb;\n"
+        "      pb = texelFetch(lut3d, b + ivec3(0, 1, 1), 0).rgb;\n"
+        "      w1 = f.g; w2 = f.b; w3 = f.r;\n"
+        "    } else {\n"
+        "      pa = texelFetch(lut3d, b + ivec3(0, 1, 0), 0).rgb;\n"
+        "      pb = texelFetch(lut3d, b + ivec3(1, 1, 0), 0).rgb;\n"
+        "      w1 = f.g; w2 = f.r; w3 = f.b;\n"
+        "    }\n"
+        "  }\n"
+        "  return p0 + (pa - p0) * w1 + (pb - pa) * w2 + (p3 - pb) * w3;\n"
+        "}\n"
+        "void main() {\n"
+        "  vec3 baseRgb = texture(frame, uv).rgb;\n"
+        "  vec3 rgb = baseRgb;\n"
+        "  vec3 res = vec3(0.0);\n"
+        "  if (isP3 != 0) {\n"
+        "    vec3 lin = srgbToLin(rgb);\n"
+        "    vec3 sr = vec3(\n"
+        "      1.2249401 * lin.r - 0.2249402 * lin.g,\n"
+        "      -0.0420569 * lin.r + 1.0420569 * lin.g,\n"
+        "      -0.0196376 * lin.r - 0.0786361 * lin.g + 1.0982736 * lin.b);\n"
+        "    vec3 cr = clamp(sr, 0.0, 1.0);\n"
+        "    res = sr - cr;\n"
+        "    rgb = linToSrgb(cr);\n"
+        "  }\n"
+        "  vec3 linWB = srgbToLin(rgb) * preWB;\n"
+        "  float maxC = max(linWB.r, max(linWB.g, linWB.b));\n"
+        "  if (maxC > 1.0) {\n"
+        "    float lumL = dot(linWB, vec3(0.2126, 0.7152, 0.0722));\n"
+        "    if (lumL >= 1.0) linWB /= maxC;\n"
+        "    else linWB = vec3(lumL) + (linWB - vec3(lumL)) * ((1.0 - lumL) / max(maxC - lumL, 1e-5));\n"
+        "  }\n"
+        "  rgb = linToSrgb(clamp(linWB, 0.0, 1.0));\n"
+        "  float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));\n"
+        "  float zd = (lum < 0.5)\n"
+        "    ? (0.15 * toneParams.x * zoneW(lum * 2.0))\n"
+        "    : ((0.16 * toneParams.y - 0.045 * lutIntensity) * zoneW((lum - 0.5) * 2.0));\n"
+        "  float yNew = clamp(lum + zd, 0.0, 1.0);\n"
+        "  float ratio = yNew / max(lum, 1e-4);\n"
+        "  vec3 pre = clamp(rgb * mix(1.0, ratio, 0.65) + vec3(yNew - lum) * 0.35, 0.0, 1.0);\n"
+        "  vec3 graded = (lutIntensity > 0.001) ? mix(pre, sampleLutTetra(pre), lutIntensity) : pre;\n"
+        "  float lumG = dot(graded, vec3(0.2126, 0.7152, 0.0722));\n"
+        "  float yC = clamp(lumG + 1.15 * toneParams.z * lumG * (1.0 - lumG) * (lumG - 0.5), 0.0, 1.0);\n"
+        "  float hw = clamp((1.0 - yC) / 0.28, 0.0, 1.0);\n"
+        "  float sw = (yC > 0.72) ? (hw * hw) : 1.0;\n"
+        "  float sat = (toneParams.w >= 0.0) ? (1.0 + 0.65 * toneParams.w * sw) : (1.0 + 0.65 * toneParams.w);\n"
+        "  vec3 outSrgb = clamp(vec3(yC) + (graded - vec3(lumG)) * sat, 0.0, 1.0);\n"
+        "  if (polishParams.x > 0.001) {\n"
+        "    vec2 invScale = 1.0 / max(normScale, vec2(0.05));\n"
+        "    vec2 d1 = invScale * (0.0045 * 0.7071);\n"
+        "    vec2 r2 = invScale * 0.0135;\n"
+        "    float kw = haloWeight(baseRgb) * 0.20\n"
+        "      + 0.11 * (\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2( d1.x,  d1.y), 0.0, 1.0)).rgb) +\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2(-d1.x,  d1.y), 0.0, 1.0)).rgb) +\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2( d1.x, -d1.y), 0.0, 1.0)).rgb) +\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2(-d1.x, -d1.y), 0.0, 1.0)).rgb))\n"
+        "      + 0.09 * (\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2( r2.x, 0.0), 0.0, 1.0)).rgb) +\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2(-r2.x, 0.0), 0.0, 1.0)).rgb) +\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2(0.0,  r2.y), 0.0, 1.0)).rgb) +\n"
+        "          haloWeight(texture(frame, clamp(uv + vec2(0.0, -r2.y), 0.0, 1.0)).rgb));\n"
+        "    float hg = kw * polishParams.x * 0.52;\n"
+        "    vec3 halo = vec3(hg, hg * 0.56, hg * 0.22);\n"
+        "    outSrgb = clamp(outSrgb + halo * (1.0 - 0.65 * outSrgb), 0.0, 1.0);\n"
+        "  }\n"
+        "  if (polishParams.z > 0.001) {\n"
+        "    float dist = length((uv - vec2(0.5)) * normScale);\n"
+        "    outSrgb *= (1.0 - polishParams.z * 0.44 * smoothstep(0.18, 0.64, dist));\n"
+        "  }\n"
+        "  if (polishParams.y > 0.001) {\n"
+        "    float lift = polishParams.y * 0.075;\n"
+        "    outSrgb = lift + outSrgb * (1.0 - lift);\n"
+        "  }\n"
+        "  vec3 outRgb = outSrgb;\n"
+        "  if (isP3 != 0) {\n"
+        "    vec3 ol = srgbToLin(outSrgb) + res * 0.65;\n"
+        "    vec3 p3 = clamp(vec3(\n"
+        "      0.8224621 * ol.r + 0.1775380 * ol.g,\n"
+        "      0.0331942 * ol.r + 0.9668058 * ol.g,\n"
+        "      0.0170826 * ol.r + 0.0723974 * ol.g + 0.9105200 * ol.b), 0.0, 1.0);\n"
+        "    outRgb = linToSrgb(p3);\n"
+        "  }\n"
+        "  const float bayer[16] = float[16](0.0,8.0,2.0,10.0, 12.0,4.0,14.0,6.0, 3.0,11.0,1.0,9.0, 15.0,7.0,13.0,5.0);\n"
+        "  ivec2 p = ivec2(gl_FragCoord.xy) & 3;\n"
+        "  float dither = (bayer[p.y * 4 + p.x] - 7.5) / (16.0 * 255.0);\n"
+        "  fragColor = vec4(clamp(outRgb + dither, 0.0, 1.0), 1.0);\n"
+        "}";
+    return link_preview_program(vertex_source, fragment_source);
+}
+
+static GLuint create_user_lut_preview_program(void) {
+    static const char vertex_source[] =
+        "attribute vec2 position; varying vec2 uv;"
+        "void main() { uv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }";
+    static const char fragment_source[] =
+        "#extension GL_OES_EGL_image_external : require\n"
+        "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n"
+        "varying vec2 uv;"
+        "uniform samplerExternalOES frame;"
+        "uniform sampler2D lutAtlas;"
+        "uniform float lutSize;"
+        "uniform vec2 atlasGrid;"
+        "uniform vec2 atlasInvDim;"
+        "uniform vec3 domMin;"
+        "uniform vec3 domInvRange;"
+        "uniform float lutIntensity;"
+        "uniform vec3 preWB;"
+        "uniform vec4 toneParams;"
+        "uniform vec4 polishParams;"
+        "uniform vec2 frameInvDim;"
+        "uniform vec2 normScale;"
+        "uniform int isP3;"
+        "vec3 srgbToLin(vec3 c) {"
+        "  vec3 lo = c / 12.92;"
+        "  vec3 hi = pow(max((c + 0.055) / 1.055, vec3(0.04045)), vec3(2.4));"
+        "  return mix(lo, hi, step(vec3(0.04045), c));"
+        "}"
+        "vec3 linToSrgb(vec3 c) {"
+        "  vec3 lo = c * 12.92;"
+        "  vec3 hi = 1.055 * pow(max(c, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055;"
+        "  return mix(lo, hi, step(vec3(0.0031308), c));"
+        "}"
+        "float zoneW(float t) { float a = 4.0 * t * (1.0 - t); return a * a; }"
+        "float haloWeight(vec3 c) {"
+        "  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));"
+        "  float peak = max(c.r, max(c.g, c.b));"
+        "  float energy = mix(lum, peak, 0.35);"
+        "  float t = clamp((energy - 0.42) / 0.54, 0.0, 1.0);"
+        "  return t * t * (1.85 - 0.85 * t);"
+        "}"
+        "vec3 sampleSlice(float sliceIdx, vec2 rgScaled) {"
+        "  float col = mod(sliceIdx, atlasGrid.x);"
+        "  float row = floor(sliceIdx / atlasGrid.x);"
+        "  vec2 px = vec2(col * lutSize, row * lutSize) + vec2(0.5) + rgScaled;"
+        "  return texture2D(lutAtlas, px * atlasInvDim).rgb;"
+        "}"
+        "void main() {"
+        "  vec3 baseRgb = texture2D(frame, uv).rgb;"
+        "  vec3 rgb = baseRgb;"
+        "  vec3 res = vec3(0.0);"
+        "  if (isP3 != 0) {"
+        "    vec3 lin = srgbToLin(rgb);"
+        "    vec3 sr = vec3(1.2249401*lin.r - 0.2249402*lin.g, -0.0420569*lin.r + 1.0420569*lin.g, -0.0196376*lin.r - 0.0786361*lin.g + 1.0982736*lin.b);"
+        "    vec3 cr = clamp(sr, 0.0, 1.0); res = sr - cr; rgb = linToSrgb(cr);"
+        "  }"
+        "  vec3 linWB = srgbToLin(rgb) * preWB;"
+        "  float maxC = max(linWB.r, max(linWB.g, linWB.b));"
+        "  if (maxC > 1.0) {"
+        "    float lumL = dot(linWB, vec3(0.2126, 0.7152, 0.0722));"
+        "    if (lumL >= 1.0) linWB /= maxC;"
+        "    else linWB = vec3(lumL) + (linWB - vec3(lumL)) * ((1.0 - lumL) / max(maxC - lumL, 1e-5));"
+        "  }"
+        "  rgb = linToSrgb(clamp(linWB, 0.0, 1.0));"
+        "  float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));"
+        "  float zd = (lum < 0.5) ? (0.15 * toneParams.x * zoneW(lum * 2.0)) : ((0.16 * toneParams.y - 0.045 * lutIntensity) * zoneW((lum - 0.5) * 2.0));"
+        "  float yNew = clamp(lum + zd, 0.0, 1.0);"
+        "  float ratio = yNew / max(lum, 1e-4);"
+        "  vec3 pre = clamp(rgb * mix(1.0, ratio, 0.65) + vec3(yNew - lum) * 0.35, 0.0, 1.0);"
+        "  vec3 n = clamp((pre - domMin) * domInvRange, 0.0, 1.0);"
+        "  float maxIdx = lutSize - 1.0;"
+        "  vec2 rgScaled = n.rg * maxIdx;"
+        "  float bScaled = n.b * maxIdx;"
+        "  float b0 = floor(bScaled);"
+        "  float b1 = min(b0 + 1.0, maxIdx);"
+        "  float bf = bScaled - b0;"
+        "  vec3 c0 = sampleSlice(b0, rgScaled);"
+        "  vec3 c1 = sampleSlice(b1, rgScaled);"
+        "  vec3 graded = mix(pre, mix(c0, c1, bf), lutIntensity);"
+        "  float lumG = dot(graded, vec3(0.2126, 0.7152, 0.0722));"
+        "  float yC = clamp(lumG + 1.15 * toneParams.z * lumG * (1.0 - lumG) * (lumG - 0.5), 0.0, 1.0);"
+        "  float hw = clamp((1.0 - yC) / 0.28, 0.0, 1.0);"
+        "  float sw = (yC > 0.72) ? (hw * hw) : 1.0;"
+        "  float sat = (toneParams.w >= 0.0) ? (1.0 + 0.65 * toneParams.w * sw) : (1.0 + 0.65 * toneParams.w);"
+        "  vec3 outRgb = clamp(vec3(yC) + (graded - vec3(lumG)) * sat, 0.0, 1.0);"
+        "  if (polishParams.x > 0.001) {"
+        "    vec2 invScale = 1.0 / max(normScale, vec2(0.05));"
+        "    vec2 d1 = invScale * (0.0045 * 0.7071);"
+        "    vec2 r2 = invScale * 0.0135;"
+        "    float kw = haloWeight(baseRgb) * 0.20"
+        "      + 0.11 * ("
+        "          haloWeight(texture2D(frame, clamp(uv + vec2( d1.x,  d1.y), 0.0, 1.0)).rgb) +"
+        "          haloWeight(texture2D(frame, clamp(uv + vec2(-d1.x,  d1.y), 0.0, 1.0)).rgb) +"
+        "          haloWeight(texture2D(frame, clamp(uv + vec2( d1.x, -d1.y), 0.0, 1.0)).rgb) +"
+        "          haloWeight(texture2D(frame, clamp(uv + vec2(-d1.x, -d1.y), 0.0, 1.0)).rgb))"
+        "      + 0.09 * ("
+        "          haloWeight(texture2D(frame, clamp(uv + vec2( r2.x, 0.0), 0.0, 1.0)).rgb) +"
+        "          haloWeight(texture2D(frame, clamp(uv + vec2(-r2.x, 0.0), 0.0, 1.0)).rgb) +"
+        "          haloWeight(texture2D(frame, clamp(uv + vec2(0.0,  r2.y), 0.0, 1.0)).rgb) +"
+        "          haloWeight(texture2D(frame, clamp(uv + vec2(0.0, -r2.y), 0.0, 1.0)).rgb));"
+        "    float hg = kw * polishParams.x * 0.52;"
+        "    vec3 halo = vec3(hg, hg * 0.56, hg * 0.22);"
+        "    outRgb = clamp(outRgb + halo * (1.0 - 0.65 * outRgb), 0.0, 1.0);"
+        "  }"
+        "  if (polishParams.z > 0.001) {"
+        "    float dist = length((uv - vec2(0.5)) * normScale);"
+        "    outRgb *= (1.0 - polishParams.z * 0.44 * smoothstep(0.18, 0.64, dist));"
+        "  }"
+        "  if (polishParams.y > 0.001) {"
+        "    float lift = polishParams.y * 0.075;"
+        "    outRgb = lift + outRgb * (1.0 - lift);"
+        "  }"
+        "  if (isP3 != 0) {"
+        "    vec3 ol = srgbToLin(outRgb) + res * 0.65;"
+        "    vec3 p3 = clamp(vec3(0.8224621*ol.r + 0.1775380*ol.g, 0.0331942*ol.r + 0.9668058*ol.g, 0.0170826*ol.r + 0.0723974*ol.g + 0.9105200*ol.b), 0.0, 1.0);"
+        "    outRgb = linToSrgb(p3);"
+        "  }"
+        "  gl_FragColor = vec4(outRgb, 1.0);"
+        "}";
+    return link_preview_program(vertex_source, fragment_source);
+}
+
 static PreviewRenderer* get_preview_renderer(void) {
     pthread_once(&s_preview_key_once, create_preview_key);
     if (s_preview_key_error) return NULL;
@@ -458,19 +1523,37 @@ static PreviewRenderer* get_preview_renderer(void) {
     renderer->surface = EGL_NO_SURFACE;
     renderer->native_buffer = (PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC)eglGetProcAddress("eglGetNativeClientBufferANDROID");
     renderer->image_target = (PFNGLEGLIMAGETARGETTEXTURE2DOESPROC)eglGetProcAddress("glEGLImageTargetTexture2DOES");
-    const EGLint config_attrs[] = {
+    const EGLint config_attrs_es3[] = {
+        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE
+    };
+    const EGLint config_attrs_es2[] = {
         EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE
     };
     const EGLint surface_attrs[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
-    const EGLint context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+    const EGLint context_attrs_es3[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    const EGLint context_attrs_es2[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
     EGLConfig config;
-    EGLint count;
-    if (renderer->native_buffer && renderer->image_target &&
-        eglInitialize(renderer->display, NULL, NULL) &&
-        eglChooseConfig(renderer->display, config_attrs, &config, 1, &count) && count > 0) {
-        renderer->surface = eglCreatePbufferSurface(renderer->display, config, surface_attrs);
-        renderer->context = eglCreateContext(renderer->display, config, EGL_NO_CONTEXT, context_attrs);
+    EGLint count = 0;
+    if (renderer->native_buffer && renderer->image_target && eglInitialize(renderer->display, NULL, NULL)) {
+        if (eglChooseConfig(renderer->display, config_attrs_es3, &config, 1, &count) && count > 0) {
+            renderer->surface = eglCreatePbufferSurface(renderer->display, config, surface_attrs);
+            renderer->context = eglCreateContext(renderer->display, config, EGL_NO_CONTEXT, context_attrs_es3);
+            if (renderer->surface != EGL_NO_SURFACE && renderer->context != EGL_NO_CONTEXT) {
+                renderer->is_es3 = 1;
+            } else {
+                if (renderer->context != EGL_NO_CONTEXT) eglDestroyContext(renderer->display, renderer->context);
+                if (renderer->surface != EGL_NO_SURFACE) eglDestroySurface(renderer->display, renderer->surface);
+                renderer->context = EGL_NO_CONTEXT;
+                renderer->surface = EGL_NO_SURFACE;
+            }
+        }
+        if (!renderer->is_es3 &&
+            eglChooseConfig(renderer->display, config_attrs_es2, &config, 1, &count) && count > 0) {
+            renderer->surface = eglCreatePbufferSurface(renderer->display, config, surface_attrs);
+            renderer->context = eglCreateContext(renderer->display, config, EGL_NO_CONTEXT, context_attrs_es2);
+        }
     }
     if (pthread_setspecific(s_preview_key, renderer) != 0) {
         destroy_preview_renderer(renderer);
@@ -500,9 +1583,10 @@ JNIEXPORT jobject JNICALL
 Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeGradePreview(
     JNIEnv* env, jclass clazz, jobject source, jint look_id, jint dataspace, jlong output_layer) {
     (void)clazz;
-    if (!source || look_id < 0 || look_id > 12) return source;
+    if (!source || !is_supported_look_id(look_id)) return source;
     const int transfer = (dataspace >> 22) & 31;
-    if (transfer == 6 || transfer == 7) return source;  // PQ and HLG are outside the SDR grade.
+    if (transfer == 7 || transfer == 8) return source;  // PQ and HLG are outside the SDR grade.
+    const int is_p3 = (((dataspace >> 16) & 63) == 10) ? 1 : 0;  // ADATASPACE_STANDARD_DCI_P3
     AHardwareBuffer* input = AHardwareBuffer_fromHardwareBuffer(env, source);
     if (!input) return source;
     AHardwareBuffer_Desc desc;
@@ -520,15 +1604,71 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeGradePreview(
     }
     if (pthread_mutex_trylock(&s_grade_lock) != 0) return retry_preview(renderer, source);
     init_look_luts();
-    update_active_luts(look_id, s_viewfinder_tuning);
+
+    const int use_user_lut = is_user_lut_id(look_id);
+    const int want_es3 = renderer->is_es3;
+    int lut_size = 0, lut_cols = 0, lut_rows = 0;
+    float lut_dom_min[3] = {0.0f, 0.0f, 0.0f};
+    float lut_dom_inv[3] = {1.0f, 1.0f, 1.0f};
+    float lut_intensity = 1.0f;
+    float pre_wb[3] = {1.0f, 1.0f, 1.0f};
+    float tone_params[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float polish_params[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    uint8_t* pending_atlas = NULL;
+    uint16_t* pending_f16 = NULL;
+    uint32_t lut_gen = 0;
+
+    if (use_user_lut) {
+        const UserLutSlot* slot = &s_user_luts[look_id - USER_LUT_BASE_ID];
+        if (!slot->valid || (!slot->atlas_rgba && !slot->cube_rgba_f16)) {
+            pthread_mutex_unlock(&s_grade_lock);
+            return source;
+        }
+        lut_size = slot->size;
+        lut_cols = slot->atlas_cols;
+        lut_rows = slot->atlas_rows;
+        lut_intensity = fminf(1.0f, fmaxf(0.0f, slot->intensity));
+        polish_params[0] = fminf(1.0f, fmaxf(0.0f, slot->halation));
+        polish_params[1] = fminf(1.0f, fmaxf(0.0f, slot->fade));
+        polish_params[2] = fminf(1.0f, fmaxf(0.0f, slot->vignette));
+        lut_gen = slot->generation;
+        for (int c = 0; c < 3; c++) {
+            lut_dom_min[c] = slot->domain_min[c];
+            lut_dom_inv[c] = 1.0f / fmaxf(slot->domain_max[c] - slot->domain_min[c], 1e-5f);
+        }
+        compute_prelut_wb_gains(fminf(1.0f, fmaxf(-1.0f, s_viewfinder_tuning.warmth)),
+                                fminf(1.0f, fmaxf(-1.0f, s_viewfinder_tuning.tint)),
+                                &pre_wb[0], &pre_wb[1], &pre_wb[2]);
+        tone_params[0] = fminf(1.0f, fmaxf(-1.0f, s_viewfinder_tuning.shadows));
+        tone_params[1] = fminf(1.0f, fmaxf(-1.0f, s_viewfinder_tuning.highlights));
+        tone_params[2] = fminf(1.0f, fmaxf(-1.0f, s_viewfinder_tuning.contrast));
+        tone_params[3] = fminf(1.0f, fmaxf(-1.0f, s_viewfinder_tuning.vibrance));
+
+        const int cache_miss = (renderer->lut_loaded_look_id != look_id || renderer->lut_loaded_gen != lut_gen);
+        if (want_es3 && slot->cube_rgba_f16 && (cache_miss || !renderer->lut_texture_3d)) {
+            size_t f16_bytes = (size_t)lut_size * (size_t)lut_size * (size_t)lut_size * 4u * sizeof(uint16_t);
+            pending_f16 = (uint16_t*)malloc(f16_bytes);
+            if (pending_f16) memcpy(pending_f16, slot->cube_rgba_f16, f16_bytes);
+        }
+        if (slot->atlas_rgba && ((!want_es3 || !renderer->lut_program_es3) && (cache_miss || !renderer->lut_texture))) {
+            size_t atlas_bytes = (size_t)lut_cols * (size_t)lut_size * (size_t)lut_rows * (size_t)lut_size * 4u;
+            pending_atlas = (uint8_t*)malloc(atlas_bytes);
+            if (pending_atlas) memcpy(pending_atlas, slot->atlas_rgba, atlas_bytes);
+        }
+    } else {
+        update_active_luts(look_id, s_viewfinder_tuning);
+    }
+
     uint8_t curve[256][3];
-    for (int i = 0; i < 256; i++) {
-        curve[i][0] = s_active_lut_y[i];
-        curve[i][1] = s_tint_weight[i];
-        curve[i][2] = s_sat_weight[i];
+    if (!use_user_lut) {
+        for (int i = 0; i < 256; i++) {
+            curve[i][0] = s_active_lut_y[i];
+            curve[i][1] = s_tint_weight[i];
+            curve[i][2] = s_sat_weight[i];
+        }
     }
     const float saturation = s_active_saturation;
-    const int monochrome = s_look_profiles[look_id].is_monochrome;
+    const int monochrome = use_user_lut ? 0 : s_look_profiles[look_id].is_monochrome;
     const float u = monochrome ? 0.0f : s_active_shift_u / 255.0f;
     const float v = monochrome ? 0.0f : s_active_shift_v / 255.0f;
     pthread_mutex_unlock(&s_grade_lock);
@@ -538,15 +1678,77 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeGradePreview(
     EGLSurface previous_draw = eglGetCurrentSurface(EGL_DRAW);
     EGLSurface previous_read = eglGetCurrentSurface(EGL_READ);
     EGLDisplay display = renderer->display;
-    if (!eglMakeCurrent(display, renderer->surface, renderer->surface, renderer->context)) return retry_preview(renderer, source);
+    if (!eglMakeCurrent(display, renderer->surface, renderer->surface, renderer->context)) {
+        free(pending_atlas);
+        free(pending_f16);
+        return retry_preview(renderer, source);
+    }
 
     jobject graded = NULL;
     AHardwareBuffer* output = NULL;
     GLuint textures[3] = {0};
     GLuint framebuffer = 0;
     EGLImage input_image = EGL_NO_IMAGE, output_image = EGL_NO_IMAGE;
-    if (!renderer->program) renderer->program = create_preview_program();
-    if (!renderer->program) goto cleanup;
+    GLuint active_program = 0;
+    int using_es3_lut = 0;
+    if (use_user_lut) {
+        if (want_es3) {
+            if (!renderer->lut_program_es3) {
+                renderer->lut_program_es3 = create_user_lut_preview_program_es3();
+            }
+            if (renderer->lut_program_es3) {
+                if (pending_f16) {
+                    if (!renderer->lut_texture_3d) glGenTextures(1, &renderer->lut_texture_3d);
+                    if (renderer->lut_texture_3d) {
+                        glBindTexture(GL_TEXTURE_3D, renderer->lut_texture_3d);
+                        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+                        glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA16F, lut_size, lut_size, lut_size, 0,
+                                     GL_RGBA, GL_HALF_FLOAT, pending_f16);
+                        renderer->lut_loaded_look_id = look_id;
+                        renderer->lut_loaded_gen = lut_gen;
+                        renderer->lut_size = lut_size;
+                    }
+                }
+                if (renderer->lut_texture_3d) {
+                    active_program = renderer->lut_program_es3;
+                    using_es3_lut = 1;
+                }
+            }
+        }
+        if (!using_es3_lut) {
+            if (!renderer->lut_program) renderer->lut_program = create_user_lut_preview_program();
+            if (pending_atlas) {
+                if (!renderer->lut_texture) glGenTextures(1, &renderer->lut_texture);
+                if (renderer->lut_texture) {
+                    glBindTexture(GL_TEXTURE_2D, renderer->lut_texture);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, lut_cols * lut_size, lut_rows * lut_size, 0,
+                                 GL_RGBA, GL_UNSIGNED_BYTE, pending_atlas);
+                    renderer->lut_loaded_look_id = look_id;
+                    renderer->lut_loaded_gen = lut_gen;
+                    renderer->lut_size = lut_size;
+                    renderer->lut_atlas_cols = lut_cols;
+                    renderer->lut_atlas_rows = lut_rows;
+                }
+            }
+            if (renderer->lut_texture) active_program = renderer->lut_program;
+        }
+    } else {
+        if (!renderer->program) renderer->program = create_preview_program();
+        active_program = renderer->program;
+    }
+    free(pending_atlas);
+    pending_atlas = NULL;
+    free(pending_f16);
+    pending_f16 = NULL;
+    if (!active_program) goto cleanup;
 
     const AHardwareBuffer_Desc output_desc = {
         .width = desc.width, .height = desc.height, .layers = 1,
@@ -559,7 +1761,7 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeGradePreview(
     output_image = import_preview_buffer(renderer, output);
     if (input_image == EGL_NO_IMAGE || output_image == EGL_NO_IMAGE) goto cleanup;
 
-    glGenTextures(3, textures);
+    glGenTextures(use_user_lut ? 2 : 3, textures);
     glBindTexture(GL_TEXTURE_2D, textures[0]);
     renderer->image_target(GL_TEXTURE_2D, output_image);
     glGenFramebuffers(1, &framebuffer);
@@ -567,25 +1769,61 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeGradePreview(
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textures[0], 0);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) goto cleanup;
 
-    glUseProgram(renderer->program);
+    glUseProgram(active_program);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, textures[1]);
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     renderer->image_target(GL_TEXTURE_EXTERNAL_OES, input_image);
-    glUniform1i(glGetUniformLocation(renderer->program, "frame"), 0);
+    glUniform1i(glGetUniformLocation(active_program, "frame"), 0);
 
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, textures[2]);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 256, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, curve);
-    glUniform1i(glGetUniformLocation(renderer->program, "curve"), 1);
-    glUniform1f(glGetUniformLocation(renderer->program, "saturation"), saturation);
-    glUniform3f(glGetUniformLocation(renderer->program, "tint"),
-                1.402f * v, -0.344136f * u - 0.714136f * v, 1.772f * u);
+    if (use_user_lut) {
+        if (using_es3_lut) {
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_3D, renderer->lut_texture_3d);
+            glUniform1i(glGetUniformLocation(active_program, "lut3d"), 1);
+        } else {
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, renderer->lut_texture);
+            glUniform1i(glGetUniformLocation(active_program, "lutAtlas"), 1);
+            glUniform2f(glGetUniformLocation(active_program, "atlasGrid"),
+                        (GLfloat)renderer->lut_atlas_cols, (GLfloat)renderer->lut_atlas_rows);
+            glUniform2f(glGetUniformLocation(active_program, "atlasInvDim"),
+                        1.0f / (GLfloat)(renderer->lut_atlas_cols * renderer->lut_size),
+                        1.0f / (GLfloat)(renderer->lut_atlas_rows * renderer->lut_size));
+        }
+        glUniform1f(glGetUniformLocation(active_program, "lutSize"), (GLfloat)renderer->lut_size);
+        glUniform3f(glGetUniformLocation(active_program, "domMin"),
+                    lut_dom_min[0], lut_dom_min[1], lut_dom_min[2]);
+        glUniform3f(glGetUniformLocation(active_program, "domInvRange"),
+                    lut_dom_inv[0], lut_dom_inv[1], lut_dom_inv[2]);
+        glUniform1f(glGetUniformLocation(active_program, "lutIntensity"), lut_intensity);
+        glUniform3f(glGetUniformLocation(active_program, "preWB"), pre_wb[0], pre_wb[1], pre_wb[2]);
+        glUniform4f(glGetUniformLocation(active_program, "toneParams"),
+                    tone_params[0], tone_params[1], tone_params[2], tone_params[3]);
+        glUniform4f(glGetUniformLocation(active_program, "polishParams"),
+                    polish_params[0], polish_params[1], polish_params[2], polish_params[3]);
+        const float max_dim = (float)(desc.width > desc.height ? desc.width : desc.height);
+        glUniform2f(glGetUniformLocation(active_program, "frameInvDim"),
+                    1.0f / fmaxf((float)desc.width, 1.0f),
+                    1.0f / fmaxf((float)desc.height, 1.0f));
+        glUniform2f(glGetUniformLocation(active_program, "normScale"),
+                    (float)desc.width / fmaxf(max_dim, 1.0f),
+                    (float)desc.height / fmaxf(max_dim, 1.0f));
+        glUniform1i(glGetUniformLocation(active_program, "isP3"), is_p3);
+    } else {
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, textures[2]);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 256, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, curve);
+        glUniform1i(glGetUniformLocation(active_program, "curve"), 1);
+        glUniform1f(glGetUniformLocation(active_program, "saturation"), saturation);
+        glUniform3f(glGetUniformLocation(active_program, "tint"),
+                    1.402f * v, -0.344136f * u - 0.714136f * v, 1.772f * u);
+    }
     if (glGetError() != GL_NO_ERROR) goto cleanup;
 
     static const GLfloat quad[] = {-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f};
@@ -1239,19 +2477,21 @@ JNIEXPORT void JNICALL
 Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareBuffer(
     JNIEnv *env, jclass clazz, jobject hwBuffer, jint lookId, jfloatArray snapshot) {
     (void)clazz;
-    if (!hwBuffer || lookId < 0 || lookId > 12) return;
+    if (!hwBuffer || !is_supported_look_id(lookId)) return;
 
+    const int use_user_lut = is_user_lut_id(lookId);
+    UserLutSlot user_slot = {0};
     pthread_mutex_lock(&s_grade_lock);
     GradeTuning tuning = capture_grade_tuning(env, snapshot);
-    int has_fine_tuning = (fabsf(tuning.contrast) > 0.01f ||
-                           fabsf(tuning.shadows) > 0.01f ||
-                           fabsf(tuning.highlights) > 0.01f ||
-                           fabsf(tuning.vibrance) > 0.01f ||
-                           fabsf(tuning.tint) > 0.01f ||
-                           fabsf(tuning.warmth) > 0.01f ||
-                           fabsf(tuning.sharpness - 1.0f) > 0.02f);
+    int is_p3 = capture_is_p3(env, snapshot);
+    int has_fine_tuning = has_active_grade_tuning(tuning);
 
-    if (lookId == 0 && !has_fine_tuning) {
+    if (use_user_lut) {
+        if (!clone_user_lut_cpu(lookId, &user_slot) && !has_fine_tuning) {
+            pthread_mutex_unlock(&s_grade_lock);
+            return;
+        }
+    } else if (lookId == 0 && !has_fine_tuning) {
         pthread_mutex_unlock(&s_grade_lock);
         return;
     }
@@ -1260,9 +2500,9 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
         init_look_luts();
     }
 
-    update_active_luts(lookId, tuning);
+    update_active_luts(use_user_lut ? 0 : lookId, tuning);
 
-    const LookProfile* prof = (lookId >= 0 && lookId < 13) ? &s_look_profiles[lookId] : &s_look_profiles[0];
+    const LookProfile* prof = (!use_user_lut && lookId >= 0 && lookId < 13) ? &s_look_profiles[lookId] : &s_look_profiles[0];
     uint8_t lut_y[256];
     memcpy(lut_y, s_active_lut_y, sizeof(lut_y));
     int16_t scale_uv = (int16_t)roundf(s_active_saturation * 256.0f);
@@ -1272,13 +2512,17 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
     pthread_mutex_unlock(&s_grade_lock);
 
     AHardwareBuffer* buffer = AHardwareBuffer_fromHardwareBuffer(env, hwBuffer);
-    if (!buffer) return;
+    if (!buffer) {
+        free_user_lut_slot(&user_slot);
+        return;
+    }
 
     AHardwareBuffer_Desc desc;
     AHardwareBuffer_describe(buffer, &desc);
 
     // Issue #95 Fix: Ignore PiP minimap / Zoom Stabilization preview buffers (< 640x480)
     if (desc.width < 640 || desc.height < 480) {
+        free_user_lut_slot(&user_slot);
         return;
     }
 
@@ -1302,24 +2546,35 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
             -1, NULL, &virt);
         if (res == 0 && virt) {
             if (is_rgba) {
-                neon_grade_rgba((uint8_t*)virt, desc.width, desc.height, desc.stride * 4,
-                                lut_y, scale_uv, shift_u, shift_v, is_monochrome);
+                if (user_slot.valid) {
+                    user_lut_grade_color_mt(&user_slot, (uint8_t*)virt, desc.width, desc.height, 4, desc.stride * 4,
+                                            tuning, is_p3);
+                } else if (!use_user_lut || has_fine_tuning) {
+                    neon_grade_rgba((uint8_t*)virt, desc.width, desc.height, desc.stride * 4,
+                                    lut_y, scale_uv, shift_u, shift_v, is_monochrome);
+                }
             } else {
                 uint32_t y_size = desc.stride * desc.height;
-                neon_grade_y((uint8_t*)virt, desc.width, desc.height, desc.stride, lut_y);
                 uint8_t* uv_data = (uint8_t*)virt + y_size;
                 uint32_t uv_h = desc.height / 2;
-                if (is_monochrome) {
-                    for (uint32_t y = 0; y < uv_h; y++) {
-                        memset(uv_data + y * desc.stride, 128, desc.width);
+                if (user_slot.valid) {
+                    user_lut_grade_yuv420(&user_slot, (uint8_t*)virt, desc.stride, uv_data, desc.stride,
+                                          desc.width, desc.height, 0);
+                }
+                if (!user_slot.valid || has_fine_tuning) {
+                    neon_grade_y((uint8_t*)virt, desc.width, desc.height, desc.stride, lut_y);
+                    if (is_monochrome) {
+                        for (uint32_t y = 0; y < uv_h; y++) {
+                            memset(uv_data + y * desc.stride, 128, desc.width);
+                        }
+                    } else {
+                        neon_grade_uv_nv12(uv_data, desc.width, uv_h, desc.stride, scale_uv, shift_u, shift_v);
                     }
-                } else {
-                    neon_grade_uv_nv12(uv_data, desc.width, uv_h, desc.stride, scale_uv, shift_u, shift_v);
                 }
             }
             AHardwareBuffer_unlock(buffer, NULL);
-            return;
         }
+        free_user_lut_slot(&user_slot);
         return;
     }
 
@@ -1327,79 +2582,98 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
     uint32_t height = desc.height;
 
     if (is_rgba) {
-        neon_grade_rgba((uint8_t*)planes.planes[0].data, width, height,
-                        planes.planes[0].rowStride, lut_y, scale_uv, shift_u, shift_v, is_monochrome);
+        if (user_slot.valid) {
+            user_lut_grade_color_mt(&user_slot, (uint8_t*)planes.planes[0].data, width, height, 4,
+                                    planes.planes[0].rowStride, tuning, is_p3);
+        } else if (!use_user_lut || has_fine_tuning) {
+            neon_grade_rgba((uint8_t*)planes.planes[0].data, width, height,
+                            planes.planes[0].rowStride, lut_y, scale_uv, shift_u, shift_v, is_monochrome);
+        }
     } else if (planes.planeCount == 1) {
         uint32_t y_size = planes.planes[0].rowStride * height;
-        neon_grade_y((uint8_t*)planes.planes[0].data, width, height,
-                     planes.planes[0].rowStride, lut_y);
         uint8_t* uv_data = (uint8_t*)planes.planes[0].data + y_size;
         uint32_t uv_h = (height + 1) / 2;
-        if (is_monochrome) {
-            for (uint32_t y = 0; y < uv_h; y++) {
-                memset(uv_data + y * planes.planes[0].rowStride, 128, width);
+        if (user_slot.valid) {
+            user_lut_grade_yuv420(&user_slot, (uint8_t*)planes.planes[0].data, planes.planes[0].rowStride,
+                                  uv_data, planes.planes[0].rowStride, width, height, 0);
+        }
+        if (!user_slot.valid || has_fine_tuning) {
+            neon_grade_y((uint8_t*)planes.planes[0].data, width, height,
+                         planes.planes[0].rowStride, lut_y);
+            if (is_monochrome) {
+                for (uint32_t y = 0; y < uv_h; y++) {
+                    memset(uv_data + y * planes.planes[0].rowStride, 128, width);
+                }
+            } else {
+                neon_grade_uv_nv12(uv_data, width, uv_h, planes.planes[0].rowStride, scale_uv, shift_u, shift_v);
             }
-        } else {
-            neon_grade_uv_nv12(uv_data, width, uv_h, planes.planes[0].rowStride, scale_uv, shift_u, shift_v);
         }
     } else {
-        neon_grade_y((uint8_t*)planes.planes[0].data, width, height,
-                     planes.planes[0].rowStride, lut_y);
-
         uint32_t uv_h = (height + 1) / 2;
         int is_interleaved = (planes.planeCount >= 2 && planes.planes[1].pixelStride == 2);
         if (!is_interleaved && planes.planeCount == 2) {
             is_interleaved = 1;
         }
+        uint32_t uv_stride = planes.planes[1].rowStride ? planes.planes[1].rowStride : width;
+        uint8_t* uv_data = (uint8_t*)planes.planes[1].data;
+        int16_t shift_even = shift_u;
+        int16_t shift_odd = shift_v;
+        int is_nv21 = 0;
+        if (planes.planeCount >= 3 && planes.planes[2].data && planes.planes[2].data < planes.planes[1].data) {
+            uv_data = (uint8_t*)planes.planes[2].data;
+            shift_even = shift_v;
+            shift_odd = shift_u;
+            is_nv21 = 1;
+        }
 
-        if (is_interleaved) {
-            uint32_t uv_stride = planes.planes[1].rowStride ? planes.planes[1].rowStride : width;
-            uint8_t* uv_data = (uint8_t*)planes.planes[1].data;
-            int16_t shift_even = shift_u;
-            int16_t shift_odd = shift_v;
-
-            if (planes.planeCount >= 3 && planes.planes[2].data && planes.planes[2].data < planes.planes[1].data) {
-                uv_data = (uint8_t*)planes.planes[2].data;
-                shift_even = shift_v;
-                shift_odd = shift_u;
-            }
-
-            if (is_monochrome) {
-                for (uint32_t y = 0; y < uv_h; y++) {
-                    memset(uv_data + y * uv_stride, 128, width);
+        if (user_slot.valid && is_interleaved) {
+            user_lut_grade_yuv420(&user_slot, (uint8_t*)planes.planes[0].data, planes.planes[0].rowStride,
+                                  uv_data, uv_stride, width, height, is_nv21);
+        }
+        if (!user_slot.valid || has_fine_tuning) {
+            neon_grade_y((uint8_t*)planes.planes[0].data, width, height,
+                         planes.planes[0].rowStride, lut_y);
+            if (is_interleaved) {
+                if (is_monochrome) {
+                    for (uint32_t y = 0; y < uv_h; y++) {
+                        memset(uv_data + y * uv_stride, 128, width);
+                    }
+                } else {
+                    neon_grade_uv_nv12(uv_data, width, uv_h, uv_stride, scale_uv, shift_even, shift_odd);
                 }
-            } else {
-                neon_grade_uv_nv12(uv_data, width, uv_h, uv_stride, scale_uv, shift_even, shift_odd);
             }
         }
     }
 
     AHardwareBuffer_unlock(buffer, NULL);
+    free_user_lut_slot(&user_slot);
 }
 
 JNIEXPORT void JNICALL
 Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessRasterImage(
     JNIEnv *env, jclass clazz, jlong dataPtr, jint width, jint height, jint channels, jint stride, jint lookId, jfloatArray snapshot) {
-    (void)env; (void)clazz;
+    (void)clazz;
     if (dataPtr == 0 || width <= 0 || height <= 0 || (channels != 3 && channels != 4) || stride <= 0) {
         LOGE("nativeProcessRasterImage: invalid arguments (ptr=0x%lx, w=%d, h=%d, ch=%d, stride=%d)",
              (unsigned long)dataPtr, width, height, channels, stride);
         return;
     }
 
-    if (lookId < 0 || lookId > 12) lookId = 0;
+    if (!is_supported_look_id(lookId)) lookId = 0;
+    const int use_user_lut = is_user_lut_id(lookId);
+    UserLutSlot user_slot = {0};
 
     pthread_mutex_lock(&s_grade_lock);
     GradeTuning tuning = capture_grade_tuning(env, snapshot);
-    int has_fine_tuning = (fabsf(tuning.contrast) > 0.01f ||
-                           fabsf(tuning.shadows) > 0.01f ||
-                           fabsf(tuning.highlights) > 0.01f ||
-                           fabsf(tuning.vibrance) > 0.01f ||
-                           fabsf(tuning.tint) > 0.01f ||
-                           fabsf(tuning.warmth) > 0.01f ||
-                           fabsf(tuning.sharpness - 1.0f) > 0.02f);
+    int is_p3 = capture_is_p3(env, snapshot);
+    int has_fine_tuning = has_active_grade_tuning(tuning);
 
-    if (lookId == 0 && !has_fine_tuning) {
+    if (use_user_lut) {
+        if (!clone_user_lut_cpu(lookId, &user_slot) && !has_fine_tuning) {
+            pthread_mutex_unlock(&s_grade_lock);
+            return;
+        }
+    } else if (lookId == 0 && !has_fine_tuning) {
         pthread_mutex_unlock(&s_grade_lock);
         return;
     }
@@ -1408,9 +2682,9 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessRasterIma
         init_look_luts();
     }
 
-    update_active_luts(lookId, tuning);
+    update_active_luts(use_user_lut ? 0 : lookId, tuning);
 
-    const LookProfile* prof = (lookId >= 0 && lookId < 13) ? &s_look_profiles[lookId] : &s_look_profiles[0];
+    const LookProfile* prof = (!use_user_lut && lookId >= 0 && lookId < 13) ? &s_look_profiles[lookId] : &s_look_profiles[0];
     int is_monochrome = prof->is_monochrome;
 
     float sat = s_active_saturation;
@@ -1423,11 +2697,17 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessRasterIma
     grade.roll_off_active = s_roll_off_active;
     pthread_mutex_unlock(&s_grade_lock);
 
-    LOGI("ProPatcher: Grading Captured Photo: %dx%d (%d channels, stride=%d), Look=%d, Mono=%d, Sat=%.2f, U_shift=%.1f, V_shift=%.1f",
-         width, height, channels, stride, lookId, is_monochrome, sat, shift_u, shift_v);
+    LOGI("ProPatcher: Grading Captured Photo: %dx%d (%d channels, stride=%d), Look=%d, UserLut=%d, P3=%d, Mono=%d, Sat=%.2f",
+         width, height, channels, stride, lookId, user_slot.valid, is_p3, is_monochrome, sat);
 
-    lut_grade_raster((uint8_t*)dataPtr, (uint32_t)width, (uint32_t)height, (uint32_t)channels, (uint32_t)stride,
-                     sat, shift_u, shift_v, is_monochrome, &grade);
+    if (user_slot.valid) {
+        user_lut_grade_color_mt(&user_slot, (uint8_t*)dataPtr, (uint32_t)width, (uint32_t)height,
+                                (uint32_t)channels, (uint32_t)stride, tuning, is_p3);
+        free_user_lut_slot(&user_slot);
+    } else if (!use_user_lut || has_fine_tuning) {
+        lut_grade_raster((uint8_t*)dataPtr, (uint32_t)width, (uint32_t)height, (uint32_t)channels, (uint32_t)stride,
+                         sat, shift_u, shift_v, is_monochrome, &grade);
+    }
 }
 
 static inline uint8x8_t rgb_luma8(uint8x8_t r, uint8x8_t g, uint8x8_t b) {

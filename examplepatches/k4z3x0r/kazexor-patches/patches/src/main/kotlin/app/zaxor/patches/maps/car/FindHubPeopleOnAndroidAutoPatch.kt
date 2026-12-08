@@ -58,6 +58,11 @@ private class LocationSharingBuild(
 
 private val LOCATION_SHARING_BUILDS = listOf(
     LocationSharingBuild(
+        "26.49.00.1032234246", store = "Lakhl;", storeValue = "Lakjw;", optional = "Lbwsl;", account = "Layzp;",
+        peopleState = "Lakhf;", shownPeople = "Lakhb;", share = "Lakch;", person = "Lakcu;", personId = "Lakcf;",
+        locator = "Lakfg;", location = "Lcefu;", updater = "Lakjh;", featureId = "Lbkal;", latLng = "Lbkas;",
+    ),
+    LocationSharingBuild(
         "26.47.00.1022347503", store = "Lakdg;", storeValue = "Lakfr;", optional = "Lbwqd;", account = "Layuh;",
         peopleState = "Lakcz;", shownPeople = "Lakcv;", share = "Lajyf;", person = "Lajyr;", personId = "Lajyd;",
         locator = "Lakba;", location = "Lcecd;", updater = "Lakfd;", featureId = "Lbjvy;", latLng = "Lbjwf;",

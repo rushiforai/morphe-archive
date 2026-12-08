@@ -12,8 +12,9 @@
 
 - **PixelBoard の全機能**: AI Writing Tools、Advanced Voice Typing（Rambler）、Material 3 Expressive、拡張クリップボード履歴、署名チェックバイパス
 - **Mozkey + Zenz 日本語変換エンジン**: ライブ変換・文節編集バー（SegmentStrip）・SoftCommit・端末内 Zenz ニューラル変換（`llama.cpp`）
-- **軽量なパッチ本体（約 7 MB）**:
-  - 実行バイナリ（strip 済み `libmozkey.so` / `libzenz.so`）のみ `.mpp` 経由で APK 内 `lib/arm64-v8a/` に配置（Android 10〜16 の SELinux W^X 制約に準拠）
+- **グライド入力（Sumire）**: ローマ字 QWERTY をなぞって日本語を入力（[KazumaProject/JapaneseKeyboard](https://github.com/KazumaProject/JapaneseKeyboard) の Sumire エンジン、端末内で動作）。Gboard の「グライド入力」「グライド軌跡」の設定に従います。候補は Mozc の変換コストで選び直します（Mozkey 設定 > グライド入力 でオフにできます）
+- **軽量なパッチ本体（約 9 MB）**:
+  - 実行バイナリ（strip 済み `libmozkey.so` / `libzenz.so` / `libsumire.so`）は `.mpp` 経由で APK 内 `lib/arm64-v8a/` に配置（Android 10〜16 の SELinux W^X 制約に準拠）。グライド用モデル（約 3.3 MB）は APK 内 `assets/mozkey/glide/` に同梱
   - 重い辞書データ **`mozc.data`（約 19 MB）** と AI モデル **`zenz-v3.2-small-Q5_K_M.gguf`（約 74 MB）** は GitHub Releases（`v1.0.0`）に分離配置し、アプリ内「Mozkey 設定」からワンタップ取得（SHA-256 検証付き）またはローカルファイル（SAF）取り込みが可能
 - **完全共存パッケージ (`dev.mozkey.panta.gboard`)**: 公式 Gboard（`com.google.android.inputmethod.latin`）・本家 PixelBoard・他バージョンの Panta と競合せず共存可能
 - **カスタムテーマ動的生成**: ユーザーの Gboard 内 Blue テーマからパッチ適用時にカスタムブルーテーマ（`Science`）を動的生成
@@ -58,10 +59,13 @@
 
 ## ソースからのビルド
 
-1. ネイティブライブラリ（`libmozkey.so`, `libzenz.so`）を以下へ配置します（[native-libs-v3](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v3) から取得可能）：
+1. ネイティブライブラリとグライド用モデルを以下へ配置します（[native-libs-v5](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v5) から取得可能）：
    ```text
    patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so
    patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so
+   patches/src/main/resources/panta/libs/arm64-v8a/libsumire.so
+   patches/src/main/resources/panta/glide/sumire_glide_v1.sgm
+   patches/src/main/resources/panta/glide/sumire_kana_v1.slm
    ```
 2. GitHub Packages（`app.morphe.patches`）参照のため、`gradle.properties` または環境変数に `GITHUB_ACTOR` / `GITHUB_TOKEN`（`read:packages` 権限）を設定します。
 3. テスト・パッチ一覧生成・Android 用 `.mpp`（`classes.dex` 同梱）を順にビルドします：

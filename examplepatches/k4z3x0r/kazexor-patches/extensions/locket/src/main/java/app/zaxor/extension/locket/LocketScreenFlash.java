@@ -138,6 +138,10 @@ public final class LocketScreenFlash {
         if (prefs != null) {
             try {
                 String stored = prefs.getString(PREF_CUSTOM_FLASH_HEX, null);
+                if (stored == null) {
+                    cachedCustomHex = DEFAULT_CUSTOM_HEX;
+                    return DEFAULT_CUSTOM_HEX;
+                }
                 String norm = normalizeHexOrNull(stored);
                 if (norm != null) {
                     cachedCustomHex = norm;
@@ -147,6 +151,11 @@ public final class LocketScreenFlash {
             }
         }
         return cachedCustomHex;
+    }
+
+    /** Resets in-memory custom flash hex cache back to default (called on reset/import). */
+    public static void resetCustomHexCache() {
+        cachedCustomHex = DEFAULT_CUSTOM_HEX;
     }
 
     public static String getCustomHex() {

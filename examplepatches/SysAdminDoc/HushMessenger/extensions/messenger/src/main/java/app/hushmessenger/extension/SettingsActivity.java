@@ -80,6 +80,7 @@ public final class SettingsActivity extends Activity {
     private final MenuRowsRow menuRows = new MenuRowsRow(this);
     private final CallCaptionsRow callCaptions = new CallCaptionsRow(this);
     private final RefreshRateRow refreshRates = new RefreshRateRow(this);
+    private final SettingsLanguageRow settingsLanguage = new SettingsLanguageRow(this);
     private final SeeThroughTabBarRow seeThroughLevels = new SeeThroughTabBarRow(this);
     private final StoryRowSizeRow storyRowSizes = new StoryRowSizeRow(this);
     private final ThinStoryRingsRow thinRingWidths = new ThinStoryRingsRow(this);
@@ -141,7 +142,7 @@ public final class SettingsActivity extends Activity {
     static final int UNDO_MILLIS = 10_000;
     static final int SAVE_CHOICES = 7101, READ_CHOICES = 7102, PICK_FONT = 7103, PICK_AUTO_REPLY_PICTURE = 7104, SAVE_MESSAGE_LOG = 7105,
         PICK_HOME_HEADER = 7106, PICK_TAB_ICON = 7107, PICK_RECORDING_FOLDER = 7108, SAVE_THEME = 7109, READ_THEME = 7110,
-        PICK_HOME_HEADER_FONT = 7111, PICK_CHAT_SOUND = 7112, PICK_EMOJI_FONT = 7113;
+        PICK_HOME_HEADER_FONT = 7111, PICK_CHAT_SOUND = 7112, PICK_EMOJI_FONT = 7113, SAVE_MESSAGE_LOG_MEDIA = 7114;
     /**
      * The switch for each way back in (#22, HushFacebook#146), and the help and reason each was built with. Turning one
      * way off can change what the others say or whether they can turn off, so they're rebuilt when that changes.
@@ -1885,7 +1886,9 @@ public final class SettingsActivity extends Activity {
         }
         LinearLayout appearance = ui.panel();
         appearance.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
-        ui.add(appearance, lightControl(), 0);
+        settingsLanguage.addTo(appearance);
+        ui.rule(appearance, 10);
+        ui.add(appearance, lightControl(), 10);
         // Under Light theme the way a switch sits under its control, since it decides for Light theme while it's on.
         ui.add(appearance, controlRow(SettingsTheme.FOLLOW_PHONE, text.format(SettingsTheme.FOLLOW_PHONE),
             text.format("follow_phone_theme_help"), false), 8);
@@ -2182,6 +2185,10 @@ public final class SettingsActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request == SAVE_MESSAGE_LOG) {
             messageLog.saveResult(result, data);
+            return;
+        }
+        if (request == SAVE_MESSAGE_LOG_MEDIA) {
+            messageLog.saveMediaResult(result, data);
             return;
         }
         if (request == PICK_AUTO_REPLY_PICTURE) {

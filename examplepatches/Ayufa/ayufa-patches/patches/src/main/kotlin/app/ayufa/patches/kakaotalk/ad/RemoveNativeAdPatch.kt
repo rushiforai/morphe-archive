@@ -1,0 +1,18 @@
+package app.ayufa.patches.kakaotalk.ad
+
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
+import app.ayufa.patches.kakaotalk.ad.fingerprints.LoadNativeAdFingerprint
+import app.ayufa.patches.kakaotalk.shared.Constants.COMPATIBILITY_KAKAO
+
+@Suppress("unused")
+val removeNativeAdPatch = patch(
+    name = "Remove native ad",
+    description = "Removes the native ad from the app.",
+) {
+    compatibleWith(COMPATIBILITY_KAKAO)
+
+    execute {
+        LoadNativeAdFingerprint.method.returnEarly(true)
+    }
+}

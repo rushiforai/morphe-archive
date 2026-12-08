@@ -853,6 +853,9 @@ public final class ZVaultSettings {
                 long lastUpload = prefs.getLong(VaultConfig.LAST_UPLOAD, 0);
                 String lastError = prefs.getString(VaultConfig.LAST_ERROR, null);
                 long lastErrorAt = prefs.getLong(VaultConfig.LAST_ERROR_AT, 0);
+                long hookFailingSince = prefs.getLong(VaultConfig.HOOK_FAILING_SINCE, 0);
+                long backfillDoneAt = prefs.getLong(VaultConfig.BACKFILL_DONE_AT, 0);
+                int backfillAdded = prefs.getInt(VaultConfig.BACKFILL_ADDED, 0);
                 StringBuilder builder = new StringBuilder()
                     .append(vi ? "Đã sao lưu " : "Backed up ").append(uploaded)
                     .append(vi ? " · Đang chờ " : " · Pending ").append(pending);
@@ -862,6 +865,18 @@ public final class ZVaultSettings {
                 if (lastError != null && lastErrorAt > lastUpload) {
                     builder.append('\n').append(vi ? "Lỗi gần nhất: " : "Last error: ").append(lastError)
                         .append(" (").append(DateUtils.getRelativeTimeSpanString(lastErrorAt)).append(')');
+                    error = true;
+                }
+                if (VaultBackfill.running()) {
+                    builder.append('\n').append(vi ? "Đang quét bù…" : "Backfilling…");
+                } else if (backfillDoneAt > 0) {
+                    builder.append('\n').append(vi ? "Quét bù: +" : "Backfill: +").append(backfillAdded)
+                        .append(vi ? " tệp (" : backfillAdded == 1 ? " file (" : " files (")
+                        .append(DateUtils.getRelativeTimeSpanString(backfillDoneAt)).append(')');
+                }
+                if (hookFailingSince != 0 || ZVault.bridgeBroken()) {
+                    builder.append('\n').append(vi ? "Lỗi: không tương thích với thiết bị này — hãy gửi bug log"
+                        : "Error: not compatible with this device — please send a bug log");
                     error = true;
                 }
                 text = builder.toString();

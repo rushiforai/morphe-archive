@@ -219,7 +219,7 @@ Also apply these filters to downloaded videos TikTok uses when the feed can't lo
 Also change the region TikTok reports internally and set TikTok to the country's time zone. Keeps your interface language. Your IP address and your account's own rules still apply.,Cũng thay đổi khu vực mà TikTok báo cáo nội bộ và đặt múi giờ TikTok theo quốc gia đó. Giữ nguyên ngôn ngữ giao diện của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
 Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.,Cũng ẩn các video có nhãn chữ khớp với từ khóa tiêu đề bị chặn. Nhãn chữ là các từ nhà sáng tạo gõ lên video trong trình chỉnh sửa của TikTok. Văn bản là một phần của bức ảnh thì không thể đọc được.
 "Also on a block list, so still hidden: %1$s",Cũng nằm trong danh sách chặn nên vẫn bị ẩn: %1$s
-Also on opened videos,Cũng áp dụng trên các video đã mở
+Hide the search bar on opened videos,Ẩn thanh tìm kiếm trên các video đã mở
 Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,Đồng thời thay thế mã vùng và mã quốc gia đã lưu mà TikTok gửi trong mọi yêu cầu. Đăng nhập vẫn sẽ gửi khu vực thực tế của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,Đồng thời bật tính năng Tự động cuộn của riêng TikTok cho các video mở từ kết quả tìm kiếm. Khởi động lại TikTok để áp dụng.
 Always show publish date,Luôn hiển thị ngày đăng
@@ -355,6 +355,7 @@ Choose counts for this signed-in account. Leave a field empty to use TikTok's co
 Choose what reaches your feed,Chọn nội dung hiển thị trong bảng tin của bạn
 Choose which bottom tabs stay visible.,Chọn các thẻ dưới cùng hiển thị.
 "Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.","Chọn các thẻ bảng tin hiển thị. Nếu chỉ còn mục Dành cho bạn, tên thẻ sẽ được ẩn đi."
+Choose which feed tabs stay visible. For You always stays.,Chọn các thẻ bảng tin hiển thị. Mục Dành cho bạn luôn được giữ lại.
 Choose which rows and controls appear,Chọn các hàng và điều khiển hiển thị
 Clean up shared links,Dọn dẹp liên kết chia sẻ
 Clear,Xóa
@@ -919,6 +920,8 @@ Hide the Report button on videos,Ẩn nút Báo cáo trên video
 Hide the Send to row,"Ẩn hàng ""Gửi tới"""
 Hide the Service+ row under LIVE previews,Ẩn hàng Service+ dưới bản xem trước LIVE
 Hide the Share via row.,"Ẩn hàng ""Chia sẻ qua""."
+Keep Repost,Giữ Đăng lại
+"With Hide sharing apps on, Repost stays in the Share via row and only the apps go.","Khi bật Ẩn các ứng dụng chia sẻ, Đăng lại vẫn ở hàng ""Chia sẻ qua"" và chỉ các ứng dụng bị ẩn."
 "Hide the Tako AI bubble above the profile button or in the bottom corner of videos, the Ask bar under videos, the Ask Tako button on the search page, the Ask Tako tab on search results and the Tako bar above comments.","Ẩn bong bóng Tako AI phía trên nút trang cá nhân hoặc ở góc dưới video, thanh hỏi đáp dưới video, nút Hỏi Tako trên trang tìm kiếm, thẻ Hỏi Tako trên kết quả tìm kiếm và thanh Tako phía trên bình luận."
 Hide the Tako bubble,Ẩn bong bóng Tako
 Hide the Tako chat,Ẩn đoạn chat Tako
@@ -2474,9 +2477,14 @@ Watch history was imported for the account that chose the file. Switch back to s
 "WebP, exactly as TikTok sent it","WebP, giữ nguyên bản gốc từ TikTok"
 What TikTok gets,Dữ liệu mà TikTok nhận được
 What gets sent each day.,Dữ liệu được gửi đi mỗi ngày.
+Send a spark instead,Gửi tia lửa thay thế
+"Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.","Gửi tia lửa của chính TikTok, giống nút chuỗi trong cuộc trò chuyện, thay cho tin nhắn."
 What's new,Có gì mới
 "When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Hushfeed opens it once in the background to find the full video link and copies that instead. TikTok sees that visit, and it connects directly even when a proxy is on. Links you send to another app go out as they were.","Khi tính năng Sao chép liên kết trả về liên kết rút gọn dạng vt.tiktok.com hoặc vm.tiktok.com, Hushfeed sẽ tự động mở ngầm một lần để tìm liên kết video đầy đủ và sao chép liên kết đó thay thế. TikTok sẽ ghi nhận lượt truy cập này và kết nối trực tiếp ngay cả khi đang bật proxy. Các liên kết bạn gửi sang ứng dụng khác được giữ nguyên bản gốc."
 "When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.","Khi TikTok ở chế độ tối, danh sách bộ sưu tập mở ra khi nhấn giữ nút Mục yêu thích cũng hiển thị màu tối thay vì màu trắng."
+Search in Add to collection,Tìm trong Thêm vào bộ sưu tập
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.,Thêm ô tìm kiếm ở đầu bảng Thêm vào bộ sưu tập. Ô này hiện các bộ sưu tập có tên chứa bất kỳ từ nào bạn gõ.
+Search collections,Tìm bộ sưu tập
 "When TikTok requests this key, return the selected value below","Khi TikTok yêu cầu khóa này, trả về giá trị được chọn bên dưới"
 "When TikTok starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from TikTok's next start.","Khi TikTok khởi động và phát hiện ngôn ngữ điện thoại thay đổi, ứng dụng thường sẽ quên ngôn ngữ bạn đã chọn trong cài đặt và chuyển sang theo ngôn ngữ hệ thống. Khi bật tính năng này, lựa chọn của bạn sẽ được giữ nguyên, có hiệu lực từ lần khởi động tiếp theo của TikTok."
 "When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.","Khi nhà sáng tạo đang LIVE có đăng cả Tin, chạm vào ảnh đại diện trên trang cá nhân hoặc trong đoạn chat ở Hộp thư đến sẽ mở Tin. Chạm lần nữa vào ảnh đại diện để tham gia buổi LIVE."
@@ -2582,6 +2590,10 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.,Nút không thích ở mỗi bình luận sẽ chặn người bình luận thay vì không thích. Bình luận của họ sẽ biến mất khỏi danh sách ngay lập tức và một biểu ngữ hoàn tác sẽ xuất hiện sau đó.
 Hide like counts on comments,Ẩn số lượt thích trên bình luận
 Hide the number beside the heart on each comment. The heart still works.,Ẩn con số bên cạnh biểu tượng trái tim ở mỗi bình luận. Trái tim vẫn hoạt động.
+Hide the comment bar,Ẩn thanh bình luận
+"Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.","Ẩn thanh Thêm bình luận ở cuối phần bình luận, để danh sách chiếm hết bảng."
+Hide the heart on comments,Ẩn trái tim trên bình luận
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.,Ẩn trái tim và con số bên cạnh ở mỗi bình luận và trả lời. Nút không thích vẫn giữ nguyên.
 Hide the thumbs down on comments,Ẩn nút không thích trên bình luận
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.,Ẩn nút không thích bên cạnh trái tim ở mỗi bình luận. Nút vẫn giữ nguyên khi Nút không thích giúp chặn người bình luận đang bật.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.,Ẩn hàng bạn bè ở đầu bảng chia sẻ và trong menu mở ra khi nhấn giữ một bình luận.
@@ -2998,6 +3010,8 @@ Write the month as a word,Viết tháng bằng chữ
 "Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.","Hiển thị tên nhà sáng tạo, ngày, chú thích và dòng nhạc trên video ở mức này, và vẫn nhấn được. Ở 100 chúng theo Làm mờ điều khiển video. Ở 0 chúng bị ẩn."
 LIVE buttons in the long-press menu,Nút LIVE trong menu nhấn giữ
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.,Bỏ nút Ghi hình và Tự động chạm cùng con mắt của Chế độ ẩn danh khỏi video và đưa chúng vào menu hiện ra khi nhấn giữ giữa LIVE.
+Hushfeed menu in a LIVE's share panel,Menu Hushfeed trong bảng chia sẻ của LIVE
+"Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.","Thêm hàng Menu Hushfeed vào bảng mà nút chia sẻ của LIVE mở ra. Hàng này hiện menu của cửa sổ nhỏ trên phòng, để bạn đổi chất lượng, ghi hoặc chia sẻ mà không cần thoát toàn màn hình."
 Auto tap started,Đã bắt đầu tự động chạm
 Hide stories from accounts you don't follow,Ẩn tin từ tài khoản bạn không theo dõi
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.,Tin từ các tài khoản bạn không theo dõi sẽ rời khỏi khay chứa tin. Tin từ các tài khoản bạn theo dõi vẫn ở lại.
@@ -3307,6 +3321,7 @@ Share this LIVE,Chia sẻ LIVE này
 No LIVE found to share. Reopen the LIVE.,Không thấy LIVE để chia sẻ. Hãy mở lại LIVE.
 The small window's button opens,Nút trong cửa sổ thu nhỏ mở
 Hushfeed menu,Menu Hushfeed
+"Hushfeed menu, recording","Menu Hushfeed, đang ghi"
 Your phone's share sheet,Bảng chia sẻ của điện thoại
 "Adds a button to a LIVE's small window that opens Hushfeed's menu or your phone's share sheet while the LIVE keeps playing in the window. Nothing goes to TikTok, so it works with Ghost mode on.","Thêm một nút vào cửa sổ thu nhỏ của LIVE để mở menu Hushfeed hoặc bảng chia sẻ của điện thoại trong khi LIVE vẫn phát trong cửa sổ. Không có gì được gửi tới TikTok, nên vẫn dùng được khi bật Chế độ ẩn danh."
 "Hushfeed's menu switches the stream quality, records, copies the host's username, shares the LIVE and sets the recording quality. The share sheet has Record too on Android 14 or later.","Menu Hushfeed đổi chất lượng phát, ghi hình, sao chép tên người dùng của chủ phòng, chia sẻ LIVE và đặt chất lượng ghi. Trên Android 14 trở lên, bảng chia sẻ cũng có Ghi hình."
@@ -3443,3 +3458,24 @@ Wait between likes and follows,Chờ giữa các lượt thích và theo dõi
 %1$d of %2$d likes today,%1$d/%2$d lượt thích hôm nay
 %1$d of %2$d follows today,%1$d/%2$d lượt theo dõi hôm nay
 Wait a moment before your next like or follow,Chờ một chút rồi hãy thích hoặc theo dõi tiếp
+A different time for each chat,Thời điểm riêng cho từng đoạn chat
+"Each chat gets a random time of its own in the window, so the messages don't all go out at once.","Mỗi đoạn chat có một thời điểm ngẫu nhiên riêng trong khoảng, để tin nhắn không gửi đi cùng lúc."
+A different message for each chat,Tin nhắn riêng cho từng đoạn chat
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.,Mỗi ngày chọn một tin nhắn cho từng đoạn chat từ các dòng trong Tin nhắn. Viết mỗi tin nhắn trên một dòng riêng.
+Add built-in messages,Thêm tin nhắn có sẵn
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.,Thêm vài tin nhắn emoji ngắn đi kèm Hushfeed vào danh sách để chọn.
+Missed messages,Tin nhắn bị lỡ
+"Each try that didn't go through, newest first, with the chat and why.","Mỗi lần thử không thành công, mới nhất trước, kèm đoạn chat và lý do."
+Nothing was missed,Không lỡ tin nào
+Try %1$d of %2$d.,Lần thử %1$d trên %2$d.
+No more tries that day.,Không còn lần thử nào trong ngày đó.
+The chat didn't turn up on this account.,Đoạn chat không xuất hiện trong tài khoản này.
+Nobody was signed in to TikTok.,Không ai đăng nhập TikTok.
+A different account was signed in.,Một tài khoản khác đang đăng nhập.
+TikTok's messages didn't start in time.,Tin nhắn của TikTok không khởi động kịp.
+TikTok may have taken it. Delivery isn't confirmed.,TikTok có thể đã nhận. Chưa xác nhận đã gửi tới.
+TikTok didn't take the message.,TikTok không nhận tin nhắn.
+Hide the email prompt,Ẩn lời nhắc nhận email
+"The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.",Biểu ngữ ở đầu Hộp thư đến mời bạn đăng ký nhận email về tài khoản sẽ ẩn đi và không quay lại sau vài ngày.
+Hide TikTok's sticker sets,Ẩn bộ nhãn dán của TikTok
+"The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.","Các bộ nhãn dán TikTok thêm vào bảng nhãn dán trong bình luận và tin nhắn, những bộ bạn không xóa được, sẽ không hiện nữa. Các bộ bạn đã tạo hoặc đã thêm vẫn được giữ lại."

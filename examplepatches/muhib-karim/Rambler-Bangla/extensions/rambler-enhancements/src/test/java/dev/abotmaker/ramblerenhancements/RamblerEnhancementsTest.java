@@ -403,9 +403,11 @@ public final class RamblerEnhancementsTest {
                 RamblerMuseStatsBridge.formatExportText(Arrays.asList("Morphe", "GboardWu")));
 
         byte[] encoded = RamblerMuseStatsBridge.encodeWordProto("Hex");
-        assertEquals(5, encoded.length);
+        assertEquals(17, encoded.length); // field 1 "Hex" (5B) + field 4 "USER_ADDED" (12B)
         assertEquals(0x0A, encoded[0]);
         assertEquals(3, encoded[1]);
+        assertEquals(0x22, encoded[5]);
+        assertEquals(10, encoded[6]);
 
         LinkedHashSet<String> contacts = RamblerContactsRuntime.selectNewNames(
                 Arrays.asList("Alice Smith", "alice smith", "bob@example.com", "+1-555-0100", "Dr. O'Connor"),
@@ -880,12 +882,14 @@ public final class RamblerEnhancementsTest {
         RamblerEnhancementsSettings.writeMaxSessionSeconds(context, 900);
         RamblerEnhancementsSettings.writeVoiceSendEnabled(context, true);
         RamblerEnhancementsSettings.writeVoiceSendTriggers(context, "fire away");
-        RamblerEnhancementsSettings.writeVoiceOrbToolbarEnabled(context, false);
-        RamblerEnhancementsSettings.writeVoiceOrbAutoStart(context, false);
-        RamblerEnhancementsSettings.writeVoiceOrbActionKeys(context, false);
         RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(context, false);
         RamblerEnhancementsSettings.writeAutoCollapseOnMic(context, true);
         RamblerEnhancementsSettings.writeDirectToVoiceToolbar(context, true);
+        RamblerEnhancementsSettings.writeFloatingVoiceToolbarEnabled(context, false);
+        RamblerEnhancementsSettings.writeFloatingToolbarOrientation(
+                context, RamblerEnhancementsSettings.FLOATING_ORIENTATION_HORIZONTAL);
+        RamblerEnhancementsSettings.writeFloatingToolbarShrunk(context, true);
+        RamblerEnhancementsSettings.writeFloatingToolbarAutoStart(context, true);
         RamblerCustomInstructionRules.upsertRule(
                 context,
                 new RamblerCustomInstructionRules.Rule(
@@ -906,12 +910,13 @@ public final class RamblerEnhancementsTest {
         assertFalse("Private dictation history must not be included in backups",
                 exported.contains("Private secret"));
         assertTrue(exported.contains("\"banglaDigitsEnabled\": false"));
-        assertTrue(exported.contains("\"voiceOrbToolbarEnabled\": false"));
-        assertTrue(exported.contains("\"voiceOrbAutoStart\": false"));
-        assertTrue(exported.contains("\"voiceOrbActionKeys\": false"));
         assertTrue(exported.contains("\"nativeVoiceToolbarEnabled\": false"));
         assertTrue(exported.contains("\"autoCollapseOnMic\": true"));
         assertTrue(exported.contains("\"directToVoiceToolbar\": true"));
+        assertTrue(exported.contains("\"floatingVoiceToolbarEnabled\": false"));
+        assertTrue(exported.contains("\"floatingToolbarOrientation\": \"horizontal\""));
+        assertTrue(exported.contains("\"floatingToolbarShrunk\": true"));
+        assertTrue(exported.contains("\"floatingToolbarAutoStart\": true"));
 
         // Wipe everything and re-import!
         RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
@@ -931,12 +936,16 @@ public final class RamblerEnhancementsTest {
         assertEquals(900, RamblerEnhancementsSettings.readMaxSessionSeconds(context));
         assertTrue(RamblerEnhancementsSettings.readVoiceSendEnabled(context));
         assertEquals("fire away", RamblerEnhancementsSettings.readVoiceSendTriggers(context));
-        assertFalse(RamblerEnhancementsSettings.readVoiceOrbToolbarEnabled(context));
-        assertFalse(RamblerEnhancementsSettings.readVoiceOrbAutoStart(context));
-        assertFalse(RamblerEnhancementsSettings.readVoiceOrbActionKeys(context));
+        // Legacy Seamless keys are forced OFF on import (v40.1.0); Floating Voice Toolbar prefs round-trip cleanly.
         assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
-        assertTrue(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
-        assertTrue(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+        assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
+        assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+        assertFalse(RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(context));
+        assertEquals(
+                RamblerEnhancementsSettings.FLOATING_ORIENTATION_HORIZONTAL,
+                RamblerEnhancementsSettings.readFloatingToolbarOrientation(context));
+        assertTrue(RamblerEnhancementsSettings.readFloatingToolbarShrunk(context));
+        assertTrue(RamblerEnhancementsSettings.readFloatingToolbarAutoStart(context));
         assertEquals("Default prompt", fakeCustomInstr[0]);
         assertEquals(1, RamblerCustomInstructionRules.readRules(context).size());
         assertEquals(RamblerCustomInstructionRules.OVERRIDE_ON,
@@ -2517,7 +2526,7 @@ public final class RamblerEnhancementsTest {
 
     @Test
     public void versionIs3710AndBackupRoundTripsSlashCommandsWith5MbCap() throws Exception {
-        assertEquals("38.0.1", RamblerAutoUpdater.CURRENT_VERSION);
+        assertEquals("40.1.0", RamblerAutoUpdater.CURRENT_VERSION);
 
         Context context = RuntimeEnvironment.getApplication();
         RamblerAtMentionStore.resetCacheForTesting();
@@ -2600,28 +2609,23 @@ public final class RamblerEnhancementsTest {
         Context context = RuntimeEnvironment.getApplication();
         RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
         try {
-            // 1. Defaults (both normal unlocked context and null context)
-            assertFalse(RamblerEnhancementsSettings.readVoiceOrbToolbarEnabled(context));
-            assertTrue(RamblerEnhancementsSettings.readVoiceOrbAutoStart(context));
-            assertTrue(RamblerEnhancementsSettings.readVoiceOrbActionKeys(context));
+            // 1. Defaults (both normal unlocked context and null context):
+            //    Legacy Seamless voice typing is OFF by default in v40.1.0; Floating Voice Toolbar is ON.
             assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
             assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
             assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+            assertTrue(RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(context));
+            assertEquals(RamblerEnhancementsSettings.FLOATING_ORIENTATION_VERTICAL,
+                    RamblerEnhancementsSettings.readFloatingToolbarOrientation(context));
+            assertFalse(RamblerEnhancementsSettings.readFloatingToolbarShrunk(context));
+            assertFalse(RamblerEnhancementsSettings.readFloatingToolbarAutoStart(context));
 
-            assertFalse(RamblerEnhancementsSettings.readVoiceOrbToolbarEnabled(null));
-            assertTrue(RamblerEnhancementsSettings.readVoiceOrbAutoStart(null));
-            assertTrue(RamblerEnhancementsSettings.readVoiceOrbActionKeys(null));
             assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(null));
             assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(null));
             assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(null));
+            assertTrue(RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(null));
 
-            // 2. All 6 keys are registered as live toggle keys
-            assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
-                    RamblerEnhancementsSettings.PREF_KEY_VOICE_ORB_TOOLBAR));
-            assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
-                    RamblerEnhancementsSettings.PREF_KEY_VOICE_ORB_AUTO_START));
-            assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
-                    RamblerEnhancementsSettings.PREF_KEY_VOICE_ORB_ACTION_KEYS));
+            // 2. Active Voice Toolbar keys are registered as live toggle keys
             assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
                     RamblerEnhancementsSettings.PREF_KEY_NATIVE_VOICE_TOOLBAR));
             assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
@@ -2629,21 +2633,19 @@ public final class RamblerEnhancementsTest {
             assertTrue(RamblerEnhancementsSettings.isLiveToggleKey(
                     RamblerEnhancementsSettings.PREF_KEY_DIRECT_TO_VOICE_TOOLBAR));
 
-            // 3. Backwards compatibility: older backup omitting the 6 keys leaves current values intact
-            RamblerEnhancementsSettings.writeVoiceOrbToolbarEnabled(context, false);
+            // 3. Backwards compatibility: older backup omitting these keys leaves current values intact
             RamblerEnhancementsSettings.writeAutoCollapseOnMic(context, true);
             String legacyBackup = "{\"schemaVersion\":1,\"behavior\":{\"stripTrailingPeriod\":true}}";
             RamblerBackupManager.ImportResult legacyRes =
                     RamblerBackupManager.importJson(context, legacyBackup);
             assertTrue(legacyRes.message, legacyRes.success);
-            assertFalse(RamblerEnhancementsSettings.readVoiceOrbToolbarEnabled(context));
             assertTrue(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
 
             // 4. SECTION_VOICE_ORB routing, title, and navigation
             assertEquals(RamblerEnhancementsActivity.SECTION_VOICE_ORB,
                     RamblerEnhancementsActivity.normalizeSection(
                             RamblerEnhancementsActivity.SECTION_VOICE_ORB));
-            assertEquals("Voice Toolbar",
+            assertEquals("Floating Voice Toolbar",
                     RamblerEnhancementsActivity.titleForSection(
                             RamblerEnhancementsActivity.SECTION_VOICE_ORB));
             RamblerEnhancementsActivity.SectionNavigator nav =
@@ -2721,6 +2723,30 @@ public final class RamblerEnhancementsTest {
             assertTrue(RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context));
             assertTrue(RamblerEnhancementsSettings.readByokCleanupEnabled(context));
             assertTrue(RamblerEnhancementsSettings.readDirectAsrEnabled(context));
+
+            // 6. One-time v39.0.1 upgrade migration restores Google's native Voice Toolbar in grid menu
+            //    while keeping auto-collapse OFF, and preserves explicit user opt-out afterwards.
+            assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
+            assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+            assertTrue(RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context));
+            assertTrue(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
+            assertTrue(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+            assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
+
+            RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(context, false);
+            assertFalse(RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context));
+            assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
+
+            // 7. One-time v40.1.0 upgrade migration clears legacy Seamless voice typing flags
+            //    for upgrading v40.0.0 users so only the single Floating Voice Toolbar entry remains.
+            RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(context, true);
+            RamblerEnhancementsSettings.writeAutoCollapseOnMic(context, true);
+            RamblerEnhancementsSettings.writeDirectToVoiceToolbar(context, true);
+            assertTrue(RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context));
+            assertFalse(RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
+            assertFalse(RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
+            assertFalse(RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+            assertFalse(RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context));
         } finally {
             RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = prevPhonetic;
             RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = prevLite;

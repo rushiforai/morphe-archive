@@ -45,7 +45,9 @@ val quietModePatch = bytecodePatch(
 
     execute {
         markMessengerFeatureApplied(MessengerFeatureId.QUIET_MODE)
-        ensureQuietCallHooksInstalled()
+        if (!ensureQuietCallHooksInstalled()) {
+            throw PatchException("Messenger quietMode: failed to install shared incoming-call silencing hooks")
+        }
 
         val targets = LinkedHashSet<Pair<String, String>>()
         classDefForEach { cls ->

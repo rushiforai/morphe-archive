@@ -7,6 +7,8 @@ import android.media.audiofx.DynamicsProcessing;
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Build;
 
+import java.lang.ref.WeakReference;
+
 /**
  * Manages ExoPlayer AudioTrack DSP effects:
  * - {@link LoudnessEnhancer} (+3 dB to +15 dB volume boost, API 26+)
@@ -23,6 +25,8 @@ public final class NetflixAudioDsp {
 
     private static final Object LOCK = new Object();
     private static volatile int lastAudioSessionId;
+    private static volatile WeakReference<AudioTrack> lastAudioTrackRef;
+    private static volatile float lastTrackVolume = 1.0f;
     private static volatile LoudnessEnhancer activeEnhancer;
     private static volatile int activeEnhancerSessionId;
     private static volatile Object activeDynamics;
@@ -33,6 +37,10 @@ public final class NetflixAudioDsp {
     }
 
     public static int getBoostGainMb() {
+        if (NetflixSettings.isActive(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)) {
+            String route = NetflixDeviceAudioProfile.getActiveRoute();
+            return NetflixSettings.getDeviceProfileBoostDb(route) * 100;
+        }
         if (!NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
             return 0;
         }
@@ -40,14 +48,43 @@ public final class NetflixAudioDsp {
     }
 
     public static String getEffectiveDspPreset() {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
+        String p;
+        if (NetflixSettings.isActive(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)) {
+            p = NetflixSettings.getDeviceProfileDspPreset(NetflixDeviceAudioProfile.getActiveRoute());
+        } else if (NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)) {
+            p = NetflixSettings.getAudioDspPreset();
+        } else {
             return PRESET_OFF;
         }
-        String p = NetflixSettings.getAudioDspPreset();
         if (PRESET_NIGHT_DRC.equals(p) || PRESET_DIALOGUE.equals(p) || PRESET_CINEMA_BASS.equals(p)) {
             return p;
         }
         return PRESET_OFF;
+    }
+
+    /**
+     * Computes stereo [leftGain, rightGain] in [0.0f..1.0f] for a balance percent in [-100..+100].
+     * -100 = full Left [1.0, 0.0], 0 = Center [1.0, 1.0], +100 = full Right [0.0, 1.0].
+     */
+    public static float[] computeStereoChannelGains(int balancePct) {
+        int clamped = Math.max(-100, Math.min(100, balancePct));
+        float left = clamped > 0 ? (100 - clamped) / 100.0f : 1.0f;
+        float right = clamped < 0 ? (100 + clamped) / 100.0f : 1.0f;
+        return new float[]{left, right};
+    }
+
+    public static int getEffectiveBalancePct() {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE)) {
+            return 0;
+        }
+        return NetflixSettings.getAudioBalancePct();
+    }
+
+    public static String formatBalanceLabel(int balancePct) {
+        int c = Math.max(-100, Math.min(100, balancePct));
+        if (c == 0) return NetflixI18n.t("Giữa (0%)", "Center (0%)");
+        if (c < 0) return NetflixI18n.t("Trái ", "Left ") + (-c) + "%";
+        return NetflixI18n.t("Phải ", "Right ") + c + "%";
     }
 
     public static AudioTrack onAudioTrackBuilt(AudioTrack track) {
@@ -55,6 +92,8 @@ public final class NetflixAudioDsp {
             return null;
         }
         try {
+            lastAudioTrackRef = new WeakReference<>(track);
+            applyStereoBalance(track);
             int sessionId = track.getAudioSessionId();
             if (sessionId > 0) {
                 lastAudioSessionId = sessionId;
@@ -66,7 +105,49 @@ public final class NetflixAudioDsp {
         return track;
     }
 
+    @SuppressWarnings("deprecation")
+    public static int setAudioTrackVolume(AudioTrack track, float volume) {
+        if (track == null) return AudioTrack.ERROR_BAD_VALUE;
+        float clampedVol = Float.isNaN(volume) ? 1.0f : Math.max(0.0f, Math.min(1.0f, volume));
+        lastTrackVolume = clampedVol;
+        lastAudioTrackRef = new WeakReference<>(track);
+        int pct = getEffectiveBalancePct();
+        if (pct == 0) {
+            return track.setVolume(clampedVol);
+        }
+        float[] gains = computeStereoChannelGains(pct);
+        return track.setStereoVolume(gains[0] * clampedVol, gains[1] * clampedVol);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void applyStereoBalance(AudioTrack track) {
+        if (track == null) return;
+        int pct = getEffectiveBalancePct();
+        if (pct == 0 && !NetflixSettings.isApplied(NetflixPatchFeature.AUDIO_CHANNEL_BALANCE)) {
+            return;
+        }
+        float vol = lastTrackVolume;
+        float[] gains = computeStereoChannelGains(pct);
+        try {
+            int rc = pct == 0
+                    ? track.setVolume(vol)
+                    : track.setStereoVolume(gains[0] * vol, gains[1] * vol);
+            if (rc == AudioTrack.SUCCESS) {
+                NetflixLogger.info("Applied stereo channel balance: " + pct + "% (L=" + (gains[0] * vol) + ", R=" + (gains[1] * vol) + ")");
+            } else {
+                NetflixLogger.warn("AudioTrack stereo balance returned rc=" + rc);
+            }
+        } catch (Throwable t) {
+            NetflixLogger.warn("AudioTrack stereo balance skipped: " + t.getMessage());
+        }
+    }
+
     public static void refresh() {
+        WeakReference<AudioTrack> ref = lastAudioTrackRef;
+        AudioTrack track = ref != null ? ref.get() : null;
+        if (track != null) {
+            applyStereoBalance(track);
+        }
         int sessionId = lastAudioSessionId;
         if (sessionId > 0) {
             applyToSession(sessionId);
@@ -235,6 +316,8 @@ public final class NetflixAudioDsp {
 
     static void resetForTest() {
         lastAudioSessionId = 0;
+        lastAudioTrackRef = null;
+        lastTrackVolume = 1.0f;
         releaseAll();
     }
 }

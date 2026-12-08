@@ -1,5 +1,5 @@
 /* In-app mode: the editor is the whole screen, no device frame or desktop panels. */
-html.inapp, html.inapp body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--app-bg, #0f0f0f); }
+html.inapp, html.inapp body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--app-bg, transparent); } /* until the page knows its colour: the WebView's own, which the app sets to YouTube's (a dark #0f0f0f here flashed on a light YouTube) */
 html.inapp #devwrap { width: 100% !important; height: 100% !important; transform: none !important; }
 html.inapp #phone { width: 100% !important; height: 100% !important; transform: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
 html.inapp #inspector, html.inapp #devBtns, html.inapp .devonly { display: none !important; }
@@ -10,7 +10,7 @@ html.inapp .bench { padding: 0 !important; margin: 0 !important; min-height: 0 !
    (a screen is left with Back). */
 html.inapp .secpill { pointer-events: none; width: 40px; max-width: none; padding: 0; justify-content: center; } /* the icon alone: a round button like the back arrow, icon in its middle (it sat 2px off with the arrow's padding gone) */
 html.inapp .secpill .chev, html.inapp .secpill .lbl { display: none !important; }
-html.inapp .secpill, html.inapp .secpill:hover, html.inapp .secpill:active { background: transparent !important; box-shadow: none !important; transform: none !important; } /* the screen's icon only says where you are: no round pill, so it does not look pressable (Max, Nov 30) */
+html.inapp .secpill, html.inapp .secpill:hover, html.inapp .secpill:active { background: transparent !important; box-shadow: none !important; transform: none !important; } /* the screen's icon only says where you are: no round pill, so it does not look pressable */
 html.inapp .menutitle { display: none; flex: 1; min-width: 0; padding-left: 0; font-size: calc(18px * var(--tx, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.inapp.menupage .appbar:not(.barmorph) > .menutitle { display: block; }
 html.inapp.menupage .appbar:not(.barmorph) > :is(.secpill, #btnReset, .seg) { display: none !important; }
@@ -25,8 +25,8 @@ html.inapp #pickGrid .pg.pvis .pick { flex-direction: column; align-items: flex-
 html.inapp #pickGrid .pg.pvis .pick[aria-current="true"] { background: var(--m-c-high, #212121); }
 html.inapp #pickGrid .pg.pvis .pick .pi { width: 40px; height: 40px; background: var(--m-c-highest, #303030); border-radius: 12px; }
 html.inapp #pickGrid .pg.pvis .pick .pi svg { width: 22px; height: 22px; }
-html.inapp #pickGrid .pg.pvis .pick .pt { font-size: calc(18.6px * var(--tx, 1)); } /* +20% (Max, Nov 30) */
-/* one card per screen (Group screens into tabs off, Max Nov 24: two or more lines for no reason, lots of
+html.inapp #pickGrid .pg.pvis .pick .pt { font-size: calc(18.6px * var(--tx, 1)); } /* +20% */
+/* one card per screen (Group screens into tabs off, two or more lines for no reason, lots of
    empty space): the icon beside the name and the count, one compact row; still two columns in Morphe's
    order, left to right, top to bottom */
 html.inapp #pickGrid .pg.pvis:not(.pgroups) { align-items: stretch; }
@@ -40,7 +40,7 @@ html.inapp #pickGrid .themerow { margin-top: 0; }
 html.inapp .appbar > .barord { margin: 0 4px 0 0; } /* right of the empty title that spaces the bar (list.js #barOrd, base.css) */
 html.inapp .appbar > .baroff { margin-left: 0; } /* Disable redesign right of the back arrow (Nov 30): the bar's room is exact at 412 px */
 /* back swipe (app-post.js): the card menu sits behind the screen that follows the finger */
-/* The big parts that move keep their own layer for good (Dec 6 code review, after Max's Ambient mode flash). A layer
+/* The big parts that move keep their own layer for good (Dec 6 code review, after the Ambient mode flash). A layer
    that only lives while a part moves (a class's will-change, an animation) is dropped as the motion ends, and the
    phone then draws the whole part again into the page in that frame; when that takes longer than a frame (a big blur
    in the preview, many glass cards) the part is missing for a frame. It happened three times on the phone (the card
@@ -54,7 +54,7 @@ html.inapp.peekback #picker { z-index: 20; transition: none; pointer-events: non
 html.inapp.peekback #pickScrim { display: none; }
 html.inapp.peekback .editor { z-index: 25; overflow: hidden; background: var(--m-bg); will-change: transform; }
 
-/* turned sideways (Max, Nov 25: the card menu was poorly laid out in landscape): three cards a line (four
+/* turned sideways (the card menu was poorly laid out in landscape): three cards a line (four
    without groups), so the cards take two short lines and the rows under them follow (fitMenu reads the columns) */
 @media (orientation: landscape) and (min-width: 600px) {
   html.inapp #pickGrid .pg.pvis.pgroups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -67,7 +67,7 @@ html.inapp.cardgrow .editor { z-index: 45; overflow: hidden; background: var(--m
 html.inapp.cardgrow #picker { opacity: 1; transition: none; visibility: visible; }
 html.inapp.cardgrow #picker .pick { opacity: 1; transform: none; transition: none; }
 /* the growing screen covers the menu (GROWN_AT): the menu is put away, so a frame the WebView draws without the
-   screen (its clip's mask not ready yet, Max's phone Nov 29) shows nothing behind it instead of the whole menu */
+   screen (its clip's mask not ready yet, the phone Nov 29) shows nothing behind it instead of the whole menu */
 html.inapp.cardgrow.grown #picker { visibility: hidden; }
 /* the list below the first screen is drawn once the growth ends (cardGrow growLater): the growth only shows the screen's top */
 html.inapp.cardgrow .growlater { visibility: hidden; }

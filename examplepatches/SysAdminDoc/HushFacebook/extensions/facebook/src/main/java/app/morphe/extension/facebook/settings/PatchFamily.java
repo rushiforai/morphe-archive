@@ -164,7 +164,7 @@ public enum PatchFamily {
     REEL_DECLUTTER(FamilyNames.REEL_DECLUTTER, "reelDeclutter", null,
             Settings.HIDE_REEL_CHIPS, Settings.HIDE_REEL_FOLLOW_BUTTON, Settings.HIDE_VIDEO_SUBSCRIBE_BUTTON,
             Settings.HIDE_REEL_SOCIAL_FOOTER, Settings.HIDE_REEL_THREADS_CARDS, Settings.HIDE_REEL_POST_CARDS,
-            Settings.FOLLOWED_REELS_ONLY,
+            Settings.FOLLOWED_REELS_ONLY, Settings.HIDE_FEW_LIKE_REELS,
             Settings.REEL_CLEAN_MODE, Settings.REEL_CLEAN_BUTTON, Settings.REEL_CLEAN_EXIT_FAINT, Settings.PLAY_REELS_ONCE,
             Settings.ORIGINAL_AUDIO, Settings.HIDE_REEL_SEARCH_PILL, Settings.HIDE_VIEWER_TOP_BUTTONS, Settings.HIDE_REELS_TAB_TITLE,
             Settings.HIDE_VIEWER_BACK_BUTTON, Settings.BURN_IN_STAY_DIM, Settings.BURN_IN_TAP_BACK, Settings.BURN_IN_FADE,
@@ -174,6 +174,7 @@ public enum PatchFamily {
             Settings.SHOW_REEL_COMMENT_BUTTON, Settings.LONG_VIDEO_BUTTONS,
             Settings.SHOW_REEL_POST_DATE, Settings.REEL_POST_DATE_AFTER_CAPTION, Settings.HIDE_REEL_NEW_FOR_YOU,
             Settings.HIDE_REEL_SOUND_BUTTON, Settings.REEL_SPEAKER_ABOVE_MENU, Settings.HIDE_REEL_AUDIO_LINE, Settings.HIDE_REEL_AI_LABEL,
+            Settings.HIDE_REEL_SUPPORT_LABEL,
             Settings.HIDE_VIDEO_BUTTON_CIRCLES, Settings.HIDE_VIDEO_SKIP_BUTTONS, Settings.VIDEO_SPEAKER_ABOVE_PLAY,
             Settings.HIDE_REEL_HASHTAGS,
             Settings.HIDE_SLOW_CONNECTION_MESSAGE, Settings.HIDE_UP_NEXT, Settings.HIDE_REEL_FULLSCREEN_PILL, Settings.HIDE_FEED_VIDEO_BUTTONS,
@@ -214,7 +215,7 @@ public enum PatchFamily {
     META_AI_SUMMARIES(FamilyNames.META_AI_SUMMARIES, "metaAiSummaries", null,
             Settings.HIDE_META_AI_SUMMARIES),
     COMMENT_SHEET_OPTIONS(FamilyNames.COMMENT_SHEET_OPTIONS, "commentSheetOptions", null,
-            Settings.LIKE_ONLY, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
+            Settings.LIKE_ONLY, Settings.VIEW_ONLY_COMMENTS, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,
             Settings.HIDE_COMMENT_STICKERS, Settings.OPEN_REPLY_THREADS,
             Settings.LOAD_WHOLE_REPLY_THREADS, Settings.SHOW_HIDDEN_COMMENTS, Settings.HIDE_REPLIES_BUTTON,
@@ -283,8 +284,9 @@ public enum PatchFamily {
             Settings.TURN_OFF_SCREEN_TRANSITIONS),
     // No switch: the typed text is the choice, and Pause makes it read blank, Facebook's wordmark.
     HEADER_TEXT(FamilyNames.HEADER_TEXT, "headerText", Settings.HEADER_TEXT),
-    // No switch: a pause leaves the home screen icon as it was picked, like the one Morphe drew.
-    APP_ICON(FamilyNames.APP_ICON, "appIcon", FamilyNames.APP_ICON),
+    // A pause leaves the home screen icon as it was picked, like the one Morphe drew; App icon in
+    // recent apps goes back to Facebook's logo.
+    APP_ICON(FamilyNames.APP_ICON, "appIcon", FamilyNames.APP_ICON, Settings.APP_ICON_IN_RECENTS),
     EXTERNAL_BROWSER(FamilyNames.EXTERNAL_BROWSER, "externalBrowser", null,
             Settings.OPEN_LINKS_EXTERNALLY, Settings.HOLD_LINK_HISTORY),
     SANITIZE_SHARING_LINKS(FamilyNames.SANITIZE_SHARING_LINKS, "sanitizeSharingLinks", null,
@@ -409,7 +411,7 @@ public enum PatchFamily {
     ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR),
     // No switch: three color codes pick the colors, and Pause makes them read Facebook's own.
     MARK_COLORS(FamilyNames.MARK_COLORS, "markColors", Settings.BADGE_COLOR),
-    RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Profiles and posts work again"),
+    RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Patched Meta apps work with this one"),
     // Runs while the application is built, before a switch can be read, and keeps Facebook starting.
     TRANSLATED_START(FamilyNames.TRANSLATED_START, "translatedStart", "Start-up fix for x86 phones"),
     // A manifest can't be switched at run time: the permissions are renamed in the APK, and Facebook's

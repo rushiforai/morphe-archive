@@ -487,7 +487,7 @@ public final class GboardMigrationValidationTest {
         String englishXml = GboardSettingsTextFiles.english();
         assertTrue(englishXml.contains(
                 "name=\"gboard_patches_advanced_voice_header_summary\">"
-                        + "Voice typing -&gt; Advanced features, Add punctuation</string>"));
+                        + "Voice typing \u203A Advanced features, Add punctuation</string>"));
         assertFalse(
                 "English settings strings must not contain full-width ideographic comma",
                 englishXml.contains("\u3001"));

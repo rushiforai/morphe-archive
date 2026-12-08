@@ -33,6 +33,7 @@ val homeFeedTabsPatch =
                     title = "Home feed tabs",
                     summary =
                     "Shows For You, Following and Popular tabs under the search bar, like the older app. Swipe or tap to switch. Following needs you to be signed in. Restart Reddit after changing this.",
+                    aiHint = "Bring back swipeable top tabs to jump between feeds without opening the menu",
                     default = false,
                 ),
             )

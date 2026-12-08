@@ -1,0 +1,242 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 17,
+            "start": 17
+          },
+          "note": "APK includes the Pendo SDK.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 33,
+            "start": 31
+          },
+          "note": "Pendo setup, session and tracking calls.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-instructure-candroid-8.12.0-001",
+      "implementationId": "pendo",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "f8721067a581c97c6a858b00895b246b654d9a688e088e7cfc4c8a7b3a8eb606",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 17,
+            "start": 17
+          },
+          "note": "First-party Pandata tracking.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 51,
+            "start": 49
+          },
+          "note": "Pandata pageview persistence and upload.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-instructure-candroid-8.12.0-002",
+      "implementationId": "pandata",
+      "observedAt": null,
+      "party": "first-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "8c08dee00474a5caa340fb48200935568629083c29f55c8d43d792eb29116b34",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 17,
+            "start": 17
+          },
+          "note": "Firebase Crashlytics included.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 65,
+            "start": 65
+          },
+          "note": "Crashlytics collection enabled in BaseAppManager.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-instructure-candroid-8.12.0-003",
+      "implementationId": "firebase-crashlytics",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "13811d6a98942c15164b84b37bdca785e742844f297f48cb57437b41ad2dde1f",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "consent",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 31,
+            "start": 31
+          },
+          "note": "Pendo consent path gates session start.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 42,
+            "start": 42
+          },
+          "note": "Cookie consent handler gates Pendo.startSession.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 85,
+            "start": 85
+          },
+          "note": "checkCookieConsentFlag environment flag.",
+          "path": "docs/canvas/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-instructure-candroid-8.12.0-004",
+      "implementationId": "canvas-cookie-consent",
+      "observedAt": null,
+      "party": "first-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "4f495e207b2ab9c490b414dfec54e404a4c9f3853667bba1c852c05ae0027336",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.instructure.candroid",
+  "schemaVersion": 1,
+  "versionCode": 300,
+  "versionName": "8.12.0"
+}

@@ -157,3 +157,5 @@ AGENTS.md
 .cursor/
 .cursorrules
 .aider*
+graphify-out/
+.opencode/

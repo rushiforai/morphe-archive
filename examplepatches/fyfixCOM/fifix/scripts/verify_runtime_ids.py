@@ -92,11 +92,41 @@ def main():
     for m in re.finditer(r"selectModules\(\[([^\]]*)\]\)", source):
         hooked |= {int(x) for x in m.group(1).split(",") if x.strip().isdigit()}
     fatal = [p for p in problems if p[0] in hooked and p[0] not in EXPECTED]
+    # Also scan every bcIcon / rowIcon / iconModule call (including multiline ternary expressions)
+    # so renumbered icon module IDs cannot slip past single-line regex checks.
+    bad_icons = []
+    for m in re.finditer(r"\b(?:bcIcon|rowIcon|iconModule)\s*\(", source):
+        start = m.end()
+        depth = 1
+        j = start
+        while j < len(source) and j - start < 400 and depth > 0:
+            ch = source[j]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            j += 1
+        if depth != 0:
+            continue
+        body = source[start:j - 1]
+        icon_names = re.findall(r'["\']([A-Z][A-Za-z0-9_]*Icon)["\']', body)
+        if not icon_names:
+            continue
+        mids = [int(n) for n in re.findall(r"\b(\d{3,5})\b", body)]
+        line_no = source.count("\n", 0, m.start()) + 1
+        for mid in mids:
+            ex = exports.get(mid)
+            if not ex or not any(name in ex for name in icon_names):
+                bad_icons.append((line_no, mid, icon_names, paths.get(mid) or ""))
     print(f"ids used by the runtime: {len(ids)}")
     for mid, why, path in problems:
         print(f"  {mid:6} {why:26} {path}" + ("  <- a hook lands here" if mid in hooked else ""))
     print(f"stub modules: {len(problems)}, of which hooked: {len(fatal)}")
-    return 1 if fatal else 0
+    if bad_icons:
+        print(f"invalid icon module refs: {len(bad_icons)}")
+        for line_no, mid, icon_names, path in bad_icons:
+            print(f"  L{line_no}: {mid} expected one of {icon_names} (got {path or 'missing'})")
+    return 1 if (fatal or bad_icons) else 0
 
 
 if __name__ == "__main__":

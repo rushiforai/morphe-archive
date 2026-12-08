@@ -11,7 +11,7 @@
 .dprev .group { margin: 0; }
 .dprev .row { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
 .dprev .row .sum { display: none; }
-/* glideRun (list.js): the blobs that carry a choice's colour, over the box and under its labels */
+/* glideRun (list-glide.js): the blobs that carry a choice's colour, over the box and under its labels */
 .glayer { position: absolute; left: 0; top: 0; pointer-events: none; }
 .glayer > i { position: absolute; left: 0; top: 0; contain: layout style; will-change: transform, opacity; transform-origin: 0 0; }
 .seg3.gliding .seg3-th, .lt7.gliding > i { visibility: hidden; }
@@ -33,25 +33,25 @@
 .tab7 > .ol { position: relative; }
 .tab7 > .ol > .tx { position: relative; }
 /* while the fill moves, the chosen tab looks like the others (its own pill, under the fill), as option
-   pills do; the fill lands on it and its own white takes over in the same place (Max, Nov 24) */
+   pills do; the fill lands on it and its own white takes over in the same place */
 .tabs7.gliding > .tab7[aria-selected="true"] { background: var(--m-c-high, #272727) !important; color: var(--m-on, #f1f1f1) !important; transition-property: none !important; } /* it changes look at once (a fade from white showed as a grey pill) */
 .theme-yt .tabs7.gliding > .tab7[aria-selected="true"] { background: #272727 !important; color: #f1f1f1 !important; }
 .theme-glass .tabs7.gliding > .tab7[aria-selected="true"] { background: var(--g-ctl) !important; }
-/* (its shading fades in with the glide: list.js glideShade) */
-/* Max, Nov 25 (phone only): the tapped tab's grey was drawn over the moving white, which popped to the front
+/* (its shading fades in with the glide: list-glide.js glideShade) */
+/* (phone only): the tapped tab's grey was drawn over the moving white, which popped to the front
    when it landed. A tab still springing back from its press (:active scale, glass brightness) has a transform
    or filter, and such a part paints after the fill layer. While the fill moves no tab carries either, so the
    fill always passes over them; the press spring is cut short (the fill's motion takes over at the tap). */
 .tabs7.gliding > .tab7 { transform: none !important; filter: none !important; transition-property: background, color !important; }
-/* labels change colour smoothly (Max, Nov 24: the labels popped at the end, blended text looked bold and every
+/* labels change colour smoothly (the labels popped at the end, blended text looked bold and every
    other label brightened when the blend went off): the old tab's label lightens as its fill drains, the new
    tab's darkens as the fill lands on it, the rest never change */
 .tab7 { --tab-ink: var(--m-bg, #0f0f0f); }
 .theme-yt .tab7 { --tab-ink: #0f0f0f; }
 .theme-glass .tab7 { --tab-ink: #111; }
 .tab7 > .ol > .tx { transition: color .16s var(--ease); }
-/* while the fill moves each label's colour is its share under the fill (list.js inkFollow), set every frame:
-   nothing eases it on top (Max, Nov 30: quick tab switches left labels white on the white fill) */
+/* while the fill moves each label's colour is its share under the fill (list-glide.js inkFollow), set every frame:
+   nothing eases it on top (quick tab switches left labels white on the white fill) */
 .tabs7.gliding > .tab7 > .ol > .tx { transition: none !important; }
 /* the glass lens on the parts the fill passes over (tabs, and chosen thumbs in Full) bent the moving fill
    into streaks and cut the labels' blend off from it: those parts go without it while the fill moves; the
@@ -72,13 +72,13 @@
 .side > .t7u { position: absolute; top: calc(100% + 6px / var(--dsc, 1.7)); left: 50%; transform: translateX(-50%); white-space: nowrap; text-align: center; padding: .42em .8em; text-box: trim-both cap alphabetic; pointer-events: none; z-index: 2; animation: ghostin .25s var(--ease); }
 .duo7.gen .side:has(> .dev.pu7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); } /* engine pills: room under the phone (kit.js pillUnder) */
 .duo7.gen .side:has(> .dev.pu7.pu72:is(.land, .crop7, .pa7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
-.side > .t7u.pu7m { top: auto; bottom: 0; animation: none; white-space: normal; width: max-content; max-width: 100%; box-sizing: border-box; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); } /* black like the pills inside, with an edge to show on the black stage (Max, Dec 2: never grey) */
+.side > .t7u.pu7m { top: auto; bottom: 0; animation: none; white-space: normal; width: max-content; max-width: 100%; box-sizing: border-box; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); } /* black like the pills inside, with an edge to show on the black stage (never grey) */
 .side > .t7u.pf7m { top: auto; bottom: 3px; animation: none; white-space: normal; width: max-content; max-width: 88%; box-sizing: border-box; z-index: 33; } /* in the empty faded bottom: kit.js pfPlace sets its top, midway between the lowest drawn part and the end of what is shown */
 /* every pill under a phone looks the same, the engine's or a story's own (round 7, Dec 3: the stories' own pills under
    their phones were still the inside pills' see-through black): black with an edge to show on the black stage */
 .side > .t7u { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
 /* a story's own pill under its phone (toast7) has its room from the first frame (plan PLAN_UNDER, kit.js device): the words
-   under the phone never sit behind it (Max, round 7.5, Disable pinch-to-zoom gesture) */
+   under the phone never sit behind it (Disable pinch-to-zoom gesture) */
 .duo7.gen .side:has(> .dev.pr7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); }
 .duo7.gen .side:has(> .dev.pr7.pr72:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
 .duo7.gen .side:has(> .dev.pr7:is(.land, .crop7)) > .t7u { top: auto; bottom: 0; } /* in that room, not under it */
@@ -87,7 +87,7 @@
 .dev .pl7 { display: inline-block; line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap; } /* a story's chip or pill: its words in the middle (kit-more.js chip7) */
 .side > .t7u svg { display: inline-block; width: 1.15em !important; height: 1.15em !important; margin: 0 .3em 0 0; vertical-align: -.12em; }
 .dev .toastin { white-space: normal; width: max-content; max-width: 88%; text-align: center; padding: .28em .8em; }
-/* a message's lines share its words evenly: never one word alone on the last line (Max, round 4: Autoplay control's
+/* a message's lines share its words evenly: never one word alone on the last line (Autoplay control's
    On pill took three lines, the last a single word; the engine's pill-lines check finds the rest) */
 .dev .toastin, .side > .t7u { text-wrap: balance; }
 .dev .toastin svg, .dev .badge7 svg { width: 1.15em !important; height: 1.15em !important; vertical-align: -.2em; }
@@ -124,7 +124,7 @@
 .pg7 > .tgt7.gone7 { margin-bottom: -5px !important; }
 .tgt7.mark7 { outline: 1.5px dashed #ff0033; outline-offset: 1px; border-radius: 3px; animation: mark7 .9s ease-in-out infinite alternate; }
 /* a target that is one part (a pill centred in its line, a button): the outline hugs that part, not the
-   whole line around it (Max, Nov 23 PM: 'Sync to video' button). Every hidden-element comparison. */
+   whole line around it ('Sync to video' button). Every hidden-element comparison. */
 .tgt7.mark7:has(> :only-child) { outline-color: transparent; animation: none; }
 .tgt7.mark7:not(.gone7):has(> :only-child) { overflow: visible; }
 .tgt7.mark7 > :only-child { outline: 1.5px dashed #ff0033; outline-offset: 1px; animation: mark7 .9s ease-in-out infinite alternate; }
@@ -185,7 +185,7 @@
 .tut .tb.flash { animation: tflash .9s var(--ease); }
 @keyframes tflash { 0%, 50%, 100% { outline-color: var(--ring-on); } 25%, 75% { outline-color: transparent; } }
 
-/* ------------------------------------------------------------------ iOS-like motion (Max, Nov 24, every design)
+/* ------------------------------------------------------------------ iOS-like motion (every design)
    role: press. A pressed control sinks a little and springs back with a small overshoot when it is let go
    (--spring, base.css). Glass has the same role with its own press colours (glass.css); these are the
    Original and Morphe designs. Each list keeps the transitions the part already had. A dragged tab
@@ -198,6 +198,6 @@ html:not(.touchwait) .phone:not(.theme-glass) :is(.ctl .opt, .tab7, .seg3 button
 @keyframes dlgin7 { from { opacity: 0; scale: .92; } }
 .row .ctl.side:has(> .filepick) .val { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long file name stays under its pill */
 /* the feed thumbnail like badge (stories/ryd.js feedLikeBadge): its words trimmed to their capitals, so the words, the
-   like icon and the like bar sit in the middle of the badge (Max, round 8, Show feed thumbnail like count: "like icon
+   like icon and the like bar sit in the middle of the badge (Show feed thumbnail like count: "like icon
    needs better centering"; like percentage: "the text above the like bar need better centering") */
 .fb7 span:not(:has(*)) { text-box: trim-both cap alphabetic; }

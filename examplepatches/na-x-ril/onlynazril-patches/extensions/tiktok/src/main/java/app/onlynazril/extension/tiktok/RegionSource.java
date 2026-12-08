@@ -65,7 +65,10 @@ public final class RegionSource {
         if (handle != null) {
             String cached = REGION_BY_HANDLE.get(key(handle));
             if (cached != null) {
-                report(handle, user, null, cached, "cached");
+                // The cached answer is the common case on a scroll, and the report was built (with
+                // a reflection-backed `describeModel` and a stack walk) only to be dropped once the
+                // cap was reached. The cap is checked before anything is composed.
+                if (reported < MAX_REPORTS) report(handle, user, null, cached, "cached");
                 return cached;
             }
         }
@@ -77,7 +80,7 @@ public final class RegionSource {
             if (region != null) source = "bound";
         }
         if (region != null && handle != null) REGION_BY_HANDLE.put(key(handle), region);
-        report(handle, user, raw, region, source);
+        if (reported < MAX_REPORTS) report(handle, user, raw, region, source);
         return region;
     }
 

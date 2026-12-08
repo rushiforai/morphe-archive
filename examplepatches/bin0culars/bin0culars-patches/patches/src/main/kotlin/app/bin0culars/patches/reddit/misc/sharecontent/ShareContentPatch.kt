@@ -42,6 +42,7 @@ val shareContentPatch =
                     section = BinocularsModsSection.LINKS,
                     title = "Share post content",
                     summary = "App icons and \"Share via…\" in the share sheet send the image, video or text of a post instead of its link. Copy link still copies the link.",
+                    aiHint = "Send the actual photo, clip or body directly to other apps rather than a URL",
                     default = true,
                 ),
             )

@@ -1,4 +1,4 @@
-/* Light versions of the three UI designs: the editor follows YouTube's light theme (Max, Dec 1: "All designs
+/* Light versions of the three UI designs: the editor follows YouTube's light theme ("All designs
    follow YouTube"; his YouTube was light and the editor dark). layout.js applyAppColors sets .lite on the phone
    (and .ytlite on <html>) while YouTube is light; the page colour comes from Morphe's Light theme colour setting.
    Only the light look lives here: the dark designs are untouched. The green On / red Off thumbs keep their
@@ -114,18 +114,18 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 /* ---------- Glass: the same clear glass over pale glows on a light ground ----------
    White-tinted panes with a bright rim and a soft grey shadow instead of the dark tint; dark words. */
 .phone.theme-glass.lite {
-  /* Round 9 (Max, Dec 2: "very poor contrast ... menu separation, settings separation, menus, everything"): a
+  /* Round 9 ("very poor contrast ... menu separation, settings separation, menus, everything"): a
      tinted ground with stronger glows, whiter panes with a hairline and a soft shadow, controls a grey step
      darker than the card they sit on, darker lines and secondary words */
   --g-chrome: rgba(255,255,255,.72);
   --g-chrome-edge: inset 0 0 0 1px rgba(20,30,60,.10), inset 0 1px 0 rgba(255,255,255,calc(.95 * var(--g-k))), 0 2px 4px rgba(30,40,80,.08), 0 6px 18px rgba(30,40,80,.16);
-  /* (Dec 2, round 15, Max: "better contrast specifically between setting pills, aka background of the settings list":
+  /* ("better contrast specifically between setting pills, aka background of the settings list":
      whiter cards with a firmer hairline and shadow; the ground under them is a step darker than YouTube's page colour,
      layout.js applyAppColors GLASS_LITE_SINK) */
   --g-card: rgba(255,255,255,.95);
   --g-card-edge: inset 0 0 0 1px rgba(20,30,60,.16), inset 0 1px 0 rgba(255,255,255,calc(.95 * var(--g-k))), 0 1px 2px rgba(30,40,80,.16), 0 4px 14px rgba(30,40,80,.16);
   --g-ctl: rgba(20,30,60,.07);
-  --g-lift: 0 1px 2px rgba(30,40,80,.12), 0 2px 6px rgba(30,40,80,.10); /* the permanent shading under every control (Max, Dec 2) */
+  --g-lift: 0 1px 2px rgba(30,40,80,.12), 0 2px 6px rgba(30,40,80,.10); /* the permanent shading under every control */
   --g-ctl-edge: inset 0 0 0 1px rgba(20,30,60,.12), inset 0 1px 0 rgba(255,255,255,calc(.7 * var(--g-k))), var(--g-lift);
   --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.5 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.75 * var(--g-k))), 0 2px 4px rgba(30,40,80,.16), 0 4px 12px rgba(30,40,80,.20);
   --g-on: rgba(38,112,58,.9); --g-off: rgba(150,44,44,.9); --g-blue: rgba(28,95,192,.92);

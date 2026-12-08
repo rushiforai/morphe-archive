@@ -162,3 +162,61 @@ internal object LegacyYourProfileFingerprint2647 : Fingerprint(
         methodCall(definingClass = "Lool;", name = "e", opcode = Opcode.INVOKE_VIRTUAL),
     ),
 )
+
+/** 26.49: row holder opj, list bxcc (constructed via superclass bxbv), builders ojk (Q) and opm (a). */
+internal object CustomActionsListFingerprint2649 : Fingerprint(
+    name = "Q",
+    parameters = listOf("Laguj;"),
+    returnType = "Lbrim;",
+    filters = listOf(
+        methodCall(definingClass = "Lbxbv;", name = "<init>", opcode = Opcode.INVOKE_DIRECT, parameters = listOf("I")),
+        methodCall(definingClass = "Lopj;", name = "e", opcode = Opcode.INVOKE_VIRTUAL),
+    ),
+)
+
+internal object CommonActionsListFingerprint2649 : Fingerprint(
+    name = "Q",
+    parameters = listOf("Laguj;"),
+    returnType = "Lbrim;",
+    filters = listOf(
+        methodCall(definingClass = "Lopj;", name = "e", opcode = Opcode.INVOKE_VIRTUAL),
+        methodCall(definingClass = "Lbxbv;", name = "<init>", opcode = Opcode.INVOKE_DIRECT, parameters = listOf("I")),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lopj;", name = "q"),
+    ),
+)
+
+internal object SettingsRowAddFingerprint2649 : Fingerprint(
+    name = "Q",
+    parameters = listOf("Laguj;"),
+    returnType = "Lbrim;",
+    filters = listOf(
+        methodCall(definingClass = "Lbqxe;", name = "aG", opcode = Opcode.INVOKE_STATIC),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(definingClass = "Lbxcc;", name = "i", opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lbxcc;", name = "h", opcode = Opcode.INVOKE_VIRTUAL),
+    ),
+)
+
+internal object LegacySettingsRowAddFingerprint2649 : Fingerprint(
+    name = "a",
+    parameters = listOf("Z"),
+    returnType = "Lbrgr;",
+    filters = listOf(
+        methodCall(definingClass = "Lbqxe;", name = "aG", opcode = Opcode.INVOKE_STATIC),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(definingClass = "Lbxcc;", name = "i", opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lbxcc;", name = "h", opcode = Opcode.INVOKE_VIRTUAL),
+    ),
+)
+
+internal object LegacyYourProfileFingerprint2649 : Fingerprint(
+    name = "a",
+    parameters = listOf("Z"),
+    returnType = "Lbrgr;",
+    filters = listOf(
+        methodCall(definingClass = "Lbroh;", name = "a", returnType = "Lbroi;", opcode = Opcode.INVOKE_VIRTUAL),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(definingClass = "Lbxcc;", name = "i", opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lopj;", name = "e", opcode = Opcode.INVOKE_VIRTUAL),
+    ),
+)

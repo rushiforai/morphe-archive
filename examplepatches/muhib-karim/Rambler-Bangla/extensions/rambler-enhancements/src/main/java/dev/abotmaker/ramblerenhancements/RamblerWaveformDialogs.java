@@ -71,9 +71,12 @@ final class RamblerWaveformDialogs {
                 ? HexDotScopeSimulation.Stage.PROCESSING
                 : HexDotScopeSimulation.Stage.RECORDING;
 
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 4));
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 4));
 
         RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
         preview.setPreviewState(
@@ -82,7 +85,7 @@ final class RamblerWaveformDialogs {
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56));
         previewParams.bottomMargin = dp(context, 8);
-        root.addView(preview, previewParams);
+        header.addView(preview, previewParams);
 
         Palette pal = palette(context);
         TextView captionView = label(context, whenCaption);
@@ -90,8 +93,14 @@ final class RamblerWaveformDialogs {
         captionView.setTextColor(pal.secondary);
         LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        captionParams.bottomMargin = dp(context, 10);
-        root.addView(captionView, captionParams);
+        captionParams.bottomMargin = dp(context, 6);
+        header.addView(captionView, captionParams);
+        container.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(context, 18), dp(context, 4), dp(context, 18), dp(context, 4));
 
         LinearLayout[] cards = new LinearLayout[values.length];
         for (int index = 0; index < values.length; index++) {
@@ -140,10 +149,12 @@ final class RamblerWaveformDialogs {
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(root);
+        container.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
 
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
-                .setView(scroll)
+                .setView(container)
                 .setPositiveButton("Save", (ignored, ignoredWhich) ->
                         runSafely("save animation choice", () -> consumer.accept(selected[0])))
                 .setNegativeButton("Cancel", null)

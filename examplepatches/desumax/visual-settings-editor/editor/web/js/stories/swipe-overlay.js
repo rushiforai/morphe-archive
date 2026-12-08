@@ -16,7 +16,7 @@ scen("fullscreen", "swipe_change_video", (box, on) => {
   at(800, () => { if (on) box.querySelector(".sv").style.transform = "translateX(-50%)"; else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">Nothing happens</div>`); });
   return on ? "Swipe sideways: next video" : "Swipe sideways: nothing (stock)";
 });
-// SwipeControls PressToSwipeController (Max, round 4: "I think is wrong, inspect morphe code"): with press to swipe on,
+// SwipeControls PressToSwipeController ("I think is wrong, inspect morphe code"): with press to swipe on,
 // a swipe counts only after a long press opens a swipe session (onLongPress -> onEnterSwipeSession, a long-press buzz
 // when Enable haptic feedback is on); a plain swipe does nothing. Off (the classic controller): any swipe on the edge
 // changes the volume at once. Both phones get the same plain swipe first; On then presses, holds and swipes.

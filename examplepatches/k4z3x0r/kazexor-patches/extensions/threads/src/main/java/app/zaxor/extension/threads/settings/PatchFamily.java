@@ -105,6 +105,12 @@ public enum PatchFamily {
     CONSCIOUS_USAGE_GATE(FamilyNames.CONSCIOUS_USAGE_GATE, "consciousUsageGate", null,
             Settings.CONSCIOUS_USAGE_GATE),
 
+    // Threads X0R Wave J (2 runtime-switchable families)
+    GRAYSCALE_READING_MODE(FamilyNames.GRAYSCALE_READING_MODE, "grayscaleReadingMode", null,
+            Settings.GRAYSCALE_READING_MODE),
+    LOCAL_NOTES_VAULT(FamilyNames.LOCAL_NOTES_VAULT, "localNotesVault", null,
+            Settings.LOCAL_NOTES_VAULT),
+
     // Patch-time manifest / resource families
     REMOVE_AD_ID(FamilyNames.REMOVE_AD_ID, "removeAdId", "the removed advertising ID permission"),
     REMOVE_INVASIVE_PERMISSIONS(FamilyNames.REMOVE_INVASIVE_PERMISSIONS, "removeInvasivePermissions",

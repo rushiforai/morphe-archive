@@ -277,11 +277,24 @@ function fakeDiscord() {
   }
   const none = bar({ userIds: [] });
   if (stripOf(none)) problems.push('7 typing avatars: avatars drawn with nobody typing');
-  // A different limit is honoured (it is a setting, not a constant).
+  // A different limit is honoured (it is a setting, not a constant) and stays a real number (not coerced to boolean).
   g.__fifixPatches.setSetting('typingAvatarsMax', 1);
   await settle();
+  if (g.__fifixPatches.settings.typingAvatarsMax !== 1) problems.push('7 typing avatars: typingAvatarsMax=1 was coerced to ' + typeof g.__fifixPatches.settings.typingAvatarsMax);
   const one = stripOf(bar({ userIds: ['41', '42'] }));
   if (!one || countAvatars(one) !== 1) problems.push('7 typing avatars: the avatars-to-show setting is ignored');
+  g.__fifixPatches.setSetting('typingAvatarsMax', 2);
+  await settle();
+  if (g.__fifixPatches.settings.typingAvatarsMax !== 2) problems.push('7 typing avatars: typingAvatarsMax=2 was coerced to ' + JSON.stringify(g.__fifixPatches.settings.typingAvatarsMax));
+  const two = stripOf(bar({ userIds: ['41', '42', '43', '44'] }));
+  if (!two || countAvatars(two) !== 2) problems.push('7 typing avatars: typingAvatarsMax=2 did not render 2 avatars');
+  // 0 means "Show every avatar that fits" (no cap).
+  g.__fifixPatches.setSetting('typingAvatarsMax', 0);
+  await settle();
+  if (g.__fifixPatches.settings.typingAvatarsMax !== 0) problems.push('7 typing avatars: typingAvatarsMax=0 was coerced to ' + JSON.stringify(g.__fifixPatches.settings.typingAvatarsMax));
+  const all = stripOf(bar({ userIds: ['41', '42', '43', '44', '45', '46', '47'] }));
+  if (!all || countAvatars(all) !== 7) problems.push('7 typing avatars: typingAvatarsMax=0 did not render every avatar');
+  if (JSON.stringify(render(all.type(all.props))).match(/"\+\d+"/)) problems.push('7 typing avatars: typingAvatarsMax=0 still showed +N overflow');
   g.__fifixPatches.setSetting('typingAvatarsMax', 3);
 
   const api = g.__fifixPatches || {};

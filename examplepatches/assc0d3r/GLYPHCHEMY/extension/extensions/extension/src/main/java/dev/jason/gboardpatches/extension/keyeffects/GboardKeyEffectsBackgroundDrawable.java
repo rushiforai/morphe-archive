@@ -15,6 +15,8 @@ import android.os.SystemClock;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
+
+import dev.jason.gboardpatches.extension.expressive.ExpressiveThermalGuard;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -52,6 +54,10 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
         if (mode == GboardKeyEffectsSettings.EFFECT_OFF) {
             return;
         }
+        ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(appContext);
+        if (!ExpressiveThermalGuard.effectsAllowed(thermal)) {
+            return;
+        }
         int step = colorStep++;
         int c1 = pickColor(appContext, palette, step);
         int c2 = pickColor(appContext, palette, step + 1);
@@ -82,7 +88,7 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
                 localX, localY, mode, c1, c2, c3,
                 Math.max(0.2f, Math.min(1.0f, intensity / 100f)),
                 now, durationMs, now ^ (step * 0x9E3779B9L)));
-        requestNextFrame();
+        requestNextFrame(ExpressiveThermalGuard.frameDelayMs(thermal));
     }
 
     @Override
@@ -101,6 +107,11 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
             delegate.draw(canvas);
         }
         if (activeEffects.isEmpty()) {
+            return;
+        }
+        ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(appContext);
+        if (!ExpressiveThermalGuard.effectsAllowed(thermal)) {
+            activeEffects.clear();
             return;
         }
         long now = SystemClock.uptimeMillis();
@@ -126,14 +137,14 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
         canvas.restoreToCount(save);
 
         if (!activeEffects.isEmpty()) {
-            requestNextFrame();
+            requestNextFrame(ExpressiveThermalGuard.frameDelayMs(thermal));
         }
     }
 
-    private void requestNextFrame() {
+    private void requestNextFrame(long frameMs) {
         View host = hostViewRef.get();
         if (host != null && host.isAttachedToWindow()) {
-            host.postInvalidateOnAnimation();
+            host.postInvalidateDelayed(Math.max(1L, frameMs));
         } else {
             invalidateSelf();
         }

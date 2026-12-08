@@ -113,7 +113,8 @@ internal val gboardGestureFamilyTransformation = GboardGestureFamilyTransformati
 private val gboardGestureFamilyComposerPatch = bytecodePatch(
     description = "Compose selected Gboard gesture dispatch policies in one verified transformation.",
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
+
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute { }
@@ -134,7 +135,8 @@ internal fun gboardGestureFamilyFeaturePatch(
     description: String,
     feature: GboardGestureFamilyFeature,
 ) = bytecodePatch(description = description) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
+
     dependsOn(gboardGestureFamilyComposerPatch)
 
     execute {

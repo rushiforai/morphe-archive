@@ -184,6 +184,22 @@
         "162/162 stock-package VI APK passes apksigner verify, dexdump -c (21/21), and Genuine Non-Root Android 12 E2E (7/7 PASS, 0 fatals)"
       ],
       "evidence": "messenger-589.0.0.118.98-x0r-all162-vi.apk SHA-256 9F3C971BA3B7BABEBBF03D227658A5CC1483F604ED7523C2470BA36C53B05948 (120,289,822 B, 162/162 applied, apksigner RC=0, dexdump 21/21 PASS); independent final audits: code-reviewer APPROVE (9/9 fixed) & security-auditor PASS (0C/0H/0M/0L); Non-Root Android 12 (127.0.0.1:16544, SU=NO_SU): 7/7 PASS (ART verify, Studio v5 Hub, Ghost -> Undo snapshot restore, fbclid URL cleaner search, 0 fatals)."
+    },
+    {
+      "id": "MSG-019",
+      "category": "Defect Remediation (BUG-032 Local Read Receipts)",
+      "title": "Fix local read receipts, auto-read on open, floating blue checkmark, DiffUtil identity settling, ModularSync guard & persistent badge recount",
+      "priority": "P0",
+      "dependencies": ["MSG-018"],
+      "status": "VERIFIED PASS",
+      "acceptance_criteria": [
+        "LOCAL_READ_STATE & MARK_CHATS_READ_LOCALLY default ON in MessengerPatchFeature with aligned titles and token/singular-plural search",
+        "HideReadReceiptsPatch extracts real ThreadKey (LX/4xT;.A04) instead of messageId and guards ModularSync MarkReadProcessor (LX/XtC;.Arw -> LX/B7B;.A00) + LX/4qF;.A03 SDK thread mapping",
+        "MarkReadButtonPatch hooks title bar, onViewCreated at RETURN_VOID (unwrapping Meta OpaqueParcelable), and local-read/badge engine; single-tap marks read locally with zero remote Seen, long-press asks confirmation to send held Seen",
+        "Canonical unified engine in MessengerPrivacySafetyHelpers with putStringCommit persistence, strict identity (==) DiffUtil 5s settling, server-ahead clock-skew & already-read guards, debounced LX/7Wh;.A0D recount, and live MSYS/ModularSync inbox refresh",
+        "Verified via JUnit (24/24), MessengerExtensionSyncTest, AnimalSniffer API 26, Android 7-18 SDK d8, portfolio_quality_gate.py, 6/6 signed APKs, 5/5 Non-Root Android 12 APKs (SU=NO_SU), and 39/39 real ART bytecode-hook tests on both Android 12 and Android 15"
+      ],
+      "evidence": "Default-128 APK SHA-256 C46D73B77463D7A4BA1CD289575B5A18A06A8B5B5D41AEBAD2BFA672B8C8284E (120,113,694 B) + Clone APK 48FBF272A7AF9E1B98213342B43E8D91BF5E649CCFF40D6A3A6EDD6992B8D0F5 + 4 isolated APKs all PASS apksigner/dexdump(21/21)/d8; Non-Root Android 12 (SU=NO_SU) 5/5 APKs PASS + 39/39 real ART Phase 1/2 PASS; Physical Android 15 (49d8c506) 39/39 real ART Phase 1/2 PASS; live two-account Meta-server messaging documented as pending manual login of a second Facebook test account."
     }
   ]
 }

@@ -163,7 +163,15 @@ public final class Browser {
         try {
             vietnamese = ZaloEnv.isVietnamese(caller, context);
             ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("URL", url));
+            if (clipboard != null) {
+                ClipData clip = ClipData.newPlainText("URL", url);
+                if (Build.VERSION.SDK_INT >= 24) {
+                    android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                    clip.getDescription().setExtras(extras);
+                }
+                clipboard.setPrimaryClip(clip);
+            }
         } catch (RuntimeException failure) {
             ZaxorLog.swallowedOnce(caller, TAG, "copying the link failed", failure);
         }

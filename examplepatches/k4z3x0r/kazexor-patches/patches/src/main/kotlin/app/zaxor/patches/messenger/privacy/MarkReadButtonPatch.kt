@@ -10,6 +10,7 @@ import app.zaxor.patches.messenger.shared.MessengerConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.messenger.shared.MessengerConstants.COMPATIBILITY_MESSENGER
 import app.zaxor.patches.messenger.shared.MessengerConstants.EXTENSION_FILE
 import app.zaxor.patches.messenger.shared.MessengerFeatureId
+import app.zaxor.patches.messenger.shared.ensureLocalReadAndBadgeHooked
 import app.zaxor.patches.messenger.shared.ensureMsysChatViewCreatedHooked
 import app.zaxor.patches.messenger.shared.ensureTitleBarButtonsHooked
 import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
@@ -17,7 +18,7 @@ import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 @Suppress("unused")
 val markReadButtonPatch = bytecodePatch(
     name = "Mark as read button in chat",
-    description = "Integrates manual Mark-as-Read replay with the chat title bar so you can send Seen for a single conversation on demand while Hide read receipts stays active. [Toggle in Settings: Live]",
+    description = "Adds a floating blue checkmark button in chat: tap to mark the conversation read locally without sending Seen, or long-press to confirm sending a remote Seen receipt while Hide read receipts is active. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MESSENGER)
@@ -32,6 +33,9 @@ val markReadButtonPatch = bytecodePatch(
         }
         if (!ensureMsysChatViewCreatedHooked()) {
             throw PatchException("Messenger markReadButton: Could not hook MsysThreadViewFragment.onViewCreated")
+        }
+        if (!ensureLocalReadAndBadgeHooked()) {
+            throw PatchException("Messenger markReadButton: Could not hook unread predicate or badge calculator")
         }
     }
 }

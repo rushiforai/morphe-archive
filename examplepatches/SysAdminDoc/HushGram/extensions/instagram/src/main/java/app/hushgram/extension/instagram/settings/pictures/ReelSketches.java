@@ -174,6 +174,23 @@ final class ReelSketches {
         withoutButton(p, MORE, on);
     }
 
+    /** The column as Instagram has it, then with a new icon in the accent over More, the ones above moving up. */
+    static void iconOverMore(Phone p, boolean on) {
+        video(p);
+        author(p, BASE - 6);
+        p.text(4, BASE, 50, p.line);
+        float middle = BASE - 13;
+        for (int button = BUTTONS - 1; button >= 0; button--) {
+            button(p, button, 77, middle, p.line);
+            middle -= STEP;
+            if (button == MORE && on) {
+                p.circle(77, middle - 1.2f, ROUND, p.accent);
+                middle -= STEP;
+            }
+        }
+        bars(p);
+    }
+
     /** The column of buttons beside the reel in the accent, then the same buttons in a row after the name. */
     static void buttonsInARow(Phone p, boolean on) {
         video(p);
@@ -261,5 +278,18 @@ final class ReelSketches {
         if (on) return;
         p.rect(0, seek - 1, WIDTH, seek + 1, 0, p.soft);
         p.rect(0, seek - 1, 30, seek + 1, 0, p.accent);
+    }
+
+    // The accent color.
+
+    /** A reel's author name and caption in Instagram's white, then in the color picked; the photo and buttons stay. */
+    static void accentReelText(Phone p, boolean on) {
+        int text = on ? p.picked : p.line;
+        video(p);
+        p.circle(6, BASE - 6, 2.6f, p.line);
+        p.text(11, BASE - 6, 18, text);
+        p.text(4, BASE, 50, text);
+        column(p, BASE - 13, -1, false);
+        bars(p);
     }
 }

@@ -68,7 +68,6 @@ function pillOffText(t) {
   }
   if (!best || least > here * .1) return; // no clear place in this phone: it stays (moving it from one text onto another helps nobody)
   t.style.top = (t.offsetTop + best / k) + "px"; t.style.bottom = "auto";
-  (window.__offText = window.__offText || []).push([t.textContent.trim().slice(0, 30), Math.round(best / k)]);
 }
 // Two pills in one phone never sit on each other. Pills keep one size on screen, so in a phone drawn
 // small they are bigger next to it, and two that fit side by side (or one under the other) in a large
@@ -115,8 +114,8 @@ function pillsApart(dev) {
 // Auto button of Autoplay control, a Translate link, the 4K row): it flashes once the phones are up, so
 // the eye finds what differs even when nothing in the story changes it later.
 const CHG_SEL = ".badge7, .chg7", NEW_SEL = ".new7", NEW_FLASH_MS = 380;
-// A part the story's hand is on (or about to press) doesn't flash: the flash and the tap read as two taps (Max, Dec 1:
-// Download post images). The story's first step comes within LEAD_MS of the phones appearing, so a hand can be on a
+// A part the story's hand is on (or about to press) doesn't flash: the flash and the tap read as two taps
+// (Download post images). The story's first step comes within LEAD_MS of the phones appearing, so a hand can be on a
 // new part before its flash is due; calmFlash (kit-more.js fingerOn) quiets a flash the hand arrives during.
 function handOn(el) {
   const f = el.closest(".dev")?.querySelector("#scFinger.show"); if (!f) return false;
@@ -133,14 +132,14 @@ function flash7(el) {
   // added after its own transform, not as the separate scale property (which applies before it).
   // The scale is added onto whatever moves the part at that moment (composite "add"): copying its computed
   // transform froze a part caught in its own move at that frame for the whole flash, and it jumped to its place at
-  // the end (Max, Dec 2, round 16: App name, the label rising in had a hitch at the end of the animation).
+  // the end (App name, the label rising in had a hitch at the end of the animation).
   const moved = cs.transform && cs.transform !== "none";
   const k = s => moved ? { transform: `scale(${s})` } : { scale: s };
   // It grows by 30%, or by less when that would take it past the edge of its phone or of the preview
   // box: a readout in a corner (3px from the edge) was cut on that side every time it pulsed.
   // The room is measured to whatever clips the part (the phone's screen, a scrolling sheet), not only to
-  // the phone: a menu sheet sitting on the screen's bottom edge lost its bottom and side ring (Max, Nov 23:
-  // Open Advanced quality menu). With no room for the ring on some side, it is drawn inside the part.
+  // the phone: a menu sheet sitting on the screen's bottom edge lost its bottom and side ring
+  // (Open Advanced quality menu). With no room for the ring on some side, it is drawn inside the part.
   let big = 1.3, ring = "0 0 0 .2em", half = "0 0 0 .1em";
   const host = el.closest(".dev") || el.closest("#stage, #canvas");
   if (host) {
@@ -175,7 +174,7 @@ function flash7(el) {
   el._flash7s = el.animate([k(1), { ...k(big), offset: .25 }, { ...k(1), offset: .5 }, { ...k(big), offset: .75 }, k(1)], { ...T, composite: moved ? "add" : "replace" });
 }
 // Parts that differ between the two phones from the first frame flash once the phones are up, on both
-// sides (Max, Nov 23: the audio track badge of Force original audio language never flashed, after the
+// sides (the audio track badge of Force original audio language never flashed, after the
 // Auto button and the Translate link had to be marked by hand). Every small part of one phone (a label,
 // an icon, a readout, a menu line: under a fifth of the phone, messages left out) is paired with the
 // same part in the other phone (same place in the drawing, same order); a different text, colour or
@@ -209,7 +208,7 @@ function diffFlash(box) {
   const [a, b] = devs.map(parts), hits = [[], []];
   new Set([...a.keys(), ...b.keys()]).forEach(k => {
     // parts the same on both phones pair up first, wherever they sit in the order, so one part that only
-    // one phone has does not shift every part after it out of step (Max, Nov 25: Feed thumbnail like
+    // one phone has does not shift every part after it out of step (Feed thumbnail like
     // position flashed the duration, the title and the views badge when only the like badge moved)
     let x = a.get(k) || [], y = b.get(k) || [];
     const ys = y.slice(); x = x.filter(p => { const i = ys.findIndex(q => q.sig === p.sig); if (i < 0) return true; ys.splice(i, 1); return false; }); y = ys;
@@ -228,7 +227,6 @@ function diffFlash(box) {
   // a part inside another flashing part flashes with it, not on its own
   const all = hits.flat(), top = all.filter(e => !all.some(o => o !== e && o.contains(e)));
   top.forEach(e => { if (!e.matches(NEW_SEL)) setTimeout(() => flash7(e), NEW_FLASH_MS); });
-  if (window.__dfLog) window.__dfLog(top);
 }
 // A small part the story brings in later by fading it up from nothing (a voice line, a label) flashes as
 // it appears, like a part added later; messages and taps are left out.
@@ -236,11 +234,11 @@ function revealFlash(e) {
   const d = e.closest(".dev"); if (!d || e.closest(".toastin") || e.matches(".tap7, .rip7, [class*='tap'], [class*='finger'], [class*='ripple']")) return;
   const dr = d.getBoundingClientRect();
   if (!smallPart(e, d, dr.width * dr.height)) return;
-  flash7(e); if (window.__rvLog) window.__rvLog(e);
+  flash7(e);
 }
 // Parts faded up together (the rows of a list coming in, one after the other) are the list arriving, not one part
-// changing: none of them flashes. Each flashing on its own made the list pulse and jump as it settled (Max, Dec 2:
-// Search within channel's video list stuttered at the end of the animation).
+// changing: none of them flashes. Each flashing on its own made the list pulse and jump as it settled
+// (Search within channel's video list stuttered at the end of the animation).
 const revealing = new Set(); let revealRaf = 0;
 function revealSoon(e) {
   revealing.add(e);
@@ -350,7 +348,7 @@ gestureScen("disable_fullscreen_pulled_up_gesture", "port", [.5, .3], [.5, .08],
 // down slides it into fullscreen (not down to the miniplayer)
 const r3 = dev => { const v = dev.querySelector(".dv-video"); if (v) { v.style.transition = "transform .3s var(--ease)"; v.style.transformOrigin = "50% 0"; v.style.transform = "scaleY(1.25)"; } later(() => turnTo(dev, "land", miniVideo(6)), 260); }; r3.text = "slides into fullscreen";
 gestureScen("disable_fullscreen_sliding_down_gesture", "port", [.5, .1], [.5, .45], "Swipe down on the player", r3);
-// Two fingers on the fullscreen video, one shared story for both pinch settings (Max, Nov 24: Disable
+// Two fingers on the fullscreen video, one shared story for both pinch settings (Disable
 // pinch-to-zoom showed the snap, not the zoom Restore pinch to zoom already drew). mode: "zoom" (the
 // video scales with the fingers, in and out, with its zoom readout), "snap" (a pinch only jumps from
 // fitted to filled) or "none" (nothing happens).

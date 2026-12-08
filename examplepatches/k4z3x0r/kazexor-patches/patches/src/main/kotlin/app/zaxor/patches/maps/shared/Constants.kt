@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
     const val MAPS_PACKAGE_NAME = "com.google.android.apps.maps"
+    const val MAPS_LATEST_VERSION = "26.49.00.1032234246"
+    const val MAPS_LATEST_VERSION_CODE = 1068916962
     const val MAPS_STABLE_VERSION = "26.47.00.1022347503"
     const val MAPS_STABLE_VERSION_CODE = 1068892333
     const val MAPS_COMPAT_2644_VERSION = "26.44.06.1006895251"
@@ -37,6 +39,11 @@ object Constants {
         formFactor = FormFactor.MOBILE,
         signatures = GOOGLE_MAPS_SIGNATURES,
         targets = listOf(
+            AppTarget(
+                version = MAPS_LATEST_VERSION,
+                versionCodes = SupportedAbi.entries.associateWith { MAPS_LATEST_VERSION_CODE },
+                minSdk = 29,
+            ),
             AppTarget(
                 version = MAPS_STABLE_VERSION,
                 versionCodes = SupportedAbi.entries.associateWith { MAPS_STABLE_VERSION_CODE },

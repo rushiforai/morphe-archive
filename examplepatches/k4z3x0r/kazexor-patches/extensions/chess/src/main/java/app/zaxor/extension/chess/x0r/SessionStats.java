@@ -21,6 +21,7 @@ import app.zaxor.extension.chess.Utils;
  */
 public final class SessionStats {
     public static final String PREF_TILT_MINUTES = "x0r_tilt_guard_minutes";
+    public static final String PREF_MAX_GAMES_STREAK = "x0r_tilt_max_games";
     private static final String PREF_TODAY_KEY = "x0r_stats_day";
     private static final String PREF_TODAY_MS = "x0r_stats_today_ms";
     private static final String PREF_TOTAL_MS = "x0r_stats_total_ms";
@@ -32,8 +33,10 @@ public final class SessionStats {
     private static volatile long resumedAtElapsedMs = 0L;
     private static volatile long backgroundedAtElapsedMs = 0L;
     private static volatile long continuousMs = 0L;
+    private static volatile int continuousGames = 0;
+    private static volatile long cooldownUntilElapsedMs = 0L;
     private static volatile boolean tiltNotifiedThisStretch = false;
-    private static volatile String lastCountedActivity = "";
+    private static volatile WeakReference<Activity> lastCountedActivityRef = new WeakReference<>(null);
     private static volatile WeakReference<Activity> activeActivity = new WeakReference<>(null);
     private static volatile Handler mainHandler;
     private static final Runnable TILT_ALARM = SessionStats::fireTiltGuardIfDue;
@@ -54,6 +57,41 @@ public final class SessionStats {
         if (p != null) p.edit().putInt(PREF_TILT_MINUTES, Math.max(0, minutes)).apply();
         tiltNotifiedThisStretch = false;
         scheduleTiltAlarm();
+    }
+
+    public static int maxGamesStreak() {
+        SharedPreferences p = Features.preferences();
+        return p == null ? 0 : Math.max(0, Math.min(25, p.getInt(PREF_MAX_GAMES_STREAK, 0)));
+    }
+
+    public static void setMaxGamesStreak(int games) {
+        SharedPreferences p = Features.preferences();
+        if (p != null) p.edit().putInt(PREF_MAX_GAMES_STREAK, Math.max(0, Math.min(25, games))).apply();
+    }
+
+    /** Voluntary self-selected focus cooldown (monotonic clock, non-blocking gentle reminder). */
+    public static void startCooldownMinutes(int minutes) {
+        if (minutes <= 0) {
+            cooldownUntilElapsedMs = 0L;
+            return;
+        }
+        Features.setEnabled(Features.SESSION_STATS, true);
+        cooldownUntilElapsedMs = nowElapsedMs() + (minutes * 60_000L);
+    }
+
+    public static void clearCooldown() {
+        cooldownUntilElapsedMs = 0L;
+    }
+
+    public static long cooldownRemainingMs() {
+        long until = cooldownUntilElapsedMs;
+        if (until <= 0L) return 0L;
+        long rem = until - nowElapsedMs();
+        if (rem <= 0L) {
+            cooldownUntilElapsedMs = 0L;
+            return 0L;
+        }
+        return rem;
     }
 
     public static boolean isPuzzleScreen(String cls) {
@@ -80,10 +118,29 @@ public final class SessionStats {
         String cls = activity.getClass().getName();
         activeActivity = new WeakReference<>(activity);
         resumedAtElapsedMs = now;
-        if (!cls.equals(lastCountedActivity)) {
-            lastCountedActivity = cls;
+        // Skip our own settings/utility screens so opening Studio mid-game never double-counts
+        // the same match, while consecutive rematches (new Activity instance) ARE counted cleanly.
+        if (!cls.startsWith("app.zaxor.extension.chess.") && lastCountedActivityRef.get() != activity) {
+            lastCountedActivityRef = new WeakReference<>(activity);
             if (ZenMode.isGameScreen(cls)) {
                 incrementCounter(PREF_GAMES_STARTED);
+                continuousGames++;
+                long remCooldown = cooldownRemainingMs();
+                if (remCooldown > 0L) {
+                    int mins = (int) Math.max(1L, (remCooldown + 59_999L) / 60_000L);
+                    Utils.toast(ChessI18n.t(
+                        "Đang trong thời gian nghỉ hạ hỏa (còn " + mins + " phút). Bình tĩnh trước khi đánh tiếp nhé!",
+                        "Voluntary Tilt Cooldown active (" + mins + "m left). Take a calm breath before playing!"
+                    ));
+                } else {
+                    int maxStreak = maxGamesStreak();
+                    if (maxStreak > 0 && continuousGames >= maxStreak && (continuousGames % maxStreak == 0)) {
+                        Utils.toast(ChessI18n.t(
+                            "Tilt Guard: Bạn vừa đánh liên tục " + continuousGames + " ván. Nghỉ giải lao vài phút để giữ Elo nhé!",
+                            "Tilt Guard: " + continuousGames + " continuous games reached. Consider a short break to protect your Elo!"
+                        ));
+                    }
+                }
             } else if (isPuzzleScreen(cls)) {
                 incrementCounter(PREF_PUZZLE_SESSIONS);
             } else if (isReviewScreen(cls)) {
@@ -171,6 +228,7 @@ public final class SessionStats {
     public static void resetContinuousTimer() {
         cancelTiltAlarm();
         continuousMs = 0L;
+        continuousGames = 0;
         tiltNotifiedThisStretch = false;
         if (resumedAtElapsedMs > 0L) {
             resumedAtElapsedMs = nowElapsedMs();

@@ -39,7 +39,7 @@ private const val USER_CLASS = "Lorg/telegram/tgnet/TLRPC\$User;"
  *    `invoke-interface ... SharedPreferences;->getBoolean(...)` + `move-result`.
  *    В 13.4.3.0 `premiumLocked` не читается через getBoolean — это только setter
  *    в `bw.<init>` (`const-string v4, "premiumLocked"` +
- *    `invoke-virtual {v2, v4}, Lt73;->t(Ljava/lang/String;)V`), который записывает
+ *    `invoke-virtual {v2, v4}, Lr73;->t(Ljava/lang/String;)V`), который записывает
  *    флаг «премиум заблокирован» в локальные настройки. Intent сохранён: setter
  *    получает nop, поэтому флаг premiumLocked никогда не записывается как
  *    «заблокирован» и премиум локально не блокируется.
@@ -48,7 +48,7 @@ private const val USER_CLASS = "Lorg/telegram/tgnet/TLRPC\$User;"
  */
 @Suppress("unused")
 val premiumLocalPatch = bytecodePatch(
-    name = "15 Premium (local)",
+    name = "12 Premium (local)",
     description = "Локальный премиум: поле TLRPC\$User.premium фиксируется в true, " +
             "локальный флаг блокировки премиум (premiumLocked) никогда не записывается — " +
             "аккаунт считается премиумом без подключения к реальным премиум-сервисам.",
@@ -91,7 +91,7 @@ val premiumLocalPatch = bytecodePatch(
         // ─── Regex 2: premiumLocked setter → neutralize (никогда не блокирует) ──
         // В 13.4.3.0 setter premiumLocked живёт в bw.<init>:
         //   const-string v4, "premiumLocked"
-        //   invoke-virtual {v2, v4}, Lt73;->t(Ljava/lang/String;)V
+        //   invoke-virtual {v2, v4}, Lr73;->t(Ljava/lang/String;)V
         // Заменяем invoke-virtual на nop: флаг premiumLocked никогда не записывается.
         // Ищем const-string "premiumLocked" по всем методам приложения и
         // нейтрализуем следующий за ним вызов t73.t(String) → nop.
@@ -119,7 +119,7 @@ val premiumLocalPatch = bytecodePatch(
                     if (next.opcode != Opcode.INVOKE_VIRTUAL) continue
                     val methodRef = (next as ReferenceInstruction).reference
                     if (methodRef is MethodReference &&
-                        methodRef.definingClass == "Lt73;" &&
+                        methodRef.definingClass == "Lr73;" &&
                         methodRef.name == "t"
                     ) {
                         method.replaceInstruction(i + 1, "nop")

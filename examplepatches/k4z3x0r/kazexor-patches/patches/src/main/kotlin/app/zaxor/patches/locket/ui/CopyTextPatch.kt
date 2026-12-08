@@ -14,12 +14,14 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
 
 /**
- * Attachment: `DynamicAnimatedText` (used exclusively by `Caption`) and `getBodyText` inside
- * `assets/index.android.bundle` (HBC v96), bridged natively via `LocketBridgeDispatcher`.
- * Mechanism: Attaches `onLongPress` via `VolumeKeyModule.addListener.bind(mod, "locket:copy:" + text)`
- * to moment captions (gated live by `LocketPatchesSettings.isActive("copy_text")`) and extends
- * `getBodyText` so Locket's built-in group message Copy action also copies group moment captions.
- * Constraint: Zero overlap with `UnlimitedCaptionsPatch` (`BasicCaptionOverlayWrapperForSentOverlayItem`).
+ * Attachment: `BasicCaptionOverlayWrapperForSentOverlayItem` (sent History moment captions ONLY)
+ * and `getBodyText` inside `assets/index.android.bundle` (HBC v96), bridged natively via
+ * `LocketBridgeDispatcher`.
+ * Mechanism: Attaches passive `onTouchStart` / `onTouchEnd` / `onTouchCancel` observers onto the
+ * outer sent-caption `<View>` (never attaching `onLongPress` to `DynamicAnimatedText` or camera
+ * caption picker pills, so decoration taps remain instant 0ms!) and extends `getBodyText` so
+ * Locket's built-in group message Copy action also copies group moment captions.
+ * Constraint: Composes cleanly with `UnlimitedCaptionsPatch` on `BasicCaptionOverlayWrapperForSentOverlayItem`.
  */
 @Suppress("unused")
 val copyTextPatch = patch(

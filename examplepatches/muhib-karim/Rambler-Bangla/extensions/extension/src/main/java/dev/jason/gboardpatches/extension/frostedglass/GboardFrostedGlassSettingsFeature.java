@@ -106,6 +106,12 @@ public final class GboardFrostedGlassSettingsFeature
     }
 
     @Override
+    public Boolean isEntryActive(Context context) {
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        return prefs == null ? null : GboardFrostedGlassSettings.readEnabled(prefs);
+    }
+
+    @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
         try {
@@ -127,8 +133,7 @@ public final class GboardFrostedGlassSettingsFeature
                             Log.w(TAG, "Failed to persist frosted glass state");
                         }
                         GboardPatchesSettingsContract.refresh(host);
-                        requestRestart(host);
-                    }));
+                    }).setRestartRequired(GboardFrostedGlassSettings.PREF_KEY_ENABLED));
             rows.add(new GboardPatchesSettingsContract.InfoRow(
                     transparencyHelpTitle, transparencyHelpSummary, true));
             rows.add(new GboardPatchesSettingsContract.SelectorRow(
@@ -139,8 +144,7 @@ public final class GboardFrostedGlassSettingsFeature
                                     Log.w(TAG, "Failed to persist frosted glass radius");
                                 }
                                 GboardPatchesSettingsContract.refresh(host);
-                                requestRestart(host);
-                            })));
+                            })).setRestartRequired(GboardFrostedGlassSettings.PREF_KEY_BLUR_RADIUS_PX));
             addTransparencyRows(rows, host, context, enabled, false, transparencyMode, opacity);
             addTransparencyRows(rows, host, context, enabled, true,
                     GboardFrostedGlassSettings.readKeyTransparencyMode(preferences),
@@ -152,8 +156,7 @@ public final class GboardFrostedGlassSettingsFeature
                             Log.w(TAG, "Failed to persist seamless navigation bar state");
                         }
                         GboardPatchesSettingsContract.refresh(host);
-                        requestRestart(host);
-                    }));
+                    }).setRestartRequired(GboardFrostedGlassSettings.PREF_KEY_SEAMLESS_NAV_BAR_ENABLED));
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
                     headerBadge,
@@ -239,15 +242,5 @@ public final class GboardFrostedGlassSettingsFeature
                         errorSummary,
                         GboardPatchesSettingsContract.StatusTone.WARNING)),
                 Collections.emptyList());
-    }
-
-    private static void requestRestart(GboardPatchesSettingsContract.FeatureHost host) {
-        if (host instanceof GboardPatchesSettingsContract.Host) {
-            try {
-                ((GboardPatchesSettingsContract.Host) host).requestTargetRestart();
-            } catch (Throwable ignored) {
-                // The next keyboard lifecycle still picks up the persisted value.
-            }
-        }
     }
 }

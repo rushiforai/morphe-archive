@@ -42,6 +42,7 @@ val collapsedHeadersPatch =
                     section = APPEARANCE,
                     title = "Open pages with the header collapsed",
                     summary = "Communities, custom feeds and profiles open with the banner folded into the top bar. Scroll up to see it.",
+                    aiHint = "Start subreddits and profiles scrolled past the giant top banner image",
                     default = false,
                 ),
             )

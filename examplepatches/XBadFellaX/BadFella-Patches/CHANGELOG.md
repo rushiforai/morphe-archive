@@ -1,3 +1,36 @@
+## 1.8.0 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **brams:** check p2 in instance GooglePlayServicesUtilLight availability method 19fa20f
+* **brams:** disambiguate local points getter by (III)J call 865dfff
+* **brams:** disambiguate wallet class by (Context, I)J balance methods 68c01bb
+* **brams:** match const-wide/32 2147483647 via WideLiteralInstruction 2c0787c
+* **brams:** match static (settings, I, I)I signature in unlockPointsBalance 4235461
+* **brams:** mutate PairIP LicenseClient methods directly 7851f7e
+
+### ✨ New Features
+
+* **brams:** add Pro/points unlock and GmsCore support 27b7c32
+
+## 1.8.0-dev.21 (2026-12-07)
+
+- **Brams Keyboard:** Fix GmsCore Play services version check on the instance availability method so Google Sign-In works via microG RE.
+
+## 1.8.0-dev.20 (2026-12-07)
+
+- **Brams Keyboard:** Add local Brams Pass (Pro) and max Brams Points unlock, PairIP license neutralization, and GmsCore support for Google Sign-In and Firebase Auth (requires microG RE installed).
+
+## 1.7.3 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **linkedin:** support versions 4.1.1280 and 4.1.1281 af19b76
+
+## 1.7.3-dev.1 (2026-12-05)
+
+- **LinkedIn:** Support versions 4.1.1280 (build 218800) and 4.1.1281 beta (build 218900), and keep Anonymous profile viewing working when R8 inlines `ProfileTrackingFeatureImpl.sendCustomProfileViewEvent`.
+
 ## 1.7.2 (2026-12-05)
 
 ### 🐛 Bug Fixes

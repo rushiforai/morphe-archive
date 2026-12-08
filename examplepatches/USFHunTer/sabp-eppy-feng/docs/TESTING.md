@@ -118,6 +118,13 @@ hand in SABP 11.7.8's dex (`PlayerService.G`, `x7.j()I`, `x7.w(I)V`, both for BA
 that finds it is only built by CI. `FilledPassages` itself is tested in the PC helper (`FilledPassagesTest`: all 240
 of Volume 8 play, every cut where the publisher measured it).
 
+0.20.2, without a device: the skipped-passage crossing watcher (Read tab open, or *Pause at skipped passages* with
+the screen off) started a clip again after its pick-up, because the narration's pause there still reads as the word
+before the passage. The PC read along had the same loop and showed it on 31 of Volume 8's 239 Confirmed passages.
+`NarrationTest` (a crossing from the cut-out on, or up to a second before it, is the pick-up) and `SkipWatcherTest`
+(a crossing says where playback ran from) pass. Still to hear on the phone: a clip ends and the book plays on, with
+the Read tab open and with the screen off.
+
 On the phone, Shadow Slave Volume 8 (its `.narration/` folder synced), Diagnostics first: `exactPosition` ✓, the
 runtime check's *Exact position* in ms, and *Filled passages: 240 (239 Confirmed) · c1 voice*.
 - Read tab ⋮ → Narrate skipped passages → On; play into a Confirmed passage: no mid-word cut, the clip starts at

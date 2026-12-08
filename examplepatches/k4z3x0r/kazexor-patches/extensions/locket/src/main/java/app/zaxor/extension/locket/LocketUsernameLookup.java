@@ -213,13 +213,14 @@ public final class LocketUsernameLookup {
     }
 
     private static String fetchPublicUid(String username) throws Exception {
-        URL url = new URL(PUBLIC_PROFILE_BASE + URLEncoder.encode(username, "UTF-8").replace("+", "%20"));
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setConnectTimeout(12000);
-        conn.setReadTimeout(12000);
-        conn.setInstanceFollowRedirects(true);
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36");
-        conn.setRequestProperty("Accept", "text/html,application/xhtml+xml");
+        String targetUrl = PUBLIC_PROFILE_BASE + URLEncoder.encode(username, "UTF-8").replace("+", "%20");
+        HttpURLConnection conn = LocketVipStore.openSafeHttpsGet(
+                targetUrl,
+                "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36",
+                "text/html,application/xhtml+xml",
+                12000,
+                12000,
+                3);
         try {
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
@@ -232,11 +233,27 @@ public final class LocketUsernameLookup {
         }
     }
 
+    private static boolean isAllowedLocketApiHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        return h.equals("locketcamera.com") || h.endsWith(".locketcamera.com")
+                || h.equals("locket.cam") || h.endsWith(".locket.cam")
+                || h.equals("locket.camera") || h.endsWith(".locket.camera")
+                || h.endsWith(".googleapis.com")
+                || h.endsWith(".cloudfunctions.net")
+                || h.endsWith(".firebaseio.com");
+    }
+
     private static JSONObject postJson(URL url, String authToken, String body) throws Exception {
+        if (url == null || !"https".equalsIgnoreCase(url.getProtocol())
+                || !isAllowedLocketApiHost(url.getHost())) {
+            throw new java.io.IOException("Refusing Bearer POST to non-allowlisted host");
+        }
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setConnectTimeout(12000);
         conn.setReadTimeout(12000);
+        conn.setInstanceFollowRedirects(false);
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
         conn.setFixedLengthStreamingMode(bytes.length);

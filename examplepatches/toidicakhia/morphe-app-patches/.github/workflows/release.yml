@@ -33,6 +33,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Keep z in 0..9: a patch after 1.13.9 becomes 1.14.0, not 1.13.10.
+      - name: Carry z=9 into the next minor
+        run: python3 .github/scripts/carry_patch_version.py
+
       # Semantic release runs its own Gradle build command.
       # Only the main branch will generate a release as specified by .releaserc
       - name: Release

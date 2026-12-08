@@ -146,7 +146,9 @@ private fun Method.sameSignatureAs(other: Method) = name == other.name && return
 internal fun MutableMethod.answerLikeTheSwitchedOffHotWordService() {
     val parameters = parameterTypes.map(CharSequence::toString)
     if (AccessFlags.STATIC.isSet(accessFlags) || parameters.size > 4 || parameters.any { it == "J" || it == "D" } ||
-        returnType == "J" || returnType == "D" || implementation!!.registerCount > 16
+        returnType == "J" || returnType == "D" ||
+        // Only passed parameters land in the non-range invoke; a call with none uses v0 alone (48.1.3's LJII).
+        (parameters.isNotEmpty() && implementation!!.registerCount > 16)
     ) {
         throw PatchException("Hide search suggestions: the coin hot-word service's $name no longer fits a plain call.")
     }

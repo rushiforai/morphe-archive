@@ -63,6 +63,11 @@ final class PlaybackCategory {
                         L10n.t("Feed videos and reels stop at their last frame instead of playing again. Reels still "
                                 + "loop while auto scroll is on, so it can move on.") + " "
                                 + L10n.t("To loop one video anyway, tap Loop this video in its menu.")));
+                if (PatchFamily.replayButtonInBuild()) {
+                    playback.addPreference(toggle(context, Settings.REPLAY_BUTTON, L10n.t("Replay button at the end"),
+                            L10n.t("A feed video or reel that stopped at its last frame shows a round replay button "
+                                    + "over its middle. Tap it to watch again from the start.")));
+                }
             }
             if (build.contains(PatchFamily.BACKGROUND_PLAY)) {
                 playback.addPreference(toggle(context, Settings.KEEP_PLAYING_IN_BACKGROUND,
@@ -83,6 +88,10 @@ final class PlaybackCategory {
                         L10n.t("Photos and carousels in the reels window"),
                         L10n.t("Photo and carousel reels go in Instagram's small window for reels too. "
                                 + "A carousel shows a dot for each page, and Previous and Next go through its pages first.")));
+                playback.addPreference(toggle(context, Settings.REELS_PIP_KEEP_PLAYING,
+                        L10n.t("Keep reels playing out of the window"),
+                        L10n.t("A reel playing in Instagram's small window keeps playing when you open it full screen "
+                                + "again. One you paused in the window stays paused.")));
                 playback.addPreference(toggle(context, Settings.STORIES_PICTURE_IN_PICTURE,
                         L10n.t("Picture in picture for stories"),
                         L10n.t("Leaving Instagram while a story plays shrinks it into a small window over your other "

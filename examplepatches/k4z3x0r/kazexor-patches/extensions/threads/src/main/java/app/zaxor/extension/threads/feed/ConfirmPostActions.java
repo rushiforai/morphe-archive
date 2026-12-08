@@ -36,9 +36,13 @@ public final class ConfirmPostActions {
     static final int KIND_LIKE = 1;
     static final int KIND_REPOST = 2;
 
-    private static final Map<Object, Object> LIKE_WRAPPERS =
+    /**
+     * Values are held via WeakReference so ConfirmingAction's strong reference to delegate never
+     * pins WeakHashMap keys forever across Compose recompositions / feed scrolls.
+     */
+    private static final Map<Object, WeakReference<ConfirmingAction>> LIKE_WRAPPERS =
             Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Object> REPOST_WRAPPERS =
+    private static final Map<Object, WeakReference<ConfirmingAction>> REPOST_WRAPPERS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     private static volatile WeakReference<Activity> activeDialogHost;
@@ -55,14 +59,15 @@ public final class ConfirmPostActions {
         return wrap(delegate, KIND_REPOST, REPOST_WRAPPERS);
     }
 
-    private static Object wrap(Object delegate, int kind, Map<Object, Object> cache) {
+    private static Object wrap(Object delegate, int kind, Map<Object, WeakReference<ConfirmingAction>> cache) {
         if (delegate == null || delegate instanceof ConfirmingAction) return delegate;
         try {
             synchronized (cache) {
-                Object existing = cache.get(delegate);
+                WeakReference<ConfirmingAction> ref = cache.get(delegate);
+                ConfirmingAction existing = ref != null ? ref.get() : null;
                 if (existing != null) return existing;
                 ConfirmingAction wrapper = new ConfirmingAction(delegate, kind);
-                cache.put(delegate, wrapper);
+                cache.put(delegate, new WeakReference<>(wrapper));
                 return wrapper;
             }
         } catch (Throwable t) {

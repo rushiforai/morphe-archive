@@ -18,15 +18,31 @@ import java.util.regex.Pattern;
  * Deterministic, conservative, zero-false-positive Inverse Text Normalization (ITN) for spoken
  * Bengali:
  * <ol>
- *   <li><b>Fractional Clock Times:</b> {@code সাড়ে পাঁচটায়} &rarr; {@code ৫:৩০টায়},
+ *   <li><b>Clock Times (Fractional, Hour+Minute &amp; Explicit Clock Markers):</b>
+ *       {@code সাড়ে পাঁচটায়} &rarr; {@code ৫:৩০টায়},
  *       {@code সোয়া তিনটায়} &rarr; {@code ৩:১৫টায়},
  *       {@code পৌনে ছয়টায়} &rarr; {@code ৫:৪৫টায়},
- *       {@code দেড়টায়} &rarr; {@code ১:৩০টায়}, {@code আড়াইটায়} &rarr; {@code ২:৩০টায়}.</li>
+ *       {@code দেড়টায়} &rarr; {@code ১:৩০টায়}, {@code আড়াইটায়} &rarr; {@code ২:৩০টায়},
+ *       {@code সকাল নয়টা পনেরো} &rarr; {@code সকাল ৯:১৫},
+ *       {@code রাত দশটা পঁয়তাল্লিশ মিনিট} &rarr; {@code রাত ১০:৪৫},
+ *       {@code এখন নয়টা বাজে} &rarr; {@code এখন ৯টা বাজে},
+ *       {@code রাত দশটা পিএম} &rarr; {@code রাত ১০টা পিএম}, while preserving bare prose
+ *       ({@code সকাল সাতটায়}, {@code রাত তিনটা পর্যন্ত}, {@code একটা বাজে কাজ}).</li>
+ *   <li><b>Spoken Bengali Decimals:</b> {@code তিন দশমিক পাঁচ} &rarr; {@code ৩.৫},
+ *       {@code দুই দশমিক পাঁচ} &rarr; {@code ২.৫},
+ *       {@code শূন্য দশমিক দুই পাঁচ} &rarr; {@code ০.২৫}.</li>
+ *   <li><b>Spoken Bengali Percentages:</b> {@code পঞ্চাশ পার্সেন্ট} &rarr; {@code ৫০%},
+ *       {@code একশো শতাংশ} &rarr; {@code ১০০%},
+ *       {@code তিন দশমিক পাঁচ শতাংশ} &rarr; {@code ৩.৫%}, while guarding bare prose
+ *       {@code <small-word> শতাংশ} ({@code আশি শতাংশ}).</li>
+ *   <li><b>Spoken Bengali Calendar Dates:</b> {@code একুশে ফেব্রুয়ারি} &rarr; {@code ২১শে ফেব্রুয়ারি},
+ *       {@code পনেরোই আগস্ট} &rarr; {@code ১৫ই আগস্ট},
+ *       {@code ষোলই ডিসেম্বর} &rarr; {@code ১৬ই ডিসেম্বর},
+ *       {@code ছাব্বিশে মার্চ} &rarr; {@code ২৬শে মার্চ}, while preserving quoted cultural
+ *       phrases ({@code ‘একুশে ফেব্রুয়ারি’}) and {@code পহেলা বৈশাখ}.</li>
  *   <li><b>Unmistakable Spoken Currency:</b> Scale-bearing amounts before {@code টাকা}
  *       ({@code পাঁচশো টাকা} &rarr; {@code ৫০০ টাকা},
- *       {@code দুই হাজার টাকা} &rarr; {@code ২০০০ টাকা},
  *       {@code দুই হাজার পাঁচশো টাকা} &rarr; {@code ২৫০০ টাকা},
- *       {@code একশো পঞ্চাশ টাকা} &rarr; {@code ১৫০ টাকা},
  *       {@code দেড় হাজার টাকা} &rarr; {@code ১৫০০ টাকা},
  *       {@code এক লাখ টাকা} &rarr; {@code ১০০০০০ টাকা}), while leaving bare prose phrases
  *       ({@code দুই টাকা}, {@code একশো টাকা}, {@code হাজার হাজার টাকা}) untouched.</li>
@@ -35,23 +51,43 @@ import java.util.regex.Pattern;
  *       English-in-Bangla spoken digits plus {@code ডাবল}/{@code ট্রিপল} repeaters.</li>
  * </ol>
  *
- * <p>All transforms are strictly word-bounded, idempotent ({@code f(f(x)) == f(x)}), NFC-safe,
- * and guarded against everyday idioms ({@code একটু}, {@code একটা}, {@code দশ দিক}).</p>
+ * <p>All transforms are strictly word-bounded, URL/email/handle protected, idempotent
+ * ({@code f(f(x)) == f(x)}), NFC-safe, and guarded against everyday idioms
+ * ({@code একটু}, {@code একটা}, {@code দশ দিক}).</p>
  */
 public final class GboardRamblerBanglaITN {
 
     private static final Map<String, Integer> CLOCK_HOURS = buildClockHours();
+    private static final Map<String, Integer> CLOCK_FIVE_MINUTES = buildClockFiveMinutes();
     private static final Map<String, Integer> SMALL_NUMS = buildSmallNumbers();
     private static final Map<String, Integer> FUSED_HUNDREDS = buildFusedHundreds();
     private static final Map<String, Integer> SPOKEN_DIGITS = buildSpokenDigits();
+    private static final Map<String, String> DATE_ORDINALS = buildDateOrdinals();
     private static final Set<String> SCALE_WORDS = buildScaleWords();
     private static final Set<String> BARE_CLOCK_FOLLOWERS = buildBareClockFollowers();
+    private static final Set<String> TIME_OF_DAY_PREFIXES = buildTimeOfDayPrefixes();
+    private static final Set<String> GREGORIAN_MONTHS = buildGregorianMonths();
 
     private static final Pattern FRACTIONAL_CLOCK_PATTERN = Pattern.compile(
             "(?<![\\u0980-\\u09FF])(সাড়ে|সোয়া|পৌনে)\\s+([^\\s,।.?!;:]+?)\\s?(টা(?:য়|র|ও|ই|কে|তে)?)(?![\\u0980-\\u09FF])");
 
     private static final Pattern DER_ARAI_CLOCK_PATTERN = Pattern.compile(
             "(?<![\\u0980-\\u09FF])(দেড়|আড়াই)(টা(?:য়|র)?)(?![\\u0980-\\u09FF])");
+
+    private static final Pattern HOUR_MINUTE_CLOCK_PATTERN = Pattern.compile(
+            "(?<![\\u0980-\\u09FF])(এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|এগারো|এগার|বারো|বার)টা[ \\t]+([\\u0980-\\u09FF]+)(?:[ \\t]+(মিনিট(?:ে|ের)?))?(?![\\u0980-\\u09FF])");
+
+    private static final Pattern EXPLICIT_CLOCK_VERB_PATTERN = Pattern.compile(
+            "(?<![\\u0980-\\u09FF])(এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|এগারো|এগার|বারো|বার)(টা)[ \\t]+(বাজে|বাজবে|বাজছে|বেজেছে|পিএম|এএম)(?![\\u0980-\\u09FF])");
+
+    private static final Pattern DECIMAL_WORD_PATTERN = Pattern.compile(
+            "(?<![\\u0980-\\u09FF])দশমিক(?![\\u0980-\\u09FF])");
+
+    private static final Pattern PERCENT_WORD_PATTERN = Pattern.compile(
+            "(?<![\\u0980-\\u09FF])(পার্সেন্ট|পারসেন্ট|শতাংশ)(?![\\u0980-\\u09FF])");
+
+    private static final Pattern DATE_ORDINAL_MONTH_PATTERN = Pattern.compile(
+            "(?<![\\u0980-\\u09FF])([\\u0980-\\u09FF]+)[ \\t]+(জানুয়ারি|জানুয়ারী|ফেব্রুয়ারি|ফেব্রুয়ারী|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর|বৈশাখ|জ্যৈষ্ঠ|আষাঢ়|শ্রাবণ|ভাদ্র|আশ্বিন|কার্তিক|অগ্রহায়ণ|পৌষ|মাঘ|ফাল্গুন|চৈত্র)(?![\\u0980-\\u09FF])");
 
     private static final Pattern TAKA_WORD_PATTERN = Pattern.compile(
             "(?<![\\u0980-\\u09FF])টাকা(?:র|ও|ই)?(?![\\u0980-\\u09FF])");
@@ -79,8 +115,18 @@ public final class GboardRamblerBanglaITN {
         }
         String out = text;
         if (out.contains("সাড়ে") || out.contains("সোয়া") || out.contains("পৌনে")
-                || out.contains("দেড়টা") || out.contains("আড়াইটা")) {
+                || out.contains("দেড়টা") || out.contains("আড়াইটা")
+                || out.contains("টা ")) {
             out = normalizeClockTimes(out, banglaDigits);
+        }
+        if (out.contains("দশমিক")) {
+            out = normalizeDecimals(out, banglaDigits);
+        }
+        if (out.contains("পার্সেন্ট") || out.contains("পারসেন্ট") || out.contains("শতাংশ")) {
+            out = normalizePercentages(out, banglaDigits);
+        }
+        if (DATE_ORDINAL_MONTH_PATTERN.matcher(out).find()) {
+            out = normalizeCalendarDates(out, banglaDigits);
         }
         if (out.contains("টাকা")) {
             out = normalizeCurrency(out, banglaDigits);
@@ -100,6 +146,9 @@ public final class GboardRamblerBanglaITN {
             StringBuilder sb = null;
             int last = 0;
             while (m.find()) {
+                if (isInsideProtectedSpan(out, m.start(), m.end())) {
+                    continue;
+                }
                 String frac = m.group(1);
                 String hourToken = m.group(2);
                 String suffix = m.group(3);
@@ -137,6 +186,9 @@ public final class GboardRamblerBanglaITN {
             StringBuilder sb = null;
             int last = 0;
             while (m.find()) {
+                if (isInsideProtectedSpan(out, m.start(), m.end())) {
+                    continue;
+                }
                 String frac = m.group(1);
                 String suffix = m.group(2);
                 if ("টা".equals(suffix)
@@ -159,7 +211,387 @@ public final class GboardRamblerBanglaITN {
                 out = sb.toString();
             }
         }
+        // Spoken "<hour>টা <minute> [মিনিট]" (e.g. "সকাল নয়টা পনেরো" -> "সকাল ৯:১৫",
+        // "রাত দশটা পঁয়তাল্লিশ মিনিট" -> "রাত ১০:৪৫")
+        if (out.contains("টা ")) {
+            Matcher m = HOUR_MINUTE_CLOCK_PATTERN.matcher(out);
+            StringBuilder sb = null;
+            int last = 0;
+            while (m.find()) {
+                if (isInsideProtectedSpan(out, m.start(), m.end())) {
+                    continue;
+                }
+                String hourWord = m.group(1);
+                String minWord = m.group(2);
+                String minUnit = m.group(3); // null, "মিনিট", "মিনিটে", or "মিনিটের"
+                Integer hour = CLOCK_HOURS.get(hourWord);
+                if (hour == null) {
+                    continue;
+                }
+                Integer min;
+                if (minUnit != null) {
+                    min = SMALL_NUMS.get(minWord);
+                    if (min != null && (min.intValue() < 1 || min.intValue() > 59)) {
+                        min = null;
+                    }
+                } else {
+                    min = CLOCK_FIVE_MINUTES.get(minWord);
+                }
+                if (min == null) {
+                    continue;
+                }
+                // Guard indefinite article "একটা" ("একটা পাঁচ মিনিট" vs "দুপুর একটা পনেরো")
+                if (hour.intValue() == 1
+                        && !TIME_OF_DAY_PREFIXES.contains(extractPrevBengaliWord(out, m.start()))) {
+                    continue;
+                }
+                if (sb == null) {
+                    sb = new StringBuilder(out.length());
+                }
+                sb.append(out, last, m.start());
+                sb.append(formatNumber(hour.intValue(), banglaDigits))
+                        .append(':')
+                        .append(formatTwoDigit(min.intValue(), banglaDigits));
+                // Drop bare "মিনিট" ("রাত দশটা পঁয়তাল্লিশ মিনিট" -> "রাত ১০:৪৫"), preserve case-inflected "মিনিটে"/"মিনিটের"
+                if (minUnit != null && !"মিনিট".equals(minUnit)) {
+                    sb.append(' ').append(minUnit);
+                }
+                last = m.end();
+            }
+            if (sb != null) {
+                sb.append(out, last, out.length());
+                out = sb.toString();
+            }
+        }
+        // Spoken "<hour>টা <explicit clock verb / AM-PM>" ("এখন নয়টা বাজে" -> "এখন ৯টা বাজে",
+        // "রাত দশটা পিএম" -> "রাত ১০টা পিএম"). Never touches bare "সকাল সাতটায়" / "রাত তিনটা পর্যন্ত"
+        // or indefinite "একটা বাজে [কথা]".
+        if (out.contains("টা ")) {
+            Matcher m = EXPLICIT_CLOCK_VERB_PATTERN.matcher(out);
+            StringBuilder sb = null;
+            int last = 0;
+            while (m.find()) {
+                if (isInsideProtectedSpan(out, m.start(), m.end())) {
+                    continue;
+                }
+                String hourWord = m.group(1);
+                String marker = m.group(3);
+                Integer hour = CLOCK_HOURS.get(hourWord);
+                if (hour == null) {
+                    continue;
+                }
+                // Guard "একটা বাজে কাজ" (বাজে = bad/terrible when following indefinite একটা!)
+                if (hour.intValue() == 1 && "বাজে".equals(marker)) {
+                    continue;
+                }
+                if (sb == null) {
+                    sb = new StringBuilder(out.length());
+                }
+                sb.append(out, last, m.start());
+                sb.append(formatNumber(hour.intValue(), banglaDigits))
+                        .append("টা ")
+                        .append(marker);
+                last = m.end();
+            }
+            if (sb != null) {
+                sb.append(out, last, out.length());
+                out = sb.toString();
+            }
+        }
         return out;
+    }
+
+    // ---- 2. Spoken Bengali Decimals ("তিন দশমিক পাঁচ" -> "৩.৫") ----
+
+    private static String normalizeDecimals(String text, boolean banglaDigits) {
+        Matcher m = DECIMAL_WORD_PATTERN.matcher(text);
+        StringBuilder sb = null;
+        int lastCopied = 0;
+        int n = text.length();
+        while (m.find()) {
+            int kwStart = m.start();
+            int kwEnd = m.end();
+            if (kwStart < lastCopied || isInsideProtectedSpan(text, kwStart, kwEnd)) {
+                continue;
+            }
+            // Extract immediately preceding horizontal-space-separated integer token
+            int leftSpace = kwStart;
+            while (leftSpace > lastCopied && (text.charAt(leftSpace - 1) == ' ' || text.charAt(leftSpace - 1) == '\t')) {
+                leftSpace--;
+            }
+            if (leftSpace == kwStart || leftSpace <= lastCopied) {
+                continue;
+            }
+            int intStart = leftSpace;
+            while (intStart > lastCopied && isBengaliWordOrDigitChar(text.charAt(intStart - 1))) {
+                intStart--;
+            }
+            if (intStart == leftSpace || isInsideProtectedSpan(text, intStart, kwEnd)) {
+                continue;
+            }
+            if (intStart > 0 && isBadNumericLeftBoundary(text.charAt(intStart - 1))) {
+                continue;
+            }
+            String intTok = text.substring(intStart, leftSpace);
+            Long intVal = parseDecimalIntegerPart(intTok);
+            if (intVal == null) {
+                continue;
+            }
+
+            // Extract fractional part immediately following "দশমিক" (horizontal spaces only)
+            int pos = kwEnd;
+            int firstSpace = pos;
+            while (pos < n && (text.charAt(pos) == ' ' || text.charAt(pos) == '\t')) {
+                pos++;
+            }
+            if (pos == firstSpace || pos >= n) {
+                continue;
+            }
+            int tok1Start = pos;
+            while (pos < n && isBengaliWordOrDigitChar(text.charAt(pos))) {
+                pos++;
+            }
+            if (pos == tok1Start) {
+                continue;
+            }
+            if (pos < n && isBadNumericRightBoundary(text, pos)) {
+                continue;
+            }
+            String fracTok1 = text.substring(tok1Start, pos);
+            int spanEnd = pos;
+            String fracDigits = null;
+
+            // Case A: already-numeric digits (e.g. "৩ দশমিক ৫" -> "৩.৫")
+            if (isAllAsciiOrBanglaDigits(fracTok1)) {
+                fracDigits = reformatDigits(fracTok1, banglaDigits);
+            } else {
+                Integer d1 = parseZeroOrSpokenDigit(fracTok1);
+                if (d1 != null) {
+                    // Spoken digit-by-digit sequence (1..4 digits, e.g. "পাঁচ", "দুই পাঁচ", "এক চার")
+                    StringBuilder fd = new StringBuilder(4);
+                    fd.append(digitChar(d1.intValue(), banglaDigits));
+                    int cur = pos;
+                    for (int k = 1; k < 4; k++) {
+                        int sp = cur;
+                        while (cur < n && (text.charAt(cur) == ' ' || text.charAt(cur) == '\t')) {
+                            cur++;
+                        }
+                        if (cur == sp || cur >= n || !isBengaliLetterChar(text.charAt(cur))) {
+                            break;
+                        }
+                        int nextEnd = cur;
+                        while (nextEnd < n && isBengaliLetterChar(text.charAt(nextEnd))) {
+                            nextEnd++;
+                        }
+                        String nxtTok = text.substring(cur, nextEnd);
+                        Integer dk = parseZeroOrSpokenDigit(nxtTok);
+                        if (dk == null) {
+                            break;
+                        }
+                        fd.append(digitChar(dk.intValue(), banglaDigits));
+                        spanEnd = nextEnd;
+                        cur = nextEnd;
+                    }
+                    fracDigits = fd.toString();
+                } else {
+                    // Case B: single 2-digit spoken number 10..99 (e.g. "তিন দশমিক চৌদ্দ" -> "৩.১৪")
+                    Integer num2 = SMALL_NUMS.get(fracTok1);
+                    if (num2 != null && num2.intValue() >= 10 && num2.intValue() <= 99) {
+                        fracDigits = formatNumber(num2.intValue(), banglaDigits);
+                    }
+                }
+            }
+            if (fracDigits == null || isInsideProtectedSpan(text, intStart, spanEnd)) {
+                continue;
+            }
+            // Guard against chaining "দশমিক ... দশমিক"
+            if ("দশমিক".equals(extractNextBengaliWord(text, spanEnd))) {
+                continue;
+            }
+            if (sb == null) {
+                sb = new StringBuilder(text.length());
+            }
+            sb.append(text, lastCopied, intStart);
+            sb.append(formatNumber(intVal.longValue(), banglaDigits))
+                    .append('.')
+                    .append(fracDigits);
+            lastCopied = spanEnd;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, lastCopied, n);
+        return sb.toString();
+    }
+
+    // ---- 3. Spoken Bengali Percentages ("পঞ্চাশ পার্সেন্ট" -> "৫০%", "৩.৫ শতাংশ" -> "৩.৫%") ----
+
+    private static String normalizePercentages(String text, boolean banglaDigits) {
+        Matcher m = PERCENT_WORD_PATTERN.matcher(text);
+        StringBuilder sb = null;
+        int lastCopied = 0;
+        int n = text.length();
+        while (m.find()) {
+            int kwStart = m.start();
+            int kwEnd = m.end();
+            String kw = m.group(1);
+            if (kwStart < lastCopied || isInsideProtectedSpan(text, kwStart, kwEnd)) {
+                continue;
+            }
+            boolean isShatangsho = "শতাংশ".equals(kw);
+
+            // Extract immediately preceding token (may be Bengali word or numeric/decimal token)
+            int sp = kwStart;
+            while (sp > lastCopied && (text.charAt(sp - 1) == ' ' || text.charAt(sp - 1) == '\t')) {
+                sp--;
+            }
+            if (sp == kwStart || sp <= lastCopied) {
+                continue;
+            }
+            int tokEnd = sp;
+            int tokStart = tokEnd;
+            while (tokStart > lastCopied && isPercentNumTokenChar(text.charAt(tokStart - 1))) {
+                tokStart--;
+            }
+            if (tokStart == tokEnd) {
+                continue;
+            }
+            String tok = text.substring(tokStart, tokEnd);
+            int spanStart = tokStart;
+            String formattedNum = null;
+
+            // Case 1: Already numeric or decimal (e.g. "৩.৫ শতাংশ" -> "৩.৫%", "৫০ পার্সেন্ট" -> "৫০%")
+            if (isNumericOrDecimalToken(tok)) {
+                formattedNum = reformatDigits(tok, banglaDigits);
+            } else {
+                // Guard approximate prefix like "দুই তিন পার্সেন্ট"
+                String prevWord = extractPrevBengaliWord(text, tokStart);
+                // Check 2-token "এক শত" / "এক শো" or "<fused-hundred> <small-num>"
+                if (("শত".equals(tok) || "শো".equals(tok) || "শ".equals(tok))
+                        && SMALL_NUMS.containsKey(prevWord)) {
+                    int prevEnd = tokStart;
+                    while (prevEnd > lastCopied && (text.charAt(prevEnd - 1) == ' ' || text.charAt(prevEnd - 1) == '\t')) {
+                        prevEnd--;
+                    }
+                    int prevStart = prevEnd - prevWord.length();
+                    Integer mult = SMALL_NUMS.get(prevWord);
+                    if (prevStart >= lastCopied && mult != null && mult.intValue() >= 1 && mult.intValue() <= 9) {
+                        spanStart = prevStart;
+                        formattedNum = formatNumber(mult.intValue() * 100L, banglaDigits);
+                    }
+                } else if (FUSED_HUNDREDS.containsKey(tok)) {
+                    if (!isApproximatePrefix(prevWord, tok)) {
+                        formattedNum = formatNumber(FUSED_HUNDREDS.get(tok).intValue(), banglaDigits);
+                    }
+                } else if (!isShatangsho) {
+                    // For "পার্সেন্ট" / "পারসেন্ট": accept 0..99 and "<fused-hundred> <small-num>"
+                    // (For "শতাংশ", bare prose "<small-word> শতাংশ" like "আশি শতাংশ" is preserved for zero-FP!)
+                    Integer small = SMALL_NUMS.get(tok);
+                    if (small != null) {
+                        if (FUSED_HUNDREDS.containsKey(prevWord)) {
+                            int prevEnd = tokStart;
+                            while (prevEnd > lastCopied && (text.charAt(prevEnd - 1) == ' ' || text.charAt(prevEnd - 1) == '\t')) {
+                                prevEnd--;
+                            }
+                            int prevStart = prevEnd - prevWord.length();
+                            if (prevStart >= lastCopied) {
+                                spanStart = prevStart;
+                                long total = FUSED_HUNDREDS.get(prevWord).intValue() + small.intValue();
+                                formattedNum = formatNumber(total, banglaDigits);
+                            }
+                        } else if (!isApproximatePrefix(prevWord, tok)) {
+                            formattedNum = formatNumber(small.intValue(), banglaDigits);
+                        }
+                    } else if ("শূন্য".equals(tok) || "শুন্য".equals(tok) || "শূণ্য".equals(tok) || "জিরো".equals(tok)) {
+                        formattedNum = formatNumber(0L, banglaDigits);
+                    }
+                }
+            }
+
+            if (formattedNum == null
+                    || isInsideProtectedSpan(text, spanStart, kwEnd)
+                    || (spanStart > 0 && isBadNumericLeftBoundary(text.charAt(spanStart - 1)))) {
+                continue;
+            }
+            if (sb == null) {
+                sb = new StringBuilder(n);
+            }
+            sb.append(text, lastCopied, spanStart);
+            sb.append(formattedNum).append('%');
+            lastCopied = kwEnd;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, lastCopied, n);
+        return sb.toString();
+    }
+
+    // ---- 4. Spoken Bengali Calendar Dates ("একুশে ফেব্রুয়ারি" -> "২১শে ফেব্রুয়ারি") ----
+
+    private static String normalizeCalendarDates(String text, boolean banglaDigits) {
+        Matcher m = DATE_ORDINAL_MONTH_PATTERN.matcher(text);
+        StringBuilder sb = null;
+        int lastCopied = 0;
+        int n = text.length();
+        while (m.find()) {
+            int start = m.start();
+            int end = m.end();
+            if (start < lastCopied || isInsideProtectedSpan(text, start, end)) {
+                continue;
+            }
+            // Guard quoted historical/cultural phrases (e.g. "‘একুশে ফেব্রুয়ারি’")
+            if (start > 0 && isQuoteChar(text.charAt(start - 1))) {
+                continue;
+            }
+            String ordWord = m.group(1);
+            String monthWord = m.group(2);
+            // Keep "পহেলা বৈশাখ" (and any Bengali-calendar "পহেলা <month>") natural
+            if ("পহেলা".equals(ordWord) && !GREGORIAN_MONTHS.contains(monthWord)) {
+                continue;
+            }
+            String encoded = DATE_ORDINALS.get(ordWord);
+            if (encoded == null) {
+                continue;
+            }
+            // encoded format is "<ascii-day>:<bangla-ordinal-suffix>" e.g. "21:শে"
+            int sep = encoded.indexOf(':');
+            if (sep <= 0) {
+                continue;
+            }
+            String dayDigits = reformatDigits(encoded.substring(0, sep), banglaDigits);
+            String ordSuffix = encoded.substring(sep + 1);
+            if (sb == null) {
+                sb = new StringBuilder(n);
+            }
+            sb.append(text, lastCopied, start);
+            sb.append(dayDigits).append(ordSuffix).append(' ').append(monthWord);
+            lastCopied = end;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, lastCopied, n);
+        return sb.toString();
+    }
+
+    private static boolean isBadNumericLeftBoundary(char c) {
+        return c == '.'
+                || (c >= 'a' && c <= 'z')
+                || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9');
+    }
+
+    private static boolean isBadNumericRightBoundary(String text, int pos) {
+        char c = text.charAt(pos);
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+            return true;
+        }
+        if (c == '.' && pos + 1 < text.length()) {
+            char nxt = text.charAt(pos + 1);
+            return (nxt >= '0' && nxt <= '9') || (nxt >= '\u09e6' && nxt <= '\u09ef');
+        }
+        return false;
     }
 
     private static Integer parseClockHour(String token) {
@@ -171,6 +603,9 @@ public final class GboardRamblerBanglaITN {
             return mapped;
         }
         // Also support numeric 1..12 or ১..১২ (e.g. "সাড়ে ৫টায়" / "সাড়ে 5টায়")
+        if (token.length() > 2) {
+            return null;
+        }
         int val = 0;
         for (int i = 0; i < token.length(); i++) {
             char c = token.charAt(i);
@@ -202,7 +637,7 @@ public final class GboardRamblerBanglaITN {
                 continue;
             }
             CurrencyMatch match = parseBestCurrencyAmount(text, prev);
-            if (match == null) {
+            if (match == null || isInsideProtectedSpan(text, match.startChar, m.end())) {
                 continue;
             }
             if (sb == null) {
@@ -572,8 +1007,8 @@ public final class GboardRamblerBanglaITN {
             if (validEndWord >= i && digits.length() >= 5) {
                 int spanStart = starts.get(i);
                 int spanEnd = ends.get(validEndWord);
-                // Guard: do not convert if followed by a hyphen or a scale word (হাজার/লাখ/শো/কোটি)
-                boolean blockedRight = spanEnd < n && isHyphenChar(text.charAt(spanEnd));
+                // Guard: do not convert if followed by a hyphen, protected span, or a scale word (হাজার/লাখ/শো/কোটি)
+                boolean blockedRight = isInsideProtectedSpan(text, spanStart, spanEnd);
                 if (!blockedRight && validEndWord + 1 < wn
                         && isOnlyHorizontalSpace(text, spanEnd, starts.get(validEndWord + 1))
                         && SCALE_WORDS.contains(words.get(validEndWord + 1))) {
@@ -604,6 +1039,142 @@ public final class GboardRamblerBanglaITN {
     }
 
     // ---- Helpers ----
+
+    /**
+     * Strict URL / email / handle / hashtag / identifier / hyphen boundary guard: returns true
+     * if {@code [start, end)} touches a hyphen or sits inside a whitespace-delimited token
+     * containing {@code ://}, {@code /}, {@code @}, {@code #}, or {@code _}.
+     */
+    private static boolean isInsideProtectedSpan(String text, int start, int end) {
+        int n = text.length();
+        if (start > 0) {
+            char prev = text.charAt(start - 1);
+            if (isHyphenChar(prev) || prev == '/' || prev == '@' || prev == '#' || prev == '_') {
+                return true;
+            }
+        }
+        if (end < n) {
+            char next = text.charAt(end);
+            if (isHyphenChar(next) || next == '/' || next == '@' || next == '_') {
+                return true;
+            }
+        }
+        int wsLeft = start;
+        while (wsLeft > 0 && !Character.isWhitespace(text.charAt(wsLeft - 1))) {
+            wsLeft--;
+        }
+        int wsRight = end;
+        while (wsRight < n && !Character.isWhitespace(text.charAt(wsRight))) {
+            wsRight++;
+        }
+        for (int i = wsLeft; i < wsRight; i++) {
+            char c = text.charAt(i);
+            if (c == '/' || c == '@' || c == '#' || c == '_') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Long parseDecimalIntegerPart(String tok) {
+        if (tok == null || tok.isEmpty()) {
+            return null;
+        }
+        if ("শূন্য".equals(tok) || "শুন্য".equals(tok) || "শূণ্য".equals(tok) || "জিরো".equals(tok)) {
+            return Long.valueOf(0L);
+        }
+        Integer small = SMALL_NUMS.get(tok);
+        if (small != null) {
+            return Long.valueOf(small.longValue());
+        }
+        Integer fused = FUSED_HUNDREDS.get(tok);
+        if (fused != null) {
+            return Long.valueOf(fused.longValue());
+        }
+        if (isAllAsciiOrBanglaDigits(tok) && tok.length() <= 6) {
+            long val = 0L;
+            for (int i = 0; i < tok.length(); i++) {
+                char c = tok.charAt(i);
+                int d = (c >= '0' && c <= '9') ? (c - '0') : (c - '\u09e6');
+                val = val * 10L + d;
+            }
+            return Long.valueOf(val);
+        }
+        return null;
+    }
+
+    private static Integer parseZeroOrSpokenDigit(String tok) {
+        if ("শূণ্য".equals(tok)) {
+            return Integer.valueOf(0);
+        }
+        return SPOKEN_DIGITS.get(tok);
+    }
+
+    private static boolean isBengaliWordOrDigitChar(char c) {
+        return isBengaliLetterChar(c) || isAsciiOrBanglaDigit(c);
+    }
+
+    private static boolean isPercentNumTokenChar(char c) {
+        return isBengaliLetterChar(c) || isAsciiOrBanglaDigit(c) || c == '.';
+    }
+
+    private static boolean isAsciiOrBanglaDigit(char c) {
+        return (c >= '0' && c <= '9') || (c >= '\u09e6' && c <= '\u09ef');
+    }
+
+    private static boolean isAllAsciiOrBanglaDigits(String s) {
+        if (s == null || s.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            if (!isAsciiOrBanglaDigit(s.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isNumericOrDecimalToken(String s) {
+        if (s == null || s.isEmpty()) {
+            return false;
+        }
+        int dots = 0;
+        int digits = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (isAsciiOrBanglaDigit(c)) {
+                digits++;
+            } else if (c == '.' && i > 0 && i + 1 < s.length()) {
+                dots++;
+                if (dots > 1) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+        return digits > 0;
+    }
+
+    private static String reformatDigits(String numStr, boolean banglaDigits) {
+        StringBuilder sb = new StringBuilder(numStr.length());
+        for (int i = 0; i < numStr.length(); i++) {
+            char c = numStr.charAt(i);
+            if (c >= '0' && c <= '9') {
+                sb.append(banglaDigits ? (char) ('\u09e6' + (c - '0')) : c);
+            } else if (c >= '\u09e6' && c <= '\u09ef') {
+                sb.append(banglaDigits ? c : (char) ('0' + (c - '\u09e6')));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean isQuoteChar(char c) {
+        return c == '\'' || c == '"' || c == '\u2018' || c == '\u2019'
+                || c == '\u201c' || c == '\u201d';
+    }
 
     private static String extractPrevBengaliWord(String text, int pos) {
         int j = pos - 1;
@@ -778,6 +1349,86 @@ public final class GboardRamblerBanglaITN {
                 "নাগাদ", "থেকে", "পর্যন্ত", "অবধি",
                 "পিএম", "এএম", "রাত", "দুপুর");
         return Collections.unmodifiableSet(s);
+    }
+
+    private static Map<String, Integer> buildClockFiveMinutes() {
+        HashMap<String, Integer> m = new HashMap<>(24);
+        m.put("পাঁচ", 5);
+        m.put("দশ", 10);
+        m.put("পনেরো", 15);
+        m.put("পনের", 15);
+        m.put("বিশ", 20);
+        m.put("পঁচিশ", 25);
+        m.put("ত্রিশ", 30);
+        m.put("পঁয়ত্রিশ", 35);
+        m.put("চল্লিশ", 40);
+        m.put("পঁয়তাল্লিশ", 45);
+        m.put("পঞ্চাশ", 50);
+        m.put("পঞ্চান্ন", 55);
+        return Collections.unmodifiableMap(m);
+    }
+
+    private static Set<String> buildTimeOfDayPrefixes() {
+        HashSet<String> s = new HashSet<>(24);
+        Collections.addAll(s,
+                "সকাল", "সকালে", "দুপুর", "দুপুরে", "বিকাল", "বিকালে",
+                "বিকেল", "বিকেলে", "সন্ধ্যা", "সন্ধ্যায়", "রাত", "রাতে",
+                "ভোর", "ভোরে", "বেলা");
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static Set<String> buildGregorianMonths() {
+        HashSet<String> s = new HashSet<>(24);
+        Collections.addAll(s,
+                "জানুয়ারি", "জানুয়ারী", "ফেব্রুয়ারি", "ফেব্রুয়ারী",
+                "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট",
+                "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর");
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static Map<String, String> buildDateOrdinals() {
+        HashMap<String, String> m = new HashMap<>(64);
+        m.put("পহেলা", "1:লা");
+        m.put("দোসরা", "2:রা");
+        m.put("তেসরা", "3:রা");
+        m.put("চৌঠা", "4:ঠা");
+        m.put("পাঁচই", "5:ই");
+        m.put("ছয়ই", "6:ই");
+        m.put("সাতই", "7:ই");
+        m.put("আটই", "8:ই");
+        m.put("নয়ই", "9:ই");
+        m.put("দশই", "10:ই");
+        m.put("এগারোই", "11:ই");
+        m.put("এগারই", "11:ই");
+        m.put("বারোই", "12:ই");
+        m.put("বারই", "12:ই");
+        m.put("তেরোই", "13:ই");
+        m.put("তেরই", "13:ই");
+        m.put("চৌদ্দই", "14:ই");
+        m.put("পনেরোই", "15:ই");
+        m.put("পনেরই", "15:ই");
+        m.put("ষোলই", "16:ই");
+        m.put("ষোলোই", "16:ই");
+        m.put("সতেরোই", "17:ই");
+        m.put("সতেরই", "17:ই");
+        m.put("আঠারোই", "18:ই");
+        m.put("আঠারই", "18:ই");
+        m.put("উনিশে", "19:শে");
+        m.put("বিশে", "20:শে");
+        m.put("একুশে", "21:শে");
+        m.put("বাইশে", "22:শে");
+        m.put("তেইশে", "23:শে");
+        m.put("চব্বিশে", "24:শে");
+        m.put("পঁচিশে", "25:শে");
+        m.put("ছাব্বিশে", "26:শে");
+        m.put("সাতাশে", "27:শে");
+        m.put("আটাশে", "28:শে");
+        m.put("ঊনত্রিশে", "29:শে");
+        m.put("উনত্রিশে", "29:শে");
+        m.put("ত্রিশে", "30:শে");
+        m.put("তিরিশে", "30:শে");
+        m.put("একত্রিশে", "31:শে");
+        return Collections.unmodifiableMap(m);
     }
 
     private static Map<String, Integer> buildSmallNumbers() {

@@ -181,6 +181,18 @@ public final class RamblerDirectAsrController {
         return toggleOrStart(ctx, ims, cfg, null);
     }
 
+    private static volatile Handler cachedMainHandler;
+
+    private static Handler mainHandler() {
+        Looper mainLooper = Looper.getMainLooper();
+        Handler h = cachedMainHandler;
+        if (h == null || h.getLooper() != mainLooper) {
+            h = new Handler(mainLooper);
+            cachedMainHandler = h;
+        }
+        return h;
+    }
+
     /** Toggles or starts direct ASR with an optional lifecycle {@link Listener}. */
     public static boolean toggleOrStart(
             final Context ctx,
@@ -193,7 +205,7 @@ public final class RamblerDirectAsrController {
         if (STATE.get() == STATE_TRANSCRIBING) {
             return false;
         }
-        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        final Handler mainHandler = mainHandler();
         if (ctx == null || ims == null || cfg == null || cfg.asrConfig == null) {
             postError(mainHandler, listener, "Direct ASR configuration unavailable.");
             return false;
@@ -223,9 +235,6 @@ public final class RamblerDirectAsrController {
         GboardRamblerLoanSpell.preload();
         GboardRamblerLoanRepair.preload();
 
-        if (cfg.driveVoiceOrb) {
-            RamblerVoiceOrbRuntime.onVoiceSessionStart();
-        }
         postListeningStarted(mainHandler, listener);
 
         final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
@@ -269,11 +278,7 @@ public final class RamblerDirectAsrController {
             }
         }
         if (session != null) {
-            if (session.driveVoiceOrb) {
-                RamblerVoiceOrbRuntime.onVoiceStop();
-            }
-            Handler mainHandler = new Handler(Looper.getMainLooper());
-            postStopped(mainHandler, session.listener);
+            postStopped(mainHandler(), session.listener);
         }
     }
 
@@ -315,9 +320,6 @@ public final class RamblerDirectAsrController {
                     pcmBuffer.write(pcmChunk, 0, pcmChunk.length);
 
                     final float level = RamblerDirectAsrEngine.computeRmsLevel(chunk, read);
-                    if (cfg.driveVoiceOrb) {
-                        RamblerVoiceOrbRuntime.onVoiceSpeechLevel(Math.round(level * 100.0f));
-                    }
                     postAudioLevel(mainHandler, session.listener, level);
                 }
             } catch (Throwable recordErr) {
@@ -351,9 +353,6 @@ public final class RamblerDirectAsrController {
                     return;
                 }
                 STATE.set(STATE_TRANSCRIBING);
-            }
-            if (cfg.driveVoiceOrb) {
-                RamblerVoiceOrbRuntime.onVoiceProcessing();
             }
             postTranscribing(mainHandler, session.listener);
 
@@ -456,9 +455,6 @@ public final class RamblerDirectAsrController {
                 return false;
             }
             STATE.set(STATE_IDLE);
-        }
-        if (session.driveVoiceOrb) {
-            RamblerVoiceOrbRuntime.onVoiceStop();
         }
         return true;
     }

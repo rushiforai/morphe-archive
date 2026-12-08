@@ -1,0 +1,12 @@
+## [1.0.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.0.0...v1.0.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* Patch-Name auf Benson's Patches umbenannt ([fb6f032](https://github.com/Bensonheimer992/Morphe-Patches/commit/fb6f0325e1ef2f974f2374a82854b64235aaa219))
+* README und Beschreibung allgemein als Patch-Sammlung ([f1f771e](https://github.com/Bensonheimer992/Morphe-Patches/commit/f1f771ef997f81ab5e3827fd3b25720c17e7eeb5))
+
+## 1.0.0 (2026-12-07)
+
+### ✨ New Features
+
+* Portrait patches for 360° online 2.0 ([fd04168](https://github.com/Bensonheimer992/Morphe-Patches/commit/fd0416887826d02d5a0b036abca57824821d219f))

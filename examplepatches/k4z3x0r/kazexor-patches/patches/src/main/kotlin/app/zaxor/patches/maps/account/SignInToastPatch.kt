@@ -15,8 +15,11 @@ internal val signInToastPatch = bytecodePatch(
 
     execute {
         if (MicrogSelection.replaces(this, "Remove sign-in prompts")) return@execute
-        val fingerprint = if (packageMetadata.versionName == "26.47.00.1022347503")
-            SignInClickFingerprint2647 else SignInClickFingerprint
+        val fingerprint = when (packageMetadata.versionName) {
+            "26.49.00.1032234246" -> SignInClickFingerprint2649
+            "26.47.00.1022347503" -> SignInClickFingerprint2647
+            else -> SignInClickFingerprint
+        }
         val matches = fingerprint.instructionMatches
         val cast = matches.first().index
         val count = matches.last().index - cast + 1

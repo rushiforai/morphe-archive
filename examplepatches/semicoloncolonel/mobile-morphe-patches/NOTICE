@@ -1,4 +1,11 @@
-This project is derived from open-source work.
+Mobile Morphe Patches builds on the work of many people. Each patch that
+uses someone else's idea or code credits them in its header comment, and
+every project is listed below. If you find work of yours here that is not
+credited, or credited wrong, please open an issue and I will fix it.
+
+This project is GPL-3.0 with additional terms under section 7 (see the end
+of LICENSE): copies and forks must keep this NOTICE and the credits in the
+source, and must be marked as changed.
 
 Credits:
 
@@ -78,4 +85,46 @@ Credits:
   Fox One comes from hoo-dles' universal patch of the same name.
   Source: https://github.com/hoo-dles/morphe-patches
 
-All original authors retain credit for their contributions.
+- kondratjev
+  The Pairip license-check approach, together with hoo-dles, that this
+  project's "Disable Pairip license check" patches use.
+  Source: https://github.com/kondratjev
+
+- And64InlineHook (Rprop/And64InlineHook), MIT
+  The inline hooking library inside libnfkill.so, the native library of the
+  Netflix "Bypass tamper protection" patch.
+  Source: https://github.com/Rprop/And64InlineHook
+
+    MIT License
+
+    Copyright (c) 2017 RLib
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- Morphe patches template (MorpheApp/morphe-patches-template), GPL-3.0
+  The generator that writes patches-list.json.
+  Source: https://github.com/MorpheApp/morphe-patches-template
+
+- MicroG and ReVanced GmsCore
+  The GmsCore support patches depend on MicroG RE, the ReVanced fork of
+  MicroG, for Google sign-in in a re-signed app.
+  Source: https://github.com/ReVanced/GmsCore
+
+All original authors retain credit for their contributions. Thank you.

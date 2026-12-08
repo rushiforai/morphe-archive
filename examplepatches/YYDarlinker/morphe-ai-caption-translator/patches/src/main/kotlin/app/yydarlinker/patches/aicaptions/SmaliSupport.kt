@@ -1,6 +1,6 @@
 package app.yydarlinker.patches.aicaptions
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -59,7 +59,7 @@ internal fun MutableClass.bindStub(name: String, locals: Int, body: String, para
         type, name, stub.parameters, stub.returnType, stub.accessFlags, stub.annotations, null,
         MutableMethodImplementation(parameterRegisters + locals),
     ).toMutable()
-    method.addInstructionsWithLabels(0, body.trimIndent())
+    method.addInstructions(0, body.trimIndent())
     methods.remove(stub)
     methods.add(method)
 }

@@ -124,7 +124,7 @@ private object LiteralColourSpecFingerprint : Fingerprint(
         opcode(Opcode.RETURN, MatchAfterImmediately()),
     ),
     custom = { _, classDef ->
-        classDef.superclass == "Lbhns;" || classDef.superclass == "Lbiai;"
+        classDef.superclass == "Lbhns;" || classDef.superclass == "Lbiai;" || classDef.superclass == "Lbies;"
     },
 )
 
@@ -139,7 +139,7 @@ private object ResourceColourSpecFingerprint : Fingerprint(
         methodCall(definingClass = "Landroid/content/Context;", name = "getColor", location = MatchAfterImmediately()),
     ),
     custom = { _, classDef ->
-        classDef.superclass == "Lbhns;" || classDef.superclass == "Lbiai;"
+        classDef.superclass == "Lbhns;" || classDef.superclass == "Lbiai;" || classDef.superclass == "Lbies;"
     },
 )
 
@@ -150,7 +150,7 @@ private object AttributeColourSpecFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;"),
     filters = listOf(string("%s holds an unexpected type: %s (TypedValue.type = %d)")),
     custom = { _, classDef ->
-        classDef.superclass == "Lbhns;" || classDef.superclass == "Lbiai;"
+        classDef.superclass == "Lbhns;" || classDef.superclass == "Lbiai;" || classDef.superclass == "Lbies;"
     },
 )
 

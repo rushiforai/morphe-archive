@@ -1,0 +1,33 @@
+stages:
+  - build
+  - release
+
+variables:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+build:
+  stage: build
+  image: gradle:8.14-jdk17
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+  script:
+    - ./gradlew :patches:buildAndroid generatePatchesList clean
+  artifacts:
+    paths:
+      - patches/build/libs/
+      - patches-bundle.json
+      - patches-list.json
+    expire_in: 1 hour
+
+release:
+  stage: release
+  image: node:22-bookworm
+  dependencies:
+    - build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+  variables:
+    GITLAB_TOKEN: $GL_TOKEN
+  script:
+    - npm install
+    - npx semantic-release --ci=false

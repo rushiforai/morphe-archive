@@ -360,6 +360,9 @@ public final class ConfigurationBackup {
             settings.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_SIDE_MARGIN);
             settings.put(Settings.GLASS_TAB_BAR_SATURATION.key, Settings.GLASS_TAB_BAR_SATURATION);
         }
+        if (PatchFamily.SHARED_POST_LOOK.inBuild()) {
+            settings.put(Settings.IOS_SHARED_POST_SHADOW.key, Settings.IOS_SHARED_POST_SHADOW);
+        }
         if (PatchFamily.GLASS_CHAT.inBuild()) {
             settings.put(Settings.GLASS_CHAT_TOP_BAR_OPACITY.key, Settings.GLASS_CHAT_TOP_BAR_OPACITY);
             settings.put(Settings.GLASS_CHAT_BOX_OPACITY.key, Settings.GLASS_CHAT_BOX_OPACITY);
@@ -385,12 +388,15 @@ public final class ConfigurationBackup {
             settings.put(Settings.REEL_DOWNLOAD_BUTTON.key, Settings.REEL_DOWNLOAD_BUTTON);
             settings.put(Settings.REEL_DOWNLOAD_BUTTON_ASKS.key, Settings.REEL_DOWNLOAD_BUTTON_ASKS);
             settings.put(Settings.REEL_NOT_INTERESTED_BUTTON.key, Settings.REEL_NOT_INTERESTED_BUTTON);
+            settings.put(Settings.REEL_INTERESTED_BUTTON.key, Settings.REEL_INTERESTED_BUTTON);
             settings.put(Settings.REEL_BLOCK_BUTTON.key, Settings.REEL_BLOCK_BUTTON);
             settings.put(Settings.HIDE_SOUND_REELS.key, Settings.HIDE_SOUND_REELS);
             // Also on Home: its row shows only with Home's reads in the build.
             if (PatchFamily.feedTypesInBuild()) settings.put(Settings.HIDE_SOUND_HOME.key, Settings.HIDE_SOUND_HOME);
             settings.put(Settings.TEXT_BUTTON_ON_REELS.key, Settings.TEXT_BUTTON_ON_REELS);
             settings.put(Settings.WHOLE_REEL_IN_REEL_MENU.key, Settings.WHOLE_REEL_IN_REEL_MENU);
+            // Don't suggest in the reel menu: its row shows only when the sheet after Not interested was found.
+            if (PatchFamily.reelDontSuggestInBuild()) settings.put(Settings.REEL_DONT_SUGGEST.key, Settings.REEL_DONT_SUGGEST);
             if (PatchFamily.KEEP_REEL_SPEED.inBuild()) {
                 settings.put(Settings.SPEED_BUTTON_ON_REELS.key, Settings.SPEED_BUTTON_ON_REELS);
                 settings.put(Settings.SPEED_IN_REEL_MENU.key, Settings.SPEED_IN_REEL_MENU);

@@ -72,11 +72,13 @@ public final class MapsGuidanceCoordinator {
         }catch(ReflectiveOperationException | RuntimeException error){fault=true;}
     }
     static Object applicationComponent(Object application)throws ReflectiveOperationException{
-        // 26.44 inherits the cached component accessor from nsm. Its protected
-        // e() factory creates a different manager and must never be used here.
-        // 26.44 inherits the cached component accessor as rS(); 26.47 as pY().
-        try{return method(application.getClass(),"rS").invoke(application);}
-        catch(NoSuchMethodException older){return method(application.getClass(),"pY").invoke(application);}
+        // 26.44 inherits the cached component accessor as rS(); 26.47 as pY(); 26.49 as ps().
+        NoSuchMethodException last=null;
+        for(String name:new String[]{"rS","pY","ps"}){
+            try{return method(application.getClass(),name).invoke(application);}
+            catch(NoSuchMethodException absent){last=absent;}
+        }
+        throw last!=null?last:new NoSuchMethodException("applicationComponent");
     }
     public boolean isReady(){return hooksInstalled()&&bound&&!fault;}
     public WarningAudioOwner.Mode effectiveMode(WarningAudioOwner.Mode requested) {
@@ -229,23 +231,43 @@ public final class MapsGuidanceCoordinator {
     }
     private static RoadWarningEngine.Route warningRoute(Object owner)throws ReflectiveOperationException{
         Object model=routeField(owner,"e").get(owner);if(model==null)return null;
-        ClassLoader loader=owner.getClass().getClassLoader();Class<?> routeModel=type(loader,"bmca","blvb"),pathType=type(loader,"yfm","ycj"),polylineType=type(loader,"bjws","bjpp"),pointType=type(loader,"bjwm","bjpk");
-        if(!routeModel.isInstance(model))return null;Field pathField=field(routeModel,"b");if(pathField.getType()!=pathType)return null;Object path=pathField.get(model);if(path==null)return null;Field geometry=field(pathType,"k");if(geometry.getType()!=polylineType)return null;Object polyline=geometry.get(path);if(polyline==null)return null;
+        ClassLoader loader=owner.getClass().getClassLoader();
+        Class<?> routeModel=instanceOfAny(loader,model,"bmdm","bmca","blvb");
+        if(routeModel==null)return null;
+        Field pathField=field(routeModel,"b");
+        Class<?> pathType=pathField.getType();
+        if(!nameIn(pathType,"yij","yfm","ycj"))return null;
+        Object path=pathField.get(model);if(path==null)return null;
+        Field geometry=field(pathType,"k");
+        Class<?> polylineType=geometry.getType();
+        if(!nameIn(polylineType,"bkbe","bjws","bjpp"))return null;
+        Object polyline=geometry.get(path);if(polyline==null)return null;
         synchronized(LOCK){if(polyline==cachedPolyline)return cachedWarningRoute;}
-        int count=((Number)method(polylineType,"g").invoke(polyline)).intValue();if(count<2||count>50000)return null;double[] latitudes=new double[count],longitudes=new double[count];Method point=method(polylineType,"n",int.class),latitude=method(pointType,"b"),longitude=method(pointType,"d");
+        int count=((Number)method(polylineType,"g").invoke(polyline)).intValue();if(count<2||count>50000)return null;double[] latitudes=new double[count],longitudes=new double[count];Method point=method(polylineType,"n",int.class);Class<?> pointType=point.getReturnType();if(!nameIn(pointType,"bkaz","bjwm","bjpk"))return null;Method latitude=method(pointType,"b"),longitude=method(pointType,"d");
         for(int i=0;i<count;i++){Object value=point.invoke(polyline,i);latitudes[i]=((Number)latitude.invoke(value)).doubleValue();longitudes[i]=((Number)longitude.invoke(value)).doubleValue();if(!Double.isFinite(latitudes[i])||!Double.isFinite(longitudes[i])||Math.abs(latitudes[i])>90||Math.abs(longitudes[i])>180)return null;}
         RoadWarningEngine.Route snapshot=new RoadWarningEngine.Route(latitudes,longitudes);synchronized(LOCK){if(route.get()==owner){cachedPolyline=polyline;cachedWarningRoute=snapshot;}}return snapshot;
     }
     private static Class<?> routeBase(Object owner)throws ClassNotFoundException {
-        Class<?> base=type(owner.getClass().getClassLoader(),"bmvq","bmon");
-        if(!base.isInstance(owner))throw new IllegalArgumentException("ROUTE_OWNER");return base;
+        Class<?> base=instanceOfAny(owner.getClass().getClassLoader(),owner,"bmxx","bmvq","bmon");
+        if(base==null)throw new IllegalArgumentException("ROUTE_OWNER");return base;
+    }
+    private static Class<?> instanceOfAny(ClassLoader loader,Object instance,String... names){
+        if(instance==null)return null;
+        for(String name:names)try { Class<?> c=Class.forName(name,false,loader); if(c.isInstance(instance))return c; }catch(ClassNotFoundException ignored){}
+        return null;
+    }
+    private static boolean nameIn(Class<?> type,String... names){
+        if(type==null)return false;
+        String n=type.getName();
+        for(String option:names)if(option.equals(n))return true;
+        return false;
     }
     /** Obfuscated subclasses reuse member names; use the guarded base declaration, not a name walk. */
     private static Field routeField(Object owner,String name)throws ReflectiveOperationException {
         Field value=routeBase(owner).getDeclaredField(name);value.setAccessible(true);
-        String[] expected="o".equals(name)?new String[]{"ycx","yga"}
-            :"e".equals(name)?new String[]{"blvb","bmca"}
-            :new String[]{"bmnv","bmuy"};
+        String[] expected="o".equals(name)?new String[]{"ycx","yga","yja"}
+            :"e".equals(name)?new String[]{"blvb","bmca","bmdm"}
+            :new String[]{"bmnv","bmuy","bmxf"};
         for(String option:expected)if(value.getType().getName().equals(option))return value;
         throw new NoSuchFieldException("ROUTE_FIELD_TYPE");
     }
@@ -334,12 +356,12 @@ public final class MapsGuidanceCoordinator {
     private static boolean released(Object player,int depth) throws ReflectiveOperationException {
         if(depth>8)throw new IllegalArgumentException("PLAYER_DEPTH");
         switch(player.getClass().getName()) {
-            case "bmzd":case "bngu":return field(player.getClass(),"a").get(player)==null;
-            case "bnam":case "bnid":Object leaf=field(player.getClass(),"a").get(player);return leaf==null || released(leaf,depth+1);
-            case "bmza":case "bngr":for(Object leafPlayer:(Object[])field(player.getClass(),"a").get(player))if(!released(leafPlayer,depth+1))return false;return true;
-            case "bmzb":return true; // Native non-audio silence timer.
-            case "bnah":case "bnhy":return true; // Native no-op sentinel: callbacks only, no audio resource.
-            case "bnaq":case "bnih":return true; // Native vibration/wearable transport, not a local audio player.
+            case "bmzd":case "bngu":case "bnis":return field(player.getClass(),"a").get(player)==null;
+            case "bnam":case "bnid":case "bnkc":Object leaf=field(player.getClass(),"a").get(player);return leaf==null || released(leaf,depth+1);
+            case "bmza":case "bngr":case "bnip":for(Object leafPlayer:(Object[])field(player.getClass(),"a").get(player))if(!released(leafPlayer,depth+1))return false;return true;
+            case "bmzb":case "bniq":return true; // Native non-audio silence timer.
+            case "bnah":case "bnhy":case "bnjx":case "bnin":return true; // Native no-op sentinel: callbacks only, no audio resource.
+            case "bnaq":case "bnih":case "bnkg":return true; // Native vibration/wearable transport, not a local audio player.
             default:throw new IllegalArgumentException("PLAYER_UNSUPPORTED");
         }
     }

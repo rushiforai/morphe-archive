@@ -1,0 +1,29 @@
+{
+  "document": {
+    "z-last": true,
+    "a-first": false,
+    "integer": 42,
+    "u64": 9007199254740991,
+    "negative": -7,
+    "nothing": null,
+    "nested": {
+      "z-array": [
+        1,
+        "two",
+        null,
+        {
+          "inner": "value"
+        }
+      ],
+      "a-string": "line1\nline2\ttabbed \"quoted\" \\ and <angle>",
+      "escapes": "\"\\\b\f\n\r\t<",
+      "flags": [true, false]
+    },
+    "unicode": "ünïcode — ok",
+    "emoji": "😀",
+    "control": "\u0001\u001f\u007f",
+    "é-key": "sorted by code point"
+  },
+  "canonical": "{\"a-first\":false,\"control\":\"\\u0001\\u001f\\u007f\",\"emoji\":\"\\ud83d\\ude00\",\"integer\":42,\"negative\":-7,\"nested\":{\"a-string\":\"line1\\nline2\\ttabbed \\\"quoted\\\" \\\\ and <angle>\",\"escapes\":\"\\\"\\\\\\b\\f\\n\\r\\t<\",\"flags\":[true,false],\"z-array\":[1,\"two\",null,{\"inner\":\"value\"}]},\"nothing\":null,\"u64\":9007199254740991,\"unicode\":\"\\u00fcn\\u00efcode \\u2014 ok\",\"z-last\":true,\"\\u00e9-key\":\"sorted by code point\"}",
+  "digest": "7f7cf7d9f05bff1c4fde8d62e87deb9508d254524da9538ce2ee459483088c9e"
+}

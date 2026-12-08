@@ -5,11 +5,15 @@ smali = "4220ae75f7"
 gson = "2.15.0"
 mlkit-genai-prompt = "1.0.0-beta5"
 concurrent-futures = "1.2.0"
+# Updates must also update the URL and checksum in AssistantLocalModel.java.
+# Newer versions of LiteRT-LM require Java 21 bytecode.
+litertlm = "0.19.1"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
 concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrent-futures" }
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

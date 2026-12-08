@@ -1,7 +1,7 @@
 "use strict";
 // The YouTube version model (which settings and defaults a version has), and settings' availability rules.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "../env.js";
+import { ext, expose } from "../env.js";
 import { STOCK, PREF, CAT, selected, setSelected, state, setPref, defaults, V, parentsOk, unitOf } from "../core.js";
 import { baseline } from "../scenes/sections.js";
 
@@ -27,9 +27,11 @@ const unknownAssume = name => !/spoof/i.test(name); // device checks pass; "is s
 // shown on (CSS px stand in for dp), so a phone-only or tablet-only setting locks the way it does in
 // Morphe; inside the app the live Setting.isAvailable() answer is used instead.
 const previewIsTablet = () => { const a = document.getElementById("app"); return !a || Math.min(a.clientWidth, a.clientHeight) >= 600; };
-const deviceCheck = name => name === "isTablet" ? previewIsTablet() : unknownAssume(name);
+// U("sdkInt"): the Android API level (Glass menus needs Android 12): the phone's own in the app, else a current Android
+const deviceSdk = () => (ext.device && +ext.device.sdk) || 36;
+const deviceCheck = name => name === "isTablet" ? previewIsTablet() : name === "sdkInt" ? deviceSdk() : unknownAssume(name);
 const needsTablet = k => /U\("isTablet"\)/.test(String(PREF[k]?.availability || "")) && !previewIsTablet();
-// Settings that only do something on one kind of device are left out where they do nothing (Max, Nov 20),
+// Settings that only do something on one kind of device are left out where they do nothing,
 // so the list matches the phone or tablet the editor runs on, and they come back when the size changes.
 // A rule Morphe states itself (availability on Utils.isTablet, such as Force landscape) is read from the
 // catalogue (needsTablet). DEVICE_ONLY names the ones Morphe ties to a device size in its code or text
@@ -57,9 +59,9 @@ function evalRule(expr, getter) {
 // in this YouTube version and on this kind of device (offDevice): everything else leaves the lists
 const inYtVersion = k => { const p = PREF[k]; return !p || evalRule(p.when, () => null); };
 const inVersion = k => inYtVersion(k) && !offDevice(k);
-// Why this device leaves a setting out: search still lists it, locked, with this line (Max, Nov 20)
+// Why this device leaves a setting out: search still lists it, locked, with this line
 const deviceWhy = k => DEVICE_ONLY[k] === "phone" ? "Only on phones" : "Only on tablets and large screens (600 dp or wider)";
-// YouTube's own settings a Morphe setting needs (Max, Dec 4: "Hide end screen suggested video" works only while YouTube's
+// YouTube's own settings a Morphe setting needs ("Hide end screen suggested video" works only while YouTube's
 // Autoplay next video is off, HideEndScreenSuggestedVideoPatch reads YouTube's autoplay check): Morphe can't see them,
 // so its description says so ("This setting only works if autoplay is turned off. You can change it in YouTube: Settings
 // → Playback (or Autoplay) → Autoplay next video"). core.js addEditorRules finds such sentences and adds a rule on the
@@ -68,7 +70,6 @@ const deviceWhy = k => DEVICE_ONLY[k] === "phone" ? "Only on phones" : "Only on 
 const YT_APP = {}; // id -> { title, where, def, want }
 const ytApp = {};
 const ytAppVal = id => (id in ytApp ? ytApp[id] : YT_APP[id] ? YT_APP[id].def : null);
-function setYtApp(id, v) { ytApp[id] = v; }
 function addYtApp(id, info) { YT_APP[id] = info; }
 // a value a rule reads: a Morphe setting's, or one of YouTube's own (YT_APP)
 const ruleVal = x => (x in PREF ? V(x) : x in YT_APP ? ytAppVal(x) : null);
@@ -85,7 +86,7 @@ const CAP_LINE = { en: "the pancake needs to rest for one minute", es: "el panqu
 const speedList = () => String(V("morphe_custom_playback_speeds") || "0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0").split(/[\s,]+/).filter(Boolean).map(Number).filter(n => n > 0);
 // The refresh rate of the screen the preview runs on, measured from the browser's frames (a browser can't list a
 // display's modes as Morphe does on the phone, BaseAppRefreshRatePatch.getAvailableRefreshRates): never a fixed list
-// (Max, Dec 2: the choices come from the device and Morphe's code; the round 9 guess of 60/90/120/144 is gone).
+// (the choices come from the device and Morphe's code; the round 9 guess of 60/90/120/144 is gone).
 let displayHz = 0;
 if (typeof requestAnimationFrame === "function") {
   const ts = []; const tick = t => { ts.push(t); if (ts.length < 40) requestAnimationFrame(tick); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b), mid = d[d.length >> 1]; if (mid > 2) displayHz = Math.round(1000 / mid); } };
@@ -127,11 +128,11 @@ function entriesFor(k) {
   const ents = v ? v.entries : (p.entries || []);
   // choices that are all "N seconds" read "Ns"; the unit moves to the title (unitOf)
   return (unitOf(k) ? ents.map(e => ({ ...e, label: e.label.replace(/\s*seconds?$/, "s") })) : ents).flatMap(e => deviceEntry(k, e)).map(e => /^Device default\b/.test(e.label) ? { ...e, label: e.label.replace(/^Device default/, "Default") } : e);
-} // "Device default (160)" reads "Default (160)" (Max, Nov 30, Volume steps: Morphe adds the device's own number of levels)
+} // "Device default (160)" reads "Default (160)" (Volume steps: Morphe adds the device's own number of levels)
 // Volume steps as Morphe's SwipeVolumeStepsPreference lists them: the device default names the phone's own
 // number of volume levels, "Device default (160)", and a step count finer than two levels is left out
 // (unless chosen). The app's own list already has the number; the preview adds it for the phone it shows
-// (Max's phone has 160 levels; Max, Nov 30: "it now only says Default, the 160 is missing").
+// (the phone has 160 levels; "it now only says Default, the 160 is missing").
 const DEVICE_VOLUME_LEVELS = 160;
 function deviceEntry(k, e) {
   if (k !== "morphe_swipe_volume_steps") return [e];
@@ -163,17 +164,17 @@ export { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, previewIsTablet,
   RUNTIME_ENTRIES, OFF_LIST, offListPick, entriesFor, DEVICE_VOLUME_LEVELS, applyVersion, coerceVal };
 expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL, ytVersion: () => ytVersion,
   setYtVersion: () => setYtVersion, vNum: () => vNum, ytAtLeast: () => ytAtLeast, ytV: () => ytV,
-  unknownAssume: () => unknownAssume, previewIsTablet: () => previewIsTablet, deviceCheck: () => deviceCheck,
-  needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY, tabletLayout: () => tabletLayout,
-  offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled, evalRule: () => evalRule,
-  inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, YT_APP: () => YT_APP,
-  ytApp: () => ytApp, ytAppVal: () => ytAppVal, setYtApp: () => setYtApp, addYtApp: () => addYtApp,
-  ruleVal: () => ruleVal, availOk: () => availOk, VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE,
-  speedList: () => speedList, displayHz: () => displayHz, vfxEffects: () => vfxEffects,
-  RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
-  entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
+  unknownAssume: () => unknownAssume, previewIsTablet: () => previewIsTablet, deviceSdk: () => deviceSdk,
+  deviceCheck: () => deviceCheck, needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY,
+  tabletLayout: () => tabletLayout, offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled,
+  evalRule: () => evalRule, inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy,
+  YT_APP: () => YT_APP, ytApp: () => ytApp, ytAppVal: () => ytAppVal, addYtApp: () => addYtApp, ruleVal: () => ruleVal,
+  availOk: () => availOk, VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList,
+  displayHz: () => displayHz, vfxEffects: () => vfxEffects, RUNTIME_ENTRIES: () => RUNTIME_ENTRIES,
+  OFF_LIST: () => OFF_LIST, offListPick: () => offListPick, entriesFor: () => entriesFor,
+  DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
   versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },
   { ytVersion: v => (ytVersion = v), setYtVersion: v => (setYtVersion = v), evalRule: v => (evalRule = v),
-  setYtApp: v => (setYtApp = v), addYtApp: v => (addYtApp = v), displayHz: v => (displayHz = v),
-  vfxEffects: v => (vfxEffects = v), entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v),
-  versionDefault: v => (versionDefault = v), applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });
+  addYtApp: v => (addYtApp = v), displayHz: v => (displayHz = v), vfxEffects: v => (vfxEffects = v),
+  entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v), versionDefault: v => (versionDefault = v),
+  applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });

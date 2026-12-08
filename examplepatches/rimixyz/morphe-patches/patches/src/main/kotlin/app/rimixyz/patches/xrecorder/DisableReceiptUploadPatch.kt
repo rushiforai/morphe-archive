@@ -21,7 +21,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val disableReceiptUploadInXRecorderPatch = patch(
     name = "Disable receipt upload",
-    description = "Blocks subscription token uploads. Server-side entitlements stay unchanged.",
+    description = "Experimental: blocks subscription token uploads. Server-side entitlements remain unchanged.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_XRECORDER_EXPERIMENTAL)

@@ -91,6 +91,7 @@ public final class Shapes {
     public static boolean anyMediaPatched() { return false; }
     public static boolean lightMapPatched() { return false; }
     public static boolean mapRegionPatched() { return false; }
+    public static boolean debugLogExportPatched() { return false; }
     /** Offline saved places, saving to the phone (not microG Maps', which saves to the account). */
     public static boolean localSavedPatched() { return false; }
     /** Add microG support: microG Maps, which signs in through microG. */

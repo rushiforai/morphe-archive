@@ -361,6 +361,13 @@ internal val liveAssetProfiles = listOf(
             file("assets/native_runtime_server/game/scripts/ttmg-core.js.zip", "d0a261fd733fe4d4f2de126d3b2a1eda8814da86b37638393a3484e845ad9560"),
         ),
     ),
+    // 48.1.3 rebuilt the LIVE game core.
+    ResourceProfile(
+        "TikTok 48.1.3",
+        listOf(
+            file("assets/native_runtime_server/game/scripts/ttmg-core.js.zip", "5e3bd0245d60352f8804d35b9484000b8f270facdfe64f92bf1a93cc0007aaf2"),
+        ),
+    ),
 )
 
 private val p2pRelay = ResourceProfile(
@@ -381,8 +388,21 @@ private val p2pRelay = ResourceProfile(
     ),
 )
 
+// 48.1.3 rebuilt the avmdl relay and kept the rest; its split bundle lacks both avmdl copies, so 48.0.2's bundle profile covers it.
+private val p2pRelay4813 = p2pRelay.copy(
+    label = "TikTok 48.1.3",
+    files = p2pRelay.files.map {
+        when (it.path) {
+            "lib/arm64-v8a/libavmdlp2pv2.so" -> file(it.path, "abf23c0bf886633873677dcb1c404233b3bdd721c09b44710cfc59b11e25ddd5")
+            "lib/armeabi-v7a/libavmdlp2pv2.so" -> file(it.path, "3b55f4fc50534b5148e2ff1183d2e05c5bef5eb54952b8a4f71ee7258b6fe6f9")
+            else -> it
+        }
+    },
+)
+
 internal val p2pRelayProfiles = listOf(
     p2pRelay,
+    p2pRelay4813,
     bundleOf(
         p2pRelay,
         "lib/arm64-v8a/libavmdlp2pv2.so",
@@ -426,7 +446,11 @@ internal val languageInventories = listOf(
             "ru", "sk", "sl", "sq", "sv", "sw", "ta", "te", "th", "tr", "uk", "ur", "uz", "vi", "zh", "zu",
         ),
         pathManifestSha256 = "38f412319f00a31a025e03095ea9bf4266b412c2322d2a6b0b4a031a073b0c08",
-        contentManifestSha256 = setOf("995ded8d753e68622a9bdf5d1960a25d039816eb65198bf048c30551a3944c57"),
+        // 48.0.2, then 48.1.3 (same paths, read off its universal APK).
+        contentManifestSha256 = setOf(
+            "995ded8d753e68622a9bdf5d1960a25d039816eb65198bf048c30551a3944c57",
+            "3b2407f7a46d71c4dd081f1ad549efd5c4ae29fddb48545d16a6f2c137211a96",
+        ),
     ),
     // The split bundle: 25 language directories and 102 files. 48.0.2 drops the Hebrew split
     // (he and iw) again, which 47.8.3 and 47.9.3 had and 47.9.1 and 47.9.2 lacked.
@@ -436,6 +460,10 @@ internal val languageInventories = listOf(
             "ja", "ko", "ms", "nl", "pl", "pt", "ru", "sv", "th", "tr", "uk", "vi", "zh",
         ),
         pathManifestSha256 = "33aad0753feebf540e226b415eecfc59323d40f7b52dfc70a06bd278e7acc9a6",
-        contentManifestSha256 = setOf("773a5abc29fe24feb606c1500504073c5ac7472f67116b9c806d61f1cf75c45e"),
+        // 48.0.2, then 48.1.3's bundle as Hushfeed read it (86bd6623e); no 48.1.3 bundle was re-read here.
+        contentManifestSha256 = setOf(
+            "773a5abc29fe24feb606c1500504073c5ac7472f67116b9c806d61f1cf75c45e",
+            "99e74dd208ecabe5b10ba224083a6b731ab90d3619f05c85b14a9e93379983e9",
+        ),
     ),
 )

@@ -1,3 +1,10 @@
+## [1.6.0-dev.14](https://github.com/Plyrs1/morphe-patches/compare/v1.6.0-dev.13...v1.6.0-dev.14) (2026-12-08)
+
+### ✨ New Features
+
+* **com_gajihub_app:** support v2.0.17 ([d549424](https://github.com/Plyrs1/morphe-patches/commit/d549424cb629f98a52174beb267c52fabbf22314))
+* **com_oceangalaxy_camera_new:** add local pro unlock patch ([f6e4254](https://github.com/Plyrs1/morphe-patches/commit/f6e4254d505241614a5f364dac7e4d4729b065e2))
+
 ## [1.6.0-dev.13](https://github.com/Plyrs1/morphe-patches/compare/v1.6.0-dev.12...v1.6.0-dev.13) (2026-12-04)
 
 ### 🐛 Bug Fixes

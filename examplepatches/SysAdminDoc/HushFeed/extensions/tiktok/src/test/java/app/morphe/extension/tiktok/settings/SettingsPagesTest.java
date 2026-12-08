@@ -2631,6 +2631,47 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         }
     }
 
+    /** #637: the per-chat time and the built-in messages each wait on two switches, like Latest time. */
+    @Test public void theNewStreakRowsNameTheSwitchThatIsStillOff() throws Exception {
+        boolean streak = SettingsStatus.autoStreakEnabled;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.autoStreakEnabled = true;
+            Settings.AUTO_STREAK.save(true);
+            TikTokPreferenceFragment page = attachSection(activity, "INBOX");
+            Preference eachTime = findPreference(page.getPreferenceScreen(), "A different time for each chat");
+            Preference builtIn = findPreference(page.getPreferenceScreen(), "Add built-in messages");
+            assertNotNull("the per-chat time row is not on the page", eachTime);
+            assertNotNull("the built-in messages row is not on the page", builtIn);
+            assertNotNull(findPreference(page.getPreferenceScreen(), "A different message for each chat"));
+            assertNotNull(findPreference(page.getPreferenceScreen(), "Missed messages"));
+            assertFalse(eachTime.isEnabled());
+            assertTrue(String.valueOf(eachTime.getSummary()),
+                    String.valueOf(eachTime.getSummary()).endsWith("Turn on Random time each day first."));
+            assertFalse(builtIn.isEnabled());
+            assertTrue(String.valueOf(builtIn.getSummary()),
+                    String.valueOf(builtIn.getSummary()).endsWith("Turn on A different message for each chat first."));
+
+            Settings.AUTO_STREAK_RANDOM.save(true);
+            Settings.AUTO_STREAK_MIX.save(true);
+            Settings.AUTO_STREAK.save(false);
+            refreshAvailability(page);
+            assertTrue(String.valueOf(eachTime.getSummary()).endsWith("Turn on Keep a streak going first."));
+            assertTrue(String.valueOf(builtIn.getSummary()).endsWith("Turn on Keep a streak going first."));
+
+            Settings.AUTO_STREAK.save(true);
+            refreshAvailability(page);
+            assertTrue(eachTime.isEnabled());
+            assertTrue(builtIn.isEnabled());
+        } finally {
+            Settings.AUTO_STREAK.resetToDefault();
+            Settings.AUTO_STREAK_RANDOM.resetToDefault();
+            Settings.AUTO_STREAK_MIX.resetToDefault();
+            SettingsStatus.autoStreakEnabled = streak;
+        }
+    }
+
     /** A row waiting on a text field says what to put in it, not which switch to turn on. */
     @Test public void theYtdlnisRowsSayWhatToPutInTheField() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -2769,6 +2810,96 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             assertNotNull("Keep Clear display across videos is not on Lite's page", keep);
             assertEquals(Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.key, keep.getKey());
             assertNull("automatic clear display is TikTok's only", findPreference(page.getPreferenceScreen(), "Automatic Clear display"));
+        }
+    }
+
+    /**
+     * #456: the opened video's search bar has its own row with only the overlay patch, no longer
+     * under the feed's search button, which is a restart switch that hides that button too.
+     */
+    @Test public void theOpenedVideoSearchBarRowStandsWithoutTheFeedSearchButton() throws Exception {
+        for (Field field : statuses.keySet()) field.setBoolean(null, false);
+        SettingsStatus.videoOverlaysEnabled = true;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "INTERFACE");
+            Preference row = findPreference(page.getPreferenceScreen(), "Hide the search bar on opened videos");
+            assertNotNull("the opened video's search bar row is not on the page", row);
+            assertEquals(Settings.HIDE_OPENED_VIDEO_SEARCH.key, row.getKey());
+            Preference back = findPreference(page.getPreferenceScreen(), "Hide the Back button there too");
+            assertNotNull("its Back row is not on the page", back);
+            assertEquals(Settings.HIDE_OPENED_VIDEO_BACK.key, back.getKey());
+            assertNull("the feed's search button is its own patch's row",
+                    findPreference(page.getPreferenceScreen(), "Hide the search button on the feed"));
+        }
+    }
+
+    /**
+     * #629: TikTok Lite's Feed tabs page has the two tab filters and their pickers, with the
+     * summary that says For You stays, and none of TikTok's other rows.
+     */
+    @Test public void liteFeedTabsPageHasOnlyTheTwoTabFilters() throws Exception {
+        for (Field field : statuses.keySet()) field.setBoolean(null, false);
+        SettingsStatus.liteFeedTabsEnabled = true;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "FEED_NAVIGATION");
+            PreferenceGroup screen = page.getPreferenceScreen();
+            Preference top = findPreference(screen, "Filter feed tabs");
+            assertNotNull("Lite's feed tab filter is not on the page", top);
+            assertEquals(Settings.FEED_NAVIGATION.key, top.getKey());
+            // The filter takes a restart, and the row says so after its own summary.
+            assertEquals("Choose which feed tabs stay visible. For You always stays. Restart TikTok to apply this.",
+                    String.valueOf(top.getSummary()));
+            assertNotNull("the feed tab picker", page.findPreference(Settings.FEED_NAVIGATION_TABS.key));
+            Preference bottom = findPreference(screen, "Filter bottom tabs");
+            assertNotNull("Lite's bottom tab filter is not on the page", bottom);
+            assertEquals(Settings.BOTTOM_NAVIGATION.key, bottom.getKey());
+            assertNotNull("the bottom tab picker", page.findPreference(Settings.BOTTOM_NAVIGATION_TABS.key));
+            assertNotNull(findPreference(screen, "Block new feed tabs"));
+            assertNotNull(findPreference(screen, "Block new bottom tabs"));
+            for (String tikTokOnly : new String[]{"Open TikTok on", "Hide the tab names above the feed",
+                    "Keep For You on a Home tap", "Long-press Home for Hushfeed settings"}) {
+                assertNull(tikTokOnly + " is TikTok's only", findPreference(screen, tikTokOnly));
+            }
+        }
+    }
+
+    /**
+     * #628: TikTok Lite's Feed screen has the right column's hides, the caption and the search
+     * suggestion, each on the switch TikTok's rows use, and none of TikTok's other overlay rows.
+     */
+    @Test public void liteFeedScreenHasTheRightColumnCaptionAndSearchHides() throws Exception {
+        for (Field field : statuses.keySet()) field.setBoolean(null, false);
+        SettingsStatus.liteFeedOverlaysEnabled = true;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "INTERFACE");
+            PreferenceGroup screen = page.getPreferenceScreen();
+            Preference hides = findPreference(screen, "Hide buttons in the right column");
+            assertNotNull("the right column's hides are not on Lite's page", hides);
+            assertEquals("feed_right_column_hides", hides.getKey());
+            java.util.List<String> keys = new java.util.ArrayList<>();
+            for (app.morphe.extension.shared.settings.BooleanSetting setting
+                    : ((app.morphe.extension.tiktok.settings.preference.SwitchListPreference) hides).settings()) {
+                keys.add(setting.key);
+            }
+            assertEquals(java.util.Arrays.asList(Settings.HIDE_RAIL_FOLLOW.key, Settings.HIDE_RAIL_LIKE.key,
+                    Settings.HIDE_RAIL_COMMENTS.key, Settings.HIDE_RAIL_FAVOURITE.key, Settings.HIDE_RAIL_SHARE.key,
+                    Settings.HIDE_RAIL_MUSIC.key, Settings.HIDE_RAIL_COUNTS.key), keys);
+            Preference caption = findPreference(screen, "Hide the caption");
+            assertNotNull("Hide the caption is not on Lite's page", caption);
+            assertEquals(Settings.HIDE_FEED_CAPTION.key, caption.getKey());
+            Preference search = findPreference(screen, "Hide the search bar below videos");
+            assertNotNull("Hide the search bar below videos is not on Lite's page", search);
+            assertEquals(Settings.HIDE_BOTTOM_SEARCH_BAR.key, search.getKey());
+            for (String tikTokOnly : new String[]{"Hide the right column", "Feed button size",
+                    "Hide the music line", "Hide the LIVE button", "Hide the playlist bar"}) {
+                assertNull(tikTokOnly + " is TikTok's only", findPreference(screen, tikTokOnly));
+            }
         }
     }
 

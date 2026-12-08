@@ -492,7 +492,7 @@ public final class ExpressiveBlurKit {
     public static final class ExpressiveToolbarBlurView extends View {
 
         private static final float[] TIER_RADII_DP = new float[]{4f, 11f, 24f, 44f};
-        private static final float[] TIER_STARTS = new float[]{0.00f, 0.24f, 0.50f, 0.72f};
+        private static final float[] TIER_STARTS = new float[]{0.00f, 0.34f, 0.62f, 0.82f};
 
         private final MultiTierProgressiveBlurRenderer renderer =
                 new MultiTierProgressiveBlurRenderer("toolbarBlur");
@@ -504,8 +504,8 @@ public final class ExpressiveBlurKit {
         private float collapseFraction = 0f;
         private int tintBaseColor;
         private boolean lastLightMode;
-        private boolean waitingForOwnDraw = false;
-        private long lastInvalidateUptime = 0L;
+        private long lastCapturedStateHash = 0L;
+        private boolean hasCapturedState = false;
         private boolean listenersAttached = false;
 
         private final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
@@ -515,20 +515,17 @@ public final class ExpressiveBlurKit {
                 }
                 syncBoundsAndVisibility();
                 if (collapseFraction <= 0.02f || getVisibility() != VISIBLE) {
-                    waitingForOwnDraw = false;
+                    hasCapturedState = false;
                     return true;
                 }
                 if (!MaterialYouConfig.isExpressiveBlurEnabled()
                         || MaterialYouColorEngine.isEffectiveAmoledBlack()) {
                     return true;
                 }
-                long now = android.os.SystemClock.uptimeMillis();
-                if (waitingForOwnDraw && (now - lastInvalidateUptime) < 120L) {
-                    return true;
+                long stateHash = computeBackdropStateHash();
+                if (!hasCapturedState || stateHash != lastCapturedStateHash) {
+                    invalidate();
                 }
-                waitingForOwnDraw = true;
-                lastInvalidateUptime = now;
-                invalidate();
             } catch (Throwable ignored) {
             }
             return true;
@@ -538,10 +535,8 @@ public final class ExpressiveBlurKit {
             try {
                 if (isAttachedToWindow()
                         && collapseFraction > 0.02f
-                        && getVisibility() == VISIBLE
-                        && !waitingForOwnDraw) {
-                    waitingForOwnDraw = true;
-                    lastInvalidateUptime = android.os.SystemClock.uptimeMillis();
+                        && getVisibility() == VISIBLE) {
+                    hasCapturedState = false;
                     invalidate();
                 }
             } catch (Throwable ignored) {
@@ -582,6 +577,7 @@ public final class ExpressiveBlurKit {
             this.collapseFraction = clamped;
             this.tintBaseColor = tintColor;
             if (changed) {
+                hasCapturedState = false;
                 configureRenderer();
                 syncBoundsAndVisibility();
                 invalidate();
@@ -593,12 +589,64 @@ public final class ExpressiveBlurKit {
             lastLightMode = lightMode;
             renderer.configure(
                     MultiTierProgressiveBlurRenderer.DIR_TOP_DOWN,
-                    0.05f,
+                    0.10f,
                     TIER_RADII_DP,
                     TIER_STARTS,
                     tintBaseColor,
                     0.16f,
                     (lightMode ? 0.72f : 0.60f) * collapseFraction);
+        }
+
+        private long computeBackdropStateHash() {
+            long h = 17L;
+            if (toolbarTarget != null) {
+                h = h * 31L + toolbarTarget.getLeft();
+                h = h * 31L + toolbarTarget.getTop();
+                h = h * 31L + toolbarTarget.getWidth();
+                h = h * 31L + toolbarTarget.getHeight();
+                h = h * 31L + Math.round(toolbarTarget.getTranslationX());
+                h = h * 31L + Math.round(toolbarTarget.getTranslationY());
+            }
+            h = h * 31L + Float.floatToIntBits(collapseFraction);
+            h = h * 31L + tintBaseColor;
+            if (backdropRoot == null) {
+                return h;
+            }
+            int childCount = backdropRoot.getChildCount();
+            int myIdx = backdropRoot.indexOfChild(this);
+            int limit = myIdx >= 0 ? myIdx : childCount;
+            h = h * 31L + limit;
+            for (int i = 0; i < limit; i++) {
+                View child = backdropRoot.getChildAt(i);
+                if (child == null || child == this || child == toolbarTarget || child.getVisibility() != VISIBLE) {
+                    continue;
+                }
+                h = h * 31L + child.getLeft();
+                h = h * 31L + child.getTop();
+                h = h * 31L + child.getWidth();
+                h = h * 31L + child.getHeight();
+                h = h * 31L + Math.round(child.getTranslationX());
+                h = h * 31L + Math.round(child.getTranslationY());
+                h = h * 31L + child.getScrollX();
+                h = h * 31L + child.getScrollY();
+                h = h * 31L + Float.floatToIntBits(child.getAlpha());
+                if (child instanceof ViewGroup) {
+                    ViewGroup vg = (ViewGroup) child;
+                    int vgCount = vg.getChildCount();
+                    int hashed = 0;
+                    for (int j = 0; j < vgCount && hashed < 8; j++) {
+                        View sub = vg.getChildAt(j);
+                        if (sub != null && sub.getVisibility() == VISIBLE) {
+                            h = h * 31L + System.identityHashCode(sub);
+                            h = h * 31L + sub.getTop();
+                            h = h * 31L + sub.getBottom();
+                            h = h * 31L + Math.round(sub.getTranslationY());
+                            hashed++;
+                        }
+                    }
+                }
+            }
+            return h;
         }
 
         private void syncBoundsAndVisibility() {
@@ -623,7 +671,7 @@ public final class ExpressiveBlurKit {
                 int th = toolbarTarget.getHeight();
                 int tx = Math.round(toolbarTarget.getLeft() + toolbarTarget.getTranslationX());
                 int ty = Math.round(toolbarTarget.getTop() + toolbarTarget.getTranslationY());
-                int featherPx = Math.round(32f * density);
+                int featherPx = Math.round(6f * density);
                 int parentH = backdropRoot.getHeight();
                 int maxH = parentH > 0 ? Math.max(th, parentH - Math.max(0, ty)) : (th + featherPx);
                 int targetH = Math.min(maxH, th + featherPx);
@@ -633,11 +681,13 @@ public final class ExpressiveBlurKit {
                     lp.height = targetH;
                     setLayoutParams(lp);
                 }
-                if (Math.abs(getTranslationX() - tx) > 0.5f) {
-                    setTranslationX(tx);
+                float targetTransX = tx - getLeft();
+                float targetTransY = ty - getTop();
+                if (Math.abs(getTranslationX() - targetTransX) > 0.5f) {
+                    setTranslationX(targetTransX);
                 }
-                if (Math.abs(getTranslationY() - ty) > 0.5f) {
-                    setTranslationY(ty);
+                if (Math.abs(getTranslationY() - targetTransY) > 0.5f) {
+                    setTranslationY(targetTransY);
                 }
             } catch (Throwable ignored) {
             }
@@ -645,7 +695,6 @@ public final class ExpressiveBlurKit {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            waitingForOwnDraw = false;
             try {
                 if (canvas == null
                         || collapseFraction <= 0.02f
@@ -674,11 +723,15 @@ public final class ExpressiveBlurKit {
                     RecordingCanvas rc = renderer.beginBackdropCapture(
                             w, h, bleedPx, 0.5f, tintBaseColor);
                     if (rc != null) {
+                        lastCapturedStateHash = computeBackdropStateHash();
+                        hasCapturedState = true;
                         int myIdx = backdropRoot.indexOfChild(this);
                         int tx = Math.round(getLeft() + getTranslationX());
                         int ty = Math.round(getTop() + getTranslationY());
+                        int toolbarH = toolbarTarget.getHeight() > 0 ? toolbarTarget.getHeight() : h;
+                        float clipBottom = Math.min(h + bleedPx, Math.max(1, toolbarH));
                         int outerSave = rc.save();
-                        rc.clipRect(-bleedPx, -bleedPx, w + bleedPx, h + bleedPx);
+                        rc.clipRect(-bleedPx, -bleedPx, w + bleedPx, clipBottom);
                         rc.translate(-tx, -ty);
                         CAPTURING_BACKDROP = true;
                         try {
@@ -692,10 +745,20 @@ public final class ExpressiveBlurKit {
                                         || child.getVisibility() != VISIBLE) {
                                     continue;
                                 }
+                                int childW = child.getWidth();
+                                int childH = child.getHeight();
+                                if (childW <= 0 || childH <= 0) {
+                                    continue;
+                                }
                                 int cs = rc.save();
                                 try {
-                                    rc.translate(child.getLeft() + child.getTranslationX(),
-                                            child.getTop() + child.getTranslationY());
+                                    int childScrollX = child.getScrollX();
+                                    int childScrollY = child.getScrollY();
+                                    rc.translate(
+                                            child.getLeft() + child.getTranslationX() - childScrollX,
+                                            child.getTop() + child.getTranslationY() - childScrollY);
+                                    rc.clipRect(childScrollX, childScrollY,
+                                            childScrollX + childW, childScrollY + childH);
                                     child.draw(rc);
                                 } catch (Throwable ignored) {
                                 } finally {
@@ -706,6 +769,9 @@ public final class ExpressiveBlurKit {
                             CAPTURING_BACKDROP = false;
                             rc.restoreToCount(outerSave);
                             renderer.endBackdropCapture(density);
+                        }
+                        if (computeBackdropStateHash() != lastCapturedStateHash) {
+                            postInvalidateOnAnimation();
                         }
                     }
                 }

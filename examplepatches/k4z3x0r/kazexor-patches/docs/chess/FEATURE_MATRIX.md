@@ -1,6 +1,6 @@
 # Chess X0R — Cross-Repository Feature Parity & Innovation Matrix (`com.chess` 4.10.33)
 
-Every feature across all 6 Morphe Chess.com repositories (`ImNoammm`, `hyzor`, `PrathxmOp`, `quwi26`, `salmanbappi`, `VenusIsJaded`) plus 21 original `Chess X0R` patches is accounted for below.
+Every feature across all 6 Morphe Chess.com repositories (`ImNoammm`, `hyzor`, `PrathxmOp`, `quwi26`, `salmanbappi`, `VenusIsJaded`) plus 23 original `Chess X0R` patches (51 total: 47 default + 4 opt-in) is accounted for below.
 
 ## 1. Upstream Ecosystem Coverage (36 Discovered Candidates → 33 Integrated / Upgraded, 3 Ethically Excluded)
 
@@ -45,11 +45,11 @@ Every feature across all 6 Morphe Chess.com repositories (`ImNoammm`, `hyzor`, `
 
 ---
 
-## 2. Original KazeXor `Chess X0R` Innovations (16 New Dedicated Modules + Studio Ecosystem)
+## 2. Original KazeXor `Chess X0R` Innovations (18 New Dedicated Modules + Studio Ecosystem)
 
 | # | Original `Chess X0R` Patch | Default | Engineering Summary |
 | :--- | :--- | :---: | :--- |
-| 1 | **Zen / Focus mode** | ON | Hooks `PlayerStatusView` (`setRatingRangeString`, `onFinishInflate`, `UserInfo`/`ChatMsg`/`LeagueInfo` updates) to hide opponent ratings, trophies/leagues, and chat distractions. |
+| 1 | **Zen / Focus mode** | ON | Hooks `PlayerStatusView` (`setRatingRangeString`, `onFinishInflate`, `UserInfo`, `ChatMsg`, `LeagueInfo`, and `warningTimer` updates) with visibility-preserving `SAVED_VISIBILITY` tracking to hide opponent ratings, leagues, chat bubbles, **match clocks (`timeView`/`warningTimer`)**, and **player name & avatar (`avatarLayout`/`userData`)** without breaking `ConstraintLayout` chains. |
 | 2 | **120Hz high refresh rate** | ON | Selects highest native display refresh rate (`90/120/144Hz`) via `WindowManager.LayoutParams.preferredDisplayModeId` for silky piece dragging. |
 | 3 | **Curated dark theme palettes** | ON | 6 curated dark palettes (`AMOLED Pitch Black`, `Catppuccin Mocha`, `Nord Polar Night`, `Dracula Midnight`, `Tokyo Night`, `Grandmaster Forest`) applied live in `Amoled.java`, `ChessX0RSettingsActivity` & `QuickMenuDialog`. |
 | 4 | **Night dimmer & blue-light filter** | ON | Hardware-accelerated pass-through window dimmer (`10–75%`) + warm amber blue-light filter + configurable dusk/dawn start & end schedule hours (`21:00–06:00` default). |
@@ -61,13 +61,18 @@ Every feature across all 6 Morphe Chess.com repositories (`ImNoammm`, `hyzor`, `
 | 10 | **Biometric / PIN app lock & Recents shield** | ON | Process-wide Biometric / PIN lock (`BiometricPrompt` + `PBKDF2WithHmacSHA256` 100k-iteration PIN fallback + 30s lockout + opaque veil + `confirmSensitiveChange`), monotonic `elapsedRealtime()` grace period, and `FLAG_SECURE` Recents/screenshot privacy shield. |
 | 11 | **Orientation lock & immersive fullscreen** | ON | 4 orientation modes (`Auto`, `Portrait`, `Landscape`, `Sensor Landscape`) + Edge-to-edge Immersive fullscreen toggle with saved API 26–29 system UI flag restoration. |
 | 12 | **Custom UI font scale & high-contrast coordinates** | ON | Hooks `AppCompatActivity.attachBaseContext(Context)` with delta-only `Configuration.fontScale` (`85%–135%`) scaling both Jetpack Compose `LocalDensity` and XML views without pinning orientation/`uiMode`, plus high-contrast board coordinates. |
-| 13 | **Local session stats & Tilt Guard** | ON | 100% offline monotonic-clock (`SystemClock.elapsedRealtime()`) tracker across live/bot/board/puzzle/review activities, live `Handler` Tilt-Guard break alarm during uninterrupted sessions, and automatic 5-min background break stretch reset. |
-| 14 | **Post-game FEN & Lichess export** | ON | Standalone `boardPositionHookPatch` (no Stockfish required) with per-Activity `ACTIVITY_FENS` resume persistence and strict Fair-Play post-game-only allowlist. |
+| 13 | **Local session stats & Tilt Guard** | ON | 100% offline monotonic-clock (`SystemClock.elapsedRealtime()`) tracker using Activity instance identity (`WeakReference<Activity>`), live `Handler` Tilt-Guard break alarm, automatic 5-min background break stretch reset, **continuous game-streak alerts (0–20 games)**, and **Voluntary Tilt Cooldown (15 / 30 min)**. |
+| 14 | **Post-game FEN, Full PGN & Board Card export** | ON | Standalone `boardPositionHookPatch` (no Stockfish required) with per-Activity synchronized `fenHistory` + real **SAN move reconstruction** (`e4`, `Nf3`, `exd6` en passant, `O-O`, `e8=Q`), standards-compliant importable PGN (`[ECO]`/`[Opening]`/`[SetUp]`/`[FEN]`), **1080×1280 HD Board Card PNG** export (`MediaStore IS_PENDING`), and strict Fair-Play post-game allowlist. |
 | 15 | **Local cosmetic title flair** | ON | Purely local client-side title badge across all 5 4.10.33 player models with 1-tap Studio preset chips (`GM`, `IM`, `FM`, `NM`, `CM`, `WGM`, `X0R`, or custom) displayed only for the local player's own username. |
 | 16 | **Storage & cache manager** | ON | Inspect and safely clear Chess.com caches, diagnostic logs, saved local reviews, and offline `morphe_lichess_puzzles.db` (with SQLite `VACUUM` disk reclamation) without clearing user login data. |
+| 17 | **Offline ECO opening identifier & Masters Explorer** | ON | Standalone transposition-proof offline ECO opening book (`A00–E99`, 70+ iconic openings & gambits) stamped onto the post-game pill & PGN exports, plus 1-tap live **Lichess Masters Explorer** dialog showing GM Win/Draw/Loss % and top candidate moves (strictly post-game only). |
+| 18 | **Custom board sound packs** | ON | Hooks `AssetManager.openFd` + `SoundPool.load` in `com/chess/soundandhaptics/impl/sound/` to classify every chess audio event and play 6 live-switchable, zero-restart pure-Java 44.1 kHz 16-bit PCM WAV packs (**Stock**, **Wooden OTB**, **Lichess Crisp**, **Marble Clack**, **Soft Felt**, **Retro 8-bit**) with in-Studio 3-beat Move→Capture→Check audio preview. |
 
-Plus built directly into `Chess X0R Studio`:
-- **Bilingual VI/EN live switcher** (`Auto VI/EN`, `VI`, `EN`) with zero restart required
+Plus built directly into **`Chess X0R Studio v2 ("Royal Atelier")`**:
+- **3-Layer Design Token & Live Theme Engine (`StudioThemeEngine`)**: 4 appearance modes (`System`, `Dark`, `AMOLED`, `Light`), **10 curated themes** (including Android 12+ dynamic **Material You** wallpaper extraction), custom HSV accent override, corner radius (`8–26dp`), layout density (`Compact`/`Balanced`/`Spacious`), 4 icon container styles (`Squircle`/`Gradient`/`Circle`/`Outlined`), 3 surface styles (`Elevated`/`Glass`/`Flat`), hero gradient toggle, 3 animation speeds (`Smooth`/`Snappy`/`Reduced` respecting OS animator scale), tactile haptics, and 1-tap Reset
+- **31 Pure-Canvas Geometric Vector Icons (`StudioIcons`) & Animated Controls (`StudioComponents`)**: Zero blurry emojis, animated Material 3 `StudioSwitch` (TalkBack `android.widget.Switch`), sliding `SegmentedBar` with hairline dividers, `StudioProgressRing`, responsive centered `760dp` Atelier rail, 2-column compact `QuickMenuDialog` Bottom Sheet with pinned sticky CTA footer & `FLAG_SECURE` privacy inheritance, and upgraded Studio Bottom Sheets across `ColorPicker`, `ReviewChooser`, `GameReview.askLichessMethod`, and `OpeningExplorer`
+- **Smart Organization & Dashboard**: Interactive filter chips (`All`, `★ Favorites`, `✦ New`, `Recent`, and 5 categories), per-feature `★` star pinning, 1-tap **Recommended Profiles** (`Tournament`, `Grandmaster Study`, `Night Owl`), and live **Patch Dashboard & About** screen (`v1.51.0`, host version, 4 KPI telemetry cards, category bars, GPL-3.0/CC0 attributions)
+- **100.0% Bilingual VI/EN live switcher** (`Auto VI/EN`, `VI`, `EN`) covering every Studio screen, Welcome Wizard, Game Review, Stockfish Cloud Eval Ping Race, Lichess Puzzles, Board Colors, Arcade, Accent, and Restart bar with zero restart required
 - **Diacritic-insensitive live search** (e.g., searching `"thien"` matches `"Chế độ Thiền (Zen Mode)"`)
-- **Global Master Pause** (suspend all runtime patches cleanly without losing saved configuration)
-- **Portable JSON Settings Backup & Restore** (strict positive-allowlist clipboard export/import supporting typed `Float` `lichess_puzzle_*`, `Set<String>` Home layouts, and `IS_SENSITIVE` clipboard flag — never exports OAuth tokens, cookies, bridge hosts/tokens, or PIN hashes)
+- **Global Master Pause** (suspend all runtime patches cleanly without losing saved configuration — never dims `Biometric App Lock`)
+- **Portable JSON Settings Backup & Restore** (strict positive-allowlist + full primitive/Float/Set type validation covering all 13 `studio_*` appearance keys with `IS_SENSITIVE` flag — never exports OAuth tokens, cookies, bridge hosts/tokens, or PIN hashes)

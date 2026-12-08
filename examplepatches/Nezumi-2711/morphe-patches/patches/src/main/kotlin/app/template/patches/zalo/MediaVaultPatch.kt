@@ -228,6 +228,42 @@ private object InlineVideoTaskNameFingerprint : Fingerprint(
     filters = listOf(string("ChatRowVideoInline.setVideo")),
 )
 
+private const val ZADB = "Lcom/zing/zalo/db/zadb/Zadb;"
+private const val ZDB_API_CODE = "Lcom/zing/zalo/db/zadb/wrapper/ZdbApiCode;"
+private const val CORE_UTILITY = "Lcom/zing/zalocore/CoreUtility;"
+
+/**
+ * Backfill B1, static `yv6.D(yv6, owner, offset, limit, types, sinceTs, mask)`: media rows of one
+ * conversation newer than sinceTs, `ORDER BY rowid ASC`. Evidence: zvault-backfill-targets.md.
+ */
+private object MessagesSinceFingerprint : Fingerprint(
+    returnType = "Ljava/util/List;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("L", "Ljava/lang/String;", "I", "I", "[J", "J", "I"),
+    filters = listOf(
+        string("TimeStamp > "),
+        string(" WHERE ", location = MatchAfterImmediately()),
+        string("MsgType"),
+        string(" ORDER BY rowid ASC"),
+        methodCall(definingClass = ZADB, parameters = listOf("I", "Z", "Ljava/lang/String;", "I", "I", ZDB_API_CODE)),
+    ),
+)
+
+/** Backfill B2, `yv6.r()`: every thread of the current user as (Integer id, Integer isGroup) pairs. */
+private object ChatThreadListFingerprint : Fingerprint(
+    returnType = "Ljava/util/List;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = CORE_UTILITY, type = "Ljava/lang/String;"),
+        methodCall(definingClass = "Ljava/lang/Integer;", name = "parseInt", location = MatchAfterImmediately()),
+        methodCall(definingClass = ZADB, name = "getUidThreads"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(name = "<init>", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;")),
+        string("DatabaseChat"),
+    ),
+)
+
 private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 private fun FieldReference.smali() = "$definingClass->$name:$type"
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -252,7 +288,14 @@ private fun parameterRegisters(method: Method): Int =
     (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
         method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2.toInt() else 1.toInt() }
 
-/** Replaces the body of the `ZVaultBridge` placeholder [name] with [body], using [locals] local registers. */
+/**
+ * Replaces the body of the `ZVaultBridge` placeholder [name] with [body], using [locals] local registers.
+ *
+ * When the stub declares a specific reference return type (e.g. `String`), [body] must not merge
+ * registers of different reference types before a shared `return-object`. Older ART (Android 10)
+ * does not narrow a register to null after `if-eqz`, so the merged type becomes `Object` and the
+ * whole `ZVaultBridge` class is rejected. Return from each branch instead.
+ */
 private fun rewriteBridge(name: String, locals: Int, body: String) {
     val stub = mutableClassDefBy(ZVAULT_BRIDGE).methods.single { it.name == name }
     val implementation = stub.implementation as MutableMethodImplementation
@@ -678,6 +721,70 @@ val mediaVaultPatch = patch(
         val inlineScratch = (inlineInstructions[inlineJoins.single()] as TwoRegisterInstruction).registerA
         val inlineLive = setOf(inlineMessageRegister, inlineTaskRegister, inlineSourceRegister, inlineScratch)
         check(inlineLive.size == 4 && inlineLive.all { it < 16 })
+
+        // Backfill (B1..B6): read the chat database for media missed while the hooks were broken.
+        check(MessagesSinceFingerprint.matchAll(1..1).size == 1)
+        val messagesSince = MessagesSinceFingerprint.originalMethod
+        val chatDb = messagesSince.parameterTypes[0].toString()
+        check(messagesSince.definingClass == chatDb) { "yv6.D is not on the chat database class" }
+        val sinceBody = messagesSince.implementation!!.instructions.toList()
+        // Defaults mask: only bit 0x20 (sinceTs defaulted to 0) is tested, so mask 0 keeps sinceTs.
+        val maskTest = sinceBody.first()
+        check(maskTest.opcode == Opcode.AND_INT_LIT8 &&
+            (maskTest as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral == 0x20 &&
+            (maskTest as TwoRegisterInstruction).registerB ==
+                messagesSince.implementation!!.registerCount - parameterRegisters(messagesSince) + 7) {
+            "yv6.D defaults mask changed"
+        }
+        // Rows become messages through qnx.i(row, Z), so the list holds the same message class as E6.
+        check(sinceBody.any { instruction ->
+            val ref = instruction.methodRef()
+            instruction.opcode == Opcode.INVOKE_STATIC && ref != null && ref.returnType == message &&
+                ref.parameterTypes.size == 2 && ref.parameterTypes[1].toString() == "Z"
+        }) { "yv6.D does not build $message rows" }
+
+        check(ChatThreadListFingerprint.matchAll(1..1).size == 1)
+        val threadList = ChatThreadListFingerprint.originalMethod
+        check(threadList.definingClass == chatDb) { "yv6.r is not on the chat database class" }
+        val threadMatches = ChatThreadListFingerprint.instructionMatches
+        val uidField = threadMatches[0].instruction.fieldRef()!!
+        check(uidField.definingClass == CORE_UTILITY && uidField.type == "Ljava/lang/String;")
+        // yv6.r starts with its "chat DB open for this uid" gate S(); yv6.D uses the same one.
+        val readyCall = threadList.implementation!!.instructions.first()
+        val ready = readyCall.methodRef()
+        check(readyCall.opcode == Opcode.INVOKE_VIRTUAL && ready != null && ready.definingClass == chatDb &&
+            ready.parameterTypes.isEmpty() && ready.returnType == "Z") { "yv6.r no longer starts with S()" }
+        check(sinceBody.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.smali() == ready.smali() }) {
+            "yv6.D does not use the same ready check"
+        }
+        // Thread pair (Kotlin Pair): fields in constructor order, first = Integer id, second = Integer group flag.
+        val pairClass = threadMatches[4].instruction.methodRef()!!.definingClass
+        val pairInit = classDefBy(pairClass).methods.single {
+            it.name == "<init>" && it.parameterTypes.map { type -> type.toString() } ==
+                listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
+        }
+        val pairFields = pairInit.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }.map { it.fieldRef()!! }
+        check(pairFields.size == 2 && pairFields.all { it.definingClass == pairClass && it.type == "Ljava/lang/Object;" } &&
+            pairFields[0].name != pairFields[1].name) { "Thread pair constructor changed" }
+
+        // B3: the chat database singleton getter (opens the database for the logged-in uid when needed).
+        val chatDbGetterFingerprint = object : Fingerprint(
+            returnType = chatDb,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            parameters = emptyList(),
+            filters = listOf(
+                methodCall(name = "getValue", returnType = "Ljava/lang/Object;"),
+                opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+                checkCast(chatDb, location = MatchAfterImmediately()),
+                opcode(Opcode.MONITOR_ENTER, MatchAfterImmediately()),
+            ),
+        ) {}
+        check(chatDbGetterFingerprint.matchAll(1..1).size == 1)
+        val chatDbGetter = chatDbGetterFingerprint.originalMethod
+        check(chatDbGetter.implementation!!.instructions.any {
+            it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.smali() == ready.smali()
+        }) { "chat database getter does not check S()" }
+
         // ---------- bridges ----------
         rewriteBridge("messageId", 1, """
             check-cast p0, $message
@@ -896,9 +1003,55 @@ val mediaVaultPatch = patch(
         rewriteBridge("groupName", 1, """
             invoke-static {p0}, ${groupLookup.smali()}
             move-result-object v0
-            if-eqz v0, :zvault_unknown
+            if-nez v0, :zvault_known
+            const/4 v0, 0x0
+            return-object v0
+            :zvault_known
             iget-object v0, v0, ${groupNameField.smali()}
-            :zvault_unknown
+            return-object v0
+        """)
+
+        // Backfill bridges. wv6.b() opens the chat database first when logged in but not opened yet.
+        rewriteBridge("chatReady", 1, """
+            invoke-static {}, ${chatDbGetter.smali()}
+            move-result-object v0
+            invoke-virtual {v0}, ${ready.smali()}
+            move-result v0
+            return v0
+        """)
+        rewriteBridge("currentUid", 1, """
+            sget-object v0, ${uidField.smali()}
+            return-object v0
+        """)
+        rewriteBridge("listThreads", 1, """
+            invoke-static {}, ${chatDbGetter.smali()}
+            move-result-object v0
+            invoke-virtual {v0}, ${threadList.smali()}
+            move-result-object v0
+            return-object v0
+        """)
+        rewriteBridge("threadId", 1, """
+            check-cast p0, $pairClass
+            iget-object v0, p0, ${pairFields[0].smali()}
+            return-object v0
+        """)
+        rewriteBridge("threadGroupFlag", 1, """
+            check-cast p0, $pairClass
+            iget-object v0, p0, ${pairFields[1].smali()}
+            return-object v0
+        """)
+        // 8 locals + 6 parameter registers (p4/p5 = sinceTs) = 14, so plain moves reach every parameter.
+        rewriteBridge("messagesSince", 8, """
+            invoke-static {}, ${chatDbGetter.smali()}
+            move-result-object v0
+            move-object v1, p0
+            move v2, p1
+            move v3, p2
+            move-object v4, p3
+            move-wide v5, p4
+            const/4 v7, 0x0
+            invoke-static/range {v0 .. v7}, ${messagesSince.smali()}
+            move-result-object v0
             return-object v0
         """)
 

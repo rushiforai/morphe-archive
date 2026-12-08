@@ -1,3 +1,77 @@
+## [0.26.1](https://github.com/stivencop-lab/PatchLab/compare/v0.26.0...v0.26.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **ai-dj:** configure endpoint temperature and streamline the DJ console ([3675004](https://github.com/stivencop-lab/PatchLab/commit/36750047abe2aa001f3958e303a7647051d4186f))
+
+## [0.26.0](https://github.com/stivencop-lab/PatchLab/compare/v0.25.0...v0.26.0) (2026-12-08)
+
+### ✨ New Features
+
+* **ai-dj:** improve mixes and add Deepgram voice fallback ([d0a3818](https://github.com/stivencop-lab/PatchLab/commit/d0a3818afc412e82c681b06a7a4e55fa0ce4f734))
+
+## [0.25.0](https://github.com/stivencop-lab/PatchLab/compare/v0.24.0...v0.25.0) (2026-12-08)
+
+### ✨ New Features
+
+* **ai-dj:** add DjBrandViews native studio canvas branding views ([94a0d77](https://github.com/stivencop-lab/PatchLab/commit/94a0d77c7e8b79edec2054ef2a6fee5fa84948ee))
+* **ai-dj:** align DjSettingsDialog with OLED obsidian studio theme & turquoise sliders ([da574a0](https://github.com/stivencop-lab/PatchLab/commit/da574a022e4b2a9fe1fbe681082a3d424b19ab04))
+* **ai-dj:** update DjBrainContract with pre-transition intro prompt support ([8464c95](https://github.com/stivencop-lab/PatchLab/commit/8464c95d9f1bcc496ec5cbca60bafff0c22506b8))
+* **ai-dj:** update DjConsoleSheet with studio dark theme, DJ On-Air art & live script quote ([f59fa4a](https://github.com/stivencop-lab/PatchLab/commit/f59fa4af1f346bdb6bc8ef34c147ecedb80bdb01))
+* **ai-dj:** update DjOrchestrator with early pre-transition speech & live script state ([285666a](https://github.com/stivencop-lab/PatchLab/commit/285666a0f9e7c079ad333bdda1b15a9b3e18dee4))
+* **ai-dj:** update DjUiController capsule with studio dark branding & signature DJ logo ([bdab854](https://github.com/stivencop-lab/PatchLab/commit/bdab854fe2ec0a222c3bae181b80b00db0a5d197))
+
+## [0.24.0](https://github.com/stivencop-lab/PatchLab/compare/v0.23.0...v0.24.0) (2026-12-08)
+
+### ✨ New Features
+
+* **music:** real between-songs AI DJ mixing, draggable DJ pill, unified PatchLab hub & full Premium/Upgrade removal ([#36](https://github.com/stivencop-lab/PatchLab/issues/36)) ([4dc07e1](https://github.com/stivencop-lab/PatchLab/commit/4dc07e15b69dbc2ed6e69c92720daba880111116))
+
+## [0.23.0](https://github.com/stivencop-lab/PatchLab/compare/v0.22.0...v0.23.0) (2026-12-08)
+
+### ✨ New Features
+
+* **ai-dj:** AI DJ Intelligence 2.0 — dual-engine multi-provider agentic music system ([#35](https://github.com/stivencop-lab/PatchLab/issues/35)) ([5d77800](https://github.com/stivencop-lab/PatchLab/commit/5d77800607c67647d33e11626e77fb00369e198c))
+
+## [0.22.0](https://github.com/stivencop-lab/PatchLab/compare/v0.21.0...v0.22.0) (2026-12-07)
+
+### ✨ New Features
+
+* **ai-dj:** add audio engine, smooth cosine ducking mixer, prefetch, diagnostics, core, and native UI ([bb4e7a8](https://github.com/stivencop-lab/PatchLab/commit/bb4e7a8ad79e72e7b4b56aa126f39ffacf51a6f7))
+* **ai-dj:** add core state machine, Keystore BYOK security, context, script, cache, and Gemini 3.8 TTS client ([9b7e8b6](https://github.com/stivencop-lab/PatchLab/commit/9b7e8b6c0c8eeefd7eab05f2b2d302345e21701a))
+* **ai-dj:** hook MediaPlayer (local) + AudioTrack (streaming) for universal ducking and polish dark dialog UI ([aa52baf](https://github.com/stivencop-lab/PatchLab/commit/aa52bafb16a607e7e9dea43fb09573bc308d62af))
+* **ai-dj:** wire AI DJ - Signature Experience Morphe patch, CI builds, and V4.1 style slot ([51a9089](https://github.com/stivencop-lab/PatchLab/commit/51a9089ae6d6aed201f0f9b6ddaf505f77b51f63))
+
+### 🐛 Bug Fixes
+
+* **ai-dj:** apply crisp YouTube Music dark/light theme contrast in AI DJ Settings dialog ([6eb0e5c](https://github.com/stivencop-lab/PatchLab/commit/6eb0e5c092f6a3d63c792fa5da4d06715cf4d790))
+
+## [0.21.0](https://github.com/stivencop-lab/PatchLab/compare/v0.20.0...v0.21.0) (2026-12-07)
+
+### ✨ New Features
+
+* **music:** add full multi-layer ad blocking, background playback, and Song/Video switcher ([fa24440](https://github.com/stivencop-lab/PatchLab/commit/fa24440f2a142987d1b3246a5b4c0ec8c086c416))
+* **music:** add PatchLabMusicAvSwitch compiled DEX extension helper ([ce5bbcb](https://github.com/stivencop-lab/PatchLab/commit/ce5bbcb291411dc9ac9cc9edde8dd4511dfa366c))
+* **music:** update settings extension (15 toggles) and v0.21 reports ([4946d5c](https://github.com/stivencop-lab/PatchLab/commit/4946d5c598bc323c6829d92fdd85cc8b1dc41fd9))
+
+## [0.20.0](https://github.com/stivencop-lab/PatchLab/compare/v0.19.0...v0.20.0) (2026-12-07)
+
+### ✨ New Features
+
+* **music:** add GmsCore/MicroG-RE support, stability fixes & AI DJ MediaSession bridge ([f9bc997](https://github.com/stivencop-lab/PatchLab/commit/f9bc997b2f9b216d9da148b130bb25faa431d0fa))
+* **music:** upgrade PatchLabMusic DEX extension with AI DJ bridge & full try/catch guards ([f120669](https://github.com/stivencop-lab/PatchLab/commit/f12066938a0730cfb1ecce25e4f5ec6ce15f3671))
+
+### 🐛 Bug Fixes
+
+* **music:** fix AdCountdown/Cronet register clobbers, FileProvider fallback, onCreate init & binary resourceXml manifest edits ([53afca4](https://github.com/stivencop-lab/PatchLab/commit/53afca4d2a1b77b5b31c52ef08ff9ca1a3483f1d))
+
+## [0.19.0](https://github.com/stivencop-lab/PatchLab/compare/v0.18.0...v0.19.0) (2026-12-07)
+
+### ✨ New Features
+
+* **music:** add 9 modular performance, privacy, network, ads, audio & coexistence patches ([8a3f77c](https://github.com/stivencop-lab/PatchLab/commit/8a3f77c8da9146ccfc995eea7bd8d3db917ca1c4))
+* **music:** add YouTube Music 9.47.53 compatibility, settings patch & DEX extension ([86040cb](https://github.com/stivencop-lab/PatchLab/commit/86040cb30a0401929d6fc9285b4360b26c14d05c))
+
 ## [0.18.0](https://github.com/stivencop-lab/PatchLab/compare/v0.17.0...v0.18.0) (2026-12-07)
 
 ### ✨ New Features

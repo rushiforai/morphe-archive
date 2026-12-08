@@ -528,11 +528,20 @@ public final class MessengerSystemAndCallsHelpers {
                     return;
                 }
                 if (RECORDING_ACTIVE.compareAndSet(false, true)) {
+                    boolean opened;
                     synchronized (AUDIO_LOCK) {
-                        openTempPcmStreamsLocked(activity.getApplicationContext());
+                        opened = openTempPcmStreamsLocked(activity.getApplicationContext());
                     }
-                    updateRecordPillStyle(activity, pill, true);
-                    Toast.makeText(activity, MessengerI18n.t("Đang ghi âm cuộc gọi...", "Recording call..."), Toast.LENGTH_SHORT).show();
+                    if (!opened) {
+                        RECORDING_ACTIVE.set(false);
+                        updateRecordPillStyle(activity, pill, false);
+                        Toast.makeText(activity, MessengerI18n.t(
+                                "Không thể tạo tệp tạm ghi âm cuộc gọi.",
+                                "Failed to open temporary call recording stream."), Toast.LENGTH_SHORT).show();
+                    } else {
+                        updateRecordPillStyle(activity, pill, true);
+                        Toast.makeText(activity, MessengerI18n.t("Đang ghi âm cuộc gọi...", "Recording call..."), Toast.LENGTH_SHORT).show();
+                    }
                 } else if (RECORDING_ACTIVE.compareAndSet(true, false)) {
                     updateRecordPillStyle(activity, pill, false);
                     flushAndSaveCallRecording();
@@ -549,9 +558,9 @@ public final class MessengerSystemAndCallsHelpers {
         } catch (Throwable ignored) {}
     }
 
-    private static void openTempPcmStreamsLocked(Context ctx) {
+    private static boolean openTempPcmStreamsLocked(Context ctx) {
         closeTempPcmStreamsLocked(true);
-        if (ctx == null) return;
+        if (ctx == null) return false;
         try {
             File dir = ctx.getCacheDir();
             long stamp = System.currentTimeMillis();
@@ -561,9 +570,11 @@ public final class MessengerSystemAndCallsHelpers {
             nearPcmOut = new java.io.BufferedOutputStream(new FileOutputStream(nearPcmFile), 32768);
             farPcmBytes = 0L;
             nearPcmBytes = 0L;
+            return true;
         } catch (Throwable t) {
             closeTempPcmStreamsLocked(true);
             MessengerLogger.w("openTempPcmStreamsLocked failed: " + t.getMessage());
+            return false;
         }
     }
 

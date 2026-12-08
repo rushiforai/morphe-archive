@@ -181,10 +181,15 @@ public final class LocketVideoHelper {
         if (!Boolean.TRUE.equals(PENDING_VIDEO_TRANSCODE_ACTIVE.get())) {
             return stockSpeedProvider;
         }
-        final float speed = getActiveVideoSpeedMultiplier();
-        if (Math.abs(speed - 1.0f) < 0.01f) {
+        final float rawSpeed = getActiveVideoSpeedMultiplier();
+        final boolean voiceFxOn = LocketVideoAudioMixer.isVoiceFxActive();
+        if (Math.abs(rawSpeed - 1.0f) < 0.01f && !voiceFxOn) {
             return stockSpeedProvider;
         }
+        // Media3 SpeedChangingAudioProcessor only engages SonicAudioProcessor when speed != 1.0f.
+        // Using 1.001f when Voice FX is active at 1.0x speed keeps duration change <0.1% while
+        // reliably triggering SonicAudioProcessor.setPitch() via resolveAudioPitchForSpeed().
+        final float speed = (voiceFxOn && Math.abs(rawSpeed - 1.0f) < 0.01f) ? 1.001f : rawSpeed;
         if (stockSpeedProvider != null && Proxy.isProxyClass(stockSpeedProvider.getClass())) {
             return stockSpeedProvider;
         }
@@ -252,7 +257,11 @@ public final class LocketVideoHelper {
      * (verified via MediaMetadataRetriever) so square videos still enjoy lossless passthrough.
      */
     static boolean hasActiveVideoEffects(boolean isCameraVideo, boolean includeNoCropFit) {
-        if (isVideoMuteExportAudioActive() || Math.abs(getActiveVideoSpeedMultiplier() - 1.0f) >= 0.01f) {
+        if (isVideoMuteExportAudioActive()
+                || Math.abs(getActiveVideoSpeedMultiplier() - 1.0f) >= 0.01f
+                || LocketVideoAudioMixer.isVoiceFxActive()
+                || LocketColorToneEngine.hasNonNeutralTone()
+                || LocketColorToneEngine.shouldPreviewLutOnViewfinder()) {
             return true;
         }
         if (!LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
@@ -294,6 +303,12 @@ public final class LocketVideoHelper {
      * is active so Slow-Mo (0.5x) and Time-Lapse (2x) preserve natural human voice pitch.
      */
     public static float resolveAudioPitchForSpeed(float stockPitch) {
+        if (LocketVideoAudioMixer.isVoiceFxActive()) {
+            float voicePitch = LocketVideoAudioMixer.getActiveVoiceFxPitch();
+            if (Math.abs(voicePitch - 1.0f) >= 0.01f) {
+                return voicePitch;
+            }
+        }
         if (activePreserveAudioPitch
                 && isVideoSpeedFeatureActive()
                 && Math.abs(getActiveVideoSpeedMultiplier() - 1.0f) >= 0.01f) {
@@ -448,9 +463,13 @@ public final class LocketVideoHelper {
 
     /** Multiplies the active 4x4 GPU color filter matrix onto {@code stockMatrix} when active. */
     public static float[] resolveVideoRgbMatrix(float[] stockMatrix) {
-        if (LocketPatchesSettings.isPaused()
-                || !LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
-                || !LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)) {
+        if (LocketPatchesSettings.isPaused()) {
+            return stockMatrix;
+        }
+        boolean videoFilterReady = LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP);
+        boolean toneReady = LocketColorToneEngine.isFeatureActive();
+        if (!videoFilterReady && !toneReady) {
             return stockMatrix;
         }
         float[] override = activeVideoRgbMatrix;
@@ -562,26 +581,35 @@ public final class LocketVideoHelper {
     }
 
     private static void stageActiveVideoRgbMatrixIfEnabled(boolean isCameraVideo) {
-        boolean featureOn = LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
-                && LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP);
-        if (!featureOn || !LocketPatchesSettings.getOptionBoolean(LocketPatchOption.VIDEO_FILTER_SYNC)) {
+        boolean videoFilterOn = LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
+                && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.VIDEO_FILTER_SYNC);
+        boolean toneOn = LocketColorToneEngine.hasNonNeutralTone()
+                || LocketColorToneEngine.shouldPreviewLutOnViewfinder();
+        if (!videoFilterOn && !toneOn) {
             activeVideoRgbMatrix = null;
             activeVideoRgbMatrixUntilMs = 0L;
             return;
         }
-        String preset = LocketPhotoProcessor.getActiveFilterPreset(isCameraVideo);
-        float[] cm = LocketPhotoProcessor.getFilterColorMatrix(preset);
-        if (cm == null) {
+        String preset = videoFilterOn ? LocketPhotoProcessor.getActiveFilterPreset(isCameraVideo) : "none";
+        float[] cm = videoFilterOn ? LocketPhotoProcessor.getFilterColorMatrix(preset) : null;
+        float[] blended = null;
+        int intensity = 100;
+        if (cm != null) {
+            intensity = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_FILTER_INTENSITY_PCT);
+            blended = LocketPhotoProcessor.blendColorMatrix(cm, intensity);
+        }
+        float[] composed = LocketColorToneEngine.composePreviewOrExportMatrix(blended, true);
+        if (composed == null) {
             activeVideoRgbMatrix = null;
             activeVideoRgbMatrixUntilMs = 0L;
             return;
         }
-        int intensity = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_FILTER_INTENSITY_PCT);
-        float[] blended = LocketPhotoProcessor.blendColorMatrix(cm, intensity);
-        activeVideoRgbMatrix = LocketPhotoProcessor.toOpenGlRgbMatrix4x4(blended);
+        activeVideoRgbMatrix = LocketPhotoProcessor.toOpenGlRgbMatrix4x4(composed);
         activeVideoRgbMatrixUntilMs = safeUptimeMillis() + VIDEO_EFFECT_SESSION_TTL_MS;
         loggedActiveVideoRgbApply = false;
-        LocketPatchesLogger.info("Video", "Staged Stage-1 GPU uRgbMatrix video filter: " + preset + "@" + intensity + "% (cam=" + isCameraVideo + ")");
+        LocketPatchesLogger.info("Video", "Staged Stage-1 GPU uRgbMatrix video filter: " + preset + "@" + intensity
+                + "% tone=" + toneOn + " (cam=" + isCameraVideo + ")");
     }
 
     private static long safeUptimeMillis() {
@@ -739,9 +767,9 @@ public final class LocketVideoHelper {
                     + outputDurationMs + " ms output clip (" + (sourceBytes / 1024L) + " KB source, speed=" + activeSpeed + "x)");
         } else if (adaptiveActive && (outputDurationMs > SHORT_CLIP_MAX_MS || sourceBytes > PASSTHROUGH_MAX_BYTES)) {
             long effectiveDurationMs = outputDurationMs > 0L ? outputDurationMs : 30_000L;
-            int targetBps = computeAdaptiveBitrateBps(effectiveDurationMs);
+            int targetBps = computeAudioAwareBitrateBps(effectiveDurationMs, 128_000);
             PENDING_BITRATE_BPS.set(targetBps);
-            LocketPatchesLogger.info("Video", "Staged adaptive bitrate " + (targetBps / 1000) + " kbps for "
+            LocketPatchesLogger.info("Video", "Staged audio-aware adaptive bitrate " + (targetBps / 1000) + " kbps for "
                     + effectiveDurationMs + " ms output clip (" + (sourceBytes / 1024L) + " KB source, speed=" + activeSpeed + "x)");
         } else {
             PENDING_BITRATE_BPS.remove();
@@ -787,6 +815,31 @@ public final class LocketVideoHelper {
             return (int) MAX_BITRATE_BPS;
         }
         return (int) rawBps;
+    }
+
+    /** Computes audio-aware adaptive video bitrate staying under Locket's 10 MiB upload ceiling. */
+    static int computeAudioAwareBitrateBps(long durationMs, int audioBitrateBps) {
+        long safeMs = Math.max(durationMs, 1000L);
+        long safeAudio = Math.max(64_000L, Math.min(320_000L, audioBitrateBps > 0 ? audioBitrateBps : 128_000L));
+        long targetBytes = 9_200_000L; // 9.2 MiB headroom below server 10 MiB hard cap
+        long totalBps = (targetBytes * 8L * 1000L) / safeMs;
+        long videoBps = totalBps - safeAudio - 48_000L; // MP4 mux container overhead
+        if (videoBps < MIN_BITRATE_BPS) {
+            return (int) MIN_BITRATE_BPS;
+        }
+        if (videoBps > MAX_BITRATE_BPS) {
+            return (int) MAX_BITRATE_BPS;
+        }
+        return (int) videoBps;
+    }
+
+    /** Selects optimal long-edge resolution tier (`720 / 576 / 480 / 368`) for a target video bitrate. */
+    static int resolveAdaptiveLongEdgePx(int targetVideoBps, int requestedLongEdge) {
+        int cap = requestedLongEdge > 0 ? requestedLongEdge : 720;
+        if (targetVideoBps >= 1_600_000) return Math.min(cap, 720);
+        if (targetVideoBps >= 1_050_000) return Math.min(cap, 576);
+        if (targetVideoBps >= 700_000) return Math.min(cap, 480);
+        return Math.min(cap, 368);
     }
 
     /** Computes target video bitrate clamped to 500 kbps..8 Mbps for a 5.5 MB upload budget. */

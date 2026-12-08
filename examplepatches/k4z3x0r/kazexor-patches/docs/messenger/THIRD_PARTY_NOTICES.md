@@ -7,7 +7,7 @@ In compliance with Morphe Section 7(c) Project Name Restriction, this suite is b
 
 1. **SysAdminDoc/HushMessenger** (`v0.32.0`, GPL-3.0)
    - Repository: https://github.com/SysAdminDoc/HushMessenger
-   - Adapted/studied concepts: Meta shared permission coexistence strategy, `PackageSignersFingerprint` / `FbnsPackageCheckFingerprint` / Threads & Instagram family link trust restoration (`RestoreTrustPatch`, derived from Hushfacebook / Andrew Liang `morphe-patches`), Redex string-table decoding, plugin composite kill-switch sentinel preservation, `DefaultMediaTranscoder` original photo/video passthrough and xHE-AAC audio fix, `AppearOffline` 4-surface outbound presence cloak, `NewMessageNotification` local message logging, `NotesCreationFragment` character limit, `OverScrollActionBehavior` disappearing swipe guard, `Analytics2`/`XAnalytics`/`LatStatusJob`/`inbox2_vr`/`fb_ads_fine_grained_dwell`/`/mqtt_health_stats`/`GET_PHONE_ID` tracking blockers, and `HeroPlayerSetting`/Groot TextureView chat-head video fix.
+   - Adapted/studied concepts: Meta shared permission coexistence strategy, `PackageSignersFingerprint` / `FbnsPackageCheckFingerprint` / Threads & Instagram family link trust restoration (`RestoreTrustPatch`, derived from Hushfacebook / Andrew Liang `morphe-patches`), Redex string-table decoding, plugin composite kill-switch sentinel preservation, `DefaultMediaTranscoder` original photo/video passthrough and xHE-AAC audio fix, `AppearOffline` 4-surface outbound presence cloak, `NewMessageNotification` local message logging, `NotesCreationFragment` character limit, `OverScrollActionBehavior` disappearing swipe guard, `Analytics2`/`XAnalytics`/`LatStatusJob`/`inbox2_vr`/`fb_ads_fine_grained_dwell`/`/mqtt_health_stats`/`GET_PHONE_ID` tracking blockers, `HeroPlayerSetting`/Groot TextureView chat-head video fix, and local read-state comparison seam (`ThreadSummary` unread `cmp-long` + community `A0N` early return, DiffUtil settling window, live MSYS/ModularSync inbox supplier refresh, and `UnreadInboxItemsCalculator` debounced badge recount).
    - Major `kazexor-patches` improvements: Eliminated all 20-versionCode hard locks, eliminated ~130 hardcoded `LX/*` class profile pins, eliminated all 25 hardcoded 64-bit MobileConfig IDs, eliminated whole-APK `Context.getColor` / integer bit-pattern rewriting (fixing CPU spin #320), added lock-free volatile preference caching, added null-safety guards on injected hooks, fixed `M4aAppComponentFactory` cold-start splash hijacking for `MessengerSettingsActivity`, restored Inbox Ads filtering on Messenger 589+, and added bilingual VI/EN `Messenger X0R` Control Hub with live search, conflict guards, and JSON backup/restore.
 
 2. **RookieEnough/De-Vanced** (GPL-3.0, incorporating ReVanced lineage)
@@ -34,3 +34,7 @@ In compliance with Morphe Section 7(c) Project Name Restriction, this suite is b
 
 7. **C10udburst/MessengerEx** (MIT)
    - Studied concept: `Analytics2` upload service class entrypoints.
+
+8. **Just-a-lurker/messenger-morphe-patches** (GPL-3.0, Wave M)
+   - Repository: https://github.com/Just-a-lurker/messenger-morphe-patches
+   - Adapted concepts: `Disable Audience Network` manifest disabling (`default-state=false`) and structural zero-Redex `Remove QuickSnap` patch (`MessengerSupersetPatches.kt`).

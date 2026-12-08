@@ -39,8 +39,10 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -269,7 +271,13 @@ final class MarketplaceSettings extends LinearLayout {
      */
     private void show() {
         List<Marketplace.Theme> found = new ArrayList<>();
-        for (Marketplace.Theme item : themes) if ((item.extension != null) == extensions) found.add(item);
+        Set<String> ports = new HashSet<>();
+        for (Marketplace.Theme item : themes) {
+            if ((item.extension != null) != extensions) continue;
+            // A manifest can list one extension twice, such as once per language: its port shows once, as the first.
+            String port = extensions ? Extensions.port(item.extension) : null;
+            if (port == null || ports.add(port)) found.add(item);
+        }
         List<Marketplace.Theme> listed = new ArrayList<>(found.size() + 1);
         if (!extensions && themesApply()) listed.add(Marketplace.GALAXY_V2);
         if (extensions) for (String id : Extensions.androidOnly()) listed.add(androidOnly(id));

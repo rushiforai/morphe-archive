@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 import java.util.Locale;
 
 /**
- * Seletor de temporada/base de dados histórica para novas carreiras no New Star Soccer 4.34.
+ * Seletor de temporada/base de dados histórica para novas carreiras no New Star Soccer 4.35.
  *
  * O APK já embute bases históricas completas em {@code assets/monkey/MyData/v2011..v2026},
  * mapeadas nativamente por {@code bb_GSApp.g_GSUpdateDatabaseFolder(String)} a partir do campo

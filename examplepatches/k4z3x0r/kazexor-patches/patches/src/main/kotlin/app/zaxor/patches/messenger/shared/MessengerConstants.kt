@@ -149,6 +149,8 @@ internal object MessengerFeatureId {
     const val HIDE_SUGGESTED_REPLIES = "hide_suggested_replies"
     const val HIDE_BUSINESS_SUGGESTIONS = "hide_business_suggestions"
     const val HIDE_GROWTH_PROMPTS = "hide_growth_prompts"
+    const val DISABLE_AUDIENCE_NETWORK = "disable_audience_network"
+    const val REMOVE_QUICKSNAP = "remove_quicksnap"
 
     // Inbox, Tabs & Declutter (28)
     const val HIDE_STORIES_TRAY = "hide_stories_tray"
@@ -227,6 +229,8 @@ internal object MessengerFeatureId {
     const val HIDE_CHAT_MENU_ITEMS = "hide_chat_menu_items"
     const val HIDE_PROFILE_MENU_ITEMS = "hide_profile_menu_items"
     const val MESSAGE_LOG_EXPORT = "message_log_export"
+    const val QUICK_REPLY_TEMPLATES = "quick_reply_templates"
+    const val CHAT_FOCUS_TIMER = "chat_focus_timer"
 
     // Appearance, Navigation & Themes (31)
     const val AMOLED_DARK_THEME = "amoled_dark_theme"

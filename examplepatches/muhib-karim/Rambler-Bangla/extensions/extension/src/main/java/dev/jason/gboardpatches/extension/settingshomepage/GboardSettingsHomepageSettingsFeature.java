@@ -12,13 +12,14 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 public final class GboardSettingsHomepageSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String FALLBACK_HEADER_BADGE = "Gboard";
+    private static final String FALLBACK_HEADER_BADGE = "Rambler Bangla";
     private static final String FALLBACK_ENTRY_TITLE = "Settings Style";
     private static final String FALLBACK_ENTRY_SUMMARY =
             "Choose whether Gboard settings use the new or legacy settings style.";
@@ -66,6 +67,22 @@ public final class GboardSettingsHomepageSettingsFeature
     @Override
     public String getEntrySummary() {
         return entrySummary;
+    }
+
+    @Override
+    public String getEntryBadge(Context context) {
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        if (prefs == null) {
+            return null;
+        }
+        String mode = GboardSettingsHomepageSettings.readMode(prefs);
+        if (GboardSettingsHomepageSettings.MODE_FORCE_NEW.equals(mode)) {
+            return labelNew;
+        }
+        if (GboardSettingsHomepageSettings.MODE_FORCE_LEGACY.equals(mode)) {
+            return labelLegacy;
+        }
+        return labelAuto;
     }
 
     @Override

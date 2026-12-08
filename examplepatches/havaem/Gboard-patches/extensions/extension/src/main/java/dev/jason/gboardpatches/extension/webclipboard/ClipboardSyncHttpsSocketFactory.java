@@ -1,8 +1,13 @@
 package dev.jason.gboardpatches.extension.webclipboard;
 
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Log;
+
 import java.io.ByteArrayInputStream;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 
 import javax.net.ssl.KeyManagerFactory;
@@ -11,6 +16,7 @@ import javax.net.ssl.SSLServerSocket;
 
 final class ClipboardSyncHttpsSocketFactory {
     private static final char[] KEYSTORE_PASSWORD = "changeit".toCharArray();
+    private static final String DEVICE_KEY_ALIAS = "gboard_web_clipboard_https";
     private static volatile SSLContext cachedSslContext;
 
     private ClipboardSyncHttpsSocketFactory() {
@@ -44,20 +50,48 @@ final class ClipboardSyncHttpsSocketFactory {
                 return current;
             }
 
-            KeyStore keyStore = KeyStore.getInstance("PKCS12");
-            try (ByteArrayInputStream input = new ByteArrayInputStream(decodeKeystore())) {
-                keyStore.load(input, KEYSTORE_PASSWORD);
-            }
-
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(
                     KeyManagerFactory.getDefaultAlgorithm());
-            keyManagerFactory.init(keyStore, KEYSTORE_PASSWORD);
+            try {
+                keyManagerFactory.init(deviceKeyStore(), null);
+            } catch (Throwable error) {
+                // The built-in key is the same in every APK; only used when Keystore fails.
+                try {
+                    Log.w("GboardWebClipboard", "Per-device HTTPS key unavailable", error);
+                } catch (Throwable ignored) {
+                    // android.util.Log is unavailable in local JVM unit tests.
+                }
+                KeyStore keyStore = KeyStore.getInstance("PKCS12");
+                try (ByteArrayInputStream input = new ByteArrayInputStream(decodeKeystore())) {
+                    keyStore.load(input, KEYSTORE_PASSWORD);
+                }
+                keyManagerFactory.init(keyStore, KEYSTORE_PASSWORD);
+            }
 
             SSLContext sslContext = SSLContext.getInstance("TLS");
             sslContext.init(keyManagerFactory.getKeyManagers(), null, null);
             cachedSslContext = sslContext;
             return sslContext;
         }
+    }
+
+    /** A key made once on this phone; its private part never leaves Android Keystore. */
+    private static KeyStore deviceKeyStore() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (!keyStore.containsAlias(DEVICE_KEY_ALIAS)) {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
+            generator.initialize(new KeyGenParameterSpec.Builder(
+                    DEVICE_KEY_ALIAS, KeyProperties.PURPOSE_SIGN)
+                    .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256,
+                            KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+                    .setCertificateSubject(
+                            new javax.security.auth.x500.X500Principal("CN=Gboard Web Clipboard"))
+                    .build());
+            generator.generateKeyPair();
+        }
+        return keyStore;
     }
 
     private static byte[] decodeKeystore() throws Exception {

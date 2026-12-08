@@ -71,9 +71,10 @@ public final class LocketAppLock {
 
     private static WeakReference<Activity> shieldedActivityRef = new WeakReference<>(null);
     private static WeakReference<View> shieldViewRef = new WeakReference<>(null);
+    private static final java.util.WeakHashMap<View, Integer> SAVED_A11Y_IMPORTANCE = new java.util.WeakHashMap<>();
     private static CancellationSignal activeCancelSignal;
-    private static Object activeBackInvokedCallback;
-    private static WeakReference<Activity> backCallbackActivityRef = new WeakReference<>(null);
+    private static final java.util.Map<Activity, Object> BACK_INVOKED_CALLBACKS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     private LocketAppLock() {
     }
@@ -264,8 +265,13 @@ public final class LocketAppLock {
         long now = SystemClock.elapsedRealtime();
         int timeoutSec = getTimeoutSec();
         boolean shouldLock = false;
+        boolean alreadyLocked = false;
         boolean chatOnly = false;
         synchronized (LOCK) {
+            if (appLocked || chatLocked) {
+                alreadyLocked = true;
+                chatOnly = chatLocked && !appLocked;
+            }
             if (isAppScopeEnabled()) {
                 if (shouldRequireAppUnlock(appUnlockedThisSession, backgroundedAtRealtimeMs, now, timeoutSec)) {
                     appLocked = true;
@@ -283,6 +289,28 @@ public final class LocketAppLock {
         if (shouldLock) {
             final boolean isChatOnly = chatOnly;
             postMain(() -> showShieldAndPromptOnUi(activity, isChatOnly));
+        } else if (alreadyLocked) {
+            final boolean isChatOnly = chatOnly;
+            postMain(() -> attachRecentsShieldOnUi(activity, isChatOnly));
+        }
+    }
+
+    /** Split-screen & rotation guard: unconditionally re-attaches opaque shield on start whenever already locked. */
+    public static void onActivityStarted(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        if (!isFeatureActive() || !isDeviceSecure(activity)) {
+            return;
+        }
+        boolean lockedNow;
+        boolean chatOnly;
+        synchronized (LOCK) {
+            lockedNow = appLocked || chatLocked;
+            chatOnly = chatLocked && !appLocked;
+        }
+        if (lockedNow) {
+            postMain(() -> attachRecentsShieldOnUi(activity, chatOnly));
         }
     }
 
@@ -356,6 +384,7 @@ public final class LocketAppLock {
 
     /** Called by {@link LocketLifecycle} when {@code MainActivity} is destroyed. */
     public static void onActivityDestroyed(Activity activity) {
+        unregisterPredictiveBackGuard(activity);
         cancelActivePrompt();
         clearPendingCancelShieldDropOnUi();
         synchronized (LOCK) {
@@ -473,7 +502,7 @@ public final class LocketAppLock {
 
     private static boolean isFeatureActive() {
         return LocketPatchesSettings.isApplied(LocketPatchFeature.APP_CHAT_LOCK)
-                && LocketPatchesSettings.isActive(LocketPatchFeature.APP_CHAT_LOCK);
+                && LocketPatchesSettings.isEnabled(LocketPatchFeature.APP_CHAT_LOCK);
     }
 
     private static boolean isAppScopeEnabled() {
@@ -558,16 +587,22 @@ public final class LocketAppLock {
     }
 
     private static void ensureShieldAttachedOnUi(Activity activity, boolean chatOnly) {
-        ViewGroup content = activity.findViewById(android.R.id.content);
-        if (content == null) {
+        app.zaxor.aurora.AuroraComponents.dismissAllForActivity(activity);
+        Window window = activity.getWindow();
+        ViewGroup hostRoot = window != null && window.getDecorView() instanceof ViewGroup
+                ? (ViewGroup) window.getDecorView()
+                : (ViewGroup) activity.findViewById(android.R.id.content);
+        if (hostRoot == null) {
             return;
         }
-        View existing = content.findViewById(SHIELD_VIEW_ID);
+        View existing = hostRoot.findViewById(SHIELD_VIEW_ID);
         if (existing != null) {
             updateShieldCopy(existing, chatOnly);
             existing.setVisibility(View.VISIBLE);
             existing.bringToFront();
             existing.requestLayout();
+            hideUnderlyingAccessibilityOnUi(hostRoot, existing);
+            registerPredictiveBackGuard(activity);
             synchronized (LOCK) {
                 shieldedActivityRef = new WeakReference<>(activity);
                 shieldViewRef = new WeakReference<>(existing);
@@ -576,12 +611,32 @@ public final class LocketAppLock {
         }
 
         LocketTheme theme = new LocketTheme(activity);
-        FrameLayout shield = new FrameLayout(activity);
+        FrameLayout shield = new FrameLayout(activity) {
+            @Override
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                    if (event.getAction() == KeyEvent.ACTION_UP) {
+                        boolean isChatOnly;
+                        synchronized (LOCK) {
+                            isChatOnly = chatLocked && !appLocked;
+                        }
+                        if (isChatOnly) {
+                            onChatLockCancelledOnUi(activity);
+                        } else if (!activity.isFinishing() && !activity.isDestroyed()) {
+                            activity.moveTaskToBack(true);
+                        }
+                    }
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            }
+        };
         shield.setId(SHIELD_VIEW_ID);
         shield.setBackgroundColor(LocketTheme.COLOR_SHEET_BG);
         shield.setClickable(true);
         shield.setFocusable(true);
         shield.setFocusableInTouchMode(true);
+        shield.setElevation(100f);
         shield.setOnKeyListener((v, keyCode, event) -> {
             if (keyCode == KeyEvent.KEYCODE_BACK && event != null && event.getAction() == KeyEvent.ACTION_UP) {
                 boolean isChatOnly;
@@ -683,8 +738,9 @@ public final class LocketAppLock {
         shield.addView(center);
         updateShieldCopy(shield, chatOnly);
 
-        content.addView(shield, new FrameLayout.LayoutParams(
+        hostRoot.addView(shield, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        hideUnderlyingAccessibilityOnUi(hostRoot, shield);
         shield.requestFocus();
         registerPredictiveBackGuard(activity);
         synchronized (LOCK) {
@@ -693,32 +749,80 @@ public final class LocketAppLock {
         }
     }
 
+    private static void hideUnderlyingAccessibilityOnUi(ViewGroup parent, View shield) {
+        if (parent == null) {
+            return;
+        }
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child == null || child == shield || child.getId() == SHIELD_VIEW_ID) {
+                continue;
+            }
+            synchronized (SAVED_A11Y_IMPORTANCE) {
+                if (!SAVED_A11Y_IMPORTANCE.containsKey(child)) {
+                    SAVED_A11Y_IMPORTANCE.put(child, Integer.valueOf(child.getImportantForAccessibility()));
+                }
+            }
+            child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+    }
+
+    private static void restoreUnderlyingAccessibilityOnUi(ViewGroup parent) {
+        if (parent == null) {
+            return;
+        }
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            Integer prev;
+            synchronized (SAVED_A11Y_IMPORTANCE) {
+                prev = SAVED_A11Y_IMPORTANCE.remove(child);
+            }
+            if (prev != null) {
+                child.setImportantForAccessibility(prev.intValue());
+            }
+        }
+    }
+
     private static void registerPredictiveBackGuard(final Activity activity) {
         if (Build.VERSION.SDK_INT < 33 || activity == null) {
             return;
         }
-        unregisterPredictiveBackGuard();
+        if (BACK_INVOKED_CALLBACKS.containsKey(activity)) {
+            return;
+        }
         try {
             Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
             Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
             if (dispatcher == null) {
                 return;
             }
+            final WeakReference<Activity> hostRef = new WeakReference<>(activity);
             Object callback = java.lang.reflect.Proxy.newProxyInstance(
                     cbClass.getClassLoader(),
                     new Class<?>[]{cbClass},
                     (proxy, method, args) -> {
-                        if ("onBackInvoked".equals(method.getName())) {
-                            boolean isChatOnly;
-                            synchronized (LOCK) {
-                                isChatOnly = chatLocked && !appLocked;
+                        String name = method.getName();
+                        if ("onBackInvoked".equals(name)) {
+                            Activity act = hostRef.get();
+                            if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                                boolean isChatOnly;
+                                synchronized (LOCK) {
+                                    isChatOnly = chatLocked && !appLocked;
+                                }
+                                if (isChatOnly) {
+                                    onChatLockCancelledOnUi(act);
+                                } else {
+                                    act.moveTaskToBack(true);
+                                }
                             }
-                            if (isChatOnly) {
-                                onChatLockCancelledOnUi(activity);
-                            } else if (!activity.isFinishing() && !activity.isDestroyed()) {
-                                activity.moveTaskToBack(true);
-                            }
+                            return null;
                         }
+                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                        if ("toString".equals(name)) return "LocketAppLockBackGuard";
                         return null;
                     }
             );
@@ -726,23 +830,22 @@ public final class LocketAppLock {
                     .getMethod("registerOnBackInvokedCallback", int.class, cbClass);
             // PRIORITY_OVERLAY (1000000) prevents API 33-35 predictive back from dismissing lock shield.
             reg.invoke(dispatcher, 1000000, callback);
-            activeBackInvokedCallback = callback;
-            backCallbackActivityRef = new WeakReference<>(activity);
+            BACK_INVOKED_CALLBACKS.put(activity, callback);
         } catch (Throwable ignored) {
         }
     }
 
-    private static void unregisterPredictiveBackGuard() {
-        Object cb = activeBackInvokedCallback;
-        Activity act = backCallbackActivityRef.get();
-        activeBackInvokedCallback = null;
-        backCallbackActivityRef = new WeakReference<>(null);
-        if (cb == null || act == null || Build.VERSION.SDK_INT < 33) {
+    private static void unregisterPredictiveBackGuard(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
+        if (cb == null) {
             return;
         }
         try {
             Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(act);
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
             if (dispatcher != null) {
                 java.lang.reflect.Method unreg = dispatcher.getClass()
                         .getMethod("unregisterOnBackInvokedCallback", cbClass);
@@ -785,17 +888,38 @@ public final class LocketAppLock {
             clearFlag = addedFlagSecure;
             addedFlagSecure = false;
         }
-        unregisterPredictiveBackGuard();
+        unregisterPredictiveBackGuard(host);
+        ViewGroup removedParent = null;
         if (view != null && view.getParent() instanceof ViewGroup) {
-            ((ViewGroup) view.getParent()).removeView(view);
+            removedParent = (ViewGroup) view.getParent();
+            removedParent.removeView(view);
         } else if (host != null && !host.isDestroyed()) {
+            Window w = host.getWindow();
+            ViewGroup decor = w != null && w.getDecorView() instanceof ViewGroup
+                    ? (ViewGroup) w.getDecorView() : null;
+            if (decor != null) {
+                View found = decor.findViewById(SHIELD_VIEW_ID);
+                if (found != null) {
+                    decor.removeView(found);
+                    removedParent = decor;
+                }
+            }
             ViewGroup content = host.findViewById(android.R.id.content);
             if (content != null) {
                 View found = content.findViewById(SHIELD_VIEW_ID);
                 if (found != null) {
                     content.removeView(found);
+                    if (removedParent == null) {
+                        removedParent = content;
+                    }
                 }
             }
+        }
+        if (removedParent != null) {
+            restoreUnderlyingAccessibilityOnUi(removedParent);
+        } else if (host != null && !host.isDestroyed() && host.getWindow() != null
+                && host.getWindow().getDecorView() instanceof ViewGroup) {
+            restoreUnderlyingAccessibilityOnUi((ViewGroup) host.getWindow().getDecorView());
         }
         if (clearFlag && host != null && !host.isDestroyed() && !LocketPanicShield.isShieldActive()) {
             try {
@@ -839,7 +963,13 @@ public final class LocketAppLock {
         }
         Intent intent = km.createConfirmDeviceCredentialIntent(title, subtitle);
         if (intent == null) {
-            onUnlockSucceededOnUi(activity, chatOnly);
+            // Fail closed when device is secured but OEM/profile returned null credential intent.
+            synchronized (LOCK) {
+                promptInFlight = false;
+            }
+            if (chatOnly) {
+                onChatLockCancelledOnUi(activity);
+            }
             return;
         }
         LocketResultActivity.launch(activity, intent, (resultCode, data) -> postMain(() -> {
@@ -869,7 +999,10 @@ public final class LocketAppLock {
         }
         Intent intent = km.createConfirmDeviceCredentialIntent(title, subtitle);
         if (intent == null) {
-            onAuthorized.run();
+            // Fail closed when device is secured but OEM/profile returned null credential intent.
+            if (onDenied != null) {
+                onDenied.run();
+            }
             return;
         }
         LocketResultActivity.launch(activity, intent, (resultCode, data) -> postMain(() -> {
@@ -1053,7 +1186,6 @@ public final class LocketAppLock {
                 if (Build.VERSION.SDK_INT >= 30) {
                     builder.setAllowedAuthenticators(
                             BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                    | BiometricManager.Authenticators.BIOMETRIC_WEAK
                                     | BiometricManager.Authenticators.DEVICE_CREDENTIAL
                     );
                 } else if (Build.VERSION.SDK_INT >= 29) {
@@ -1073,8 +1205,16 @@ public final class LocketAppLock {
 
                 BiometricPrompt prompt = builder.build();
                 CancellationSignal cancelSignal = new CancellationSignal();
+                CancellationSignal prior;
                 synchronized (LOCK) {
+                    prior = activeCancelSignal;
                     activeCancelSignal = cancelSignal;
+                }
+                if (prior != null) {
+                    try {
+                        prior.cancel();
+                    } catch (RuntimeException ignored) {
+                    }
                 }
                 prompt.authenticate(
                         cancelSignal,
@@ -1082,13 +1222,24 @@ public final class LocketAppLock {
                         new BiometricPrompt.AuthenticationCallback() {
                             @Override
                             public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                                postMain(() -> onUnlockSucceededOnUi(activity, chatOnly));
+                                postMain(() -> {
+                                    synchronized (LOCK) {
+                                        if (activeCancelSignal != cancelSignal) {
+                                            return;
+                                        }
+                                        activeCancelSignal = null;
+                                    }
+                                    onUnlockSucceededOnUi(activity, chatOnly);
+                                });
                             }
 
                             @Override
                             public void onAuthenticationError(int errorCode, CharSequence errString) {
                                 postMain(() -> {
                                     synchronized (LOCK) {
+                                        if (activeCancelSignal != cancelSignal) {
+                                            return;
+                                        }
                                         promptInFlight = false;
                                         activeCancelSignal = null;
                                     }
@@ -1145,7 +1296,6 @@ public final class LocketAppLock {
                 if (Build.VERSION.SDK_INT >= 30) {
                     builder.setAllowedAuthenticators(
                             BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                    | BiometricManager.Authenticators.BIOMETRIC_WEAK
                                     | BiometricManager.Authenticators.DEVICE_CREDENTIAL
                     );
                 } else if (Build.VERSION.SDK_INT >= 29) {

@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val UI_TWEAKS = "Lapp/zaxor/extension/maps/MapsMapUiTweaks;"
@@ -53,54 +54,93 @@ val disableVideoAutoplayPatch = bytecodePatch(
         val prefKey = resolvePrefKey("video_autoplay_preference")
         val optInKey = resolvePrefKey("allow_video_autoplay_opt_in")
 
-        val matches = mutableListOf<Pair<String, Method>>()
+        // Supports single-method resolver (26.44/26.47) AND split 2-method resolver (26.49+: M() -> L(account))
+        data class ResolvedAutoplay(val ownerType: String, val syncMethod: Method, val optInMethod: Method)
+
+        val singleMatches = mutableListOf<ResolvedAutoplay>()
+        val splitMatches = mutableListOf<ResolvedAutoplay>()
         classDefForEach { cls ->
             if (ownExtensionClass(cls.type) || cls.type == prefKey.definingClass) return@classDefForEach
             for (m in cls.methods) {
                 if (m.name == "<clinit>" || m.parameterTypes.isNotEmpty() || !m.returnType.startsWith("L")) continue
                 val ins = m.implementation?.instructions?.toList() ?: continue
                 val readsPref = ins.any { it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() == prefKey.toString() }
+                if (!readsPref) continue
                 val readsOptIn = ins.any { it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() == optInKey.toString() }
-                if (readsPref && readsOptIn) matches += cls.type to m
+                if (readsOptIn) {
+                    singleMatches += ResolvedAutoplay(cls.type, m, m)
+                } else {
+                    val helperCalls = ins.mapNotNull { i ->
+                        val ref = (i as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+                        if (ref.definingClass == cls.type && ref.returnType == m.returnType && ref.parameterTypes.size == 1) {
+                            cls.methods.singleOrNull { hm ->
+                                hm.name == ref.name && hm.returnType == ref.returnType &&
+                                    hm.parameterTypes.map(CharSequence::toString) == ref.parameterTypes.map(CharSequence::toString) &&
+                                    hm.implementation?.instructions?.any { hi ->
+                                        hi.opcode == Opcode.SGET_OBJECT &&
+                                            (hi as ReferenceInstruction).reference.toString() == optInKey.toString()
+                                    } == true
+                            }
+                        } else null
+                    }.distinctBy { "${it.name}:${it.parameterTypes}" }
+                    if (helperCalls.size == 1) {
+                        splitMatches += ResolvedAutoplay(cls.type, m, helperCalls.single())
+                    }
+                }
             }
         }
-        val (ownerType, target) = matches.singleOrNull()
-            ?: throw PatchException("Disable video autoplay: expected 1 autoplay resolver, found ${matches.size}")
+        val resolved = singleMatches.singleOrNull()
+            ?: splitMatches.singleOrNull()
+            ?: throw PatchException("Disable video autoplay: expected 1 autoplay resolver, found single=${singleMatches.size} split=${splitMatches.size}")
 
-        val mut = mutableClassDefBy(ownerType).methods.single {
-            it.name == target.name && it.parameterTypes.isEmpty() && it.returnType == target.returnType
+        val mutClass = mutableClassDefBy(resolved.ownerType)
+        val mutSync = mutClass.methods.single {
+            it.name == resolved.syncMethod.name && it.parameterTypes.isEmpty() && it.returnType == resolved.syncMethod.returnType
         }
-        val code = mut.implementation!!.instructions.toList()
-        val falseIdx = code.indexOfFirst {
+        val mutOptIn = mutClass.methods.single {
+            it.name == resolved.optInMethod.name &&
+                it.parameterTypes.map(CharSequence::toString) == resolved.optInMethod.parameterTypes.map(CharSequence::toString) &&
+                it.returnType == resolved.optInMethod.returnType
+        }
+        val optInCode = mutOptIn.implementation!!.instructions.toList()
+        val falseIdx = optInCode.indexOfFirst {
             it.opcode == Opcode.SGET_OBJECT &&
                 (it as ReferenceInstruction).reference.toString() == "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
         }
-        if (falseIdx < 0) throw PatchException("Disable video autoplay: Boolean.FALSE anchor not found in $ownerType->${target.name}")
-        val offEnumIdx = (falseIdx + 1 until minOf(code.size, falseIdx + 8)).firstOrNull { idx ->
-            code[idx].opcode == Opcode.SGET_OBJECT &&
-                ((code[idx] as ReferenceInstruction).reference as? FieldReference)?.type == mut.returnType
-        } ?: throw PatchException("Disable video autoplay: OFF enum constant not found in $ownerType->${target.name}")
-        val hasExpectedBranch = (falseIdx + 1 until offEnumIdx).any { code[it].opcode == Opcode.IF_EQZ }
+        if (falseIdx < 0) throw PatchException("Disable video autoplay: Boolean.FALSE anchor not found in ${resolved.ownerType}->${mutOptIn.name}")
+        val offEnumIdx = (falseIdx + 1 until minOf(optInCode.size, falseIdx + 8)).firstOrNull { idx ->
+            optInCode[idx].opcode == Opcode.SGET_OBJECT &&
+                ((optInCode[idx] as ReferenceInstruction).reference as? FieldReference)?.type == mutSync.returnType
+        } ?: throw PatchException("Disable video autoplay: OFF enum constant not found in ${resolved.ownerType}->${mutOptIn.name}")
+        val hasExpectedBranch = (falseIdx + 1 until offEnumIdx).any { optInCode[it].opcode == Opcode.IF_EQZ }
         if (!hasExpectedBranch) {
-            throw PatchException("Disable video autoplay: expected IF_EQZ between Boolean.FALSE and OFF enum in $ownerType->${target.name}")
+            throw PatchException("Disable video autoplay: expected IF_EQZ between Boolean.FALSE and OFF enum in ${resolved.ownerType}->${mutOptIn.name}")
         }
-        val offEnum = (code[offEnumIdx] as ReferenceInstruction).reference as FieldReference
+        val offEnum = (optInCode[offEnumIdx] as ReferenceInstruction).reference as FieldReference
 
-        if (mut.implementation!!.registerCount - 1 < 1) {
-            throw PatchException("Disable video autoplay: insufficient local registers in $ownerType->${target.name}")
+        fun hookReturnOff(m: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+            val paramSlots = 1 + m.parameterTypes.sumOf { s -> if (s.toString() == "J" || s.toString() == "D") 2 else 1 }
+            if (m.implementation!!.registerCount - paramSlots < 1) {
+                throw PatchException("Disable video autoplay: insufficient local registers in ${resolved.ownerType}->${m.name}")
+            }
+            val first = m.implementation!!.instructions.first()
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $UI_TWEAKS->shouldDisableVideoAutoplay()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_stock_autoplay
+                    sget-object v0, ${offEnum.definingClass}->${offEnum.name}:${offEnum.type}
+                    return-object v0
+                """.trimIndent(),
+                ExternalLabel("zaxor_stock_autoplay", first),
+            )
         }
-        val first = code.first()
-        mut.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $UI_TWEAKS->shouldDisableVideoAutoplay()Z
-                move-result v0
-                if-eqz v0, :zaxor_stock_autoplay
-                sget-object v0, ${offEnum.definingClass}->${offEnum.name}:${offEnum.type}
-                return-object v0
-            """.trimIndent(),
-            ExternalLabel("zaxor_stock_autoplay", first),
-        )
+
+        hookReturnOff(mutSync)
+        if (mutOptIn !== mutSync) {
+            hookReturnOff(mutOptIn)
+        }
 
         markZaxorPatched("disableVideoAutoplayPatched")
     }

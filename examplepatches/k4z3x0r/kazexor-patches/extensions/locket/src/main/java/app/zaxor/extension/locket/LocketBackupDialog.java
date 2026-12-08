@@ -180,6 +180,18 @@ final class LocketBackupDialog extends Dialog {
                 LocketTheme.COLOR_WHITE,
                 this::copyBackupToClipboard
         );
+        if (LocketZaxorArchive.isFeatureActive()) {
+            ui.addActionRow(
+                    exportCard,
+                    "ic_shield_locked",
+                    LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT,
+                    LocketI18n.tr("Xuất gói mã hóa All-in-One (.zaxor)", "Export Encrypted .zaxor Archive"),
+                    LocketI18n.tr("Gói AES-256-GCM gồm Cài đặt + LUT .cube + Font .ttf để chuyển máy", "AES-256-GCM archive bundling Settings + .cube LUT + .ttf Font"),
+                    LocketTheme.COLOR_WHITE,
+                    this::exportEncryptedZaxorArchive
+            );
+        }
         ui.addSection(content, LocketI18n.tr("XUẤT CÀI ĐẶT", "EXPORT SETTINGS"), exportCard);
 
         // 2. Import section
@@ -204,6 +216,18 @@ final class LocketBackupDialog extends Dialog {
                 LocketTheme.COLOR_WHITE,
                 this::importFromClipboard
         );
+        if (LocketZaxorArchive.isFeatureActive()) {
+            ui.addActionRow(
+                    importCard,
+                    "ic_shield_locked",
+                    LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT,
+                    LocketI18n.tr("Khôi phục gói mã hóa (.zaxor)", "Restore Encrypted .zaxor Archive"),
+                    LocketI18n.tr("Giải mã AES-256-GCM và khôi phục trọn bộ Cài đặt + LUT + Font", "Decrypt AES-256-GCM archive and restore Settings + LUT + Font"),
+                    LocketTheme.COLOR_WHITE,
+                    this::importEncryptedZaxorArchive
+            );
+        }
         ui.addSection(content, LocketI18n.tr("NHẬP CÀI ĐẶT", "IMPORT SETTINGS"), importCard);
 
         scroll.addView(content);
@@ -498,6 +522,216 @@ final class LocketBackupDialog extends Dialog {
 
     private void toast(String message) {
         Toast.makeText(hostActivity, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private interface PassphraseConsumer {
+        void onPassphrase(char[] passChars);
+    }
+
+    private void promptPassphrase(String title, boolean requireConfirm, PassphraseConsumer onOk) {
+        LinearLayout box = new LinearLayout(hostActivity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = theme.dp(16);
+        box.setPadding(pad, theme.dp(8), pad, 0);
+
+        final android.widget.EditText input = new android.widget.EditText(hostActivity);
+        input.setHint(LocketI18n.tr("Nhập mật khẩu tối thiểu 8 ký tự", "Enter passphrase (min 8 chars)"));
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(input);
+
+        final android.widget.EditText confirmInput;
+        if (requireConfirm) {
+            confirmInput = new android.widget.EditText(hostActivity);
+            confirmInput.setHint(LocketI18n.tr("Nhập lại mật khẩu để xác nhận", "Re-enter passphrase to confirm"));
+            confirmInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            box.addView(confirmInput);
+        } else {
+            confirmInput = null;
+        }
+
+        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(title)
+                .setView(box)
+                .setPositiveButton(LocketI18n.tr("Xác nhận", "Confirm"), (d, w) -> {
+                    android.text.Editable ed = input.getText();
+                    char[] pass = new char[ed.length()];
+                    ed.getChars(0, ed.length(), pass, 0);
+                    ed.clear();
+                    int s = 0, e = pass.length;
+                    while (s < e && pass[s] <= ' ') s++;
+                    while (e > s && pass[e - 1] <= ' ') e--;
+                    if ((e - s) < LocketZaxorArchive.MIN_PASSPHRASE_LENGTH) {
+                        java.util.Arrays.fill(pass, '\0');
+                        toast(LocketI18n.tr("Mật khẩu phải từ 8 ký tự trở lên", "Passphrase must be >= 8 chars"));
+                        return;
+                    }
+                    if (confirmInput != null) {
+                        android.text.Editable ced = confirmInput.getText();
+                        char[] conf = new char[ced.length()];
+                        ced.getChars(0, ced.length(), conf, 0);
+                        ced.clear();
+                        boolean match = java.util.Arrays.equals(pass, conf);
+                        java.util.Arrays.fill(conf, '\0');
+                        if (!match) {
+                            java.util.Arrays.fill(pass, '\0');
+                            toast(LocketI18n.tr("Mật khẩu xác nhận không khớp", "Passphrases do not match"));
+                            return;
+                        }
+                    }
+                    onOk.onPassphrase(pass);
+                })
+                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
+                .show();
+    }
+
+    private void exportEncryptedZaxorArchive() {
+        final boolean withVault = includeUnsentVault;
+        runWithOptionalVaultAuth(withVault, () -> promptPassphrase(
+                LocketI18n.tr("Đặt mật khẩu mã hóa .zaxor", "Set .zaxor Encryption Passphrase"),
+                true,
+                passChars -> {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/octet-stream");
+                    intent.putExtra(Intent.EXTRA_TITLE, "locket-x0r-backup.zaxor");
+                    LocketResultActivity.launch(hostActivity, intent, (code, data) -> {
+                        if (code != Activity.RESULT_OK || data == null || data.getData() == null) {
+                            java.util.Arrays.fill(passChars, '\0');
+                            return;
+                        }
+                        final Uri uri = data.getData();
+                        // Open SAF OutputStream synchronously before LocketResultActivity finishes (Android 15 safe).
+                        final OutputStream openedOut;
+                        try {
+                            openedOut = openOutputStreamCompat(uri);
+                        } catch (Throwable t) {
+                            java.util.Arrays.fill(passChars, '\0');
+                            postToast(LocketI18n.tr("Lỗi mở tệp .zaxor: " + t.getMessage(), "Failed opening .zaxor: " + t.getMessage()));
+                            return;
+                        }
+                        if (openedOut == null) {
+                            java.util.Arrays.fill(passChars, '\0');
+                            postToast(LocketI18n.tr("Không thể mở tệp để ghi .zaxor", "Could not open .zaxor for writing"));
+                            return;
+                        }
+                        IO_EXECUTOR.execute(() -> {
+                            try (OutputStream out = openedOut) {
+                                byte[] encrypted = LocketZaxorArchive.exportEncryptedArchive(hostActivity, passChars, withVault);
+                                out.write(encrypted);
+                                out.flush();
+                                postToast(LocketI18n.tr(
+                                        "Đã xuất gói mã hóa .zaxor (" + (encrypted.length / 1024) + " KB)!",
+                                        "Exported encrypted .zaxor archive (" + (encrypted.length / 1024) + " KB)!"));
+                            } catch (Throwable t) {
+                                postToast(LocketI18n.tr(
+                                        "Lỗi xuất .zaxor: " + t.getMessage(), "Archive export failed: " + t.getMessage()));
+                            } finally {
+                                java.util.Arrays.fill(passChars, '\0');
+                            }
+                        });
+                    });
+                }));
+    }
+
+    private void importEncryptedZaxorArchive() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        LocketResultActivity.launch(hostActivity, intent, (code, data) -> {
+            if (code != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            final Uri uri = data.getData();
+            // Open SAF InputStream synchronously before LocketResultActivity finishes (Android 15 safe).
+            final InputStream openedIn;
+            try {
+                openedIn = hostActivity.getContentResolver().openInputStream(uri);
+            } catch (Throwable t) {
+                postToast(LocketI18n.tr("Không đọc được tệp .zaxor: " + t.getMessage(), "Cannot read .zaxor: " + t.getMessage()));
+                return;
+            }
+            if (openedIn == null) {
+                postToast(LocketI18n.tr("Không đọc được tệp .zaxor", "Cannot read .zaxor"));
+                return;
+            }
+            IO_EXECUTOR.execute(() -> {
+                final byte[] encryptedBytes;
+                try (InputStream in = openedIn) {
+                    final int maxBytes = 16 * 1024 * 1024;
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream(8192);
+                    byte[] buf = new byte[16384];
+                    int n;
+                    int total = 0;
+                    while ((n = in.read(buf)) > 0) {
+                        total += n;
+                        if (total > maxBytes) {
+                            throw new IOException("Archive exceeds 16 MB limit");
+                        }
+                        baos.write(buf, 0, n);
+                    }
+                    encryptedBytes = baos.toByteArray();
+                } catch (Throwable t) {
+                    postToast(LocketI18n.tr("Lỗi đọc .zaxor: " + t.getMessage(), "Failed reading .zaxor: " + t.getMessage()));
+                    return;
+                }
+                runOnUiSafe(() -> promptPassphrase(
+                        LocketI18n.tr("Nhập mật khẩu giải mã .zaxor", "Enter .zaxor Passphrase"),
+                        false,
+                        passChars -> IO_EXECUTOR.execute(() -> {
+                            try {
+                                final LocketZaxorArchive.DecryptedArchive archive =
+                                        LocketZaxorArchive.decryptAndParseArchive(encryptedBytes, passChars);
+                                runOnUiSafe(() -> confirmAndApplyZaxorArchive(archive));
+                            } catch (Throwable t) {
+                                postToast(LocketI18n.tr(
+                                        "Sai mật khẩu hoặc tệp hỏng: " + t.getMessage(),
+                                        "Wrong passphrase or invalid archive: " + t.getMessage()));
+                            } finally {
+                                java.util.Arrays.fill(passChars, '\0');
+                            }
+                        })));
+            });
+        });
+    }
+
+    private void confirmAndApplyZaxorArchive(LocketZaxorArchive.DecryptedArchive archive) {
+        StringBuilder msg = new StringBuilder();
+        msg.append(archive.plan.summaryLine());
+        msg.append("\n• 3D LUT (.cube): ").append(archive.hasCustomLut() ? "✓" : "—");
+        msg.append("\n• Font (.ttf/.otf): ").append(archive.hasCustomFont() ? "✓" : "—");
+        msg.append(LocketI18n.tr(
+                "\n\nCác cài đặt, LUT và font hiện tại sẽ được thay thế.",
+                "\n\nCurrent Locket Patches settings, LUT, and custom font will be replaced."));
+        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(LocketI18n.tr("Khôi phục gói mã hóa .zaxor?", "Restore encrypted .zaxor archive?"))
+                .setMessage(msg.toString())
+                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
+                .setPositiveButton(LocketI18n.tr("Khôi phục", "Restore"), (d, which) ->
+                        LocketAppLock.authenticateAction(
+                                hostActivity,
+                                LocketI18n.tr("Xác thực khôi phục gói .zaxor", "Authenticate .zaxor restore"),
+                                LocketI18n.tr("Xác nhận danh tính trước khi ghi đè cài đặt hiện tại",
+                                        "Verify identity before overwriting current settings"),
+                                () -> IO_EXECUTOR.execute(() -> {
+                                    try {
+                                        LocketZaxorArchive.RestoreResult res =
+                                                LocketZaxorArchive.applyDecryptedArchive(hostActivity, archive);
+                                        runOnUiSafe(() -> {
+                                            toast(LocketI18n.tr(
+                                                    "Đã khôi phục gói .zaxor (LUT=" + res.restoredCustomLut + ", Font=" + res.restoredCustomFont + ")!",
+                                                    "Restored .zaxor archive (LUT=" + res.restoredCustomLut + ", Font=" + res.restoredCustomFont + ")!"));
+                                            if (isShowing()) {
+                                                dismiss();
+                                            }
+                                            if (onRestored != null) {
+                                                onRestored.run();
+                                            }
+                                        });
+                                    } catch (Throwable t) {
+                                        postToast(LocketI18n.tr("Khôi phục .zaxor thất bại: " + t.getMessage(),
+                                                ".zaxor restore failed: " + t.getMessage()));
+                                    }
+                                })
+                        ))
+                .show();
     }
 
     @SuppressWarnings("deprecation")

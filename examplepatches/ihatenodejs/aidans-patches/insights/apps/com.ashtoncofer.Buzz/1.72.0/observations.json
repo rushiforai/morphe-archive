@@ -1,0 +1,139 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "attribution",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 75,
+            "start": 73
+          },
+          "note": "Documentation describes Adjust mobile attribution and deep-link campaign measurement.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-ashtoncofer-buzz-1.72.0-001",
+      "implementationId": "adjust",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "c418639fdae431141f55bb5df6e8099dd332ff3b78a7abe2056b7814753e4f50",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "identifiers",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 79,
+            "start": 77
+          },
+          "note": "Documentation describes Google Advertising ID collection and ad-tracking preference use.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-ashtoncofer-buzz-1.72.0-002",
+      "implementationId": "google-advertising-id",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "6b95edbbcab9e6ef15b5c390ce52df409ddfb20e71bbe5408c170b4f8367d767",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 83,
+            "start": 81
+          },
+          "note": "Documentation describes Sentry crash reporting, ANRs, breadcrumbs and performance traces.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "001f646032f7404223961c7f099232dd6417ab24",
+          "kind": "documented-source",
+          "lines": {
+            "end": 9,
+            "start": 9
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/fizz/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-ashtoncofer-buzz-1.72.0-003",
+      "implementationId": "sentry",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T16:09:00.354Z",
+      "scopeFingerprint": "abe2e6d15f363a735b3e5de906713a11b60eab2298f52f927095702e88fb9be5",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.ashtoncofer.Buzz",
+  "schemaVersion": 1,
+  "versionCode": 465123,
+  "versionName": "1.72.0"
+}

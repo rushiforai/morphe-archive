@@ -1,0 +1,211 @@
+package app.morphe.patches.music.privacy
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.music.settings.PATCHLAB_MUSIC_PREFS_DESCRIPTOR
+import app.morphe.patches.music.settings.patchLabMusicSettingsPatch
+import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructions
+import app.morphe.util.addInstructionsWithLabels
+import app.morphe.util.getReference
+import app.morphe.util.indexOfFirstInstructionOrThrow
+import app.morphe.util.indexOfFirstStringInstructionOrThrow
+import app.morphe.util.requireLocalRegisters
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private const val FIREBASE_ANALYTICS_DESCRIPTOR = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
+private val AD_TELEMETRY_PERMISSIONS = setOf(
+    "com.google.android.gms.permission.AD_ID",
+    "com.google.android.gms.permission.AD_ID_NOTIFICATION",
+    "android.permission.ACCESS_ADSERVICES_AD_ID",
+    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+)
+
+internal object MusicFirebaseCollectionToggleFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf("country_code"),
+    filters = listOf(
+        methodCall(definingClass = "Ljava/lang/Integer;", name = "intValue"),
+        methodCall(definingClass = FIREBASE_ANALYTICS_DESCRIPTOR, name = "a"),
+    ),
+)
+
+internal object MusicLogSamplerTriggerFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/youtube/logging/sampling/LogSamplerImpl;",
+    name = "c",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+)
+
+internal object MusicCopyLinkClipboardFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("clipboard", "text/plain"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+    ),
+)
+
+internal object MusicShareSubjectIntentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Landroid/content/Intent;",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Landroid/net/Uri;",
+    ),
+    strings = listOf("android.intent.extra.SUBJECT", "android.intent.extra.TEXT"),
+)
+
+internal object MusicShareUriHelperFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Landroid/net/Uri;"),
+    strings = listOf("android.intent.extra.TEXT"),
+)
+
+private fun MutableMethod.sanitizeArgBeforeCall(
+    invokeIdx: Int,
+    argIndex: Int,
+    helperMethod: String,
+    valueType: String,
+) {
+    val invokeInsn = instructions[invokeIdx]
+    val reg = when (invokeInsn) {
+        is RegisterRangeInstruction -> invokeInsn.startRegister + argIndex
+        is FiveRegisterInstruction -> {
+            val regs = listOf(
+                invokeInsn.registerC,
+                invokeInsn.registerD,
+                invokeInsn.registerE,
+                invokeInsn.registerF,
+                invokeInsn.registerG,
+            ).take(invokeInsn.registerCount)
+            regs.getOrNull(argIndex)
+                ?: throw PatchException("Missing arg $argIndex in $definingClass->$name")
+        }
+        else -> throw PatchException("Unexpected invoke format at $invokeIdx in $definingClass->$name")
+    }
+    addInstructions(
+        invokeIdx,
+        """
+            invoke-static/range { v$reg .. v$reg }, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->$helperMethod($valueType)$valueType
+            move-result-object v$reg
+        """.trimIndent(),
+    )
+}
+
+private fun MutableMethod.sanitizeExtraTextPutExtra() {
+    val extraTextIdx = indexOfFirstStringInstructionOrThrow("android.intent.extra.TEXT")
+    val putIdx = indexOfFirstInstructionOrThrow(extraTextIdx + 1) {
+        getReference<MethodReference>()?.let {
+            it.definingClass == "Landroid/content/Intent;" &&
+                it.name == "putExtra" &&
+                it.parameterTypes.size == 2 &&
+                it.parameterTypes[0].toString() == "Ljava/lang/String;"
+        } == true
+    }
+    val valueType = instructions[putIdx].getReference<MethodReference>()!!.parameterTypes[1].toString()
+    val helperName = if (valueType == "Ljava/lang/CharSequence;") "sanitizeCharSequence" else "sanitizeShareText"
+    sanitizeArgBeforeCall(putIdx, 2, helperName, valueType)
+}
+
+@Suppress("unused")
+val disableMusicAnalyticsAndTelemetryPatch = patch(
+    name = "Disable analytics and telemetry",
+    description = "Prevents YouTube Music from enabling Firebase Analytics collection and SIM country " +
+        "reporting, disables LogSamplerImpl coordinated sampling, strips Advertising ID permissions from " +
+        "AndroidManifest.xml, and removes tracking query parameters (si, pp, feature, utm_*) from shared links.",
+    default = true,
+) {
+    category("Privacy")
+    compatibleWith(*AppCompatibilities.youtubeMusic())
+    dependsOn(patchLabMusicSettingsPatch)
+
+    execute {
+        // 1. Disable Firebase Analytics collection & SIM country tracking when toggle is enabled.
+        MusicFirebaseCollectionToggleFingerprint.method.apply {
+            requireLocalRegisters(1)
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { }, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->isDisableTelemetry()Z
+                    move-result v0
+                    if-eqz v0, :patchlab_fa_continue
+                    return-void
+                    :patchlab_fa_continue
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // 2. Disable LogSamplerImpl coordinated telemetry sampling when toggle is enabled.
+        MusicLogSamplerTriggerFingerprint.method.apply {
+            requireLocalRegisters(1)
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { }, $PATCHLAB_MUSIC_PREFS_DESCRIPTOR->isDisableTelemetry()Z
+                    move-result v0
+                    if-eqz v0, :patchlab_ls_continue
+                    return-void
+                    :patchlab_ls_continue
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // 3. Sanitize copied and shared YouTube Music links.
+        MusicCopyLinkClipboardFingerprint.let { match ->
+            val idx = match.instructionMatches.first().index
+            match.method.sanitizeArgBeforeCall(idx, 1, "sanitizeCharSequence", "Ljava/lang/CharSequence;")
+        }
+        MusicShareSubjectIntentFingerprint.method.sanitizeExtraTextPutExtra()
+        MusicShareUriHelperFingerprint.methodOrNull?.sanitizeExtraTextPutExtra()
+
+        // 4. Strip Advertising ID permissions & deactivate Firebase Analytics collection via binary resourceXml.
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            manifest.elements("uses-permission").toList().forEach { elem ->
+                if (elem.attribute("android:name") in AD_TELEMETRY_PERMISSIONS) {
+                    elem.remove()
+                }
+            }
+
+            val application = manifest.elements("application").firstOrNull()
+            if (application != null) {
+                val metaFlags = mapOf(
+                    "firebase_analytics_collection_deactivated" to "true",
+                    "google_analytics_adid_collection_enabled" to "false",
+                    "google_analytics_ssaid_collection_enabled" to "false",
+                    "google_analytics_default_allow_ad_personalization_signals" to "false",
+                )
+                val existing = application.children("meta-data")
+                    .mapNotNull { m -> m.attribute("android:name")?.let { it to m } }
+                    .toMap()
+                for ((k, v) in metaFlags) {
+                    val node = existing[k]
+                    if (node != null) {
+                        node.setAttribute("android:value", v)
+                    } else {
+                        application.appendChild("meta-data") {
+                            setAttribute("android:name", k)
+                            setAttribute("android:value", v)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

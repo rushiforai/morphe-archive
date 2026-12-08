@@ -1,52 +1,49 @@
+## [1.9.0](https://github.com/ShindouAris/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-07)
+
+### ✨ New Features
+
+* **maps:** add opt-in debug log export ([614d776](https://github.com/ShindouAris/morphe-patches/commit/614d776f6539830bf8103579104f373aad403e3d))
+
 ## [1.8.0](https://github.com/ShindouAris/morphe-patches/compare/v1.7.1...v1.8.0) (2026-12-07)
 
 ### ✨ New Features
 
-* **maps:** read Vietmap Live alerts from the stock widget ([c1c222e](https://github.com/ShindouAris/morphe-patches/commit/c1c222e0db204c0cf1ca5f2539a36a3ab887b17b))
+* **maps:** đọc widget cảnh báo tốc độ android ([8a2beda](https://github.com/ShindouAris/morphe-patches/commit/8a2bedaf142aa1b37483ccf824f6d62045621a6f))
 
 ## [1.7.1](https://github.com/ShindouAris/morphe-patches/compare/v1.7.0...v1.7.1) (2026-12-07)
 
 ### 🐛 Bug Fixes
 
-* **maps:** advertise only navigation for the Android Auto mod ([85362de](https://github.com/ShindouAris/morphe-patches/commit/85362dea8b378fd975e54c90cc8ba36694b3b00c))
-* **maps:** keep the Android Auto alert rail inside the map ([7923af5](https://github.com/ShindouAris/morphe-patches/commit/7923af5216c0b1606133ae7d5edafd4f40dfd86f))
-* **maps:** preserve Android Auto pinch and tap event order ([9f8cdd9](https://github.com/ShindouAris/morphe-patches/commit/9f8cdd92ba17a1734d59cdea0778e47cdbecc1ac))
+* **maps:** advertise only navigation for the Android Auto mod ([0909839](https://github.com/ShindouAris/morphe-patches/commit/0909839dc4dc91583b035f51b342959535483489))
+* **maps:** keep the Android Auto alert rail inside the map ([900001f](https://github.com/ShindouAris/morphe-patches/commit/900001f61354f0cecbd3792e1afbc8739bdb30fc))
+* **maps:** preserve Android Auto pinch and tap event order ([ec29156](https://github.com/ShindouAris/morphe-patches/commit/ec29156aa69507a76c9bfec18b9e7952ccdf9d7f))
 
 ## [1.7.0](https://github.com/ShindouAris/morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-06)
 
 ### ✨ New Features
 
-* **maps:** send Android Auto guidance to vehicle displays ([95b9322](https://github.com/ShindouAris/morphe-patches/commit/95b9322f939410c38bd8ad7e40bb77ca66929ceb))
-* **wyn:** add Maps alerts and microG support ([5dc7e0f](https://github.com/ShindouAris/morphe-patches/commit/5dc7e0fe25a1040141a5cec6abc8217af3d1cb47))
+* **maps:** send Android Auto guidance to vehicle displays ([84d4b30](https://github.com/ShindouAris/morphe-patches/commit/84d4b30dffdee12778028d2a87efc00e080dd826))
+* **wyn:** add Maps alerts and microG support ([56f4ca2](https://github.com/ShindouAris/morphe-patches/commit/56f4ca270ffd6838764a6c07cef6d1094caeda63))
 
 ### 🐛 Bug Fixes
 
-* **maps:** remove the WYN test alert source ([6b86c4d](https://github.com/ShindouAris/morphe-patches/commit/6b86c4d3e6c17f67fe8775728c6640e48ec670c6))
+* **maps:** remove the WYN test alert source ([caf0e2a](https://github.com/ShindouAris/morphe-patches/commit/caf0e2ab8ad2038014d04dbcdaa86d647f736c73))
 
 ## [1.6.1](https://github.com/ShindouAris/morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-05)
 
 ### 🐛 Bug Fixes
 
-* **waze:** apply voice boost when the audio session changes ([9cf4db7](https://github.com/ShindouAris/morphe-patches/commit/9cf4db7f19921dd175402edd46cbd4a570cb2d24))
+* **waze:** apply voice boost when the audio session changes ([e5bb7c4](https://github.com/ShindouAris/morphe-patches/commit/e5bb7c4241dc48fa7a7f09256884ac3d57cd8af9))
 
 ## [1.6.0](https://github.com/ShindouAris/morphe-patches/compare/v1.5.1...v1.6.0) (2026-12-05)
 
-### ✨ New Features
-
-* **vietmap:** hide floating promotions and reduce telemetry ([1a0d40a](https://github.com/ShindouAris/morphe-patches/commit/1a0d40adf20837663192f09037507981a7618e81))
-
 ## [1.5.1](https://github.com/ShindouAris/morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-04)
-
-### 🔧 Improvements
-
-* **vietmap:** cache floating alert icons ([7f1697e](https://github.com/ShindouAris/morphe-patches/commit/7f1697e5fe4b0b2af03417b3af8d6478e8c2ef72))
 
 ## [1.5.0](https://github.com/ShindouAris/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-04)
 
 ### ✨ New Features
 
 * **maps:** expand Waze Mod overlays and settings ([ec50fab](https://github.com/ShindouAris/morphe-patches/commit/ec50fabaa268d6d3f26c3a382833561f74404970))
-* **vietmap:** share driving alerts with Maps Mod ([874b73b](https://github.com/ShindouAris/morphe-patches/commit/874b73b78460db3b96ba8226355d2d87aa80f6c8))
 
 ## [1.4.0](https://github.com/ShindouAris/morphe-patches/compare/v1.3.1...v1.4.0) (2026-11-27)
 

@@ -56,6 +56,19 @@ private object PromotedPinAdsRequestFingerprint2647 : Fingerprint(
     custom = { method, _ -> method.definingClass == "Lavbe;" },
 )
 
+/** 26.49 keeps the same inlined hand-off in `avgz.f(F)` -> `avho.c(...)`. */
+private object PromotedPinAdsRequestFingerprint2649 : Fingerprint(
+    name = "f",
+    returnType = "V",
+    parameters = listOf("F"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lbjzn;", name = "t", type = "Lcjzx;"),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "Lcnrh;", name = "createBuilder"),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "Lavho;", name = "c"),
+    ),
+    custom = { method, _ -> method.definingClass == "Lavgz;" },
+)
+
 /**
  * Navigation's promoted-pin label controller: draws the promoted pins Maps gets with the route while
  * navigating. The class is the only one with this trace label.
@@ -104,15 +117,18 @@ internal val hideAdsPatch = bytecodePatch(
         // drawn, so not requesting the pins also stops those.
         val is2644 = packageMetadata.versionName == "26.44.06.1006895251"
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        // 26.47 keeps 26.44's refactored ad paths; only the promoted-pin request
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        // 26.47+ keeps 26.44's refactored ad paths; only the promoted-pin request
         // moved (it is inlined into the search-request method now).
-        val refactoredAds = is2644 || is2647
+        val refactoredAds = is2644 || is2647 || is2649
+        val inlinedPromotedPin = is2647 || is2649
         val promotedPinRequest = when {
             is2644 -> PromotedPinAdsRequestFingerprint2644
             is2647 -> PromotedPinAdsRequestFingerprint2647
+            is2649 -> PromotedPinAdsRequestFingerprint2649
             else -> PromotedPinAdsRequestFingerprint
         }
-        if (is2647) {
+        if (inlinedPromotedPin) {
             // `avbe.e(F)` ends with the promoted-pin options hand-off, so return
             // right before it instead of skipping the whole request method.
             // The hand-off is a virtual call, so its receiver and its arguments are live at that
@@ -197,21 +213,45 @@ internal val hideAdsPatch = bytecodePatch(
         // response's ad pins, with their prepared labels, to one drawer -- the square pins carrying the ad's
         // tagline. It returns at once when hiding ads, as it already does for an empty list; the callout that
         // points at an off-screen ad pin answers "none", as it does for an empty list too.
-        val pinsDrawer = if (is2647) SearchAdPinsDrawerFingerprint2647 else SearchAdPinsDrawerFingerprint
+        val pinsDrawer = when {
+            is2647 -> SearchAdPinsDrawerFingerprint2647
+            is2649 -> SearchAdPinsDrawerFingerprint2649
+            else -> SearchAdPinsDrawerFingerprint
+        }
         pinsDrawer.method.leaveEarlyWhenHidingAds("return-void")
-        val callout = if (is2647) AdPinCalloutFingerprint2647 else AdPinCalloutFingerprint
-        val nonePin = if (is2647) "Lbwob;" else "Lbweh;"
+        val callout = when {
+            is2647 -> AdPinCalloutFingerprint2647
+            is2649 -> AdPinCalloutFingerprint2649
+            else -> AdPinCalloutFingerprint
+        }
+        val nonePin = when {
+            is2647 -> "Lbwob;"
+            is2649 -> "Lbwqj;"
+            else -> "Lbweh;"
+        }
         callout.method.leaveEarlyWhenHidingAds("sget-object v0, $nonePin->a:$nonePin\nreturn-object v0")
 
         // Sponsored-pin placemark objects: the factory returns null instead of
         // building one. Both existing callers already skip a null result.
-        val placemarkFactory = if (is2647) AdPlacemarkFactoryFingerprint2647 else AdPlacemarkFactoryFingerprint
+        val placemarkFactory = when {
+            is2647 -> AdPlacemarkFactoryFingerprint2647
+            is2649 -> AdPlacemarkFactoryFingerprint2649
+            else -> AdPlacemarkFactoryFingerprint
+        }
         placemarkFactory.method.leaveEarlyWhenHidingAds("const/4 v0, 0x0\nreturn-object v0")
 
         // Sponsored placemarks list, built from a search response: never build it.
         if (refactoredAds) {
-            val builderA = if (is2647) AdsListBuilderFingerprint2647A else AdsListBuilderFingerprint2644A
-            val builderB = if (is2647) AdsListBuilderFingerprint2647B else AdsListBuilderFingerprint2644B
+            val builderA = when {
+                is2647 -> AdsListBuilderFingerprint2647A
+                is2649 -> AdsListBuilderFingerprint2649A
+                else -> AdsListBuilderFingerprint2644A
+            }
+            val builderB = when {
+                is2647 -> AdsListBuilderFingerprint2647B
+                is2649 -> AdsListBuilderFingerprint2649B
+                else -> AdsListBuilderFingerprint2644B
+            }
             builderA.method.leaveEarlyWhenHidingAds("return-void")
             builderB.method.leaveEarlyWhenHidingAds("return-void")
         } else {

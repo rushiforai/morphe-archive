@@ -4,11 +4,16 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
 from audit_predictive_back import Dex, require
+
+# Reuse the binary AXML reader used for the first manifest opt-in audit.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "porting/revisions/v2.3.3-dev.25"))
+import back252 as ax
 
 OWNERS = (
     'Landroidx/activity/ComponentActivity;',
@@ -60,6 +65,71 @@ def inherited_key_hooks(classes):
     return result
 
 
+def activity_scope(manifest, classes):
+    chunks = ax.chunks(manifest)
+    names, _, _ = ax.strings(next(data for kind, data in chunks if kind == 1))
+    rows = []
+    for kind, data in chunks:
+        if kind != 0x102:
+            continue
+        tag, attributes, _ = ax.element(data, names)
+        if tag in ("manifest", "application", "activity", "activity-alias"):
+            rows.append((tag, attributes))
+    def attr(attributes, key, namespace):
+        hits = [a for a in attributes if names[a[1]] == key
+                and (names[a[0]] if a[0] < len(names) else None) == namespace]
+        require(len(hits) <= 1, "Duplicate manifest attribute: " + key)
+        if not hits:
+            return None
+        value = hits[0]
+        if key == ax.ATTR:
+            require(value[5] == 0x12, "Back flag is not boolean")
+            return bool(value[6])
+        require(value[5] == 3, "Expected manifest string: " + key)
+        return names[value[6]]
+
+    package = attr(next(attrs for tag, attrs in rows if tag == "manifest"), "package", None)
+    app_flag = attr(next(attrs for tag, attrs in rows if tag == "application"), ax.ATTR, ax.ANDROID)
+
+    def qualify(name):
+        require(name is not None, "Missing activity class name")
+        if name.startswith("."):
+            return package + name
+        return name if "." in name else package + "." + name
+
+    result = {}
+    inherited = inherited_key_hooks(classes)
+    for tag, attributes in rows:
+        if tag not in ("activity", "activity-alias"):
+            continue
+        name = qualify(attr(attributes, "name", ax.ANDROID))
+        flag = attr(attributes, ax.ATTR, ax.ANDROID)
+        target = name
+        if tag == "activity-alias":
+            target = qualify(attr(attributes, "targetActivity", ax.ANDROID))
+            require(target in result, "Alias target missing from manifest: " + target)
+            if flag is None:
+                flag = result[target]["manifest_opt_in"]
+        owner = "L" + target.replace(".", "/") + ";"
+        active = owner
+        seen = set()
+        framework = None
+        while active in classes:
+            require(active not in seen, "Superclass cycle: " + owner)
+            seen.add(active)
+            if active in OWNERS:
+                framework = active
+            active = classes[active]["super"]
+        require(name not in result, "Duplicate activity: " + name)
+        key_hooks = inherited.get(owner, {})
+        result[name] = {"target": target, "manifest_opt_in": app_flag if flag is None else flag,
+                        "androidx_back_base": framework,
+                        "legacy_key_hooks": key_hooks,
+                        "has_long_press_hook": any(h["name"] == "onKeyLongPress"
+                                                   for hooks in key_hooks.values() for h in hooks)}
+    return result
+
+
 def audit(path):
     classes, abi = {}, {}
     with ZipFile(path) as archive:
@@ -67,6 +137,7 @@ def audit(path):
         require(len(names) == len(set(names)), 'Duplicate archive entries')
         dexes = sorted(n for n in names if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', n))
         require('classes.dex' in dexes, 'APK missing primary DEX')
+        manifest = archive.read('AndroidManifest.xml')
         for name in dexes:
             dex = Dex(archive.read(name))
             abi[name] = inventory(dex)
@@ -77,6 +148,7 @@ def audit(path):
         digest = hashlib.file_digest(f, 'sha256').hexdigest()
     return {'apk_sha256': digest, 'class_count': len(classes), 'dex_abi': abi,
             'app_inherited_key_hooks': inherited_key_hooks(classes),
+            'manifest_activity_scope': activity_scope(manifest, classes),
             'limitations': ['References do not prove definitions or registration',
                             'Key hook declarations do not prove KEYCODE_BACK handling',
                             'Manifest opt-in and runtime behavior require separate validation']}

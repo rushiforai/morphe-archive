@@ -22,12 +22,13 @@ private val settingsLanguageOption = stringOption(
     values = mapOf(
         "Auto (Follow System)" to "auto",
         "Tiếng Việt" to "vi",
+        "Türkçe" to "tr",
         "English" to "en",
     ),
     title = "Default settings language",
     description = "Initial language for the Spotify X0R in-app control hub (switchable live anytime).",
     required = true,
-) { it in setOf("auto", "vi", "en") }
+) { it in setOf("auto", "vi", "tr", "en") }
 
 /**
  * Base settings hub patch for Spotify X0R. Wires Application + Activity lifecycle hooks,

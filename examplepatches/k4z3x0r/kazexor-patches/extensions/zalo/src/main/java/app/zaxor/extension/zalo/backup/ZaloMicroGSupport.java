@@ -21,7 +21,7 @@ import app.zaxor.extension.zalo.shared.Browser;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 public final class ZaloMicroGSupport {
-    private static final String PACKAGE = "app.revanced.android.gms";
+    static final String PACKAGE = "app.revanced.android.gms";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final java.util.concurrent.atomic.AtomicBoolean HIDDEN_HINT_SHOWN =
             new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -84,8 +84,8 @@ public final class ZaloMicroGSupport {
                     ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
                         "microG installed with 0 visible app.revanced accounts");
                     final String msg = vi
-                        ? "MicroG-RE: tắt 'Ẩn tài khoản với ứng dụng' nếu lỗi đăng nhập"
-                        : "MicroG-RE: turn OFF 'Hide accounts from apps' if sign-in fails";
+                        ? "MicroG-RE: mở Tài khoản → Quyền riêng tư → BẬT 'Cho phép ứng dụng tìm tài khoản' nếu lỗi đăng nhập"
+                        : "MicroG-RE: open Accounts → Privacy → turn ON 'Allow apps to find accounts' if sign-in fails";
                     MAIN.post(() -> {
                         try {
                             android.widget.Toast.makeText(appCtx, msg, android.widget.Toast.LENGTH_LONG).show();

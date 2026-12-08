@@ -23,6 +23,7 @@ import app.zaxor.patches.chess.shared.markFeaturePatched
 import app.zaxor.patches.chess.stockfish.boardPositionHookPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -31,6 +32,7 @@ private const val X0R = "${Constants.EXTENSION_PACKAGE}/x0r"
 private const val ZEN_MODE = "$X0R/ZenMode;"
 private const val DOUBLE_BACK = "$X0R/DoubleBackExit;"
 private const val AUDIO_HAPTICS = "$X0R/AudioHapticsControl;"
+private const val SOUND_PACKS = "$X0R/SoundPacks;"
 
 private const val PLAYER_STATUS_VIEW = "Lcom/chess/features/playerstatus/views/PlayerStatusView;"
 private const val HAPTICS_PLAYER = "Lcom/chess/soundandhaptics/impl/haptics/HapticsPlayer;"
@@ -74,13 +76,14 @@ val zenModePatch = patch(
                 )
                 hooked++
             }
-            // Hook player/chat/league update methods right before RETURN_VOID so Zen visibility re-applies cleanly
+            // Hook player/chat/league/warningTimer update methods right before RETURN_VOID so Zen visibility re-applies cleanly
             val hookTargets = cls.methods.filter { m ->
                 m.returnType == "V" && m.implementation != null && (
                     m.name == "onFinishInflate" ||
                         (m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == "Lcom/chess/entities/UserInfo;") ||
                         (m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == "Lcom/chess/chat/sharedviews/a;") ||
-                        (m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Lcom/chess/entities/LeagueInfo;")
+                        (m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Lcom/chess/entities/LeagueInfo;") ||
+                        (m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Lcom/chess/features/playerstatus/views/j;")
                     )
             }
             hookTargets.forEach { method ->
@@ -345,6 +348,19 @@ val pgnExportPatch = patch(
 }
 
 @Suppress("unused")
+val fenStudyVaultPatch = patch(
+    name = "Post-game FEN study bookmarks vault",
+    description = "Bookmark interesting finished/review positions with ECO tags and personal study notes locally (up to 64) and export multi-game PGN study packs. Strictly post-game only.",
+) {
+    compatibleWith(Constants.COMPATIBILITY)
+    dependsOn(settingsPatch, boardPositionHookPatch)
+
+    execute {
+        markFeaturePatched("fenStudyVaultPatched")
+    }
+}
+
+@Suppress("unused")
 val cloudEvalPatch = patch(
     name = "Lichess Cloud Eval & Syzygy Tablebase",
     description = "Enables fast Lichess Cloud Eval (depth 30+) and 7-piece Syzygy endgame tablebase lookup for post-game analysis.",
@@ -354,5 +370,103 @@ val cloudEvalPatch = patch(
 
     execute {
         markFeaturePatched("cloudEvalPatched")
+    }
+}
+
+@Suppress("unused")
+val openingExplorerPatch = patch(
+    name = "Offline ECO opening identifier & Masters Explorer",
+    description = "Transposition-proof offline ECO opening book badge and live Lichess Masters Explorer on finished/archived/analysis screens only.",
+) {
+    compatibleWith(Constants.COMPATIBILITY)
+    dependsOn(settingsPatch, boardPositionHookPatch)
+
+    execute {
+        markFeaturePatched("openingExplorerPatched")
+    }
+}
+
+@Suppress("unused")
+val soundPacksPatch = patch(
+    name = "Custom board sound packs",
+    description = "Live-switchable synthesized board audio packs (Wooden OTB, Lichess Crisp, Marble, Soft Felt, Retro 8-bit) mapped per chess event.",
+) {
+    compatibleWith(Constants.COMPATIBILITY)
+    dependsOn(settingsPatch, audioControlPatch)
+
+    execute {
+        markFeaturePatched("soundPacksPatched")
+
+        val soundTargets = mutableListOf<String>()
+        classDefForEach { cls ->
+            if (!cls.type.startsWith("Lcom/chess/soundandhaptics/impl/sound/")) return@classDefForEach
+            val hasSoundLoad = cls.methods.any { m ->
+                m.implementation?.instructions?.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
+                    (ref.definingClass == "Landroid/content/res/AssetManager;" && ref.name == "openFd") ||
+                        (ref.definingClass == "Landroid/media/SoundPool;" && ref.name == "load")
+                } == true
+            }
+            if (hasSoundLoad) soundTargets += cls.type
+        }
+
+        var hookedOpenFd = 0
+        var hookedLoads = 0
+
+        soundTargets.forEach { clsName ->
+            val cls = mutableClassDefBy(clsName)
+            cls.methods.forEach { method ->
+                val impl = method.implementation ?: return@forEach
+                val insns = impl.instructions.toList()
+                insns.forEachIndexed { idx, insn ->
+                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@forEachIndexed
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEachIndexed
+                    val params = ref.parameterTypes.map(CharSequence::toString)
+
+                    val replacementSig = when {
+                        ref.definingClass == "Landroid/content/res/AssetManager;" &&
+                            ref.name == "openFd" &&
+                            params == listOf("Ljava/lang/String;") -> {
+                            hookedOpenFd++
+                            "$SOUND_PACKS->openFd(Landroid/content/res/AssetManager;Ljava/lang/String;)Landroid/content/res/AssetFileDescriptor;"
+                        }
+                        ref.definingClass == "Landroid/media/SoundPool;" &&
+                            ref.name == "load" &&
+                            params == listOf("Landroid/content/res/AssetFileDescriptor;", "I") -> {
+                            hookedLoads++
+                            "$SOUND_PACKS->load(Landroid/media/SoundPool;Landroid/content/res/AssetFileDescriptor;I)I"
+                        }
+                        ref.definingClass == "Landroid/media/SoundPool;" &&
+                            ref.name == "load" &&
+                            params == listOf("Ljava/lang/String;", "I") -> {
+                            hookedLoads++
+                            "$SOUND_PACKS->loadPath(Landroid/media/SoundPool;Ljava/lang/String;I)I"
+                        }
+                        else -> null
+                    } ?: return@forEachIndexed
+
+                    val staticCall = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
+                        val r = insn as RegisterRangeInstruction
+                        val end = r.startRegister + r.registerCount - 1
+                        "invoke-static/range { v${r.startRegister} .. v$end }, $replacementSig"
+                    } else {
+                        val f = insn as FiveRegisterInstruction
+                        val regs = buildList {
+                            if (f.registerCount >= 1) add("v${f.registerC}")
+                            if (f.registerCount >= 2) add("v${f.registerD}")
+                            if (f.registerCount >= 3) add("v${f.registerE}")
+                            if (f.registerCount >= 4) add("v${f.registerF}")
+                            if (f.registerCount >= 5) add("v${f.registerG}")
+                        }.joinToString(", ")
+                        "invoke-static { $regs }, $replacementSig"
+                    }
+                    method.replaceInstruction(idx, staticCall)
+                }
+            }
+        }
+
+        if (hookedOpenFd == 0 || hookedLoads == 0) {
+            throw PatchException("SoundPacks: expected AssetManager.openFd ($hookedOpenFd) and SoundPool.load ($hookedLoads) in com/chess/soundandhaptics/impl/sound/")
+        }
     }
 }

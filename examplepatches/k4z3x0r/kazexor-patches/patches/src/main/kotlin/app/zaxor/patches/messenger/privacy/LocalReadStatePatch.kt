@@ -9,6 +9,7 @@ import app.zaxor.patches.messenger.shared.MessengerConstants.COMPATIBILITY_MESSE
 import app.zaxor.patches.messenger.shared.MessengerConstants.EXTENSION_FILE
 import app.zaxor.patches.messenger.shared.MessengerFeatureId
 import app.zaxor.patches.messenger.shared.ensureLocalReadAndBadgeHooked
+import app.zaxor.patches.messenger.shared.ensureMsysChatViewCreatedHooked
 import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 
 @Suppress("unused")
@@ -45,6 +46,9 @@ val markChatsReadLocallyPatch = bytecodePatch(
         markMessengerFeatureApplied(MessengerFeatureId.MARK_CHATS_READ_LOCALLY)
         if (!ensureLocalReadAndBadgeHooked()) {
             throw PatchException("Messenger markChatsReadLocally: Could not hook unread predicate or badge calculator")
+        }
+        if (!ensureMsysChatViewCreatedHooked()) {
+            throw PatchException("Messenger markChatsReadLocally: Could not hook MsysThreadViewFragment.onViewCreated")
         }
     }
 }

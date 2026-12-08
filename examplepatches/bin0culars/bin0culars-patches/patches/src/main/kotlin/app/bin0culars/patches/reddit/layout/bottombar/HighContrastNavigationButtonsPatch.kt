@@ -35,6 +35,7 @@ val highContrastNavigationButtonsPatch =
                     section = NAVIGATION,
                     title = "High-contrast buttons",
                     summary = "Shows unselected navigation bar buttons and top tabs in black in light mode and white in dark mode, instead of grey. Restart the app to apply.",
+                    aiHint = "Make inactive bar icons sharper and easier to see instead of dim",
                     default = false,
                     group = NAV_BUTTONS,
                 ),

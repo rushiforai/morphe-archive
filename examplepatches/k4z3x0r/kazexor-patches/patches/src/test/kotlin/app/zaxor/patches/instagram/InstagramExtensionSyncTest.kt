@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 class InstagramExtensionSyncTest {
 
     private val allInstagramPatches: List<Patch> = listOf(
-        // 1. Setup & Coexistence (7)
+        // 1. Setup & Coexistence (8)
         installBesideMetaAppsPatch,
         restoreTrustPatch,
         removeBuildExpiredPopupPatch,
@@ -36,6 +36,7 @@ class InstagramExtensionSyncTest {
         cloneInstagramPatch,
         gmscoreSupportPatch,
         customAppNamePatch,
+        translatedStartX86Patch,
         // 2. Settings & Power Tools (5)
         instagramSettingsMenuPatch,
         unlockDeveloperOptionsPatch,
@@ -61,6 +62,8 @@ class InstagramExtensionSyncTest {
         appProxyRouterPatch,
         confirmBeforeFollowPatch,
         dontSaveRecentSearchesPatch,
+        hideGalleryLocationsPatch,
+        ghostBlendVisitsPatch,
         // 4. Ads & Meta AI (10)
         hideFeedAdsPatch,
         hideReelsStoriesAdsPatch,
@@ -83,6 +86,10 @@ class InstagramExtensionSyncTest {
         hideLikeCountsPatch,
         disableDoubleTapLikePatch,
         confirmBeforeLikePatch,
+        stopSwipeToCreatePatch,
+        hideProfileSuggestedAccountsPatch,
+        skipCollectionsTrayPatch,
+        keepHomeScrollPlacePatch,
         // 6. Reels Controls (7)
         disableReelsCompletelyPatch,
         disableEndlessReelsScrollPatch,
@@ -96,6 +103,7 @@ class InstagramExtensionSyncTest {
         storyMentionIndicatorPatch,
         disableHighlightsPatch,
         stopStoryAutoAdvancePatch,
+        keepStoriesPlayingOnZoomPatch,
         // 8. Direct Messages (7)
         keepDmScrollPositionPatch,
         hideNotesTrayPatch,
@@ -114,6 +122,7 @@ class InstagramExtensionSyncTest {
         passiveFollowerTrackerPatch,
         downloadDmVoiceAndMediaPatch,
         stripUploadExifGpsPatch,
+        preferVp9OverAv1Patch,
         // 10. Appearance & Display (11)
         amoledPureBlackPatch,
         accentColorStudioPatch,
@@ -126,7 +135,10 @@ class InstagramExtensionSyncTest {
         hideInstagramPopupsPatch,
         hideProfileThreadsButtonPatch,
         allowLandscapeSplitScreenPatch,
-        // 11. Telemetry & System (7)
+        showFollowsYouBadgePatch,
+        videoTextureGlassPatch,
+        removeBottomSpacePatch,
+        // 11. Telemetry & System (8)
         blockTelemetryTrackersPatch,
         blockCrashDiagnosticsPatch,
         forceNotificationGroupingPatch,
@@ -134,6 +146,28 @@ class InstagramExtensionSyncTest {
         hideClutterUfiButtonsPatch,
         disableHapticsPatch,
         doubleBackExitPatch,
+        fixNotificationRegistrationCrashPatch,
+        // 12. Wave M Superset Expansion (20)
+        hideInstantsPatch,
+        inboxTabsPatch,
+        splitNotesRowPatch,
+        hideKindnessReminderPatch,
+        hidePlusUpsellPatch,
+        skipSetupPopupsPatch,
+        loopStoryPatch,
+        smoothStoryOpenPatch,
+        showStoryExactTimePatch,
+        pinchZoomReelsPatch,
+        keepReelsTopBarPatch,
+        hideReelFastPlayLabelPatch,
+        hideActivityBubblesPatch,
+        hideProfileNotesPatch,
+        stopTabSwipingPatch,
+        openCommentsNoKeyboardPatch,
+        keepHomeTopBarPatch,
+        backLeavesHomePatch,
+        hideFeedAudioIconPatch,
+        hideCommentEmojiRowPatch,
     )
 
     private fun repoRoot(): File {
@@ -146,8 +180,8 @@ class InstagramExtensionSyncTest {
     }
 
     @Test
-    fun `patch catalog has exactly 95 unique valid Instagram patches with verified Meta certs`() {
-        assertEquals(95, allInstagramPatches.size)
+    fun `patch catalog has exactly 128 unique valid Instagram patches with verified Meta certs`() {
+        assertEquals(128, allInstagramPatches.size)
         val names = LinkedHashSet<String>()
         for (p in allInstagramPatches) {
             val name = p.name
@@ -179,7 +213,7 @@ class InstagramExtensionSyncTest {
                 it.get(null) as String
             }
             .toSet()
-        assertEquals(94, kotlinIds.size)
+        assertEquals(127, kotlinIds.size)
 
         val javaEnumFile = File(
             repoRoot(),
@@ -209,6 +243,7 @@ class InstagramExtensionSyncTest {
             "InstagramMediaAndCreationHelpers.java",
             "InstagramAppearanceAndSystemHelpers.java",
             "InstagramInteractionGuards.java",
+            "InstagramSupersetHooks.java",
             "InstagramRuntime.java",
             "InstagramSettingsActivity.java",
             "InstagramSettingsDialog.java",
@@ -243,8 +278,14 @@ class InstagramExtensionSyncTest {
             "lsposed",
             "magisk",
             "kernelsu",
+            "HiddenApiBypass",
+            "SYSTEM_ALERT_WINDOW",
+            "WRITE_SETTINGS",
+            "QUERY_ALL_PACKAGES",
+            "MANAGE_EXTERNAL_STORAGE",
         )
         val hardcodedLxRegex = Regex("""LX/[A-Za-z0-9_]+;""")
+        val hardcodedResHexRegex = Regex("""0x7f[0-9a-fA-F]{6}""")
 
         val dirsToScan = listOf(
             File(repoRoot(), "extensions/instagram/src/main/java"),
@@ -264,6 +305,10 @@ class InstagramExtensionSyncTest {
                 assertFalse(
                     hardcodedLxRegex.containsMatchIn(text),
                     "Hardcoded obfuscated LX/* class pin found in ${f.name}",
+                )
+                assertFalse(
+                    hardcodedResHexRegex.containsMatchIn(text),
+                    "Hardcoded 0x7f resource hex ID found in ${f.name}",
                 )
             }
         }

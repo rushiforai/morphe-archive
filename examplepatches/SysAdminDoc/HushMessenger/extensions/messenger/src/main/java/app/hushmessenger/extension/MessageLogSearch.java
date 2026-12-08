@@ -121,6 +121,28 @@ final class MessageLogSearch {
             hasUnsent = unsent;
         }
 
+        /** #289: the loaded messages let go of a file the log deleted, as the stored ones did. */
+        void dropped(MessageLog.DroppedMedia dropped) {
+            for (int i = 0; i < entries.size(); i++) {
+                MessageLog.Entry entry = entries.get(i);
+                if (dropped.name.equals(entry.media)) entries.set(i, entry.withMedia("", ""));
+            }
+        }
+
+        /** Undo of {@link #dropped}: the messages that held the file point at it again. */
+        void restored(MessageLog.DroppedMedia dropped) {
+            for (int i = 0; i < entries.size(); i++) {
+                MessageLog.Entry entry = entries.get(i);
+                if (!entry.media.isEmpty()) continue;
+                for (String[] owner : dropped.owners) {
+                    if (owner[0].equals(entry.thread) && owner[1].equals(entry.id) && owner[2].equals(String.valueOf(entry.time))) {
+                        entries.set(i, entry.withMedia(dropped.name, dropped.kind));
+                        break;
+                    }
+                }
+            }
+        }
+
         /** The name picked for [thread], empty when none was. */
         String picked(String thread) {
             String name = names.get(thread);

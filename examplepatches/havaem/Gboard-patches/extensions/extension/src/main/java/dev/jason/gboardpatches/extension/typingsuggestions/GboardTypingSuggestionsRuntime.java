@@ -11,6 +11,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -26,6 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.applanguage.GboardAppLanguageRuntime;
 import dev.jason.gboardpatches.extension.customstickers.GboardCustomStickersSuggestions;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
@@ -68,6 +70,7 @@ public final class GboardTypingSuggestionsRuntime {
             dismissedWord = null;
             dismissedSelection = null;
             if (!(receiver instanceof InputMethodService ime)) return;
+            GboardAppLanguageRuntime.onInputViewStarted(ime);
             try {
                 resolveFeatures(ime);
                 if (Boolean.TRUE.equals(expanderPatched)) GboardTextExpanderRuntime.noteApp(ime);
@@ -79,6 +82,9 @@ public final class GboardTypingSuggestionsRuntime {
     }
 
     public static void onWindowHidden(Object receiver) {
+        if (receiver instanceof InputMethodService ime) {
+            MAIN.post(() -> GboardAppLanguageRuntime.onWindowHidden(ime));
+        }
         hide();
     }
 
@@ -146,6 +152,13 @@ public final class GboardTypingSuggestionsRuntime {
             show(ime, token, shortcuts, Collections.emptyList());
             return;
         }
+        // Fields that take no images (most plain text boxes) get no sticker chips.
+        EditorInfo editor = ime.getCurrentInputEditorInfo();
+        String[] accepted = editor == null ? null : editor.contentMimeTypes;
+        if (accepted == null || accepted.length == 0) {
+            show(ime, token, shortcuts, Collections.emptyList());
+            return;
+        }
         String word = token.replaceAll("\\p{P}+$", "");
         Context context = ime.getApplicationContext();
         int thumbnailSize = GboardTypingSuggestionsView.thumbnailSize(ime);
@@ -153,7 +166,7 @@ public final class GboardTypingSuggestionsRuntime {
             if (current != generation) return;
             List<StickerChip> stickers = new ArrayList<>();
             for (GboardCustomStickersSuggestions.Match match
-                    : GboardCustomStickersSuggestions.find(context, word)) {
+                    : GboardCustomStickersSuggestions.find(context, word, accepted)) {
                 Bitmap thumbnail = thumbnail(match.file(context), thumbnailSize);
                 if (thumbnail != null) stickers.add(new StickerChip(match, thumbnail));
             }

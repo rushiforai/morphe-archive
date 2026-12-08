@@ -1,7 +1,7 @@
 "use strict";
 // Stories: rolling numbers, exit fullscreen, ads, app look, snackbar, playback, DeArrow.
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "../env.js";
+import { ext, expose } from "../env.js";
 import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, def, mode, selected, V, C } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
 import { scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
@@ -22,7 +22,7 @@ SECTIONS.push(
   { id: "ads", icon: "dollar", title: "Ads", scopes: [["ADS", null]] },
   { id: "look", icon: "palette", title: "App look", scopes: [["GENERAL", null], ["GENERAL", "morphe_custom_filter_screen"], ["GENERAL", "morphe_series_tracker_screen"]] },
   // Morphe's Ghost mode screen (under General, under Privacy since 2.5.0-dev.10) is its own tab; its three buttons sit in
-  // the tabs whose previews show them (members.js MISC_HOME), locked by Enable Ghost mode (Max, Dec 3)
+  // the tabs whose previews show them (members.js MISC_HOME), locked by Enable Ghost mode
   { id: "ghost", icon: "ghost", title: "Ghost mode", scopes: [["GENERAL", "morphe_ghost_play_screen"], ["PRIVACY", "morphe_ghost_play_screen"]] },
   { id: "snackbar", icon: "chat", title: "Snackbar", scopes: [["GENERAL", "morphe_snackbar_screen"]] },
   // Morphe's Video screen and its Player screen, kept apart so each tab fits on its group card
@@ -62,7 +62,7 @@ function statusBar() {
   const bat = `<span style="display:inline-flex;align-items:center;gap:2px;font-size:10px">78%<span style="width:18px;height:9px;border:1.3px solid #e8e8e8;border-radius:2.5px;padding:1px;display:inline-block;position:relative"><i style="display:block;height:100%;width:78%;background:#e8e8e8;border-radius:1px"></i></span></span>`;
   return `<div style="height:22px;display:flex;align-items:center;gap:5px;padding:0 12px;font-size:11.5px;color:#e8e8e8"><b style="font-weight:500;margin-right:3px">9:41</b>${left}<span style="flex:1"></span>${sv(alarm, 11)}${sv(wifi)}${sv(sig, 11)}<span style="font-size:9.5px;font-weight:600">5G</span>${bat}</div>`;
 }
-// ---- Morphe's theme colours, worked out the way its code does (ThemeColorPatch, BaseThemePatch; Max, Nov 25:
+// ---- Morphe's theme colours, worked out the way its code does (ThemeColorPatch, BaseThemePatch:
 // "the look must react to Dark theme background, Custom dark background and Light theme background exactly
 // as the Morphe code expects"). The colour replaces YouTube's background and raised background (yt_black0-4,
 // raised_background / yt_white1-4), so the page, sheets and Morphe's own settings take it.
@@ -101,9 +101,9 @@ function lchHex(L, C, h) {
 }
 const YOU_SEED_HUE = 290; // Android's fallback seed #1B6EF3, as a CIE LCh hue
 // In the app, the phone's own Material You accent (system_accent1_500, WebEditorDialog state().accent) gives
-// the hue, so Material You themes show the colours the phone really has (Max, Dec 1: the redesign follows his
+// the hue, so Material You themes show the colours the phone really has (the redesign follows his
 // accent colours); the web preview keeps Android's fallback seed.
-function youHue() { const h = window.__youHue; return typeof h === "number" && isFinite(h) ? h : YOU_SEED_HUE; }
+function youHue() { const h = ext.youHue; return typeof h === "number" && isFinite(h) ? h : YOU_SEED_HUE; }
 function hexHue(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim()); if (!m) return null;
   const n = parseInt(m[1], 16), lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
@@ -141,7 +141,6 @@ function themeInk(dark, get = V) {
   const appDefault = (typeof mode !== "undefined" && mode === "orig") || t === "APP_DEFAULT";
   return !appDefault && get("morphe_theme_color_change_foreground") ? themeColor(!dark, get) : dark ? "#f1f1f1" : "#0f0f0f";
 }
-const THEME_DARK = THEME_FIXED_DARK; // (kept for older callers)
 // The App look preview shows the light theme while a light theme setting is the one selected (YouTube shows
 // one theme at a time; the light one is how the light background setting can be seen), the dark one otherwise.
 const LIGHT_LOOK = new Set(["morphe_theme_color_light", "morphe_theme_color_light_custom"]);
@@ -167,7 +166,7 @@ def("look", "vis", "hide_status_bar");
 def("look", "style", "theme_color_dark theme_color_dark_custom theme_color_light theme_color_light_custom custom_font_type searchbar_type gradient_loading_screen");
 
 // The page in both of YouTube's themes side by side, each with its snackbar, so the two colours and the shape are
-// always in view (Max, Nov 29: the page turning light only while the light colour was picked was confusing).
+// always in view (the page turning light only while the light colour was picked was confusing).
 // SnackbarPatch: stock YouTube draws a snackbar in the opposite theme's colours (light on the dark page, dark on
 // the light one); Custom snackbar uses the dark theme colour on the dark page and the light one on the light page,
 // with black or white text, whichever reads better, and the corner radius and border below.
@@ -196,7 +195,7 @@ expose({ statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK,
   ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor, lchHex: () => lchHex,
   YOU_SEED_HUE: () => YOU_SEED_HUE, youHue: () => youHue, hexHue: () => hexHue, youColor: () => youColor,
   themeColor: () => themeColor, indicatorColor: () => indicatorColor, themeInk: () => themeInk,
-  THEME_DARK: () => THEME_DARK, LIGHT_LOOK: () => LIGHT_LOOK },
+  LIGHT_LOOK: () => LIGHT_LOOK },
   { statusBar: v => (statusBar = v), androidColor: v => (androidColor = v), lchHex: v => (lchHex = v),
   youHue: v => (youHue = v), hexHue: v => (hexHue = v), youColor: v => (youColor = v),
   themeColor: v => (themeColor = v), indicatorColor: v => (indicatorColor = v), themeInk: v => (themeInk = v) });

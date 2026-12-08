@@ -216,6 +216,21 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide the Explore grid when the top bar of search results was found too. */
+    public static boolean searchDateButton() {
+        return false;
+    }
+
+    /** Rewritten by Stop videos looping when the player's end callback and its view were found too. */
+    public static boolean replayButton() {
+        return false;
+    }
+
+    /** Rewritten by Download any reel when the sheet that follows a reel's Not interested was found too. */
+    public static boolean reelDontSuggest() {
+        return false;
+    }
+
     public static boolean recentSearches() {
         return false;
     }

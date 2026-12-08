@@ -1,0 +1,121 @@
+{
+  "candidates": [
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "analytics",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 49,
+            "start": 48
+          },
+          "note": "Documentation describes the consent, identifier and telemetry surface.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 65,
+            "start": 59
+          },
+          "note": "Documentation describes the consent, identifier and telemetry surface.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package and version.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-nhl-gc1112-free-001",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.nhl.gc1112.free",
+      "patchId": "Remove Tracking",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents OneTrust, AAID, Firebase, Airship, Blaze and Brightcove telemetry; compiled metadata declares Remove Tracking for 17.2.0. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "17.2.0",
+      "verification": "documented"
+    },
+    {
+      "author": "AI research assistant",
+      "bundleVersion": null,
+      "category": "advertising",
+      "channel": null,
+      "closureFingerprint": null,
+      "coverage": "targeted",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 32,
+            "start": 30
+          },
+          "note": "Documentation describes the native and video advertising paths.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 59,
+            "start": 59
+          },
+          "note": "Documentation describes the native and video advertising paths.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 8,
+            "start": 7
+          },
+          "note": "Documented package and version.",
+          "path": "docs/nhl/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "cand-com-nhl-gc1112-free-002",
+      "metadataSha256": null,
+      "optionPredicate": null,
+      "packageName": "com.nhl.gc1112.free",
+      "patchId": "Remove Ads",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeNote": "Documentation documents Google Mobile Ads and Ad Manager, Blaze GAM placements and Brightcove IMA ad paths; compiled metadata declares Remove Ads for 17.2.0. No patch application or behavior is verified.",
+      "sourceRevision": null,
+      "supersedes": [],
+      "targetVersion": "17.2.0",
+      "verification": "documented"
+    }
+  ],
+  "documentType": "coverage-candidates",
+  "packageName": "com.nhl.gc1112.free",
+  "schemaVersion": 1
+}

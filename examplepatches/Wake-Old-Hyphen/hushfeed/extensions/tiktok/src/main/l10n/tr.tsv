@@ -318,6 +318,7 @@ Choose a subfolder under %1$s.	%1$s altında bir alt klasör seç.
 Choose what reaches your feed	Akışına nelerin ulaşacağını seç
 Choose which bottom tabs stay visible.	Hangi alt sekmelerin görünür kalacağını seç.
 Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	Hangi akış sekmelerinin görünür kalacağını seç. Yalnızca For You kalırsa sekme adı gizlenir.
+Choose which feed tabs stay visible. For You always stays.	Hangi akış sekmelerinin görünür kalacağını seç. For You her zaman kalır.
 Choose which rows and controls appear	Hangi satırların ve kontrollerin görüneceğini seç
 Clear all	Tümünü temizle
 Clear all Lab data (overrides, switch, recordings)	Tüm Lab verilerini temizle (geçersiz kılmalar, anahtar, kayıtlar)
@@ -752,6 +753,11 @@ Keep going	Devam et
 Keep the Favorites tab	Favoriler sekmesini koru
 Dark Favorites popup	Koyu Favoriler penceresi
 When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.	TikTok karanlık moddayken Favoriler düğmesine basılı tutunca açılan koleksiyon listesi de beyaz yerine koyu olur.
+# context: App > Profile: a switch that adds a search field to TikTok's Add to collection sheet, shown when saving a video to a collection (#623)
+Search in Add to collection	Koleksiyona ekle'de arama
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.	Koleksiyona ekle panelinin üstüne bir arama alanı ekler. Adında yazdığınız herhangi bir kelime geçen koleksiyonları gösterir.
+# context: the hint inside that search field, over the list of the user's collections (#623)
+Search collections	Koleksiyonlarda ara
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.	TikTok açıkken saati ve durum simgelerini ekrandan uzak tut. Onlara göz atmak için üstten aşağı kaydır.
 Keep the screen's refresh rate	Ekranın yenileme hızını koru
 Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.	Seçtiğin hızı sonraki videoda da koru. Kapalıyken her yeni video 1x hızında başlar ve elle yapılan seçim yalnızca o video için geçerli olur.
@@ -977,6 +983,9 @@ Remove all overrides	Tüm geçersiz kılmaları kaldır
 Remove feed ads	Akış reklamlarını kaldır
 Remove feed ads, creator commission posts, paid partnerships, and branded content.	Akış reklamlarını, içerik üreticisi komisyon gönderilerini, ücretli ortaklıkları ve markalı içerikleri kaldır.
 Hide the Share via row.	Şununla paylaş satırını gizle.
+# context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
+Keep Repost	Yeniden gönder kalsın
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	Paylaşım uygulamalarını gizle açıkken Yeniden gönder, Şununla paylaş satırında kalır ve yalnızca uygulamalar gider.
 Hide the actions row of the share sheet.	Paylaşım menüsündeki eylemler satırını gizle.
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.	Gelen Kutusu'nun üstündeki büyüteci gizle. Akıştaki ve yorumlardaki arama değişmez.
 Hide the suggested-search strip above the bottom tabs and let video details and side controls use its space. The top search button and comments stay unchanged.	Alt sekmelerin üstündeki önerilen arama şeridini gizle ve video ayrıntılarıyla yan kontrollerin bu alanı kullanmasını sağla. Üstteki arama düğmesi ve yorumlar değişmez.
@@ -1657,6 +1666,9 @@ When to send	Ne zaman gönderilsin
 The time of day the message goes out.	Mesajın gönderileceği saat.
 Message	Mesaj
 What gets sent each day.	Her gün gönderilecek olan.
+# context: Inbox > Keep a streak going: a switch that sends TikTok's spark (the streak button in a chat's action bar) instead of the typed message (#626)
+Send a spark instead	Bunun yerine kıvılcım gönder
+Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.	Mesaj yerine TikTok'un kendi kıvılcımını, sohbetteki seri düğmesinin gönderdiğini gönderir.
 Send it now	Şimdi gönder
 Sends today's message right away. The daily one then waits for tomorrow.	Bugünün mesajını hemen gönderir. Günlük mesaj o zaman yarını bekler.
 Turn on Keep a streak going first	Önce Bir seriyi sürdür seçeneğini aç
@@ -2345,7 +2357,7 @@ Bold	Kalın
 Extra bold	Ekstra kalın
 Caption height in Clear display	Temiz ekranda altyazı yüksekliği
 Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Temiz ekranda tutulan altyazıyı olağan konumunun üstüne kaldırır. Olağan konum için 0, en fazla %1$d kullan.
-Also on opened videos	Açılan videolarda da
+Hide the search bar on opened videos	Açılan videolarda arama çubuğunu gizle
 Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.	Aramadan, bir profilden veya izleme geçmişinden açtığın videoların üstündeki arama çubuğunu gizle. Geri düğmesi kalır.
 Hide profile views	Profil görüntülemelerini gizle
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.	Profilinin üstündeki profil görüntülemeleri düğmesini gizle. Profil görüntüleme geçmişi ayarın değişmez.
@@ -2646,6 +2658,12 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	Her yorumdaki aşağı başparmak, beğenmemek yerine yorumu yazanı engeller. Yorumları hemen listeden kalkar ve ardından bir geri alma şeridi çıkar.
 Hide like counts on comments	Yorumlardaki beğeni sayılarını gizle
 Hide the number beside the heart on each comment. The heart still works.	Her yorumda kalbin yanındaki sayıyı gizler. Kalp çalışmaya devam eder.
+# context: Comments > Hiding: a switch that hides the Add comment bar under the comment list in the comments sheet (#622)
+Hide the comment bar	Yorum çubuğunu gizle
+Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.	Yorumların altındaki yorum ekleme çubuğunu gizler, böylece liste paneli doldurur.
+# context: Comments > Hiding: a switch that hides the like heart, and its count, on each comment (#622)
+Hide the heart on comments	Yorumlardaki kalbi gizle
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.	Her yorum ve yanıttaki kalbi ve yanındaki sayıyı gizler. Aşağı başparmak kalır.
 Hide the thumbs down on comments	Yorumlardaki aşağı başparmağı gizle
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.	Her yorumda kalbin yanındaki aşağı başparmağı gizler. Aşağı başparmak yorumu yazanı engeller açıkken kalır.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.	Paylaşım sayfasının üstündeki ve bir yoruma uzun basınca açılan menüdeki arkadaş sırasını gizler.
@@ -3164,6 +3182,9 @@ Fade the name, date and caption	Adı, tarihi ve açıklamayı soluklaştır
 Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.	İçerik üreticisinin adını, tarihi, açıklamayı ve müzik satırını videonun üzerinde bu düzeyde gösterir, onlara yine dokunulabilir. 100 olunca Video kontrollerini soluklaştır ayarını izler. 0 olunca gizlenir.
 LIVE buttons in the long-press menu	LIVE düğmeleri uzun basma menüsünde
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.	Kaydet ve Otomatik dokunma düğmelerini ve Hayalet modunun gözünü videodan kaldırır ve bir LIVE'ın ortasına basılı tutunca açılan menüye koyar.
+# context: Playback > LIVE controls: a switch that adds a row to TikTok's own panel from a full-screen LIVE's share button; the row opens Hushfeed's menu for the LIVE (#554)
+Hushfeed menu in a LIVE's share panel	LIVE paylaşım panelinde Hushfeed menüsü
+Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.	Bir LIVE'ın paylaş düğmesinin açtığı panele Hushfeed menüsü satırı ekler. Küçük pencerenin menüsünü odanın üzerinde gösterir, böylece tam ekrandan çıkmadan kaliteyi değiştirebilir, kayıt alabilir veya paylaşabilirsin.
 Auto tap started	Otomatik dokunma başladı
 Hide stories from accounts you don't follow	Takip etmediğin hesapların hikayelerini gizle
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.	Takip etmediğin hesapların hikayeleri hikaye şeridinden çıkar. Takip ettiğin hesapların hikayeleri kalır.
@@ -3653,6 +3674,8 @@ No LIVE found to share. Reopen the LIVE.	Paylaşılacak LIVE yok. LIVE'ı yenide
 The small window's button opens	Küçük penceredeki düğme şunu açar
 # context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
 Hushfeed menu	Hushfeed menüsü
+# context: what a screen reader says for the menu button in a LIVE's small window while Hushfeed records that LIVE (#413)
+Hushfeed menu, recording	Hushfeed menüsü, kaydediliyor
 # context: The other choice of that row: Android's own share menu
 Your phone's share sheet	Telefonunun paylaşım menüsü
 # context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
@@ -3906,3 +3929,27 @@ Likes today: %1$d, follows: %2$d	Bugün beğeni: %1$d, takip: %2$d
 %1$d of %2$d follows today	Bugün %1$d / %2$d takip
 # context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
 Wait a moment before your next like or follow	Sonraki beğeni veya takipten önce biraz bekle
+# context: Inbox > Streak: missed messages, a time and a message per chat (#637)
+A different time for each chat	Her sohbet için farklı saat
+Each chat gets a random time of its own in the window, so the messages don't all go out at once.	Her sohbet aralık içinde kendine ait rastgele bir saat alır, böylece mesajların hepsi aynı anda gitmez.
+A different message for each chat	Her sohbet için farklı mesaj
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.	Her sohbet için günde bir mesajı Mesaj satırlarından seçer. Her mesajı ayrı bir satıra yaz.
+Add built-in messages	Hazır mesajları ekle
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.	Hushfeed ile gelen birkaç kısa emoji mesajını seçilecekler arasına ekler.
+Missed messages	Kaçırılan mesajlar
+Each try that didn't go through, newest first, with the chat and why.	Gitmeyen her deneme, en yenisi önce, sohbet ve nedeniyle.
+Nothing was missed	Kaçırılan bir şey yok
+Try %1$d of %2$d.	Deneme %1$d / %2$d.
+No more tries that day.	O gün başka deneme yok.
+The chat didn't turn up on this account.	Sohbet bu hesapta çıkmadı.
+Nobody was signed in to TikTok.	TikTok'ta kimse oturum açmamıştı.
+A different account was signed in.	Başka bir hesap oturum açmıştı.
+TikTok's messages didn't start in time.	TikTok'un mesajları zamanında başlamadı.
+TikTok may have taken it. Delivery isn't confirmed.	TikTok almış olabilir. Teslim onaylanmadı.
+TikTok didn't take the message.	TikTok mesajı almadı.
+# context: Inbox: hide the banner at the top of the Inbox that says Subscribe to get emails when people interact with your account (#641)
+Hide the email prompt	E-posta önerisini gizle
+The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	Gelen Kutusu'nun üstünde hesabınla ilgili e-postalara abone olmanı isteyen banner artık görünmez ve birkaç gün sonra geri gelmez.
+# context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
+Hide TikTok's sticker sets	TikTok'un çıkartma setlerini gizle
+The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	TikTok'un yorumlarda ve sohbetlerde çıkartma paneline eklediği, kaldıramadığın çıkartma setleri artık görünmez. Oluşturduğun veya eklediğin setler kalır.

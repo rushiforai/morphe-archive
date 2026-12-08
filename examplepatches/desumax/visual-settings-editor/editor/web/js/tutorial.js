@@ -7,8 +7,11 @@ import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, PREF, CAT, LS, store, desig
 import { fingerShow } from "./stories/kit.js";
 import { inVersion } from "./stories/version.js";
 import { sectionOf, placeLabel } from "./stories/members.js";
-import { renderBar, renderList, glideStop, toggleGlide, pickSnap, pickGlide, LIST_DESIGNS, seg3, seg3Snap,
-  placeSeg3 } from "./list.js";
+import { renderBar } from "./list.js";
+import { renderList } from "./list-render.js";
+import { glideStop, toggleGlide, pickSnap, pickGlide } from "./list-glide.js";
+import { LIST_DESIGNS } from "./list-popups.js";
+import { seg3, seg3Snap, placeSeg3 } from "./list-changes.js";
 import { LONG } from "./press.js";
 import { theme, UI_DESIGNS, uiOff, uiPick } from "./layout.js";
 
@@ -23,7 +26,7 @@ const TUT_PAGES = {
   find: { ms: 5200, cap: "Tap a hidden setting to find it", sub: "An outline shows where it was. Hold it, or use the toggle, to show it or hide it again" },
   tools: { ms: 10400, cap: "Search, reset and compare", sub: "Search finds any setting. Reset undoes your changes. Original shows stock YouTube, Morphe shows yours" },
   custom: { ms: 10350, cap: "Make it yours", sub: "At the end of the screen menu: group screens into tabs, and pick how the editor and its list look" },
-  // the last page: pick a look right here; the whole editor, this tutorial included, changes as you tap (Max, Nov 23 PM)
+  // the last page: pick a look right here; the whole editor, this tutorial included, changes as you tap
   style: { ms: 600000, cap: "Pick your style", sub: "Tap to try each one. The editor changes as you tap, and you can change it again at the end of the screen menu" },
 };
 const tutPages = () => [...(grouped ? ["groups"] : []), "tap", "change", "find", "tools", "custom", "style"];
@@ -75,7 +78,7 @@ function runTutorial(startAt) {
   let rowDesign = design, sw = $("tlSw");
   const setRowDesign = d => { if (d === rowDesign) return; const h = sw.getAttribute("aria-checked") === "true"; rowDesign = d; row.innerHTML = tutRowHTML(d); sw = $("tlSw"); setHidden(h, true); row.classList.remove("morph"); void row.offsetWidth; row.classList.add("morph"); const ts3 = t.querySelector(".tseg3"), f3 = pickSnap(ts3, "b.on"); t.querySelectorAll(".tseg3 b").forEach(b => b.classList.toggle("on", b.dataset.d === d)); pickGlide(ts3, f3, "b.on"); };
   const box = t.getBoundingClientRect.bind(t);
-  // pages 1 and 5 play 30% slower (Max: they were rushed); every step and move on them stretches evenly
+  // pages 1 and 5 play 30% slower (they were rushed); every step and move on them stretches evenly
   let tk = 1;
   const at2 = (ms, fn) => clock.after("tutPage", ms * tk, fn);
   const centerOf = el => { const r = el.getBoundingClientRect(), b = box(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; };

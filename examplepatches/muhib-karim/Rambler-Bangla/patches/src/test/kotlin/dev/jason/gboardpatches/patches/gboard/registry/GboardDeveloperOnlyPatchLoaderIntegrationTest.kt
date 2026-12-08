@@ -158,7 +158,11 @@ class GboardDeveloperOnlyPatchLoaderIntegrationTest {
                                     && !"Clipboard Drag-to-Reorder".equals(n)
                                     && !"Hidden Flags Override".equals(n)
                                     && !"At-Mention & Email Strip Suggestions".equals(n)
-                                    && !"Row Swipe Undo & Redo".equals(n)) {
+                                    && !"Row Swipe Undo & Redo".equals(n)
+                                    && !"Unlimited Undo History".equals(n)
+                                    && !"Unlimited Translate".equals(n)
+                                    && !"Inline Spell Checker Chips".equals(n)
+                                    && !"TalkBack Features Menu Fix".equals(n)) {
                                 names.add(n);
                             }
                             if ("Developer options".equals(n)) developerOptions = patch;

@@ -117,6 +117,13 @@ public final class ThreadsProxy {
                     @Override
                     public List<Proxy> select(URI uri) {
                         if (uri == null) return Collections.singletonList(Proxy.NO_PROXY);
+                        String uriHost = uri.getHost();
+                        if (uriHost != null) {
+                            String h = stripBrackets(uriHost.trim()).toLowerCase(Locale.ROOT);
+                            if ("localhost".equals(h) || "127.0.0.1".equals(h) || "::1".equals(h)) {
+                                return Collections.singletonList(Proxy.NO_PROXY);
+                            }
+                        }
                         String scheme = uri.getScheme();
                         if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)
                                 || "socket".equalsIgnoreCase(scheme)) {

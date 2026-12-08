@@ -81,7 +81,8 @@ public class YouTubeHostFixture {
 
     enum Origin { DEFAULT, PREFERRED_TRACK }
 
-    static final class Track {
+    static final class Track implements
+            app.morphe.extension.youtube.patches.captions.PreferredCaptionLanguagePatch.CaptionTrackInterface {
         final String language, id, url;
 
         Track(String language, String id, String url) {
@@ -165,11 +166,20 @@ public class YouTubeHostFixture {
     final List<String> modelRequests = new CopyOnWriteArrayList<>();
     final CountDownLatch sourceStarted = new CountDownLatch(1), releaseSource = new CountDownLatch(1);
     final CountDownLatch modelStarted = new CountDownLatch(1), releaseModel = new CountDownLatch(1);
-    volatile boolean holdFirstSource, holdFirstModel, twoCues, longShortsCue;
+    volatile boolean rejectModel, holdFirstSource, holdFirstModel, twoCues, longShortsCue;
     volatile String unavailableSource = "";
+
+    /** An AI target with an authored alternate exercises layout without a model request. */
+    void commitAuthoredTarget(Manager manager, Track authored, Origin origin, int reason) {
+        if (manager.tracks == null) manager.tracks = List.of(authored);
+        Track selected = new Track(authored.language, "t.es." + authored.language,
+                url(manager.video, "es") + "&tlang=" + authored.language);
+        commit(manager, selected, origin, reason);
+    }
 
     @Before
     public void prepareHost() throws Exception {
+        app.morphe.extension.youtube.patches.captions.CaptionTracks.replay(null, null);
         Credentials.available = true;
         Credentials.reads = Model.trackReads = 0;
         Menus.top = Menus.shorts = false;
@@ -260,6 +270,7 @@ public class YouTubeHostFixture {
             modelStarted.countDown();
             if (!releaseModel.await(5, TimeUnit.SECONDS)) return new MockResponse().setResponseCode(504);
         }
+        if (rejectModel) return new MockResponse().setResponseCode(401);
         JSONArray tokens = payload.getJSONArray("owned_tokens");
         JSONObject event = new JSONObject()
                 .put("from", tokens.getJSONArray(0).getInt(0))

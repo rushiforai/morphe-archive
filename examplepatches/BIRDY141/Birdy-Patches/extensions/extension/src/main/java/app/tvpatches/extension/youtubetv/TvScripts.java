@@ -80,7 +80,8 @@ public final class TvScripts {
     }
 
     private static boolean inject() {
-        return evaluate(script());
+        int tzOffsetMin = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000;
+        return evaluate("window.__birdyTzOffsetMin=" + tzOffsetMin + ";\n" + script());
     }
 
     /** Runs JavaScript in the page. Call on the main thread. */

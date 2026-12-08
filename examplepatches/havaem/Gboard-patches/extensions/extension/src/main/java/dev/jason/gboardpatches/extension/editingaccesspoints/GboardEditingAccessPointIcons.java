@@ -115,6 +115,11 @@ public final class GboardEditingAccessPointIcons {
             "M480,432L324,588q-11,11-28,11t-28-11t-11-28t11-28L452,348q12-12 28-12"
                     + "t28,12L692,532q11,11 11,28t-11,28t-28,11t-28-11L480,432Z";
 
+    // Material Icons "spellcheck" (Apache-2.0).
+    private static final String PATH_AUTOCORRECT =
+            "M12.45 16h2.09L9.43 3H7.57L2.46 16h2.09l1.12-3h5.64l1.14 3zm-6.02-5L8.5 5.48 "
+                    + "10.57 11H6.43zm15.16 0.59l-8.09 8.09L9.83 16l-1.41 1.41 5.09 5.09L23 "
+                    + "13l-1.41-1.41z";
     private static final String PATH_ARROW_DOWN =
             "M465,596.5q-7-2.5-13-8.5L268,404q-11-11-11-28t11-28t28-11t28,11L480,504"
                     + "L636,348q11-11 28-11t28,11t11,28t-11,28L508,588q-6,6-13,8.5"
@@ -206,6 +211,8 @@ public final class GboardEditingAccessPointIcons {
                 return new IconSpec(PATH_ARROW_UP, VIEWPORT_960, false);
             case "text_edit_arrow_down":
                 return new IconSpec(PATH_ARROW_DOWN, VIEWPORT_960, false);
+            case "text_edit_autocorrect":
+                return new IconSpec(PATH_AUTOCORRECT, VIEWPORT_24, false);
             default:
                 return null;
         }

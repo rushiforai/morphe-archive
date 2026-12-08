@@ -84,4 +84,8 @@ public final class SettingsStatus {
     public static boolean hideEngagementCounts() { return false; }
     public static boolean confirmPostActions() { return false; }
     public static boolean consciousUsageGate() { return false; }
+
+    // Threads X0R Wave J: Monochrome Reading & Local Drafts Vault
+    public static boolean grayscaleReadingMode() { return false; }
+    public static boolean localNotesVault() { return false; }
 }

@@ -1,0 +1,53 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation for the stated app version; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation states the version and describes the component; the claim is documentary and does not establish artifact verification.",
+      "evidence": [
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 8
+          },
+          "note": "Documented package, version and version code.",
+          "path": "docs/adobe-reader/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-11-27",
+          "commit": "58b0c02ec9e0658d85fc6c0079acf9f78632166b",
+          "kind": "documented-source",
+          "lines": {
+            "end": 31,
+            "start": 31
+          },
+          "note": "Documentation lists Firebase Performance among performance and diagnostics components.",
+          "path": "docs/adobe-reader/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-adobe-reader-26.9.2.50367-001",
+      "implementationId": "firebase-performance",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-11-27T08:39:10Z",
+      "scopeFingerprint": "a55dfdd31245f1878925ef212f8eab39412c668b32e0f74c1152b2707859f81d",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.adobe.reader",
+  "schemaVersion": 1,
+  "versionCode": 1932150367,
+  "versionName": "26.9.2.50367"
+}

@@ -152,7 +152,9 @@ public final class SettingsBackup {
             Settings.HIDE_ENGAGEMENT_COUNTS,
             Settings.CONFIRM_LIKE,
             Settings.CONFIRM_REPOST,
-            Settings.CONSCIOUS_USAGE_GATE));
+            Settings.CONSCIOUS_USAGE_GATE,
+            Settings.GRAYSCALE_READING_MODE,
+            Settings.LOCAL_NOTES_VAULT));
 
     /**
      * Hard security-boundary keys that must NEVER be exported or overwritten by an imported JSON

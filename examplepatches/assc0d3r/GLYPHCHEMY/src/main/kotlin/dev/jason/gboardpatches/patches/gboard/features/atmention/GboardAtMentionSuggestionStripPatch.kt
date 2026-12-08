@@ -21,7 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import dev.jason.gboardpatches.patches.gboard.shared.addHelperMethodIfMissing
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
@@ -54,7 +54,7 @@ private const val MAX_SELECTION_REGISTER_COUNT = 16
 internal val gboardAtMentionSuggestionStripPatch = bytecodePatch(
     description = "Hook Gboard's suggestion strip and bind the at-mention runtime to this build.",
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
@@ -72,7 +72,7 @@ val gboardAtMentionSuggestionsPatch = bytecodePatch(
         "suggestion strip. Ported from Rambler Bangla (MIT).",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(gboardAtMentionSuggestionStripPatch)
 }
@@ -625,4 +625,5 @@ private val STRING_BINDING_FIELDS = listOf(
     "AT_MENTION_CANDIDATE_CLASS",
     "AT_MENTION_CANDIDATE_BUILDER_CLASS",
 ).map { it to "Ljava/lang/String;" }
+
 

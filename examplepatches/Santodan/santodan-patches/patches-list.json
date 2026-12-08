@@ -742,7 +742,7 @@
     },
     {
       "name": "NuvioTV - Preload streams in Continue Watching",
-      "description": "Adds an opt-in Streams setting to search sources in the background for visible Continue Watching episodes and movies, reusing Nuvio's native search cache.",
+      "description": "Adds an opt-in Streams setting to search sources in the background for the focused Continue Watching episode or movie, reusing Nuvio's native search cache.",
       "default": false,
       "dependencies": [
         "BytecodePatch"

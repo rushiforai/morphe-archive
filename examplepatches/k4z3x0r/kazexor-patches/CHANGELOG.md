@@ -1,3 +1,133 @@
+## [1.66.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.65.1...v1.66.0) (2026-12-08)
+
+### ✨ New Features
+
+* **wave-n:** Aurora X0R v3.0 (38 languages + 4 RTL), unified In-App Support Center, WCAG 2.2 AA & Issues [#15](https://github.com/k4z3x0r/kazexor-patches/issues/15)/[#16](https://github.com/k4z3x0r/kazexor-patches/issues/16)/[#18](https://github.com/k4z3x0r/kazexor-patches/issues/18)/[#19](https://github.com/k4z3x0r/kazexor-patches/issues/19) ([58aeb81](https://github.com/k4z3x0r/kazexor-patches/commit/58aeb81e6e15bd7670841f9a4f7ff6fa2874aa6b))
+
+## [1.65.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.65.0...v1.65.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **messenger:** fix local read receipts, auto-read on open, blue checkmark & badge persistence ([e169cbb](https://github.com/k4z3x0r/kazexor-patches/commit/e169cbb5ee83a552d47113c3960bedb4b53011be))
+
+## [1.65.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.64.0...v1.65.0) (2026-12-08)
+
+### ✨ New Features
+
+* **wave-m:** expand 14-app portfolio by +80 verified superset patches (1,104 -> 1,184) ([078b204](https://github.com/k4z3x0r/kazexor-patches/commit/078b204c019d877c6ef82e0e6720b1d8a9073256))
+
+## [1.64.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.63.0...v1.64.0) (2026-12-08)
+
+### ✨ New Features
+
+* **portfolio:** Wave L 14-app overhaul, Tinder 17.46.1, Turkish (tr) i18n & Aurora X0R v2.1 ([c5dbc71](https://github.com/k4z3x0r/kazexor-patches/commit/c5dbc71c79f5ddb3501c5e466c3ca3c86c2e2d49))
+
+## [1.63.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.62.0...v1.63.0) (2026-12-07)
+
+### ✨ New Features
+
+* **discord:** add Discord X0R (48 non-root patches, dynamic HBC98 runtime, Aurora X0R v2, 356.11 - Stable) ([bbc9816](https://github.com/k4z3x0r/kazexor-patches/commit/bbc98166e7de6f0574178c42d4c0b1d9024116ff))
+* **facebook:** add Facebook X0R (24 zero-stub non-root patches, Meta coexistence, Aurora X0R v2, 589.0.0.103.55) ([fa496a7](https://github.com/k4z3x0r/kazexor-patches/commit/fa496a751e026609f61519ad7ed4d82e3b45bdb3))
+* **instagram:** Wave 4 parity superset (+8 verified non-root patches on 457.0.0.55.73) ([8019ba6](https://github.com/k4z3x0r/kazexor-patches/commit/8019ba643a4cbf61d1e5535ff96ce722b78851da))
+* **photos:** add Google Photos X0R (30 non-root patches, Aurora X0R v2, 8.3.0.1035852144) ([fe1e8c9](https://github.com/k4z3x0r/kazexor-patches/commit/fe1e8c9120b77e232c5a140b52d9c6778938f364))
+
+## [1.62.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.61.0...v1.62.0) (2026-12-07)
+
+### ✨ New Features
+
+* **compat:** Android 7-18 (API 24-38) universal hardening, Aurora X0R v2 compat, sync tests, quality gate & audit registries ([ec70682](https://github.com/k4z3x0r/kazexor-patches/commit/ec7068252f105037cd7ab251670c3ca3fa0166ee))
+
+## [1.61.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.60.0...v1.61.0) (2026-12-07)
+
+### ✨ New Features
+
+* **portfolio:** Wave J Universal 11-App Superset (994 patches, Google Maps 26.49.00) ([5423cdd](https://github.com/k4z3x0r/kazexor-patches/commit/5423cddaf8f02e45cdff5ca306c9a9c1afb6daf1)), closes [#9](https://github.com/k4z3x0r/kazexor-patches/issues/9)
+
+## [1.60.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.59.0...v1.60.0) (2026-12-07)
+
+### ✨ New Features
+
+* **ui:** Aurora X0R v2 — 0.25x AGSL shader, 6s zero-idle settle, 14 WCAG themes & Bento Ring Gauge ([b556468](https://github.com/k4z3x0r/kazexor-patches/commit/b55646871c5d1258251d264dba3f6fb7310ac56f))
+
+## [1.59.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.58.0...v1.59.0) (2026-12-07)
+
+### ✨ New Features
+
+* **ui:** launch Aurora X0R futuristic design system & 120Hz motion engine across all 11 apps ([9bc3235](https://github.com/k4z3x0r/kazexor-patches/commit/9bc3235e80f5ee98cc9299a43d109d3b0a47dcf9))
+
+## [1.58.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.57.0...v1.58.0) (2026-12-07)
+
+### ✨ New Features
+
+* **portfolio:** Wave I — SoundCloud 70, Netflix 66, Instagram 98, Maps Wave 7 Vietmap Widget & Zalo API 26 (972 total) ([943e32e](https://github.com/k4z3x0r/kazexor-patches/commit/943e32e9d7d679d400e577acab0632eab52cbfd3))
+
+## [1.57.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.56.0...v1.57.0) (2026-12-07)
+
+### ✨ New Features
+
+* **chess:** Studio v2 Royal Atelier UI/UX overhaul (10 themes, Material You, animated controls & Bottom Sheets) ([a10a7ee](https://github.com/k4z3x0r/kazexor-patches/commit/a10a7ee4459ddfbe504d22f6c4b6fea270363aa7))
+* **netflix:** ship Netflix X0R Wave B (+5 Widevine-safe non-root patches -> 65 total, 967 suite) unified atop v1.56.0 ([f038f7f](https://github.com/k4z3x0r/kazexor-patches/commit/f038f7f61c5a6d37ca5252fba073897291e27ac9))
+* **netflix:** Wave B — Double-Back Exit, Ear Health Guard, Per-Device Audio Profiles, Auto-Pause Noisy & Volume-Key Seek (65 total) ([83eab11](https://github.com/k4z3x0r/kazexor-patches/commit/83eab11dc6a708d6dec86ac92d1123907f9910a8))
+
+## [1.56.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.55.0...v1.56.0) (2026-12-07)
+
+### ✨ New Features
+
+* **tinder:** add Tinder X0R suite (36 non-root patches for 17.45.0) & update 11-app registries (962 total) ([5feb17d](https://github.com/k4z3x0r/kazexor-patches/commit/5feb17d099693aa5ea406e311fc6ed25af9e18f4))
+
+## [1.55.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.54.0...v1.55.0) (2026-12-07)
+
+### ✨ New Features
+
+* **locket:** Wave 13 (+10 non-root innovations -> 136 total), Issue [#12](https://github.com/k4z3x0r/kazexor-patches/issues/12) YT Music live sync & upstream hardening ([c9d1f77](https://github.com/k4z3x0r/kazexor-patches/commit/c9d1f770b6d5f300c236e616fabe3187a98e6fdb))
+
+## [1.54.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.53.1...v1.54.0) (2026-12-07)
+
+### ✨ New Features
+
+* **universal:** Wave G — 10-app security, predictive-back, Recents, backup & parity hardening ([2cbded9](https://github.com/k4z3x0r/kazexor-patches/commit/2cbded9539604f19c0bf42b2b1a490556588f39d))
+
+## [1.53.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.53.0...v1.53.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket,maps,zalo:** Wave H — fix Issue [#12](https://github.com/k4z3x0r/kazexor-patches/issues/12) Captions & Live YouTube Music, fix Issue [#9](https://github.com/k4z3x0r/kazexor-patches/issues/9) MicroG-RE 7.5 ([b77cf4b](https://github.com/k4z3x0r/kazexor-patches/commit/b77cf4bc7ee0dff5c14a07c61a83c7aeeb4a57e8))
+
+## [1.53.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.52.0...v1.53.0) (2026-12-07)
+
+### ✨ New Features
+
+* **soundcloud:** Wave C — Ear Health Guard, HD Cover Art Studio, Double-Back Exit, Volume-Key Skip & Blocklist (67 total) ([e14ab14](https://github.com/k4z3x0r/kazexor-patches/commit/e14ab14f6995a4e62e034824b3174545463289eb))
+
+## [1.52.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.51.0...v1.52.0) (2026-12-07)
+
+### ✨ New Features
+
+* **spotify:** add Spotify X0R 41-patch non-root suite, Java extension & tests ([c2e4d1c](https://github.com/k4z3x0r/kazexor-patches/commit/c2e4d1c21dbe5166b1b43e352b921c49cbf9a45e))
+* **spotify:** ship Wave 2 deep-hook upgrades, 3 new patches (44 total) & 10-app portfolio sync ([e469ae2](https://github.com/k4z3x0r/kazexor-patches/commit/e469ae2447131a55ec650c12c42e62a75f4cef3a))
+* **spotify:** Unify Wave 3+4+F (54 patches, 908 total) and harden Robolectric CI cache ([42af501](https://github.com/k4z3x0r/kazexor-patches/commit/42af50122e67c14ef86a0f79e24d3490d20eed68))
+* **spotify:** Wave 3 deep-completeness, R8-resilient hooks & adversarial hardening ([f90f0f0](https://github.com/k4z3x0r/kazexor-patches/commit/f90f0f0f14d41385017aeb023b98548634a0c581))
+* **spotify:** Wave 4 expansion (44 -> 54 patches) & triple-audited hardening ([137273f](https://github.com/k4z3x0r/kazexor-patches/commit/137273f4ed76f9400166feded7fda841b3f7de86))
+* **zalo:** Wave 11 — Confirm Media/File/Voice Send, Local Message Reminders, Media Info & Chat Focus Reader (130 total) ([3de004e](https://github.com/k4z3x0r/kazexor-patches/commit/3de004e285d74596f953d5c0bc79886e1f741e3e))
+
+## [1.51.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.50.0...v1.51.0) (2026-12-07)
+
+### ✨ New Features
+
+* **chess:** Wave 3 — Offline ECO Opening & Masters Explorer, 6 Custom Sound Packs, SAN PGN + HD Board Card, Zen Clocks/Identity, Tilt Cooldown & 100% VI/EN ([1d7550c](https://github.com/k4z3x0r/kazexor-patches/commit/1d7550c5ad92078518a774edf31577247d781d27))
+
+## [1.50.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.49.0...v1.50.0) (2026-12-07)
+
+### ✨ New Features
+
+* **instagram:** Wave 3 deep functional remediation, 56/56 stubs, +2 patches (97 total) & security hardening ([28516c6](https://github.com/k4z3x0r/kazexor-patches/commit/28516c613608ff8e92d91911cee56025b613c597))
+
+## [1.49.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.48.0...v1.49.0) (2026-12-07)
+
+### ✨ New Features
+
+* **multi-app:** Wave F — 10-app forensic completeness, security hardening & 10/10 verified builds ([d410150](https://github.com/k4z3x0r/kazexor-patches/commit/d4101502a329855f17abdd969c7932f4b5b835b8))
+
 ## [1.48.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.47.2...v1.48.0) (2026-12-07)
 
 ### ✨ New Features

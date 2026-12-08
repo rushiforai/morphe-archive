@@ -129,6 +129,37 @@ CANONICAL_SPELLING_MAP = {
     "ব্যাতিক্রম": "ব্যতিক্রম",
     "ব্যাবহৃত": "ব্যবহৃত",
     "ব্যাস্ত": "ব্যস্ত",
+    "ব্যাবহারিক": "ব্যবহারিক",
+    "ব্যাবসায়ী": "ব্যবসায়ী",
+    "ব্যাবস্থাপনা": "ব্যবস্থাপনা",
+    "সনাক্ত": "শনাক্ত",
+    "জানুয়ারী": "জানুয়ারি",
+    "ফেব্রুয়ারী": "ফেব্রুয়ারি",
+    "লাইব্রেরী": "লাইব্রেরি",
+    "ডিকশনারী": "ডিকশনারি",
+    "কোম্পানী": "কোম্পানি",
+    "ফ্যাক্টরী": "ফ্যাক্টরি",
+    "সেক্রেটারী": "সেক্রেটারি",
+    "ডায়রী": "ডায়রি",
+    "ব্যাটারী": "ব্যাটারি",
+    "মেমোরী": "মেমোরি",
+    "গ্যালারী": "গ্যালারি",
+    "স্টোরী": "স্টোরি",
+    "ক্যাটাগরী": "ক্যাটাগরি",
+    "হিস্টরী": "হিস্টরি",
+    "ইন্ডাস্ট্রী": "ইন্ডাস্ট্রি",
+    "এনার্জী": "এনার্জি",
+    "টেকনোলজী": "টেকনোলজি",
+    "পলিসী": "পলিসি",
+    "সিকিউরিটী": "সিকিউরিটি",
+    "কোয়ালিটী": "কোয়ালিটি",
+    "কমিউনিটী": "কমিউনিটি",
+    "ইউনিভার্সিটী": "ইউনিভার্সিটি",
+    "পার্টী": "পার্টি",
+    "কপী": "কপি",
+    "গ্যারান্টী": "গ্যারান্টি",
+    "স্ক্রীন": "স্ক্রিন",
+    "ডেক্সটপ": "ডেস্কটপ",
 }
 
 _CANONICAL_SUFFIXES = (
@@ -672,6 +703,67 @@ def are_phonetically_similar(src: str, dst: str) -> bool:
     return _levenshtein_le(src, dst, 2) or (_bn_phonetic_skeleton(src) == _bn_phonetic_skeleton(dst))
 
 
+_CONFUSABLE_STOPWORDS = frozenset((
+    "ও", "এ", "না", "নি", "কি", "কী", "তো", "যে", "বা", "আর", "এর", "এই", "ওই", "সেই",
+    "আমি", "তুমি", "সে", "তার", "আমার", "তোমার", "তাকে", "তাদের", "আমাদের", "এক", "একটা", "একটি",
+    "ভাল", "ভালো", "হয়", "হয়ে", "হবে", "করে", "করা", "ছিল", "ছিলো", "আছে", "নেই", "নাই",
+))
+
+
+def _is_inflection_pair(a: str, b: str) -> bool:
+    """Return True if one token is merely an inflected/suffixed form of the other."""
+    short, long = (a, b) if len(a) <= len(b) else (b, a)
+    if len(short) >= 2 and long.startswith(short):
+        tail = long[len(short):]
+        if tail in _CANONICAL_SUFFIXES or tail in ("ে", "র", "য়", "ও", "ই", "টা", "টি", "কে", "তে", "ের"):
+            return True
+    return False
+
+
+def mine_phonetic_confusable_candidates(
+    vocab: list[str],
+    uni: dict[str, float],
+    max_vocab_scan: int = 8000,
+    max_pairs: int = 1200,
+) -> list[tuple[str, str]]:
+    """Auto-mine high-frequency phonetically homophonous Bengali word pairs for BanglaBERT calibration."""
+    top_words = [
+        w for w in vocab[:max_vocab_scan]
+        if len(w) >= 2
+        and w not in _CONFUSABLE_STOPWORDS
+        and w not in CANONICAL_SPELLING_MAP
+        and uni.get(w, 0.0) >= 80.0
+    ]
+    skel_buckets: dict[str, list[str]] = defaultdict(list)
+    for w in top_words:
+        sk = _bn_phonetic_skeleton(w)
+        if len(sk) >= 2:
+            skel_buckets[sk].append(w)
+
+    scored: list[tuple[float, str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for words in skel_buckets.values():
+        if len(words) < 2 or len(words) > 12:
+            continue
+        for i in range(len(words)):
+            for j in range(len(words)):
+                if i == j:
+                    continue
+                a, b = words[i], words[j]
+                if (a, b) in seen or _is_inflection_pair(a, b):
+                    continue
+                if CANONICAL_SPELLING_MAP.get(a) == b or CANONICAL_SPELLING_MAP.get(b) == a:
+                    continue
+                if not _levenshtein_le(a, b, 2):
+                    continue
+                seen.add((a, b))
+                gm = math.sqrt(uni.get(a, 1.0) * uni.get(b, 1.0))
+                scored.append((gm, a, b))
+
+    scored.sort(key=lambda x: (-x[0], x[1], x[2]))
+    return [(a, b) for _, a, b in scored[:max_pairs]]
+
+
 def load_youtube_confusables(
     tsv_path: pathlib.Path,
     word_to_id: dict[str, int],
@@ -1121,6 +1213,12 @@ def main() -> None:
     ap.add_argument("--min-trigram-count", type=float, default=MIN_TRIGRAM_COUNT)
     ap.add_argument("--calibrate-banglabert", action="store_true")
     ap.add_argument(
+        "--mine-phonetic-confusables",
+        action="store_true",
+        help="Auto-mine phonetically similar top-vocab BD homophones for BanglaBERT zero-FP calibration",
+    )
+    ap.add_argument("--max-mined-candidates", type=int, default=1200)
+    ap.add_argument(
         "--youtube-confusables",
         default=None,
         help="Optional mined YouTube/BD confusable TSV/TSV.GZ (src_bn\\tdst_bn\\tcount...)",
@@ -1187,6 +1285,17 @@ def main() -> None:
         print(
             f"Loaded {len(yt_conf_pairs)} filtered in-vocab phonetically similar YouTube confusable pairs "
             f"from {yt_path}",
+            flush=True,
+        )
+
+    if args.mine_phonetic_confusables:
+        mined_pairs = mine_phonetic_confusable_candidates(
+            vocab, uni, max_vocab_scan=8000, max_pairs=args.max_mined_candidates
+        )
+        yt_conf_pairs = list(yt_conf_pairs) + mined_pairs
+        print(
+            f"Auto-mined {len(mined_pairs)} phonetically homophonous top-vocab candidate pairs "
+            f"(total extra candidates={len(yt_conf_pairs)})",
             flush=True,
         )
 

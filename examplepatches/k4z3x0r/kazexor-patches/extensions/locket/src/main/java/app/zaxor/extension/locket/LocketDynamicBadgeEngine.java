@@ -156,11 +156,32 @@ public final class LocketDynamicBadgeEngine {
             out.add(new BadgeSpec(formatLoveCounterBadge(days, getLoveLabel()), 0xFFFF4D8D));
         }
         if (LocketPatchesSettings.getOptionBoolean(LocketPatchOption.BADGE_SHOW_MINI_MUSIC)) {
-            String title = LocketMusicSpoofer.getTitle();
-            String artist = LocketMusicSpoofer.getArtist();
+            String title = null;
+            String artist = null;
+            if (!LocketMusicSpoofer.isCustomOverrideEnabled()) {
+                LocketLiveMusicReader.LiveTrack live = LocketLiveMusicReader.peekVerifiedMediaSessionTrack(context);
+                if (live != null) {
+                    title = live.title;
+                    artist = live.artist;
+                } else if (LocketNowPlayingSync.isBadgeSyncEnabled()) {
+                    LocketNowPlayingSync.LiveTrack syncLive = LocketNowPlayingSync.getActiveLiveTrack();
+                    if (syncLive != null && syncLive.isValid()) {
+                        title = syncLive.title;
+                        artist = syncLive.artist;
+                    }
+                }
+            }
+            if (title == null || title.isEmpty()) {
+                title = LocketMusicSpoofer.getTitle();
+                artist = LocketMusicSpoofer.getArtist();
+            }
             String combined = "\uD83C\uDFB5 " + title + " \u2022 " + artist;
             if (combined.length() > 34) {
-                combined = combined.substring(0, 33) + "\u2026";
+                int cut = 33;
+                if (Character.isHighSurrogate(combined.charAt(cut - 1))) {
+                    cut--;
+                }
+                combined = combined.substring(0, cut) + "\u2026";
             }
             out.add(new BadgeSpec(combined, 0xFF1DB954));
         }

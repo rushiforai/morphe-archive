@@ -22,6 +22,23 @@ final class Settings {
     static final String BRACKET_CURSOR = "bridge.bracket_cursor";
     static final String HALFWIDTH_ALNUM = "bridge.halfwidth_alnum";
     static final String COMMIT_CONVERTED = "bridge.commit_converted";
+    /** Not a Mozc config field: Space in an open sentence (mozcjni.cc, SpaceCommitsOn). */
+    static final String SPACE = "bridge.space";
+    /** Glide typing: Sumire's best readings picked again with Mozc's conversion cost (Glide). */
+    static final String GLIDE_RERANK = "strip.glide_rerank";
+    /** Glide typing, experimental: a glide right after another reads the two together (Glide). */
+    static final String GLIDE_JOINT = "strip.glide_joint";
+    /** Test builds: glide the readings the strip shows, to measure accuracy (GlideLog). */
+    static final String GLIDE_EVAL = "strip.glide_eval";
+    static final String GLIDE_EVAL_INDEX = "strip.glide_eval_index";
+    static final String GLIDE_RESCORE = "strip.glide_rescore";
+    static final String GLIDE_EVAL_PAIRS = "strip.glide_eval_pairs";
+    static final String GLIDE_EVAL_PAIR_INDEX = "strip.glide_eval_pair_index";
+    static final String SPACE_CANDIDATE = "candidate";
+    static final String SPACE_HALF = "half";
+    static final String SPACE_MODE = "mode";
+    static final String SPACE_MATCH = "match";
+    static final String SPACE_FULL = "full";
 
     enum Kind { BOOL, CHOICE, FLAGS }
 
@@ -93,12 +110,33 @@ final class Settings {
         choice(strip, STRIP_MAX_LINES, "上段の最大行数", "1",
             a("1", "2", "3", "4"), a("1行", "2行まで", "3行まで", "4行まで"));
 
+        Section glide = section("グライド入力");
+        bool(glide, GLIDE_RERANK, "Mozc で候補を選び直す",
+            "なぞった読みの候補から、変換しやすいものを Mozc で選びます。精度が上がる代わりに、指を離してから入力されるまで少し遅れることがあります", true);
+        bool(glide, GLIDE_JOINT, "続けてなぞったとき前の部分を見直す（実験的）",
+            "続けてなぞると、後ろの部分も見て直前の部分を選び直します（「っ」の抜けなど）。直すときは前の部分を消して打ち直します", false);
+
+        if (MozkeyBridge.traceBuild()) {
+            Section eval = section("グライド評価（テスト版のみ）");
+            bool(eval, GLIDE_EVAL, "お題モード",
+                "上段に出る読みをなぞって精度を測ります。入力欄には何も入りません", false);
+            bool(eval, GLIDE_EVAL_PAIRS, "2回に分けてなぞるお題",
+                "お題を前半・後半の2回でなぞります（後ろを見て前を直す仕組みの評価用）", false)
+                .dependsOn = GLIDE_EVAL;
+            bool(eval, GLIDE_RESCORE, "記録をMozcで再採点",
+                "記録したグライドの候補にMozcの変換コストを付けて glide_costs.jsonl に書きます。終わると自動でオフに戻ります", false);
+        }
+
         Section conv = section("変換");
         choice(conv, "live_conversion_min_key_length", "ライブ変換を始める文字数", "2",
             a("1", "2", "3", "4"), a("1文字から", "2文字から", "3文字から", "4文字から"));
         choice(conv, "live_conversion_delay_msec", "ライブ変換の遅延", "0",
             a("0", "100", "200", "300", "500", "750", "1000", "1500", "2000", "3000"),
             a("なし（すぐ変換）", "0.1秒", "0.2秒", "0.3秒", "0.5秒", "0.75秒", "1秒", "1.5秒", "2秒", "3秒"));
+        choice(conv, SPACE, "スペースキー", SPACE_MODE,
+            a(SPACE_CANDIDATE, SPACE_HALF, SPACE_MODE, SPACE_MATCH, SPACE_FULL),
+            a("候補を切り替える", "常に半角スペース", "入力モードに合わせる（日本語は全角、英語・記号は半角）",
+                "直前の文字に合わせる（英数字の後は半角）", "常に全角スペース"));
         bool(conv, COMMIT_CONVERTED, "確定するときは変換してから",
             "遅延の途中でエンターや✓を押しても、ひらがなのままではなく変換した文字で確定します", true);
         choice(conv, "punctuation_method", "句読点", "TOUTEN_KUTEN",
@@ -181,6 +219,11 @@ final class Settings {
         return v == null ? def : Boolean.parseBoolean(v.toString());
     }
 
+    static String string(Context ctx, String key, String def) {
+        Object v = prefs(ctx).getAll().get(key);
+        return v == null ? def : v.toString();
+    }
+
     static int integer(Context ctx, String key, int def) {
         Object v = prefs(ctx).getAll().get(key);
         try {
@@ -210,6 +253,8 @@ final class Settings {
         listener = (p, key) -> {
             if (key == null || !key.startsWith("strip.")) MozkeyBridge.setSettings(engineText(app));
             SegmentStrip.onSettingsChanged();
+            if (GLIDE_EVAL.equals(key) || GLIDE_EVAL_PAIRS.equals(key)) Glide.onSettingsChanged();
+            if (GLIDE_RESCORE.equals(key) && bool(app, GLIDE_RESCORE, false)) GlideLog.rescore(app);
         };
         prefs(app).registerOnSharedPreferenceChangeListener(listener);
     }

@@ -1,5 +1,7 @@
 package dev.jason.gboardpatches.extension.lanftp.config;
 
+import dev.jason.gboardpatches.extension.prefs.SecretBox;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -199,9 +201,9 @@ public final class LanFtpPreferences {
                 changed = true;
             }
             boolean passwordInvalid = !LanFtpCredentialPolicy.isValidPassword(
-                    asString(values.get(PREF_KEY_PASSWORD)));
+                    SecretBox.decrypt(asString(values.get(PREF_KEY_PASSWORD))));
             if (passwordInvalid) {
-                editor.putString(PREF_KEY_PASSWORD, nextPassword());
+                editor.putString(PREF_KEY_PASSWORD, SecretBox.encrypt(nextPassword()));
                 editor.putLong(PREF_KEY_PASSWORD_REVISION,
                         nextRevision(asLong(values.get(PREF_KEY_PASSWORD_REVISION), 0L)));
                 changed = true;
@@ -240,7 +242,8 @@ public final class LanFtpPreferences {
             boolean validRoot = isSupportedRoot(persistedRoot);
             String rootTreeUri = sanitizeRootTreeUri(persistedRoot);
             String username = DEFAULT_USERNAME;
-            String password = sanitizePassword(asString(values.get(PREF_KEY_PASSWORD)));
+            String password = sanitizePassword(
+                    SecretBox.decrypt(asString(values.get(PREF_KEY_PASSWORD))));
             boolean allowAnonymous = asBoolean(
                     values.get(PREF_KEY_ALLOW_ANONYMOUS), DEFAULT_ALLOW_ANONYMOUS);
             boolean configured = validRoot
@@ -362,7 +365,7 @@ public final class LanFtpPreferences {
                 return true;
             }
             return preferences != null && preferences.edit()
-                    .putString(PREF_KEY_PASSWORD, safePassword)
+                    .putString(PREF_KEY_PASSWORD, SecretBox.encrypt(safePassword))
                     .putLong(PREF_KEY_PASSWORD_REVISION,
                             nextRevision(current.passwordRevision))
                     .commit();
@@ -380,7 +383,7 @@ public final class LanFtpPreferences {
         try {
             if (preferences != null
                     && preferences.edit()
-                    .putString(PREF_KEY_PASSWORD, password)
+                    .putString(PREF_KEY_PASSWORD, SecretBox.encrypt(password))
                     .putLong(PREF_KEY_PASSWORD_REVISION,
                             nextRevision(read(preferences).passwordRevision))
                     .commit()) {

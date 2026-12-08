@@ -141,13 +141,29 @@ public final class CommentDateBridge {
     /**
      * One step above the size the row was laid out with. The original is kept on the view, so a
      * recycled cell is never enlarged twice, and it is restored when the extension writes nothing.
+     * <p>
+     * The step is converted from the view's own display density, which is the smallest change that
+     * keeps the result right on a device whose font scale was changed after the row was laid out.
+     * A view with no resources left answers zero, so a row detached mid-bind keeps its own size
+     * instead of taking the bind down with it.
      */
     private static void enlarge(TextView view) {
         float base = baseSize(view);
-        float target = base + TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, STEP_SP, view.getResources().getDisplayMetrics());
+        float target = base + stepPx(view);
         if (Math.abs(view.getTextSize() - target) > 0.5f) {
             view.setTextSize(TypedValue.COMPLEX_UNIT_PX, target);
+        }
+    }
+
+    /** The one-step increase in pixels; zero when the density cannot be read. */
+    private static float stepPx(TextView view) {
+        try {
+            return TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, STEP_SP,
+                    view.getResources().getDisplayMetrics());
+        } catch (Throwable ignored) {
+            // A detached view has no resources to read; the row keeps its own size.
+            return 0f;
         }
     }
 

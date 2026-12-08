@@ -19,12 +19,12 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
     apkFileType = ApkFileType.APK,
     appIconColor = 0x1A73E8,
     targets = listOf(
-        AppTarget(version = "18.5.4.993608717-release-arm64-v8a")
+        AppTarget(version = "18.8.3.1022711984-release-arm64-v8a")
     )
 )
 
 /*
- * Gboard's input service in 18.5.4 is the obfuscated class "phr". The three methods hooked
+ * Gboard's input service in 18.8.3 is the obfuscated class "pki". The three methods hooked
  * below are the framework callbacks of InputMethodService, so their names are not obfuscated;
  * only the class name is, which is why this patch is pinned to one Gboard version.
  * (Same targets the Simple Calculator patch of jasonwu1994/Gboard-patches uses.)
@@ -32,7 +32,7 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
 
 /** InputMethodService.onStartInputView(EditorInfo, boolean): a new text field got the keyboard. */
 private object OnStartInputViewFingerprint : Fingerprint(
-    definingClass = "Lphr;",
+    definingClass = "Lpki;",
     name = "onStartInputView",
     returnType = "V",
     parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
@@ -40,7 +40,7 @@ private object OnStartInputViewFingerprint : Fingerprint(
 
 /** InputMethodService.onUpdateSelection(old start/end, new start/end, candidates start/end). */
 private object OnUpdateSelectionFingerprint : Fingerprint(
-    definingClass = "Lphr;",
+    definingClass = "Lpki;",
     name = "onUpdateSelection",
     returnType = "V",
     parameters = listOf("I", "I", "I", "I", "I", "I"),
@@ -48,7 +48,7 @@ private object OnUpdateSelectionFingerprint : Fingerprint(
 
 /** InputMethodService.onWindowHidden(): the keyboard went away. */
 private object OnWindowHiddenFingerprint : Fingerprint(
-    definingClass = "Lphr;",
+    definingClass = "Lpki;",
     name = "onWindowHidden",
     returnType = "V",
     parameters = listOf(),
@@ -59,10 +59,10 @@ private object OnWindowHiddenFingerprint : Fingerprint(
  * b(candidates, highlighted, flag) receives the list Gboard is about to show.
  */
 private object StripCandidatesFingerprint : Fingerprint(
-    definingClass = "Leyo;",
+    definingClass = "Leyj;",
     name = "b",
     returnType = "V",
-    parameters = listOf("Ljava/util/List;", "Lowu;", "Z"),
+    parameters = listOf("Ljava/util/List;", "Lozm;", "Z"),
 )
 
 /** LatinIme.t(candidate, flag): a suggestion was tapped. */
@@ -70,7 +70,7 @@ private object SelectCandidateFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;",
     name = "t",
     returnType = "V",
-    parameters = listOf("Lowu;", "Z"),
+    parameters = listOf("Lozm;", "Z"),
 )
 
 /** Merges the extension (Java code) into the app. Not selectable on its own (no name). */

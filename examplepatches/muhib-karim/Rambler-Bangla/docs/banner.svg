@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v38.0.1 — YouTube &amp; Spoken BD ML Engine (RBLM v4 + RBLR v1), Row Swipe Undo &amp; Redo, Native Voice Toolbar &amp; 62-Patch Morphe Suite for Gboard 18.5.4</title>
-  <desc id="desc">Banner for Rambler Bangla v38.0.1 featuring all 5 pure-Java on-device ML models retrained on 499,308 real Bangladeshi YouTube, regional-dialect, and code-mixed lines (150,887-word Bangla lexicon, RBLM v4 with 112.6k trigrams and 1,808 merges, always-on RBLR v1 loanword repair with 1,564 zero-FP pairs, RBCS v2 and RBPN v2 CRFs), optional Post-Commit AI Cleanup and Direct BD Audio ASR, Row Swipe Undo &amp; Redo, Native Voice Toolbar, Live Dictation Playground, Personalized Strip 2.0, Calculator 2.0, and 62 Morphe patches for Gboard 18.5.4.</desc>
+  <title id="title">Rambler Bangla v40.1.0 — Floating Voice Toolbar &amp; Shrinkable Circular Orb, 68 Morphe 2.6 Patches, 16 Zero-Alloc Waveforms, Second Toolbar Row, QuickJS v0.18 &amp; RBLM v5/RBLR v2 for Gboard 18.5.4</title>
+  <desc id="desc">Banner for Rambler Bangla v40.1.0 featuring 68 Morphe 2.6 patches for Gboard 18.5.4, free-drag Horizontal &amp; Vertical Floating Voice Toolbar &amp; Shrinkable Circular Rambler+ Orb with animated perimeter waveform border and GTA 5 radial wheel, Second Toolbar Row, Snippets &amp; Scripts (QuickJS-NG v0.18.0), Hide Long-Press Accents, Unlimited Undo &amp; Translate, Inline Spell Checker Chips, Emoji Kitchen Browse, 5 procedural Dictation Sounds, 16 zero-alloc waveform styles + 280 ms Commit Sweep, upgraded Patches UX, lossless DEX compression, 57% lower offline ML heap RAM (14.43 MB flat arrays), RBLM v5 (116 BanglaBERT zero-FP confusables), and RBLR v2 (16,412 zero-FP loanword repairs).</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#040B16"/>
@@ -56,7 +56,7 @@
       <rect width="46" height="46" rx="12" fill="url(#iconGrad)" stroke="#3B7BB5" stroke-width="1.2"/>
       <text x="23" y="31" text-anchor="middle" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="25" font-weight="700" fill="#FFFFFF">র</text>
       <rect x="12" y="36" width="22" height="3.2" rx="1.6" fill="#F6B13E"/>
-      <text x="62" y="20" font-size="13" font-weight="700" fill="#F6B13E" letter-spacing="0.8">v38.0.1  ·  RBLM v4 + RBLR v1 · 499K BD YOUTUBE ML · 62 PATCHES</text>
+      <text x="62" y="20" font-size="13" font-weight="700" fill="#F6B13E" letter-spacing="0.8">v40.1.0  ·  FLOATING VOICE TOOLBAR &amp; ORB · 68 PATCHES · RBLM v5</text>
       <text x="62" y="40" font-size="13" font-weight="500" fill="#AFC5DF">100% On-Device · Zero Downloads · Gboard 18.5.4 · GPL-3.0</text>
     </g>
 
@@ -72,9 +72,9 @@
     <line x1="64" y1="292" x2="636" y2="292" stroke="#1E3D61" stroke-width="1"/>
     <g font-size="13" font-weight="600">
       <text x="64" y="318"><tspan fill="#8BE3A8" font-weight="700">150k</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">Lexicon</tspan></text>
-      <text x="176" y="318"><tspan fill="#F6B13E" font-weight="700">RBLM v4</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">112k Tri</tspan></text>
-      <text x="314" y="318"><tspan fill="#8BE3A8" font-weight="700">RBLR v1</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">1.5k Repair</tspan></text>
-      <text x="466" y="318"><tspan fill="#F2F6FC" font-weight="700">&lt;5 ms</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">62 Patches</tspan></text>
+      <text x="176" y="318"><tspan fill="#F6B13E" font-weight="700">RBLM v5</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">116 BERT</tspan></text>
+      <text x="314" y="318"><tspan fill="#8BE3A8" font-weight="700">RBLR v2</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">16.4k Repair</tspan></text>
+      <text x="466" y="318"><tspan fill="#F2F6FC" font-weight="700">14.4 MB</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">68 Patches</tspan></text>
     </g>
   </g>
 
@@ -96,7 +96,7 @@
     <line x1="0" y1="42" x2="464" y2="42" stroke="#1E3D61" stroke-width="1"/>
     <circle cx="22" cy="21" r="4.5" fill="#8BE3A8"/>
     <text x="36" y="25" font-size="12.5" font-weight="700" fill="#F2F6FC" letter-spacing="0.4">Rambler 3-Mode Bangla Engine</text>
-    <text x="444" y="25" text-anchor="end" font-size="11.5" font-weight="700" fill="#8BE3A8">v38.0.1</text>
+    <text x="444" y="25" text-anchor="end" font-size="11.5" font-weight="700" fill="#8BE3A8">v40.1.0</text>
 
     <!-- Mode 0 block -->
     <text x="22" y="70" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.5">MODE 0 · PURE BANGLA (বাংলা)</text>
@@ -112,6 +112,6 @@
 
     <!-- Footer strip -->
     <rect x="16" y="240" width="432" height="28" rx="8" fill="#0A1B33" stroke="#1E3D61" stroke-width="1"/>
-    <text x="232" y="258" text-anchor="middle" font-size="10.2" font-weight="600" fill="#AFC5DF">RBLM v4 (112k Tri · 1,808 Merges) · RBLR v1 · RBCS v2 · RBPN v2</text>
+    <text x="232" y="258" text-anchor="middle" font-size="10.2" font-weight="600" fill="#AFC5DF">RBLM v5 (116 BERT · 1,809 Merges) · RBLR v2 (16.4k) · RBCS/RBPN v2</text>
   </g>
 </svg>

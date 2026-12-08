@@ -44,6 +44,7 @@ public final class SpotifyHomeScrollRestore {
         }
     };
     private static final Map<View, State> STATES = new WeakHashMap<>();
+    private static final Map<Object, WeakReference<View>> HELPERS = new WeakHashMap<>();
     private static final Map<Class<?>, Field> ROWS_FIELDS = new WeakHashMap<>();
     private static final Map<Class<?>, Field> KEY_FIELDS = new WeakHashMap<>();
 
@@ -64,6 +65,7 @@ public final class SpotifyHomeScrollRestore {
     }
 
     private static final class State {
+        int header;
         List<?> lastList = Collections.emptyList();
         List<?> drawnRows = Collections.emptyList();
         Anchor anchor;
@@ -126,6 +128,67 @@ public final class SpotifyHomeScrollRestore {
         }
     }
 
+    /** 9.2.8+ forward-compatible ScrollRestoreHelper hook (sircoderin@ba08b4fc GPL-3.0 parity). */
+    public static Bundle onRestoreHelper(Object helper, View list, Bundle bundle, int header) {
+        if (helper == null || list == null) return bundle;
+        try {
+            HELPERS.put(helper, new WeakReference<>(list));
+            state(list).header = Math.max(0, header);
+            if (!SpotifySettings.isActive("restore_home_scroll") || bundle == null || !saved.valid) {
+                return bundle;
+            }
+            final State st = state(list);
+            cancelPending(st, list, false);
+            st.pending = true;
+            st.need = 0;
+            st.target = saved;
+            st.anchor = null;
+            list.setAlpha(0f);
+            st.deadline = () -> finishRestore(list, st);
+            HANDLER.postDelayed(st.deadline, DEADLINE_MS);
+            st.detachListener = new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override public void onViewDetachedFromWindow(View v) {
+                    cancelPending(st, v, true);
+                }
+            };
+            list.addOnAttachStateChangeListener(st.detachListener);
+            hookPreDraw(list, st);
+            nudge(list, st);
+            return null;
+        } catch (Throwable t) {
+            SpotifyLogger.warn("HomeScrollRestore.onRestoreHelper failed", t);
+            try { cancelPending(state(list), list, true); } catch (Throwable ignored) {}
+            return bundle;
+        }
+    }
+
+    public static void onRowIds(Object helper, List<?> ids) {
+        if (!SpotifySettings.isActive("restore_home_scroll") || helper == null || ids == null) return;
+        try {
+            WeakReference<View> ref = HELPERS.get(helper);
+            View list = ref != null ? ref.get() : null;
+            if (list != null) {
+                onEmission(list, ids);
+            }
+        } catch (Throwable t) {
+            SpotifyLogger.warn("HomeScrollRestore.onRowIds failed", t);
+        }
+    }
+
+    public static void onSaveHelper(Object helper) {
+        if (!SpotifySettings.isActive("restore_home_scroll") || helper == null) return;
+        try {
+            WeakReference<View> ref = HELPERS.get(helper);
+            View list = ref != null ? ref.get() : null;
+            if (list != null) {
+                onSave(list);
+            }
+        } catch (Throwable t) {
+            SpotifyLogger.warn("HomeScrollRestore.onSaveHelper failed", t);
+        }
+    }
+
     public static void onEmission(View list, Object update) {
         if (!SpotifySettings.isActive("restore_home_scroll") || list == null) return;
         try {
@@ -160,7 +223,7 @@ public final class SpotifyHomeScrollRestore {
             if (st.pending) return;
             View child0 = group.getChildAt(0);
             List<?> rows = st.drawnRows.isEmpty() ? st.lastList : st.drawnRows;
-            int pos = SpotifyHomeListBridge.childPosition(child0);
+            int pos = SpotifyHomeListBridge.childPosition(child0) - st.header;
             Saved s = new Saved();
             s.rows = rows;
             s.position = Math.max(0, pos);
@@ -212,7 +275,7 @@ public final class SpotifyHomeScrollRestore {
         if (target == null) return;
         int pos = target.key != null ? indexOfKey(st.lastList, target.key) : -1;
         if (pos < 0) pos = Math.min(target.position, Math.max(0, st.lastList.size() - 1));
-        SpotifyHomeListBridge.scrollToPositionWithOffset(list, pos, target.offset, null);
+        SpotifyHomeListBridge.scrollToPositionWithOffset(list, pos + st.header, target.offset, null);
         if (target.key != null) {
             Anchor a = new Anchor();
             a.restore = true;
@@ -332,6 +395,7 @@ public final class SpotifyHomeScrollRestore {
 
     private static String rowKey(Object row) {
         if (row == null) return null;
+        if (row instanceof String) return (String) row;
         Class<?> cls = row.getClass();
         Field cached = KEY_FIELDS.get(cls);
         if (cached != null) {

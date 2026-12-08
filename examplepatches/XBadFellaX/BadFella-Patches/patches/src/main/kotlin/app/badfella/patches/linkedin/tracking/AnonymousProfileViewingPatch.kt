@@ -74,7 +74,9 @@ val anonymousProfileViewingPatch = bytecodePatch(
     execute {
         markIncluded("isAnonymousProfileViewingIncluded")
 
-        SendProfileViewEventFingerprint.method.apply {
+        // R8 inlines sendCustomProfileViewEvent in 4.1.1281+ when only SearchResultsKCardV2HeroEntityActionsPresenter
+        // still calls it; TrackerSendFingerprint below still drops the resulting ProfileViewEvent.
+        SendProfileViewEventFingerprint.methodOrNull?.apply {
             // At method entry every local register is free, so v0 can be used as scratch.
             addInstructionsWithLabels(
                 0,

@@ -13,17 +13,14 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
-import android.os.Process;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.widget.Toast;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -35,7 +32,6 @@ import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Non-blocking diagnostic logger for Locket Patches with live {@link LogMode} control:
@@ -89,10 +85,6 @@ public final class LocketPatchesLogger {
     private static final int DETAILED_MEMORY_LINES = 1000;
     private static final long STANDARD_FILE_BYTES = 128L * 1024L;
     private static final long DETAILED_FILE_BYTES = 512L * 1024L;
-    private static final int STANDARD_LOGCAT_LINES = 250;
-    private static final int DETAILED_LOGCAT_LINES = 1000;
-    private static final int STANDARD_LOGCAT_CHARS = 48 * 1024;
-    private static final int DETAILED_LOGCAT_CHARS = 128 * 1024;
     private static final int MAX_SHARE_TEXT_CHARS = 32 * 1024;
     private static final int HEADER_RESERVE_CHARS = 6 * 1024;
 
@@ -367,22 +359,11 @@ public final class LocketPatchesLogger {
         if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
             sb.append('\n');
         }
-
-        sb.append("\n=== RECENT PROCESS LOGCAT ===\n");
-        String logcat = captureRecentLogcat();
-        if (logcat.isEmpty()) {
-            sb.append("(unavailable)\n");
-        } else {
-            sb.append(logcat);
-            if (logcat.charAt(logcat.length() - 1) != '\n') {
-                sb.append('\n');
-            }
-        }
-        return sb.toString();
+        return app.zaxor.aurora.AuroraRedactor.redact(sb.toString());
     }
 
     /**
-     * Collects diagnostic state + process logcat and saves to {@code Downloads/LocketPatches/} on a
+     * Collects redacted in-process diagnostic state and saves to {@code Downloads/LocketPatches/} on a
      * background thread, then opens the Android Share sheet back on the UI thread.
      */
     public static void exportLog(Activity activity) {
@@ -723,78 +704,8 @@ public final class LocketPatchesLogger {
         if (line == null || line.isEmpty()) {
             return "";
         }
-        return SENSITIVE_LOG_PATTERN.matcher(line).replaceAll("[REDACTED]");
-    }
-
-    private static String captureRecentLogcat() {
-        final int maxLines = currentMode == LogMode.DETAILED ? DETAILED_LOGCAT_LINES : STANDARD_LOGCAT_LINES;
-        final int maxChars = currentMode == LogMode.DETAILED ? DETAILED_LOGCAT_CHARS : STANDARD_LOGCAT_CHARS;
-        final AtomicReference<java.lang.Process> procHolder = new AtomicReference<>();
-        final AtomicReference<String> resultHolder = new AtomicReference<>();
-        Thread readerThread = new Thread(() -> {
-            try {
-                java.lang.Process process = new ProcessBuilder(
-                        "logcat", "-d", "-v", "time", "--pid=" + Process.myPid(), "-t", Integer.toString(maxLines)
-                ).redirectErrorStream(true).start();
-                procHolder.set(process);
-                ArrayDeque<String> tailLines = new ArrayDeque<>(maxLines + 8);
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        if (tailLines.size() >= maxLines) {
-                            tailLines.removeFirst();
-                        }
-                        tailLines.addLast(scrubSensitiveLogLine(line));
-                    }
-                }
-                StringBuilder out = new StringBuilder(4096);
-                for (String line : tailLines) {
-                    out.append(line).append('\n');
-                }
-                if (out.length() > maxChars) {
-                    resultHolder.set(out.substring(out.length() - maxChars));
-                } else {
-                    resultHolder.set(out.toString());
-                }
-            } catch (IOException | RuntimeException ex) {
-                resultHolder.set("(logcat capture failed: " + ex.getMessage() + ")\n");
-            }
-        }, "locket-logcat-capture");
-        readerThread.setDaemon(true);
-        try {
-            readerThread.start();
-            readerThread.join(3000L);
-            if (readerThread.isAlive()) {
-                java.lang.Process p = procHolder.get();
-                if (p != null) {
-                    p.destroy();
-                    try {
-                        if (!p.waitFor(250L, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                            p.destroyForcibly();
-                        }
-                    } catch (InterruptedException ie) {
-                        p.destroyForcibly();
-                        Thread.currentThread().interrupt();
-                    }
-                }
-                readerThread.interrupt();
-                return "(logcat capture timed out after 3s)\n";
-            }
-            String captured = resultHolder.get();
-            return captured != null ? captured : "";
-        } catch (InterruptedException ie) {
-            Thread.currentThread().interrupt();
-            return "(logcat capture interrupted)\n";
-        } finally {
-            java.lang.Process p = procHolder.get();
-            if (p != null) {
-                p.destroy();
-                if (p.isAlive()) {
-                    p.destroyForcibly();
-                }
-            }
-        }
+        return app.zaxor.aurora.AuroraRedactor.redact(
+                SENSITIVE_LOG_PATTERN.matcher(line).replaceAll("[REDACTED]"));
     }
 
     private static String formatTimestamp(long millis) {

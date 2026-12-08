@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import gtade.patches.BOOT_START
 import gtade.patches.amlLibraryPatch
+import gtade.patches.extractNativeLibsPatch
 import gtade.patches.isBootStart
 import gtade.patches.loadLibraryArg
 import gtade.patches.refreshExtensionClasses
@@ -54,7 +55,9 @@ private fun isInvoke(ins: BuilderInstruction, target: String): Boolean {
  */
 internal val ctwLoaderPatch = bytecodePatch {
     compatibleWith(GTA_CTW)
-    dependsOn(amlLibraryPatch)
+    // extractNativeLibsPatch: Morphe Manager writes extractNativeLibs="false" when it merges a split APK, which
+    // rejects the compressed libAML.so ("Failed to extract native libraries", issue #13)
+    dependsOn(amlLibraryPatch, extractNativeLibsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

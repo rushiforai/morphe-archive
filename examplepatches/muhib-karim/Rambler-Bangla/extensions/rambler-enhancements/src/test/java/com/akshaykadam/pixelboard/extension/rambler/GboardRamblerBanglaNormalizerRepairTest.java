@@ -760,6 +760,21 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
             // Pure-English Mixed guard stays 100% English
             assertEquals("It looks much worse, man.",
                     GboardRamblerScriptFix.processVoice("It looks much worse, man."));
+
+            // 8. v39.0.1 real-device Bangla & Mixed-mode fixes
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            assertEquals("তো বাংলাও তো মোটামুটি পুরোটাই বুঝতেছে।",
+                    GboardRamblerBanglaNormalizer.normalize("তো ব্যাঙলাউ তো মোটামুটি পুরোটাই বুঝতেছে।", true));
+            assertEquals("পুরোটা বাংলা লিখতেছি।",
+                    GboardRamblerBanglaNormalizer.normalize("পুরত বাংলা লিখতেছি।", true));
+
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_bangladesh_transliteration");
+            String mixedDekhaJakh = GboardRamblerScriptFix.processVoice(
+                    "Dekha jakh English Bangla mix keyboard how accurately and understands everything.");
+            assertTrue("Expected দেখা যাক in mixed clause: " + mixedDekhaJakh,
+                    mixedDekhaJakh.startsWith("দেখা যাক English Bangla mix keyboard"));
         } finally {
             GboardRamblerScriptFix.jvmLayoutKind = 0;
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);

@@ -69,12 +69,16 @@ public final class GboardQuickInsertContractTest {
                 enabled -> { });
 
         Assert.assertEquals("Quick Insert", feature.getEntryTitle());
-        Assert.assertEquals("", feature.getEntrySummary());
+        Assert.assertEquals(
+                "Unlock Gboard's Quick Insert bar and toolbar shortcut.",
+                feature.getEntrySummary());
         Assert.assertEquals(1, screen.getRows().size());
         GboardPatchesSettingsContract.ToggleRow row =
                 (GboardPatchesSettingsContract.ToggleRow) screen.getRows().get(0);
         Assert.assertTrue(row.isChecked());
-        Assert.assertEquals("", row.getSummary());
+        Assert.assertEquals(
+                "Unlock Gboard's Quick Insert bar and toolbar shortcut.",
+                row.getSummary());
         Assert.assertEquals(
                 GboardPatchesSettingsContract.PreviewLayout.STACKED,
                 row.getPreviewSpec().getLayout());

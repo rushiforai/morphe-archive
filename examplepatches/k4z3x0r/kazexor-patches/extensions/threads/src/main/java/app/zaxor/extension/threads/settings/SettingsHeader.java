@@ -24,6 +24,10 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
 import app.zaxor.extension.threads.shared.L10n;
 import app.zaxor.extension.threads.shared.Logger;
 import app.zaxor.extension.threads.shared.Utils;
@@ -58,20 +62,28 @@ final class SettingsHeader {
      */
     static LinearLayout addTo(LinearLayout column, ScreenColors colors) {
         Context context = column.getContext();
+        AuroraConfig cfg = AuroraConfig.load(context);
+        AuroraTokens.AuroraPalette ap = ScreenColors.aurora(context);
         float density = context.getResources().getDisplayMetrics().density;
-        int side = Math.round((ScreenColors.CARD_SIDE_DP + 14) * density);
+        int side = Math.round(ScreenColors.CARD_SIDE_DP * density);
+
+        LinearLayout outer = new LinearLayout(context);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPaddingRelative(side, Math.round(8 * density), side, Math.round(8 * density));
+
+        AuroraGraphics.AuroraHeroContainer hero = new AuroraGraphics.AuroraHeroContainer(context, ap);
 
         LinearLayout row = new LinearLayout(context);
         row.setTag(ROW);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
+        row.setPaddingRelative(Math.round(14 * density), Math.round(14 * density),
+                Math.round(14 * density), Math.round(14 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
         icon.setImageDrawable(icon(context, colors));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int size = Math.round(LOGO_DP * density);
         LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
@@ -85,31 +97,36 @@ final class SettingsHeader {
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText("Threads X0R");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setAccessibilityHeading(true);
-        ShimmerTitle.wear(name, colors.background);
+        ShimmerTitle.wear(name, ap.heroMid);
         text.addView(name, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView version = new TextView(context);
         version.setTag(VERSION);
+        float hz = AuroraMotion.detectRefreshRate(context);
         version.setText(L10n.f("Version %1$s for Threads %2$s",
-                L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
-        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        version.setTextColor(colors.summary);
+                L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName()))
+                + " • " + AuroraConfig.themePresetName(cfg.themePreset, false)
+                + String.format(java.util.Locale.US, " • %.0fHz", hz));
+        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        version.setTextColor(ap.textSecondary);
         version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         versionSpace.topMargin = Math.round(2 * density);
         text.addView(version, versionSpace);
 
-        column.addView(row, new LinearLayout.LayoutParams(
+        hero.addView(row);
+        outer.addView(hero);
+        column.addView(outer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
+        return outer;
     }
 
     /**

@@ -99,6 +99,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xE53F6A,
         targets = listOf(
+            AppTarget(version = "2.0.17"),
             AppTarget(version = "2.0.14"),
             AppTarget(version = "2.0.4"),
             AppTarget(version = null, isExperimental = true)
@@ -115,6 +116,20 @@ object Constants {
         appIconColor = 0x003399,
         targets = listOf(
             AppTarget(version = "3.9.0"),
+            AppTarget(version = null, isExperimental = true)
+        )
+    )
+
+    /**
+     * Compatibility definition for Timemark (com.oceangalaxy.camera.new).
+     */
+    val COMPATIBILITY_TIMEMARK = Compatibility(
+        name = "Timemark",
+        packageName = "com.oceangalaxy.camera.new",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x888840,
+        targets = listOf(
+            AppTarget(version = "v10.0.346"),
             AppTarget(version = null, isExperimental = true)
         )
     )

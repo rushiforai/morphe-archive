@@ -2,10 +2,9 @@ package com.akshaykadam.pixelboard.extension.rambler;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPInputStream;
@@ -52,6 +51,7 @@ public final class GboardRamblerBanglaLexicon {
         "গুলো", "গুলা", "টুকু", "দেরকে", "দেরই", "দের", "টাকে", "টাতে", "টার", "টাও", "টাই", "টায়",
         "টিকে", "টিতে", "টির", "টিও", "টিই", "টা", "টি", "কেও", "কেই", "তেও", "তেই",
         "\u09af\u09bc\u09c7\u09b0", "\u09af\u09bc\u09c7",
+        "তম", "বার", "জন",
         "কে", "তে", "এর", "ের", "ে", "য়", "রা", "ই", "ও"
     };
 
@@ -132,28 +132,37 @@ public final class GboardRamblerBanglaLexicon {
         '\u09dc', '\u09dd', '\u09df',
     };
 
+    private static final int TOP_SPOKEN_LIMIT = 5000;
+    private static final int MAX_INDEXED_SPOKEN = 65534;
+
     private static final class Snapshot {
         final byte[] validBlob;
-        final int[] validOffsets; // length = count + 1
+        final int[] validOffsets; // length = validCount + 1
         final int validCount;
-        final HashMap<String, String> l1Index;
-        final HashMap<String, String> l2Index;
-        final HashMap<String, String> l3Index;
-        final HashMap<String, String> l4Index;
-        final HashMap<String, Integer> topSpokenRank;
+        final byte[] spokenBlob;
+        final int[] spokenOffsets; // length = spokenCount + 1
+        final int spokenCount;
+        final int[] l1Table;       // open-addressing: (hash16 << 16) | (spokenIdx + 1), 0 = empty
+        final int[] l2Table;
+        final int[] l3Table;
+        final int[] l4Table;
+        final int[] topSpokenTable; // open-addressing over spokenBlob[0..TOP_SPOKEN_LIMIT): spokenIdx, -1 = empty
 
         Snapshot(byte[] validBlob, int[] validOffsets, int validCount,
-                HashMap<String, String> l1Index, HashMap<String, String> l2Index,
-                HashMap<String, String> l3Index, HashMap<String, String> l4Index,
-                HashMap<String, Integer> topSpokenRank) {
+                byte[] spokenBlob, int[] spokenOffsets, int spokenCount,
+                int[] l1Table, int[] l2Table, int[] l3Table, int[] l4Table,
+                int[] topSpokenTable) {
             this.validBlob = validBlob;
             this.validOffsets = validOffsets;
             this.validCount = validCount;
-            this.l1Index = l1Index;
-            this.l2Index = l2Index;
-            this.l3Index = l3Index;
-            this.l4Index = l4Index;
-            this.topSpokenRank = topSpokenRank;
+            this.spokenBlob = spokenBlob;
+            this.spokenOffsets = spokenOffsets;
+            this.spokenCount = spokenCount;
+            this.l1Table = l1Table;
+            this.l2Table = l2Table;
+            this.l3Table = l3Table;
+            this.l4Table = l4Table;
+            this.topSpokenTable = topSpokenTable;
         }
     }
 
@@ -295,7 +304,7 @@ public final class GboardRamblerBanglaLexicon {
     }
 
     /** Returns true if {@code word} is directly in the 150k lexicon OR a valid stem + compatible Bengali suffix. */
-    static boolean isKnownOrInflected(String word) {
+    public static boolean isKnownOrInflected(String word) {
         if (word == null || word.length() < 2 || hasIllegalMatraAfterDeadChar(word)) {
             return false;
         }
@@ -449,7 +458,7 @@ public final class GboardRamblerBanglaLexicon {
                         return gemCand;
                     }
                 }
-                String c2 = s.l2Index.get(skeleton2(cand));
+                String c2 = lookupSkeletonWord(s, 2, skeleton2(cand));
                 if (c2 != null
                         && c2.endsWith(pair[1])
                         && Math.abs(c2.length() - cand.length()) <= 1
@@ -498,7 +507,7 @@ public final class GboardRamblerBanglaLexicon {
                 if (containsWord(s, stripped)) {
                     return stripped;
                 }
-                String strippedL1 = s.l1Index.get(skeleton1(stripped));
+                String strippedL1 = lookupSkeletonWord(s, 1, skeleton1(stripped));
                 if (strippedL1 != null) {
                     return strippedL1;
                 }
@@ -512,9 +521,9 @@ public final class GboardRamblerBanglaLexicon {
         }
         // Level 1: strict homophone skeleton (শ/স/ষ, ন/ণ, ি/ী, ু/ূ, য/জ, ড়/ঢ়/র, ৎ/ত, ং/ঙ, ঁ)
         String k1 = skeleton1(clean);
-        String cand1 = s.l1Index.get(k1);
-        Integer rank1 = (cand1 != null && s.topSpokenRank != null) ? s.topSpokenRank.get(cand1) : null;
-        if (rank1 != null && rank1 < 1500) {
+        int cand1Idx = lookupSkeletonIndex(s, 1, k1);
+        String cand1 = cand1Idx >= 0 ? spokenWord(s, cand1Idx) : null;
+        if (cand1Idx >= 0 && cand1Idx < 1500) {
             return cand1;
         }
         // Top-600 spoken voicing slips before rare homophones & stem guard
@@ -580,7 +589,7 @@ public final class GboardRamblerBanglaLexicon {
             }
             // Level 2: aspiration + ব্য/বে jofola + geminate skeleton (top 22K spoken words)
             String k2 = skeleton2(clean);
-            String cand2 = s.l2Index.get(k2);
+            String cand2 = lookupSkeletonWord(s, 2, k2);
             if (cand2 != null
                     && Math.abs(cand2.length() - clean.length()) <= 2
                     && editDistanceAtMost(k1, skeleton1(cand2), 2)) {
@@ -588,7 +597,7 @@ public final class GboardRamblerBanglaLexicon {
             }
             // Level 3: Romanized Banglish dental<->retroflex (ট/ঠ/ত/থ, ড/ঢ/দ/ধ), initial আ<->অ, ৈ/ৌ
             String k3 = skeleton3(clean);
-            String cand3 = s.l3Index.get(k3);
+            String cand3 = lookupSkeletonWord(s, 3, k3);
             if (cand3 != null
                     && Math.abs(cand3.length() - clean.length()) <= 2
                     && editDistanceAtMost(k1, skeleton1(cand3), 2)) {
@@ -597,7 +606,7 @@ public final class GboardRamblerBanglaLexicon {
             // Level 4: vowel-tolerant dental<->retroflex (clean.length() >= 5 prevents short-word corruption)
             if (clean.length() >= 5) {
                 String k4 = skeleton4(clean);
-                String cand4 = s.l4Index.get(k4);
+                String cand4 = lookupSkeletonWord(s, 4, k4);
                 if (cand4 != null
                         && Math.abs(cand4.length() - clean.length()) <= 2
                         && editDistanceAtMost(k3, skeleton3(cand4), 1)) {
@@ -656,7 +665,8 @@ public final class GboardRamblerBanglaLexicon {
 
     private static String repairSingleVoicingInSpoken(Snapshot s, String word, int maxRank) {
         int n = word.length();
-        if (n < 3 || s.topSpokenRank == null || GboardRamblerLoanSpell.isKnownLoanOutput(word)) {
+        if (n < 3 || s.topSpokenTable == null || s.topSpokenTable.length == 0
+                || GboardRamblerLoanSpell.isKnownLoanOutput(word)) {
             return null;
         }
         char[] buf = word.toCharArray();
@@ -671,8 +681,8 @@ public final class GboardRamblerBanglaLexicon {
             for (char alt : alts) {
                 buf[i] = alt;
                 String cand = new String(buf);
-                Integer rank = s.topSpokenRank.get(cand);
-                if (rank != null && rank < bestRank) {
+                int rank = lookupTopSpokenRank(s, cand);
+                if (rank >= 0 && rank < bestRank) {
                     bestRank = rank;
                     best = cand;
                 }
@@ -857,7 +867,7 @@ public final class GboardRamblerBanglaLexicon {
             return null;
         }
         String cand = word.substring(0, 1) + '\u09cb' + word.substring(1);
-        String hit = s.l1Index.get(skeleton1(cand));
+        String hit = lookupSkeletonWord(s, 1, skeleton1(cand));
         if (hit != null && hit.length() == cand.length()) {
             return hit;
         }
@@ -897,7 +907,7 @@ public final class GboardRamblerBanglaLexicon {
             if (containsWord(s, cand)) {
                 return cand;
             }
-            String hit = s.l1Index.get(skeleton1(cand));
+            String hit = lookupSkeletonWord(s, 1, skeleton1(cand));
             if (hit != null && Math.abs(hit.length() - cand.length()) <= 1
                     && editDistanceAtMost(skeleton1(cand), skeleton1(hit), 1)) {
                 return hit;
@@ -929,7 +939,7 @@ public final class GboardRamblerBanglaLexicon {
             return cand;
         }
         if (cand.length() >= 3) {
-            String hit = s.l1Index.get(skeleton1(cand));
+            String hit = lookupSkeletonWord(s, 1, skeleton1(cand));
             if (hit != null && hit.length() == cand.length()) {
                 return hit;
             }
@@ -1067,19 +1077,26 @@ public final class GboardRamblerBanglaLexicon {
             }
             long t0 = System.nanoTime();
             try {
-                // Size L1 strictly to spoken/high-frequency vocabulary (~29.7K words) rather than
-                // backfilling all 150K rare literary forms (saves ~10-12 MB heap & ~60ms cold load;
-                // full 150K valid binary-search table + repairSingleHomophoneInValid remain intact).
-                HashMap<String, String> l1 = new HashMap<String, String>(65536);
-                HashMap<String, String> l2 = new HashMap<String, String>(32768);
-                HashMap<String, String> l3 = new HashMap<String, String>(32768);
-                HashMap<String, String> l4 = new HashMap<String, String>(16384);
-                HashMap<String, Integer> topSpoken = new HashMap<String, Integer>(8192);
-
-                // 1. Load frequency-ranked spoken authoritative Bengali words first so the highest-
-                //    frequency everyday spoken word ALWAYS wins every phonetic-skeleton collision.
-                byte[] spokenGz = decodeBase64Chunks(GboardRamblerBanglaLexiconData.spokenGzipBase64Chunks());
+                // 1. Load frequency-ranked spoken authoritative Bengali words into a single flat
+                //    UTF-8 blob + int[] offsets, indexed by 16-bit-tagged open-addressing int[]
+                //    tables (zero HashMap$Node, zero retained String objects, zero boxed Integers).
+                byte[] spokenBlob = new byte[640_000];
+                int spokenBlobPos = 0;
+                int[] spokenOffsets = new int[34_000];
                 int spokenIdx = 0;
+
+                int[] l1Table = new int[65536];
+                int[] l2Table = new int[32768];
+                int[] l3Table = new int[32768];
+                int[] l4Table = new int[16384];
+                int l1Count = 0;
+                int l2Count = 0;
+                int l3Count = 0;
+                int l4Count = 0;
+                int[] topSpokenTable = new int[16384];
+                Arrays.fill(topSpokenTable, -1);
+
+                byte[] spokenGz = decodeBase64Chunks(GboardRamblerBanglaLexiconData.spokenGzipBase64Chunks());
                 try (BufferedReader br = new BufferedReader(
                         new InputStreamReader(new GZIPInputStream(new ByteArrayInputStream(spokenGz), 32768), StandardCharsets.UTF_8), 32768)) {
                     String w;
@@ -1087,75 +1104,184 @@ public final class GboardRamblerBanglaLexicon {
                         if (w.length() < 2) {
                             continue;
                         }
-                        if (spokenIdx < 5000) {
-                            topSpoken.putIfAbsent(w, spokenIdx);
+                        if (spokenIdx + 1 >= spokenOffsets.length) {
+                            spokenOffsets = Arrays.copyOf(spokenOffsets, spokenOffsets.length * 2);
                         }
-                        String k1 = skeleton1(w);
-                        if (!l1.containsKey(k1)) {
-                            l1.put(k1, w);
+                        int needed = w.length() * 3 + 4;
+                        if (spokenBlobPos + needed > spokenBlob.length) {
+                            spokenBlob = Arrays.copyOf(spokenBlob, Math.max(spokenBlob.length * 2, spokenBlobPos + needed + 4096));
                         }
-                        if (spokenIdx < 22000) {
-                            String k2 = skeleton2(w);
-                            if (!l2.containsKey(k2)) {
-                                l2.put(k2, w);
+                        spokenOffsets[spokenIdx] = spokenBlobPos;
+                        spokenBlobPos = appendUtf8(spokenBlob, spokenBlobPos, w);
+                        spokenOffsets[spokenIdx + 1] = spokenBlobPos;
+
+                        if (spokenIdx < TOP_SPOKEN_LIMIT) {
+                            insertTopSpoken(topSpokenTable, spokenBlob, spokenOffsets, spokenIdx);
+                        }
+                        if (spokenIdx < MAX_INDEXED_SPOKEN) {
+                            if ((l1Count + 1) * 2 > l1Table.length) {
+                                l1Table = rehashSkeletonTable(l1Table, spokenBlob, spokenOffsets, 1);
                             }
-                        }
-                        if (spokenIdx < 25000) {
-                            String k3 = skeleton3(w);
-                            if (!l3.containsKey(k3)) {
-                                l3.put(k3, w);
+                            if (insertSkeleton(l1Table, spokenBlob, spokenOffsets, 1, skeleton1(w), spokenIdx)) {
+                                l1Count++;
                             }
-                        }
-                        if (spokenIdx < 10000) {
-                            String k4 = skeleton4(w);
-                            if (!l4.containsKey(k4)) {
-                                l4.put(k4, w);
+                            if (spokenIdx < 22000) {
+                                if ((l2Count + 1) * 2 > l2Table.length) {
+                                    l2Table = rehashSkeletonTable(l2Table, spokenBlob, spokenOffsets, 2);
+                                }
+                                if (insertSkeleton(l2Table, spokenBlob, spokenOffsets, 2, skeleton2(w), spokenIdx)) {
+                                    l2Count++;
+                                }
+                            }
+                            if (spokenIdx < 25000) {
+                                if ((l3Count + 1) * 2 > l3Table.length) {
+                                    l3Table = rehashSkeletonTable(l3Table, spokenBlob, spokenOffsets, 3);
+                                }
+                                if (insertSkeleton(l3Table, spokenBlob, spokenOffsets, 3, skeleton3(w), spokenIdx)) {
+                                    l3Count++;
+                                }
+                            }
+                            if (spokenIdx < 10000) {
+                                if ((l4Count + 1) * 2 > l4Table.length) {
+                                    l4Table = rehashSkeletonTable(l4Table, spokenBlob, spokenOffsets, 4);
+                                }
+                                if (insertSkeleton(l4Table, spokenBlob, spokenOffsets, 4, skeleton4(w), spokenIdx)) {
+                                    l4Count++;
+                                }
                             }
                         }
                         spokenIdx++;
                     }
                 }
+                spokenOffsets[spokenIdx] = spokenBlobPos;
+                if (spokenBlobPos != spokenBlob.length) {
+                    spokenBlob = Arrays.copyOf(spokenBlob, spokenBlobPos);
+                }
+                if (spokenIdx + 1 != spokenOffsets.length) {
+                    spokenOffsets = Arrays.copyOf(spokenOffsets, spokenIdx + 1);
+                }
 
-                // 2. Load every sorted authoritative Bengali word (roots plus generated inflections) into a flat UTF-8 byte blob
-                //    + int[] offset table (zero 150K String.getBytes overhead and zero rare-word L1 heap bloat).
+                // 2. Decode every sorted authoritative Bengali word (roots plus generated inflections)
+                //    directly from UTF-8 delta bytes into flat validBlob + int[] validOffsets
+                //    (zero transient String allocations and zero 4.4 MB temp array copy).
                 byte[] validGz = decodeBase64Chunks(GboardRamblerBanglaLexiconData.validDeltaGzipBase64Chunks());
-                byte[] blob = new byte[4_400_000];
+                int estValidBytes = Math.max(65536, GboardRamblerBanglaLexiconData.VALID_COUNT * 23 + 32768);
+                byte[] blob = new byte[estValidBytes];
                 int blobPos = 0;
                 int maxCount = GboardRamblerBanglaLexiconData.VALID_COUNT + 64;
                 int[] offsets = new int[maxCount + 1];
                 int count = 0;
-                String prev = "";
-                try (BufferedReader br = new BufferedReader(
-                        new InputStreamReader(new GZIPInputStream(new ByteArrayInputStream(validGz), 32768), StandardCharsets.UTF_8), 32768)) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        if (line.isEmpty()) {
-                            continue;
+
+                byte[] prevUtf8 = new byte[256];
+                int[] charToByte = new int[129];
+                int prevCharLen = 0;
+                byte[] lineBuf = new byte[256];
+                int lineLen = 0;
+                byte[] ioBuf = new byte[16384];
+
+                try (GZIPInputStream gis = new GZIPInputStream(new ByteArrayInputStream(validGz), 16384)) {
+                    int n;
+                    while ((n = gis.read(ioBuf)) >= 0) {
+                        for (int i = 0; i < n; i++) {
+                            byte b = ioBuf[i];
+                            if (b == '\n') {
+                                int effLen = (lineLen > 0 && lineBuf[lineLen - 1] == '\r') ? (lineLen - 1) : lineLen;
+                                if (effLen > 0) {
+                                    int lcp = (lineBuf[0] & 0xFF) - 33;
+                                    if (lcp < 0 || lcp > prevCharLen) {
+                                        lcp = 0;
+                                    }
+                                    int bpos = charToByte[lcp];
+                                    int clen = lcp;
+                                    int sufBytes = effLen - 1;
+                                    if (bpos + sufBytes > prevUtf8.length) {
+                                        prevUtf8 = Arrays.copyOf(prevUtf8, Math.max(prevUtf8.length * 2, bpos + sufBytes + 64));
+                                    }
+                                    if (clen + sufBytes + 2 >= charToByte.length) {
+                                        charToByte = Arrays.copyOf(charToByte, Math.max(charToByte.length * 2, clen + sufBytes + 16));
+                                    }
+                                    for (int j = 1; j < effLen; j++) {
+                                        byte lb = lineBuf[j];
+                                        if ((lb & 0xC0) != 0x80) {
+                                            charToByte[clen] = bpos;
+                                            clen += ((lb & 0xF8) == 0xF0) ? 2 : 1;
+                                        }
+                                        prevUtf8[bpos++] = lb;
+                                    }
+                                    charToByte[clen] = bpos;
+                                    prevCharLen = clen;
+
+                                    if (count >= maxCount) {
+                                        offsets = Arrays.copyOf(offsets, offsets.length * 2);
+                                        maxCount = offsets.length - 1;
+                                    }
+                                    if (blobPos + bpos > blob.length) {
+                                        blob = Arrays.copyOf(blob, Math.max(blob.length * 2, blobPos + bpos + 4096));
+                                    }
+                                    offsets[count] = blobPos;
+                                    System.arraycopy(prevUtf8, 0, blob, blobPos, bpos);
+                                    blobPos += bpos;
+                                    count++;
+                                }
+                                lineLen = 0;
+                            } else {
+                                if (lineLen == lineBuf.length) {
+                                    lineBuf = Arrays.copyOf(lineBuf, lineBuf.length * 2);
+                                }
+                                lineBuf[lineLen++] = b;
+                            }
                         }
-                        int lcp = line.charAt(0) - 33;
-                        if (lcp < 0 || lcp > prev.length()) {
+                    }
+                }
+                if (lineLen > 0) {
+                    int effLen = lineBuf[lineLen - 1] == '\r' ? (lineLen - 1) : lineLen;
+                    if (effLen > 0) {
+                        int lcp = (lineBuf[0] & 0xFF) - 33;
+                        if (lcp < 0 || lcp > prevCharLen) {
                             lcp = 0;
                         }
-                        String w = (lcp == 0 ? "" : prev.substring(0, lcp)) + line.substring(1);
-                        prev = w;
-                        if (count >= maxCount) {
-                            int[] bigger = new int[offsets.length * 2];
-                            System.arraycopy(offsets, 0, bigger, 0, offsets.length);
-                            offsets = bigger;
-                            maxCount = offsets.length - 1;
+                        int bpos = charToByte[lcp];
+                        int clen = lcp;
+                        int sufBytes = effLen - 1;
+                        if (bpos + sufBytes > prevUtf8.length) {
+                            prevUtf8 = Arrays.copyOf(prevUtf8, bpos + sufBytes + 64);
                         }
-                        int needed = w.length() * 3;
-                        if (blobPos + needed > blob.length) {
-                            blob = java.util.Arrays.copyOf(blob, Math.max(blob.length * 2, blobPos + needed + 4096));
+                        if (clen + sufBytes + 2 >= charToByte.length) {
+                            charToByte = Arrays.copyOf(charToByte, clen + sufBytes + 16);
+                        }
+                        for (int j = 1; j < effLen; j++) {
+                            byte lb = lineBuf[j];
+                            if ((lb & 0xC0) != 0x80) {
+                                charToByte[clen] = bpos;
+                                clen += ((lb & 0xF8) == 0xF0) ? 2 : 1;
+                            }
+                            prevUtf8[bpos++] = lb;
+                        }
+                        charToByte[clen] = bpos;
+                        if (count >= maxCount) {
+                            offsets = Arrays.copyOf(offsets, offsets.length + 2);
+                        }
+                        if (blobPos + bpos > blob.length) {
+                            blob = Arrays.copyOf(blob, blobPos + bpos);
                         }
                         offsets[count] = blobPos;
-                        blobPos = appendUtf8(blob, blobPos, w);
+                        System.arraycopy(prevUtf8, 0, blob, blobPos, bpos);
+                        blobPos += bpos;
                         count++;
                     }
                 }
                 offsets[count] = blobPos;
+                if (blob.length - blobPos > 65536) {
+                    blob = Arrays.copyOf(blob, blobPos);
+                }
+                if (offsets.length - (count + 1) > 256) {
+                    offsets = Arrays.copyOf(offsets, count + 1);
+                }
 
-                snapshot = new Snapshot(java.util.Arrays.copyOf(blob, blobPos), offsets, count, l1, l2, l3, l4, topSpoken);
+                snapshot = new Snapshot(
+                        blob, offsets, count,
+                        spokenBlob, spokenOffsets, spokenIdx,
+                        l1Table, l2Table, l3Table, l4Table, topSpokenTable);
                 loadMs = (System.nanoTime() - t0) / 1_000_000L;
                 lastLoadFailureMs = 0L;
             } catch (Throwable err) {
@@ -1166,6 +1292,208 @@ public final class GboardRamblerBanglaLexicon {
                 READY.countDown();
             }
         }
+    }
+
+    private static String spokenWord(Snapshot s, int idx) {
+        int start = s.spokenOffsets[idx];
+        return new String(s.spokenBlob, start, s.spokenOffsets[idx + 1] - start, StandardCharsets.UTF_8);
+    }
+
+    private static int[] tableForLevel(Snapshot s, int level) {
+        switch (level) {
+            case 1: return s.l1Table;
+            case 2: return s.l2Table;
+            case 3: return s.l3Table;
+            case 4: return s.l4Table;
+            default: return null;
+        }
+    }
+
+    private static String skeletonForLevel(int level, String w) {
+        switch (level) {
+            case 1: return skeleton1(w);
+            case 2: return skeleton2(w);
+            case 3: return skeleton3(w);
+            case 4: return skeleton4(w);
+            default: return w;
+        }
+    }
+
+    private static String lookupSkeletonWord(Snapshot s, int level, String key) {
+        int idx = lookupSkeletonIndex(s, level, key);
+        return idx >= 0 ? spokenWord(s, idx) : null;
+    }
+
+    private static int lookupSkeletonIndex(Snapshot s, int level, String key) {
+        int[] table = tableForLevel(s, level);
+        if (table == null || table.length == 0 || key == null || key.isEmpty()) {
+            return -1;
+        }
+        int hash = fnv1a32Utf8(key);
+        int tag = hash & 0xFFFF0000;
+        int mask = table.length - 1;
+        int slot = hash & mask;
+        while (true) {
+            int entry = table[slot];
+            if (entry == 0) {
+                return -1;
+            }
+            if ((entry & 0xFFFF0000) == tag) {
+                int idx = (entry & 0xFFFF) - 1;
+                String cand = spokenWord(s, idx);
+                if (key.equals(skeletonForLevel(level, cand))) {
+                    return idx;
+                }
+            }
+            slot = (slot + 1) & mask;
+        }
+    }
+
+    private static boolean insertSkeleton(
+            int[] table, byte[] spokenBlob, int[] spokenOffsets, int level, String key, int spokenIdx) {
+        if (key == null || key.isEmpty()) {
+            return false;
+        }
+        int hash = fnv1a32Utf8(key);
+        int tag = hash & 0xFFFF0000;
+        int mask = table.length - 1;
+        int slot = hash & mask;
+        while (true) {
+            int entry = table[slot];
+            if (entry == 0) {
+                table[slot] = tag | (spokenIdx + 1);
+                return true;
+            }
+            if ((entry & 0xFFFF0000) == tag) {
+                int existingIdx = (entry & 0xFFFF) - 1;
+                int start = spokenOffsets[existingIdx];
+                String existingWord = new String(
+                        spokenBlob, start, spokenOffsets[existingIdx + 1] - start, StandardCharsets.UTF_8);
+                if (key.equals(skeletonForLevel(level, existingWord))) {
+                    return false;
+                }
+            }
+            slot = (slot + 1) & mask;
+        }
+    }
+
+    private static int[] rehashSkeletonTable(
+            int[] oldTable, byte[] spokenBlob, int[] spokenOffsets, int level) {
+        int newCap = oldTable.length << 1;
+        int[] next = new int[newCap];
+        int mask = newCap - 1;
+        for (int i = 0; i < oldTable.length; i++) {
+            int entry = oldTable[i];
+            if (entry == 0) {
+                continue;
+            }
+            int idx = (entry & 0xFFFF) - 1;
+            int start = spokenOffsets[idx];
+            String w = new String(spokenBlob, start, spokenOffsets[idx + 1] - start, StandardCharsets.UTF_8);
+            int hash = fnv1a32Utf8(skeletonForLevel(level, w));
+            int slot = hash & mask;
+            while (next[slot] != 0) {
+                slot = (slot + 1) & mask;
+            }
+            next[slot] = entry;
+        }
+        return next;
+    }
+
+    private static void insertTopSpoken(int[] table, byte[] spokenBlob, int[] spokenOffsets, int spokenIdx) {
+        int start = spokenOffsets[spokenIdx];
+        int len = spokenOffsets[spokenIdx + 1] - start;
+        int mask = table.length - 1;
+        int slot = GboardRamblerLoanRepair.fnv1a32Bytes(spokenBlob, start, len) & mask;
+        while (true) {
+            int existing = table[slot];
+            if (existing < 0) {
+                table[slot] = spokenIdx;
+                return;
+            }
+            int eStart = spokenOffsets[existing];
+            int eLen = spokenOffsets[existing + 1] - eStart;
+            if (eLen == len && GboardRamblerLoanRepair.bytesEqual(spokenBlob, eStart, spokenBlob, start, len)) {
+                return; // keep earliest (highest-frequency) rank
+            }
+            slot = (slot + 1) & mask;
+        }
+    }
+
+    private static int lookupTopSpokenRank(Snapshot s, String word) {
+        int[] table = s.topSpokenTable;
+        if (table == null || table.length == 0 || word == null || word.isEmpty()) {
+            return -1;
+        }
+        int maxBytes = word.length() * 3 + 4;
+        byte[] buf = UTF8_SCRATCH.get();
+        if (buf.length < maxBytes) {
+            buf = new byte[maxBytes];
+        }
+        int len = appendUtf8(buf, 0, word);
+        int mask = table.length - 1;
+        int slot = GboardRamblerLoanRepair.fnv1a32Bytes(buf, 0, len) & mask;
+        byte[] blob = s.spokenBlob;
+        int[] offs = s.spokenOffsets;
+        while (true) {
+            int idx = table[slot];
+            if (idx < 0) {
+                return -1;
+            }
+            int start = offs[idx];
+            int eLen = offs[idx + 1] - start;
+            if (eLen == len && GboardRamblerLoanRepair.bytesEqual(blob, start, buf, 0, len)) {
+                return idx;
+            }
+            slot = (slot + 1) & mask;
+        }
+    }
+
+    private static int fnv1a32Utf8(String s) {
+        int h = 0x811c9dc5;
+        int n = s.length();
+        for (int i = 0; i < n; i++) {
+            char c = s.charAt(i);
+            if (c < 0x80) {
+                h ^= c;
+                h *= 0x01000193;
+            } else if (c < 0x800) {
+                h ^= (0xC0 | (c >>> 6));
+                h *= 0x01000193;
+                h ^= (0x80 | (c & 0x3F));
+                h *= 0x01000193;
+            } else if (c >= '\uD800' && c <= '\uDBFF' && i + 1 < n) {
+                char lo = s.charAt(i + 1);
+                if (lo >= '\uDC00' && lo <= '\uDFFF') {
+                    int cp = Character.toCodePoint(c, lo);
+                    i++;
+                    h ^= (0xF0 | (cp >>> 18));
+                    h *= 0x01000193;
+                    h ^= (0x80 | ((cp >>> 12) & 0x3F));
+                    h *= 0x01000193;
+                    h ^= (0x80 | ((cp >>> 6) & 0x3F));
+                    h *= 0x01000193;
+                    h ^= (0x80 | (cp & 0x3F));
+                    h *= 0x01000193;
+                } else {
+                    h ^= 0xEF; h *= 0x01000193;
+                    h ^= 0xBF; h *= 0x01000193;
+                    h ^= 0xBD; h *= 0x01000193;
+                }
+            } else if (c >= '\uDC00' && c <= '\uDFFF') {
+                h ^= 0xEF; h *= 0x01000193;
+                h ^= 0xBF; h *= 0x01000193;
+                h ^= 0xBD; h *= 0x01000193;
+            } else {
+                h ^= (0xE0 | (c >>> 12));
+                h *= 0x01000193;
+                h ^= (0x80 | ((c >>> 6) & 0x3F));
+                h *= 0x01000193;
+                h ^= (0x80 | (c & 0x3F));
+                h *= 0x01000193;
+            }
+        }
+        return h;
     }
 
     /** Rejects malformed entries where a dependent vowel matra follows khanda-ta (ৎ) or anusvara (ং). */
@@ -1516,7 +1844,7 @@ public final class GboardRamblerBanglaLexicon {
         return prev[lb] <= maxDist;
     }
 
-    private static int appendUtf8(byte[] buf, int pos, String s) {
+    static int appendUtf8(byte[] buf, int pos, String s) {
         int n = s.length();
         for (int i = 0; i < n; i++) {
             char c = s.charAt(i);
@@ -1525,12 +1853,18 @@ public final class GboardRamblerBanglaLexicon {
             } else if (c < 0x800) {
                 buf[pos++] = (byte) (0xC0 | (c >>> 6));
                 buf[pos++] = (byte) (0x80 | (c & 0x3F));
-            } else if (c >= '\uD800' && c <= '\uDBFF' && i + 1 < n) {
-                int cp = Character.toCodePoint(c, s.charAt(++i));
-                buf[pos++] = (byte) (0xF0 | (cp >>> 18));
-                buf[pos++] = (byte) (0x80 | ((cp >>> 12) & 0x3F));
-                buf[pos++] = (byte) (0x80 | ((cp >>> 6) & 0x3F));
-                buf[pos++] = (byte) (0x80 | (cp & 0x3F));
+            } else if (Character.isHighSurrogate(c)) {
+                if (i + 1 < n && Character.isLowSurrogate(s.charAt(i + 1))) {
+                    int cp = Character.toCodePoint(c, s.charAt(++i));
+                    buf[pos++] = (byte) (0xF0 | (cp >>> 18));
+                    buf[pos++] = (byte) (0x80 | ((cp >>> 12) & 0x3F));
+                    buf[pos++] = (byte) (0x80 | ((cp >>> 6) & 0x3F));
+                    buf[pos++] = (byte) (0x80 | (cp & 0x3F));
+                } else {
+                    buf[pos++] = 0x3F;
+                }
+            } else if (Character.isLowSurrogate(c)) {
+                buf[pos++] = 0x3F;
             } else {
                 buf[pos++] = (byte) (0xE0 | (c >>> 12));
                 buf[pos++] = (byte) (0x80 | ((c >>> 6) & 0x3F));

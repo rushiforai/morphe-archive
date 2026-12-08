@@ -67,8 +67,9 @@ public final class ChoiceDialog {
             attributes.dimAmount = 0.6f;
             window.setAttributes(attributes);
             int width = Math.min(
-                    Tokens.dp(activity, 320),
-                    (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.86f));
+                    Tokens.dp(activity, Tokens.PANEL_WIDTH_DP),
+                    (int) (activity.getResources().getDisplayMetrics().widthPixels
+                            * Tokens.PANEL_WIDTH_FRACTION));
             window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
@@ -87,10 +88,10 @@ public final class ChoiceDialog {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setBackground(panelBackground(activity));
         column.setPadding(
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4));
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8));
 
         TextView heading = new TextView(activity);
         heading.setText(title);
@@ -109,8 +110,8 @@ public final class ChoiceDialog {
             hint.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_2);
-            hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_6);
+            hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_8);
+            hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_8);
             hint.setLayoutParams(hintParams);
             column.addView(hint);
         }
@@ -181,7 +182,7 @@ public final class ChoiceDialog {
             column.addView(option, params);
         }
 
-        float fullRadius = Tokens.dp(activity, 999);
+        float fullRadius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP);
         ActionView cancel = new ActionView(
                 activity, "Cancel", Color.TRANSPARENT, Tokens.TEXT_DANGER, dialog::dismiss);
         GradientDrawable cancelBg = new GradientDrawable();
@@ -208,7 +209,9 @@ public final class ChoiceDialog {
      * pass's opaque dark constants.
      */
     private static Drawable optionBackground(Context context, boolean selected) {
-        int radius = Tokens.dp(context, 1000);
+        // The panel's radius: a choice row is a control inside the panel, and a capsule inside a
+        // 24dp panel read as a different design.
+        int radius = Tokens.dp(context, Tokens.ACTION_RADIUS_DP);
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setCornerRadius(radius);
@@ -226,7 +229,7 @@ public final class ChoiceDialog {
     private static Drawable panelBackground(Context context) {
         GradientDrawable panel = new GradientDrawable();
         panel.setShape(GradientDrawable.RECTANGLE);
-        panel.setCornerRadius(Tokens.dp(context, 14));
+        panel.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP));
         panel.setColor(Tokens.PANEL);
         panel.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE);
         return panel;

@@ -90,6 +90,25 @@ public final class GboardSwiftKeyRuntime {
     private GboardSwiftKeyRuntime() {
     }
 
+    /** Fast guard so soft-key hook skips reflection and lambda allocation when SwiftKey is OFF. */
+    public static boolean shouldObserveSoftKeys(Object service) {
+        if (!(service instanceof InputMethodService ims)) {
+            return false;
+        }
+        try {
+            CachedConfig cfg = configFor(ims, SystemClock.elapsedRealtime());
+            if (!cfg.enabled) {
+                if (caseMode != CASE_NONE) {
+                    setCaseModeForceRestore(ims, CASE_NONE);
+                }
+                return false;
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /**
      * Observes one soft-key event before Gboard handles it.
      *

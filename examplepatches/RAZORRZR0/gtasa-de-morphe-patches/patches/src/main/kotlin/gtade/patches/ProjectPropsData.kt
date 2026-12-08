@@ -1,6 +1,7 @@
 package gtade.patches
 
 import app.morphe.patcher.patch.PatchException
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -9,8 +10,13 @@ import java.net.Socket
 import java.net.URL
 import java.net.URLEncoder
 import java.net.UnknownHostException
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
 
 /**
  * Builds ProjectPropsDE.dat like the mod repo's mods/projectpropsde/build_props.py, on the device while patching:
@@ -22,6 +28,7 @@ internal object ProjectPropsData {
     private const val HOST = "raw.githubusercontent.com"
     private const val PATH = "/user-grinch/Project-Props/$COMMIT/modloader/Project%20Props%204/Project%20Props%204/"
     private const val BASE = "https://$HOST$PATH"
+    private val CA_DIRS = listOf("/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts")
     private val IPV4 = Regex(""""data"\s*:\s*"(\d{1,3}(?:\.\d{1,3}){3})"""")
     private val LOADERS = listOf("Stock Props", "Community Maps")  // the mod's default set, in its loader.txt order
     private val NUM = Regex("""[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?""")
@@ -89,9 +96,41 @@ internal object ProjectPropsData {
         return out
     }
 
+    /**
+     * TLS that trusts Android's own CA certificates. Morphe Manager 2.10+ patches in a JVM that ships none ("the
+     * trustAnchors parameter must be non-empty"), so every HTTPS download failed; the system's are readable by any app.
+     * Off Android (the desktop CLI) neither folder exists and the JVM's own certificates are used.
+     */
+    private val tls: SSLSocketFactory by lazy {
+        val pem = Regex("-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\\s]+-----END CERTIFICATE-----")
+        val x509 = CertificateFactory.getInstance("X.509")
+        val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null) }
+        for (dir in CA_DIRS) File(dir).listFiles()?.forEach { f ->
+            runCatching { pem.find(f.readText())?.let { store.setCertificateEntry(f.name, x509.generateCertificate(it.value.byteInputStream())) } }
+        }
+        if (store.size() == 0) return@lazy SSLSocketFactory.getDefault() as SSLSocketFactory
+        val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(store) }
+        SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, null) }.socketFactory
+    }
+
     private var hostIp: String? = null  // set once HOST failed to resolve; later files go straight to it
 
-    private fun download(path: String): String {
+    private fun download(path: String): String = String(downloadBytes(path), Charsets.UTF_8)
+
+    /**
+     * The upstream mod folder's file at [rel] ("Stock Props/models/x.dff"), checked against its git blob id [blob]
+     * (git ls-tree's sha1 of "blob <size>\0" + the bytes), so a cut-off download cannot be installed.
+     */
+    fun modFile(rel: String, blob: String): ByteArray {
+        val bytes = downloadBytes(rel.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") })
+        val sha1 = java.security.MessageDigest.getInstance("SHA-1")
+        sha1.update("blob ${bytes.size}\u0000".toByteArray())
+        if (sha1.digest(bytes).joinToString("") { "%02x".format(it) } != blob)
+            throw PatchException("Project Props download is damaged: $rel")
+        return bytes
+    }
+
+    private fun downloadBytes(path: String): ByteArray {
         try {
             hostIp?.let { return fetchAt(it, PATH + path) }
             return fetch(URL(BASE + path))
@@ -109,14 +148,15 @@ internal object ProjectPropsData {
 
     private fun offline(e: IOException) = PatchException("Project Props needs internet while patching: ${e.message}")
 
-    private fun fetch(url: URL, accept: String? = null): String {
+    private fun fetch(url: URL, accept: String? = null): ByteArray {
         val c = url.openConnection() as HttpURLConnection
+        (c as? HttpsURLConnection)?.sslSocketFactory = tls
         c.connectTimeout = 15000
         c.readTimeout = 30000
         accept?.let { c.setRequestProperty("Accept", it) }
         try {
             if (c.responseCode != 200) throw PatchException("Project Props download failed (${c.responseCode}): $url")
-            return c.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
+            return c.inputStream.use { it.readBytes() }
         } finally {
             c.disconnect()
         }
@@ -127,23 +167,27 @@ internal object ProjectPropsData {
         "https://1.1.1.1/dns-query?name=$host&type=A",
         "https://8.8.8.8/resolve?name=$host&type=A",
     ).firstNotNullOfOrNull { url ->
-        runCatching { IPV4.find(fetch(URL(url), "application/dns-json"))?.groupValues?.get(1) }.getOrNull()
+        runCatching { IPV4.find(String(fetch(URL(url), "application/dns-json"), Charsets.UTF_8))?.groupValues?.get(1) }.getOrNull()
     }
 
     /** GET [path] from HOST at [ip]: TLS with HOST as SNI and its certificate checked against HOST, as for a URL. */
-    private fun fetchAt(ip: String, path: String): String {
+    private fun fetchAt(ip: String, path: String): ByteArray {
         val raw = Socket()
         raw.connect(InetSocketAddress(InetAddress.getByAddress(HOST, InetAddress.getByName(ip).address), 443), 15000)
         raw.soTimeout = 30000
-        val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(raw, HOST, 443, true) as SSLSocket
+        val tls = tls.createSocket(raw, HOST, 443, true) as SSLSocket
         tls.use { s ->
             s.sslParameters = s.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
             // HTTP/1.0 so the body is never chunked: it is everything after the headers
             s.outputStream.write("GET $path HTTP/1.0\r\nHost: $HOST\r\nConnection: close\r\n\r\n".toByteArray())
-            val response = String(s.inputStream.readBytes(), Charsets.UTF_8)
-            val status = response.substringBefore("\r\n").split(' ').getOrNull(1)
+            val response = s.inputStream.readBytes()
+            val end = (0..response.size - 4).firstOrNull {
+                response[it] == '\r'.code.toByte() && response[it + 1] == '\n'.code.toByte() &&
+                    response[it + 2] == '\r'.code.toByte() && response[it + 3] == '\n'.code.toByte()
+            } ?: throw PatchException("Project Props download failed (no response): $path")
+            val status = String(response, 0, end, Charsets.ISO_8859_1).substringBefore("\r\n").split(' ').getOrNull(1)
             if (status != "200") throw PatchException("Project Props download failed ($status): $path")
-            return response.substringAfter("\r\n\r\n")
+            return response.copyOfRange(end + 4, response.size)
         }
     }
 }

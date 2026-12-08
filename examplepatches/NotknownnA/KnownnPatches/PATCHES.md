@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.2** (`main`) · **8 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **12 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -36,5 +36,18 @@
 | **Enable premium** | Unlocks premium features. |
 | **Hide promotions** | Removes promotion rows, screens and promo push handling. |
 | **Remove privacy gate** | Removes the first-run privacy/terms gate and enables the continue action. |
+
+---
+
+## YouCut (com.camerasideas.trimmer)
+
+**Supported versions:** `1.730.1226`
+
+| Patch | Details |
+|---|---|
+| **Bypass native signature check** | Disables the anti-tamper gate inside libisvideoengine.so that kills the app when the APK is re-signed. |
+| **Disable ad consent prompt** | Skips the Google UMP consent wall: reports consent as already obtained and makes the form unavailable. |
+| **Disable telemetry** | Disables in-app analytics and Crashlytics collection. Remote Config, FCM, Installations and App Check keep working. |
+| **Enable pro** | Unlocks pro features, removes ads and the export watermark, and hides the Enhance and AI Trim entries that cannot work without the cloud backend. |
 
 ---

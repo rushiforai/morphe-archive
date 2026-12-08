@@ -2,51 +2,52 @@ package app.zaxor.extension.zalo.settings;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
-import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
+import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
+import java.util.Set;
 
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Accent-insensitive Vietnamese + English search engine and pinned live filter bar for Zaxor Settings.
+ * Accent-insensitive Vietnamese + English search engine, Aurora frosted pinned search pill,
+ * and Smart Filter bar (All / Active / Inactive / ★ Favorites / ◷ Recent) for Zalo X0R Settings.
  */
 public final class SettingsSearch {
     private SettingsSearch() { }
 
-    private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
     private static final int SEARCH_HIDDEN_KEY = 0x7E4E5A11;
     private static final int SEARCH_KEYWORDS_KEY = 0x7E4E5A12;
+    private static final int FEATURE_ID_KEY = 0x7E4E5A13;
 
-    /** Normalizes text for accent-insensitive Vietnamese + English search (strips diacritics, maps đ -> d). */
+    /** Normalizes text for accent-insensitive Vietnamese, Turkish & English search (maps đ/Đ -> d, ı/İ -> i). */
     public static String normalize(String text) {
-        if (text == null || text.isEmpty()) return "";
-        String lower = text.toLowerCase(Locale.ROOT)
-            .replace('\u0111', 'd')
-            .replace('\u0110', 'd');
-        String decomposed = Normalizer.normalize(lower, Normalizer.Form.NFD);
-        String stripped = COMBINING_MARKS.matcher(decomposed).replaceAll("");
-        StringBuilder out = new StringBuilder(stripped.length());
+        String folded = app.zaxor.aurora.AuroraI18n.foldForSearch(text);
+        if (folded.isEmpty()) return "";
+        StringBuilder out = new StringBuilder(folded.length());
         boolean prevSpace = true;
-        for (int i = 0; i < stripped.length(); i++) {
-            char c = stripped.charAt(i);
+        for (int i = 0; i < folded.length(); i++) {
+            char c = folded.charAt(i);
             if (Character.isWhitespace(c)) {
                 if (!prevSpace) {
                     out.append(' ');
@@ -95,8 +96,8 @@ public final class SettingsSearch {
     }
 
     /**
-     * Installs a pinned search bar directly above {@code list}'s {@link ScrollView} inside {@link ZaloUi#page}.
-     * Filtering only hides non-matching visible views using an internal tag so dynamic child-row visibility is preserved.
+     * Installs an Aurora frosted search bar + Smart Filter chip strip (All / Active / Inactive /
+     * Favorites / Recents) directly above {@code list}'s {@link ScrollView} inside {@link ZaloUi#page}.
      */
     public static void attach(Dialog page, LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
         if (page == null || list == null || context == null) return;
@@ -105,73 +106,61 @@ public final class SettingsSearch {
         if (!(scroll.getParent() instanceof LinearLayout)) return;
         LinearLayout screen = (LinearLayout) scroll.getParent();
 
+        AuroraTokens.AuroraPalette p = ZaloUi.auroraPalette(context, darkMode);
+
         LinearLayout barWrap = new LinearLayout(context);
         barWrap.setOrientation(LinearLayout.VERTICAL);
-        barWrap.setBackgroundColor(ZaloUi.surface(context, darkMode));
-        barWrap.setPadding(ZaloUi.px(context, 14), ZaloUi.px(context, 10),
-            ZaloUi.px(context, 14), ZaloUi.px(context, 10));
+        barWrap.setBackgroundColor(AuroraTokens.withAlpha(p.dockBg, p.dark ? 195 : 225));
+        barWrap.setPadding(ZaloUi.px(context, 12), ZaloUi.px(context, 8),
+            ZaloUi.px(context, 12), ZaloUi.px(context, 6));
 
-        LinearLayout pill = new LinearLayout(context);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setPadding(ZaloUi.px(context, 12), ZaloUi.px(context, 4),
-            ZaloUi.px(context, 8), ZaloUi.px(context, 4));
-        GradientDrawable pillBg = new GradientDrawable();
-        pillBg.setColor(darkMode ? 0xFF23262C : 0xFFF2F4F7);
-        pillBg.setCornerRadius(ZaloUi.px(context, 12));
-        pill.setBackground(pillBg);
+        final String[] selectedFilter = { AuroraHubChrome.FILTER_ALL };
+        final String[] currentQuery = { "" };
+        final Runnable[] refreshRef = new Runnable[1];
+        final Runnable[] applyQueryRef = new Runnable[1];
 
-        Drawable searchIcon = ZaloUi.zdsIcon(context, "search", darkMode);
-        if (searchIcon != null) {
-            View iconView = new View(context);
-            iconView.setBackground(searchIcon);
-            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                ZaloUi.px(context, 18), ZaloUi.px(context, 18));
-            iconLp.rightMargin = ZaloUi.px(context, 8);
-            pill.addView(iconView, iconLp);
-        }
-
-        EditText input = new EditText(context);
-        input.setContentDescription("Zaxor Settings Search");
-        input.setHint(vietnamese ? "Tìm cài đặt Zaxor…" : "Search Zaxor settings…");
-        input.setHintTextColor(ZaloUi.secondaryText(darkMode));
-        input.setTextColor(ZaloUi.primaryText(context, darkMode));
-        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        input.setSingleLine(true);
-        input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(128) });
-        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        input.setBackground(null);
-        input.setPadding(0, ZaloUi.px(context, 6), 0, ZaloUi.px(context, 6));
-        pill.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView clearBtn = ZaloUi.text(context, "\u2715", darkMode);
-        clearBtn.setContentDescription(vietnamese ? "Xóa tìm kiếm" : "Clear search");
-        clearBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        clearBtn.setTextColor(ZaloUi.secondaryText(darkMode));
-        clearBtn.setGravity(Gravity.CENTER);
-        clearBtn.setPadding(ZaloUi.px(context, 8), ZaloUi.px(context, 4),
-            ZaloUi.px(context, 8), ZaloUi.px(context, 4));
-        clearBtn.setVisibility(View.GONE);
-        pill.addView(clearBtn, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        barWrap.addView(pill, new LinearLayout.LayoutParams(
+        boolean turkish = !vietnamese && app.zaxor.extension.zalo.shared.ZaloEnv.isTurkish(context);
+        View searchPill = AuroraComponents.makeSearchBar(context, p,
+            vietnamese ? "Tìm 130+ cài đặt Zalo X0R…"
+                : (turkish ? "130+ Zalo X0R ayarında ara…" : "Search 130+ Zalo X0R settings…"),
+            "",
+            new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+                @Override
+                public void afterTextChanged(Editable s) {
+                    currentQuery[0] = normalize(s == null ? "" : s.toString());
+                    if (applyQueryRef[0] != null) applyQueryRef[0].run();
+                }
+            });
+        View rawSearchInput = searchPill.findViewWithTag("aurora-search-input");
+        if (rawSearchInput != null) rawSearchInput.setContentDescription("Zaxor Settings Search");
+        barWrap.addView(searchPill, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        FrameLayout chipHost = new FrameLayout(context);
+        LinearLayout.LayoutParams chLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chLp.topMargin = ZaloUi.px(context, 6);
+        barWrap.addView(chipHost, chLp);
+
         View bottomLine = new View(context);
-        bottomLine.setBackgroundColor(ZaloUi.divider(context, darkMode));
-        barWrap.addView(bottomLine, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, ZaloUi.px(context, 0.5f))));
+        bottomLine.setBackgroundColor(p.divider);
+        LinearLayout.LayoutParams blLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, ZaloUi.px(context, 0.75f)));
+        blLp.topMargin = ZaloUi.px(context, 4);
+        barWrap.addView(bottomLine, blLp);
 
         int scrollIndex = screen.indexOfChild(scroll);
         screen.addView(barWrap, scrollIndex, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView emptyView = ZaloUi.text(context,
-            vietnamese ? "Không tìm thấy cài đặt phù hợp." : "No matching settings found.",
+            vietnamese ? "Không tìm thấy cài đặt phù hợp."
+                : (turkish ? "Eşleşen ayar bulunamadı." : "No matching settings found."),
             darkMode);
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        emptyView.setTextColor(ZaloUi.secondaryText(darkMode));
+        emptyView.setTextColor(p.textSecondary);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setPadding(ZaloUi.px(context, 24), ZaloUi.px(context, 40),
             ZaloUi.px(context, 24), ZaloUi.px(context, 40));
@@ -182,19 +171,159 @@ public final class SettingsSearch {
         List<Section> sections = indexSections(list, emptyView);
         List<View> prelude = indexPrelude(list, emptyView);
 
-        clearBtn.setOnClickListener(v -> input.setText(""));
-        input.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            @Override
-            public void afterTextChanged(Editable s) {
-                String raw = s == null ? "" : s.toString();
-                String norm = normalize(raw);
-                clearBtn.setVisibility(raw.isEmpty() ? View.GONE : View.VISIBLE);
-                applyFilter(list, prelude, sections, emptyView, norm);
-                scroll.scrollTo(0, 0);
+        // Attach deterministic feature IDs, 1-tap Favorite star button & Recent tracking on section rows.
+        for (Section section : sections) {
+            for (View item : section.items) {
+                enhanceItemWithFavoriteAndRecent(context, p, item, () -> {
+                    if (refreshRef[0] != null) refreshRef[0].run();
+                });
             }
-        });
+        }
+
+        applyQueryRef[0] = () -> {
+            applyFilter(context, list, prelude, sections, emptyView, currentQuery[0], selectedFilter[0]);
+            scroll.scrollTo(0, 0);
+        };
+
+        refreshRef[0] = () -> {
+            int totalRows = 0;
+            int activeRows = 0;
+            Set<String> favs = AuroraConfig.getFavorites(context);
+            List<String> recents = AuroraConfig.getRecents(context);
+            Set<String> recentSet = new HashSet<>(recents);
+            int favMatches = 0;
+            int recentMatches = 0;
+            for (Section section : sections) {
+                for (View item : section.items) {
+                    int[] counts = countItemMetrics(item, favs, recentSet);
+                    totalRows += counts[0];
+                    activeRows += counts[1];
+                    favMatches += counts[2];
+                    recentMatches += counts[3];
+                }
+            }
+            chipHost.removeAllViews();
+            HorizontalScrollView strip = AuroraHubChrome.buildSmartFilterStrip(
+                context, p, selectedFilter[0], totalRows, activeRows, favMatches, recentMatches,
+                vietnamese, fid -> {
+                    if (!fid.equals(selectedFilter[0])) {
+                        selectedFilter[0] = fid;
+                        refreshRef[0].run();
+                        scroll.scrollTo(0, 0);
+                    }
+                });
+            chipHost.addView(strip);
+            applyFilter(context, list, prelude, sections, emptyView, currentQuery[0], selectedFilter[0]);
+        };
+
+        refreshRef[0].run();
+    }
+
+    private static void enhanceItemWithFavoriteAndRecent(Context ctx, AuroraTokens.AuroraPalette p,
+            View item, Runnable onStarToggled) {
+        if (item == null) return;
+        if (isLinkedContainer(item)) {
+            ViewGroup vg = (ViewGroup) item;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                enhanceSingleRow(ctx, p, vg.getChildAt(i), onStarToggled);
+            }
+        } else {
+            enhanceSingleRow(ctx, p, item, onStarToggled);
+        }
+    }
+
+    private static void enhanceSingleRow(Context ctx, AuroraTokens.AuroraPalette p,
+            View row, Runnable onStarToggled) {
+        if (row == null) return;
+        TextView titleView = ZaloUi.rowTitle(row);
+        if (titleView == null) return;
+        String fid = deriveFeatureId(titleView);
+        if (fid == null) return;
+        row.setTag(FEATURE_ID_KEY, fid);
+
+        if (titleView.getParent() instanceof LinearLayout) {
+            LinearLayout content = (LinearLayout) titleView.getParent();
+            View star = AuroraHubChrome.makeFavoriteStarButton(ctx, p, fid, onStarToggled);
+            int childCount = content.getChildCount();
+            View lastChild = childCount > 0 ? content.getChildAt(childCount - 1) : null;
+            boolean hasTrailingControl = lastChild != null && lastChild != titleView
+                && (lastChild instanceof CompoundButton || lastChild instanceof android.widget.ImageView);
+            int insertIdx = hasTrailingControl ? (childCount - 1) : childCount;
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                AuroraMotion.dp(ctx, 44), AuroraMotion.dp(ctx, 44));
+            slp.leftMargin = AuroraMotion.dp(ctx, 2);
+            content.addView(star, insertIdx, slp);
+
+            // Track recents + live chip count refresh on content & switch touches (without consuming events).
+            View.OnTouchListener recentTracker = (v, ev) -> {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                    AuroraConfig.recordRecent(ctx, fid);
+                    if (onStarToggled != null) v.post(onStarToggled);
+                }
+                return false;
+            };
+            content.setOnTouchListener(recentTracker);
+            CompoundButton sw = findSwitch(content);
+            if (sw != null) {
+                sw.setOnTouchListener(recentTracker);
+            }
+        }
+    }
+
+    private static String deriveFeatureId(TextView titleView) {
+        CharSequence cs = titleView.getText();
+        if (cs == null) return null;
+        String firstLine = cs.toString();
+        int nl = firstLine.indexOf('\n');
+        if (nl >= 0) firstLine = firstLine.substring(0, nl);
+        String norm = normalize(firstLine);
+        if (norm.isEmpty()) return null;
+        StringBuilder slug = new StringBuilder("zalo_");
+        for (int i = 0; i < norm.length() && slug.length() < 44; i++) {
+            char c = norm.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) slug.append(c);
+            else if (c == ' ') slug.append('_');
+        }
+        String id = slug.toString();
+        return AuroraConfig.isValidFeatureId(id) ? id : null;
+    }
+
+    private static int[] countItemMetrics(View item, Set<String> favs, Set<String> recents) {
+        int[] res = new int[4]; // total, active, fav, recent
+        if (item == null || isNaturallyHidden(item)) return res;
+        if (isLinkedContainer(item)) {
+            ViewGroup vg = (ViewGroup) item;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (isNaturallyHidden(child)) continue;
+                accumulateRow(child, favs, recents, res);
+            }
+            return res;
+        }
+        accumulateRow(item, favs, recents, res);
+        return res;
+    }
+
+    private static void accumulateRow(View row, Set<String> favs, Set<String> recents, int[] res) {
+        res[0]++;
+        CompoundButton sw = findSwitch(row);
+        if (sw != null && sw.isChecked()) res[1]++;
+        Object fid = row.getTag(FEATURE_ID_KEY);
+        if (fid instanceof String) {
+            if (favs.contains(fid)) res[2]++;
+            if (recents.contains(fid)) res[3]++;
+        }
+    }
+
+    private static CompoundButton findSwitch(View view) {
+        if (view instanceof CompoundButton) return (CompoundButton) view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup vg = (ViewGroup) view;
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            CompoundButton found = findSwitch(vg.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static final class Section {
@@ -247,9 +376,10 @@ public final class SettingsSearch {
         return sections;
     }
 
-    private static void applyFilter(LinearLayout list, List<View> prelude, List<Section> sections,
-            TextView emptyView, String normalizedQuery) {
-        if (normalizedQuery.isEmpty()) {
+    private static void applyFilter(Context ctx, LinearLayout list, List<View> prelude, List<Section> sections,
+            TextView emptyView, String normalizedQuery, String filterMode) {
+        boolean defaultFilter = AuroraHubChrome.FILTER_ALL.equals(filterMode);
+        if (normalizedQuery.isEmpty() && defaultFilter) {
             for (View v : prelude) restoreIfSearchHidden(v);
             for (Section section : sections) {
                 restoreIfSearchHidden(section.spacer);
@@ -263,13 +393,18 @@ public final class SettingsSearch {
             return;
         }
 
+        Set<String> favs = AuroraHubChrome.FILTER_FAVORITES.equals(filterMode)
+            ? AuroraConfig.getFavorites(ctx) : null;
+        Set<String> recents = AuroraHubChrome.FILTER_RECENTS.equals(filterMode)
+            ? new HashSet<>(AuroraConfig.getRecents(ctx)) : null;
+
         for (View v : prelude) hideForSearch(v);
         int visibleSections = 0;
         for (Section section : sections) {
             String headingText = collectText(section.heading);
             boolean sectionMatched = false;
             for (View item : section.items) {
-                if (filterItem(item, headingText, normalizedQuery)) {
+                if (filterItem(item, headingText, normalizedQuery, filterMode, favs, recents)) {
                     sectionMatched = true;
                 }
             }
@@ -286,25 +421,45 @@ public final class SettingsSearch {
         ZaloUi.trimGroupDividers(list);
     }
 
-    private static boolean filterItem(View item, String sectionHeading, String normalizedQuery) {
+    private static boolean matchesSmartMode(View row, String filterMode, Set<String> favs, Set<String> recents) {
+        if (AuroraHubChrome.FILTER_ALL.equals(filterMode)) return true;
+        if (AuroraHubChrome.FILTER_ACTIVE.equals(filterMode)) {
+            CompoundButton sw = findSwitch(row);
+            return sw != null && sw.isChecked();
+        }
+        if (AuroraHubChrome.FILTER_INACTIVE.equals(filterMode)) {
+            CompoundButton sw = findSwitch(row);
+            return sw != null && !sw.isChecked();
+        }
+        Object fid = row.getTag(FEATURE_ID_KEY);
+        if (!(fid instanceof String)) return false;
+        if (AuroraHubChrome.FILTER_FAVORITES.equals(filterMode)) return favs != null && favs.contains(fid);
+        if (AuroraHubChrome.FILTER_RECENTS.equals(filterMode)) return recents != null && recents.contains(fid);
+        return true;
+    }
+
+    private static boolean filterItem(View item, String sectionHeading, String normalizedQuery,
+            String filterMode, Set<String> favs, Set<String> recents) {
         if (item == null) return false;
-        // Skip items already hidden by feature availability / parent toggle (not hidden by us).
         if (isNaturallyHidden(item)) return false;
 
         if (isLinkedContainer(item)) {
             ViewGroup group = (ViewGroup) item;
             int count = group.getChildCount();
             boolean anyMatched = false;
-            boolean parentMatched = false;
+            boolean parentQueryMatched = false;
             if (count > 0 && !isNaturallyHidden(group.getChildAt(0))) {
-                parentMatched = matches(sectionHeading + " " + collectText(group.getChildAt(0)), normalizedQuery);
+                parentQueryMatched = !normalizedQuery.isEmpty()
+                    && matches(sectionHeading + " " + collectText(group.getChildAt(0)), normalizedQuery);
             }
             for (int i = 0; i < count; i++) {
                 View child = group.getChildAt(i);
                 if (isNaturallyHidden(child)) continue;
-                boolean childMatched = (i > 0 && parentMatched)
+                boolean queryOk = normalizedQuery.isEmpty()
+                    || (i > 0 && parentQueryMatched)
                     || matches(sectionHeading + " " + collectText(child), normalizedQuery);
-                if (childMatched) {
+                boolean modeOk = matchesSmartMode(child, filterMode, favs, recents);
+                if (queryOk && modeOk) {
                     restoreIfSearchHidden(child);
                     anyMatched = true;
                 } else {
@@ -319,18 +474,18 @@ public final class SettingsSearch {
             return anyMatched;
         }
 
-        boolean matched = matches(sectionHeading + " " + collectText(item), normalizedQuery);
-        if (matched) {
+        boolean queryOk = normalizedQuery.isEmpty() || matches(sectionHeading + " " + collectText(item), normalizedQuery);
+        boolean modeOk = matchesSmartMode(item, filterMode, favs, recents);
+        if (queryOk && modeOk) {
             restoreIfSearchHidden(item);
-        } else {
-            hideForSearch(item);
+            return true;
         }
-        return matched;
+        hideForSearch(item);
+        return false;
     }
 
     private static boolean isLinkedContainer(View view) {
         if (!(view instanceof LinearLayout)) return false;
-        // LinkedRows is a package-private subclass of LinearLayout directly hosting ZaloUi.row() wrappers.
         return "LinkedRows".equals(view.getClass().getSimpleName());
     }
 

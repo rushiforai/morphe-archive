@@ -43,6 +43,7 @@ val swipeBottomBarPatch =
                     section = NAVIGATION,
                     title = "Swipe on bar to hide or pin it",
                     summary = "Swipe down on the navigation bar to let it hide while scrolling, swipe up to keep it visible. Switches \"Keep bar visible\" for you.",
+                    aiHint = "Use a quick up or down gesture on the bottom tabs to lock or auto-hide",
                     default = true,
                     group = NAV_BEHAVIOUR,
                 ),

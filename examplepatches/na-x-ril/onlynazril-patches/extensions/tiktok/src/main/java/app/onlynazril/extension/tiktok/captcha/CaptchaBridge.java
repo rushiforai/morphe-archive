@@ -81,14 +81,18 @@ public final class CaptchaBridge {
      * The SDK's own risk info, read without a compile-time dependency on it, so its scene markers
      * judge too. The class and the getters are real-named; when it cannot be read the activity
      * alone decides.
+     * <p>
+     * The null checks are written out rather than asserted: assertions are stripped from a release
+     * build, so `assert instance != null` guarded nothing on the APK that actually runs. A null on
+     * any step now returns null instead of throwing inside the captcha gate.
      */
     private static String turingRiskInfo() {
         try {
             Class<?> turing = Class.forName("com.tts.oecverify.BdTuring");
             Object instance = turing.getMethod("getInstance").invoke(null);
-            assert instance != null;
+            if (instance == null) return null;
             Object config = instance.getClass().getMethod("getConfig").invoke(instance);
-            assert config != null;
+            if (config == null) return null;
             Object risk = config.getClass().getMethod("getRiskInfo").invoke(config);
             return risk instanceof String ? (String) risk : null;
         } catch (Throwable t) {

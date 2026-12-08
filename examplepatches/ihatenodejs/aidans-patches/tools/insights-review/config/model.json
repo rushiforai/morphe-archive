@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "provider": "mistral",
+  "roles": {
+    "extractor": "mistral/deepseek-v4-1-flash-1017:high",
+    "analyst": "mistral/zai-glm-latest:high",
+    "reviewer": "mistral/zai-glm-latest:high"
+  },
+  "notes": "Mistral Vibe Code selectors for the attended promotion review. Credentials are supplied by OMP auth storage, never this file."
+}

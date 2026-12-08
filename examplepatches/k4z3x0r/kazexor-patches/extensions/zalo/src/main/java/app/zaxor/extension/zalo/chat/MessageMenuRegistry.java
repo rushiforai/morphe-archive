@@ -69,6 +69,11 @@ public final class MessageMenuRegistry {
         return false;
     }
 
+    /** Baked to {@code true} by {@code MediaInfoPatch}. */
+    public static boolean isMediaInfoPatchApplied() {
+        return false;
+    }
+
     public static void register(Contributor contributor) {
         if (contributor != null && !CONTRIBUTORS.contains(contributor)) {
             CONTRIBUTORS.add(contributor);
@@ -290,6 +295,7 @@ public final class MessageMenuRegistry {
                 if (isVoiceNotePatchApplied()) tryRegister("app.zaxor.extension.zalo.media.VoiceNoteTools");
                 if (isBookmarksPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.MessageBookmarks");
                 if (isSaveStickerPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.StickerSaver");
+                if (isMediaInfoPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.MediaInfoInspector");
             } finally {
                 defaultsRegistered = true;
             }

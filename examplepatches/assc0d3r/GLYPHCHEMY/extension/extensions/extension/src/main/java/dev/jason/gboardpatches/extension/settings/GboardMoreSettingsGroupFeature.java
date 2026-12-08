@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.settings;
 import android.content.Context;
 import java.util.List;
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.advisor.GboardPatchAdvisorSettingsFeature;
 import dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
@@ -24,6 +25,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
                 List.of(new GboardLanFtpSettingsFeature(context),
                         new GboardSettingsHomepageSettingsFeature(),
                         new GboardBackupRestoreSettingsFeature(context),
+                        new GboardPatchAdvisorSettingsFeature(context),
                         new GboardDeveloperOptionsSettingsFeature(context)));
     }
 

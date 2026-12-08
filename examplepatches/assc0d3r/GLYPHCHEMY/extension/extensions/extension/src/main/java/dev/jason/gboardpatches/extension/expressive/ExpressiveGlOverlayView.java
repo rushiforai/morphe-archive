@@ -46,9 +46,12 @@ public final class ExpressiveGlOverlayView extends TextureView
     private volatile int accentColor = 0xFF6750A4;
     private volatile boolean running;
     private RenderThread renderThread;
+    private final Context appContext;
 
     public ExpressiveGlOverlayView(Context context) {
         super(context);
+        Context application = context.getApplicationContext();
+        appContext = application != null ? application : context;
         setOpaque(false);
         setClickable(false);
         setFocusable(false);
@@ -70,7 +73,7 @@ public final class ExpressiveGlOverlayView extends TextureView
     public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
         stopThread();
         running = true;
-        renderThread = new RenderThread(surface, width, height);
+        renderThread = new RenderThread(surface, width, height, appContext);
         renderThread.start();
     }
 
@@ -101,12 +104,14 @@ public final class ExpressiveGlOverlayView extends TextureView
 
     private final class RenderThread extends Thread {
         private final SurfaceTexture surfaceTexture;
+        private final Context context;
         private volatile int width;
         private volatile int height;
 
-        RenderThread(SurfaceTexture surfaceTexture, int width, int height) {
+        RenderThread(SurfaceTexture surfaceTexture, int width, int height, Context context) {
             super("ExpressiveGL");
             this.surfaceTexture = surfaceTexture;
+            this.context = context;
             this.width = Math.max(1, width);
             this.height = Math.max(1, height);
         }
@@ -160,8 +165,28 @@ public final class ExpressiveGlOverlayView extends TextureView
             GLES20.glEnable(GLES20.GL_BLEND);
             GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
+            boolean pausedFrameCleared = false;
             while (running && !isInterrupted()) {
                 long frameStart = SystemClock.uptimeMillis();
+                ExpressiveThermalGuard.Tier thermal = ExpressiveThermalGuard.poll(context);
+                if (thermal == ExpressiveThermalGuard.Tier.PAUSED) {
+                    // Clear the last shader frame once, then leave the surface untouched.
+                    if (!pausedFrameCleared) {
+                        GLES20.glViewport(0, 0, width, height);
+                        GLES20.glClearColor(0f, 0f, 0f, 0f);
+                        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                        EGL14.eglSwapBuffers(display, surf);
+                        pausedFrameCleared = true;
+                    }
+                    try {
+                        Thread.sleep(250L);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                    continue;
+                }
+                pausedFrameCleared = false;
+                int fps = Math.min(targetFps, ExpressiveThermalGuard.targetFps(thermal));
                 GLES20.glViewport(0, 0, width, height);
                 GLES20.glClearColor(0f, 0f, 0f, 0f);
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
@@ -181,7 +206,7 @@ public final class ExpressiveGlOverlayView extends TextureView
                 }
 
                 EGL14.eglSwapBuffers(display, surf);
-                long frameMs = 1000L / Math.max(24, targetFps);
+                long frameMs = 1000L / Math.max(1, fps);
                 long spent = SystemClock.uptimeMillis() - frameStart;
                 if (spent < frameMs) {
                     try {

@@ -51,6 +51,7 @@ val tabletGridFeedPatch =
                     title = "Tablet grid feed",
                     summary =
                     "Shows Home, Popular and community feeds as a 2–3 column grid on tablets and other wide screens. Phones are unchanged.",
+                    aiHint = "Arrange posts in multi-column masonry cards on wide displays instead of one strip",
                     default = true,
                 ),
             )
@@ -60,6 +61,7 @@ val tabletGridFeedPatch =
                     section = BinocularsModsSection.FEED,
                     title = "Grid columns",
                     summary = "Auto uses 2 columns on smaller tablets and 3 on wider screens.",
+                    aiHint = "How many side-by-side post columns appear on wide displays",
                     parentKey = "tablet_grid_feed",
                     choices = listOf(
                         BinocularsModsChoice("auto", "Auto"),

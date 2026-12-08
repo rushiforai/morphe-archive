@@ -21,7 +21,7 @@ function videoFrame(i = 0, extra = "") {
 
 // Another tab's preview can be this same player with its own parts added (SponsorBlock: its buttons in the
 // bottom row, segments on the seekbar, the skip button), so what is set under Player controls shows there
-// too (Max, round 136: one shared live preview). playerWith(add) draws it; add = { buttons, segs, time, over }.
+// too (one shared live preview). playerWith(add) draws it; add = { buttons, segs, time, over }.
 let playerAdd = null;
 const PLAYER_SCRIM = .42; // the darkness of YouTube's player scrim while the controls show (Player overlay opacity 100)
 function playerWith(add) { playerAdd = add; try { return SCENES.player(); } finally { playerAdd = null; } }

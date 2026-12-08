@@ -75,7 +75,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerCustomInstructionsPatch = bytecodePatch(
     name = "Rambler Custom Instructions",
-    description = "Persistent default and per-app custom style rules, searchable app picker, disabled apps, and per-app behavior overrides.",
+    description = "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -93,7 +93,7 @@ val ramblerCustomInstructionsPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerPersonalDictionaryPatch = bytecodePatch(
     name = "Rambler Personal Dictionary",
-    description = "Live MUSE_STATS personal voice dictionary with add, .txt import/export, remove, and clear controls.",
+    description = "Live MUSE_STATS voice dictionary with add, .txt import/export, strict anti-hallucination guard, and experimental dual-stream phonetic arbitration.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -130,7 +130,7 @@ val ramblerContactNamesPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerCursorEditingPatch = bytecodePatch(
     name = "Rambler Cursor-Aware Editing",
-    description = "Cursor-aware & selection-only voice edits, optional re-select after edit (off by default), and Append-only dictation.",
+    description = "Cursor-aware & selection-only voice edits, smart cursor placement after mid-text edits (18.8+), ping-pong undo transcript toggle, and Append-only dictation.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

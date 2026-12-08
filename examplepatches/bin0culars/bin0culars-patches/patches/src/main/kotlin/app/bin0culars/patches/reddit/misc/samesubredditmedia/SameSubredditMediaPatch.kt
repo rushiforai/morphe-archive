@@ -103,6 +103,7 @@ val sameSubredditMediaPatch =
                     section = BinocularsModsSection.MEDIA,
                     title = "Keep full-screen media in one subreddit",
                     summary = "When you swipe through full-screen videos and images, only show posts from the subreddit of the post you opened. In small subreddits the list may end sooner.",
+                    aiHint = "Stop swiping into unrelated recommendations from other communities in the media viewer",
                     default = false,
                 ),
             )

@@ -168,17 +168,9 @@ public final class FavoritesLibrary {
 
         int done = 0;
         for (String id : index.collections.keySet()) {
-            Map<String, Object> query = new HashMap<>();
-            query.put("item_archive_id", id);
-            Set<String> seen = new LinkedHashSet<>();
             int finished = done;
-            walk(service, COLLECTION_VIDEOS, query, "maxCursor", items -> {
-                int before = seen.size();
-                addVideos(index, items, id);
-                for (Object item : items) seen.add(TikTokCalls.idOf(item));
-                progress.read(index.videos.size(), finished, index.collections.size());
-                return seen.size() > before;
-            });
+            readCollection(service, index, id,
+                    () -> progress.read(index.videos.size(), finished, index.collections.size()));
             done++;
         }
 
@@ -189,6 +181,32 @@ public final class FavoritesLibrary {
             cached = null;
         }
         return index;
+    }
+
+    /** Reads one collection now. Leaves the saved scan alone. */
+    public Index scanCollection(String id, String name) throws Failure {
+        uid = SignedInUser.id();
+        if (uid == null) throw new Failure(End.STOPPED, "signed out");
+        Object service = AccountCleanupSources.favoritesService();
+        if (service == null) throw new Failure(End.UNSUPPORTED, "no Favorites service");
+        Index index = new Index();
+        index.collections.put(id, name);
+        readCollection(service, index, id, () -> { });
+        index.time = System.currentTimeMillis();
+        return index;
+    }
+
+    private void readCollection(Object service, Index index, String id, Runnable page) throws Failure {
+        Map<String, Object> query = new HashMap<>();
+        query.put("item_archive_id", id);
+        Set<String> seen = new LinkedHashSet<>();
+        walk(service, COLLECTION_VIDEOS, query, "maxCursor", items -> {
+            int before = seen.size();
+            addVideos(index, items, id);
+            for (Object item : items) seen.add(TikTokCalls.idOf(item));
+            page.run();
+            return seen.size() > before;
+        });
     }
 
     /** Takes a page. Answers whether it brought anything new. */

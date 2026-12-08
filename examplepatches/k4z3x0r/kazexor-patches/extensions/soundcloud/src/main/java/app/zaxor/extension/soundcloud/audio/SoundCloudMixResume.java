@@ -9,8 +9,10 @@ import android.os.SystemClock;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import app.zaxor.extension.soundcloud.SoundCloudLogger;
@@ -19,12 +21,27 @@ import app.zaxor.extension.soundcloud.SoundCloudSettings;
 @SuppressWarnings("unused")
 public final class SoundCloudMixResume {
 
+    public static final class SavedMix {
+        public final String urn;
+        public final String title;
+        public final long positionMs;
+        public final long durationMs;
+
+        public SavedMix(String urn, String title, long positionMs, long durationMs) {
+            this.urn = urn;
+            this.title = title;
+            this.positionMs = positionMs;
+            this.durationMs = durationMs;
+        }
+    }
+
     private static final int MAX_ENTRIES = 60;
     private static final long SAVE_INTERVAL_MS = 5_000L;
     private static final long MIN_SAVE_POS_MS = 10_000L;
     private static final Object LOCK = new Object();
 
-    private static final LinkedHashMap<String, Long> CACHE = new LinkedHashMap<>(32, 0.75f, true);
+    private static final LinkedHashMap<String, SavedMix> CACHE = new LinkedHashMap<>(32, 0.75f, true);
+    private static final LinkedHashMap<String, String> META_TITLES = new LinkedHashMap<>(32, 0.75f, true);
     private static boolean loaded;
     private static String pendingResumeUrn;
     private static long pendingResumePosMs;
@@ -56,6 +73,26 @@ public final class SoundCloudMixResume {
         return durationMs > 0L && positionMs >= (long) (durationMs * 0.96);
     }
 
+    public static void onTrackMetadata(String urn, String title, String artist) {
+        if (urn == null || urn.isEmpty()) return;
+        String cleanTitle = SoundCloudBookmarks.sanitizeText(title, 64);
+        String cleanArtist = SoundCloudBookmarks.sanitizeText(artist, 40);
+        if (cleanTitle.isEmpty()) return;
+        String label = cleanArtist.isEmpty() ? cleanTitle : (cleanTitle + " — " + cleanArtist);
+        synchronized (LOCK) {
+            META_TITLES.put(urn, label);
+            while (META_TITLES.size() > MAX_ENTRIES) {
+                Iterator<String> it = META_TITLES.keySet().iterator();
+                if (it.hasNext()) { it.next(); it.remove(); } else break;
+            }
+            SavedMix cur = CACHE.get(urn);
+            if (cur != null && !label.equals(cur.title)) {
+                CACHE.put(urn, new SavedMix(urn, label, cur.positionMs, cur.durationMs));
+                persistLocked();
+            }
+        }
+    }
+
     public static void onNewTrack(String urn) {
         if (urn == null || urn.isEmpty() || !SoundCloudSettings.isActive("mix_resume_position")) {
             return;
@@ -63,8 +100,8 @@ public final class SoundCloudMixResume {
         long savedPos;
         synchronized (LOCK) {
             ensureLoadedLocked();
-            Long v = CACHE.get(urn);
-            savedPos = v != null ? v : 0L;
+            SavedMix v = CACHE.get(urn);
+            savedPos = v != null ? v.positionMs : 0L;
             if (savedPos >= MIN_SAVE_POS_MS) {
                 pendingResumeUrn = urn;
                 pendingResumePosMs = savedPos;
@@ -124,7 +161,12 @@ public final class SoundCloudMixResume {
                 return;
             }
             lastSaveWallMs = now;
-            CACHE.put(urn, positionMs);
+            SavedMix prev = CACHE.get(urn);
+            String title = META_TITLES.get(urn);
+            if (title == null || title.isEmpty()) {
+                title = (prev != null && prev.title != null && !prev.title.isEmpty()) ? prev.title : urn;
+            }
+            CACHE.put(urn, new SavedMix(urn, title, positionMs, durationMs));
             while (CACHE.size() > MAX_ENTRIES) {
                 Iterator<String> it = CACHE.keySet().iterator();
                 if (it.hasNext()) {
@@ -145,9 +187,29 @@ public final class SoundCloudMixResume {
         }
     }
 
+    public static List<SavedMix> listSavedMixes() {
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            List<SavedMix> out = new ArrayList<>(CACHE.values());
+            java.util.Collections.reverse(out);
+            return out;
+        }
+    }
+
+    public static boolean remove(String urn) {
+        if (urn == null || urn.isEmpty()) return false;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            boolean removed = CACHE.remove(urn) != null;
+            if (removed) persistLocked();
+            return removed;
+        }
+    }
+
     public static void clearAll() {
         synchronized (LOCK) {
             CACHE.clear();
+            META_TITLES.clear();
             loaded = true;
             pendingResumeUrn = null;
             pendingResumePosMs = 0L;
@@ -166,9 +228,20 @@ public final class SoundCloudMixResume {
             Iterator<String> it = obj.keys();
             while (it.hasNext()) {
                 String k = it.next();
-                long pos = obj.optLong(k, 0L);
-                if (pos >= MIN_SAVE_POS_MS) {
-                    CACHE.put(k, pos);
+                Object val = obj.opt(k);
+                if (val instanceof JSONObject) {
+                    JSONObject entry = (JSONObject) val;
+                    long pos = entry.optLong("p", 0L);
+                    long dur = entry.optLong("d", 0L);
+                    String title = SoundCloudBookmarks.sanitizeText(entry.optString("t", k), 64);
+                    if (pos >= MIN_SAVE_POS_MS) {
+                        CACHE.put(k, new SavedMix(k, title.isEmpty() ? k : title, pos, Math.max(0L, dur)));
+                    }
+                } else {
+                    long pos = obj.optLong(k, 0L);
+                    if (pos >= MIN_SAVE_POS_MS) {
+                        CACHE.put(k, new SavedMix(k, k, pos, 0L));
+                    }
                 }
             }
         } catch (Throwable ignored) {
@@ -178,8 +251,13 @@ public final class SoundCloudMixResume {
     private static void persistLocked() {
         try {
             JSONObject obj = new JSONObject();
-            for (Map.Entry<String, Long> e : CACHE.entrySet()) {
-                obj.put(e.getKey(), e.getValue());
+            for (Map.Entry<String, SavedMix> e : CACHE.entrySet()) {
+                SavedMix m = e.getValue();
+                JSONObject entry = new JSONObject();
+                entry.put("p", m.positionMs);
+                entry.put("d", m.durationMs);
+                entry.put("t", m.title);
+                obj.put(e.getKey(), entry);
             }
             SoundCloudSettings.putString(SoundCloudSettings.KEY_MIX_RESUME_STORE, obj.toString());
         } catch (Throwable ignored) {
@@ -189,6 +267,7 @@ public final class SoundCloudMixResume {
     public static void resetForTesting() {
         synchronized (LOCK) {
             CACHE.clear();
+            META_TITLES.clear();
             loaded = false;
             pendingResumeUrn = null;
             pendingResumePosMs = 0L;

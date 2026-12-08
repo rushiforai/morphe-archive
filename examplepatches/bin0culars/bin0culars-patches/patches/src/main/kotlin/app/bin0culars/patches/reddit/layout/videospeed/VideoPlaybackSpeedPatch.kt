@@ -37,6 +37,7 @@ val videoPlaybackSpeedPatch =
                     section = MEDIA,
                     title = "Video playback speed",
                     summary = "Adds playback speed controls (0.5× to 2×) to the full-screen video player. Restart Reddit after changing this.",
+                    aiHint = "Slow down or fast-forward full-screen clips with 2x and half-speed playback",
                     default = false,
                 ),
             )
@@ -46,6 +47,7 @@ val videoPlaybackSpeedPatch =
                     section = MEDIA,
                     title = "Speed controls",
                     summary = "Where the speed controls appear.",
+                    aiHint = "Choose between menu-only speed options and pressing and holding the player",
                     parentKey = "video_playback_speed",
                     choices = listOf(
                         BinocularsModsChoice("menu", "In the ⋮ menu"),

@@ -37,12 +37,14 @@ final class GboardCalculatorSafety {
 
     /** Fail-closed check: returns true when receiver is not an IME or editor is sensitive/unknown. */
     static boolean isSensitiveEditor(Object receiver) {
-        return booleanValue(() -> {
+        try {
             if (!(receiver instanceof InputMethodService service)) {
                 return true;
             }
             return isSensitiveEditor(service.getCurrentInputEditorInfo());
-        }, true);
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     /** Fail-closed check: null EditorInfo, incognito, or password/PIN fields are sensitive. */

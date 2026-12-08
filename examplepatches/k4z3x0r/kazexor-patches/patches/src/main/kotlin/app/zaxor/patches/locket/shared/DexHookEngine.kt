@@ -7,6 +7,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -49,6 +50,14 @@ internal const val LOCKET_RESULT_ACTIVITY_NAME =
     "app.zaxor.extension.locket.LocketResultActivity"
 internal const val LOCKET_QUICK_SNAP_TILE_SERVICE_NAME =
     "app.zaxor.extension.locket.LocketQuickSnapTileService"
+internal const val LOCKET_NOW_PLAYING_LISTENER_SERVICE_NAME =
+    "app.zaxor.extension.locket.LocketNowPlayingListenerService"
+internal const val LOCKET_SCHEDULE_RECEIVER_NAME =
+    "app.zaxor.extension.locket.LocketScheduleReceiver"
+internal const val LOCKET_WIDGET_ACTION_RECEIVER_NAME =
+    "app.zaxor.extension.locket.LocketWidgetActionReceiver"
+internal const val LOCKET_WIDGET_PRIVACY_TILE_SERVICE_NAME =
+    "app.zaxor.extension.locket.LocketWidgetPrivacyTileService"
 internal const val LOCKET_MICROPHONE_CLASS =
     "Lapp/zaxor/extension/locket/LocketMicrophone;"
 internal const val LOCKET_UPLOAD_DEBUG_CLASS =
@@ -215,6 +224,17 @@ internal object PatchFeatureId {
     const val VIDEO_SPEED_AND_MUTE = "video_speed_and_mute"
     const val BURST_PHOTOBOOTH_LIVE = "burst_photobooth_live"
     const val NATIVE_UX_POLISH_PACK = "native_ux_polish_pack"
+    const val PRO_COLOR_TONE_STUDIO = "pro_color_tone_studio"
+    const val TEXT_STATUS_STUDIO = "text_status_studio"
+    const val OPTICAL_LENS_FX = "optical_lens_fx"
+    const val STICKER_OVERLAY_EDITOR = "sticker_overlay_editor"
+    const val BOOMERANG_SLIDESHOW = "boomerang_slideshow"
+    const val VIDEO_BGM_VOICE_FX = "video_bgm_voice_fx"
+    const val LIVE_NOW_PLAYING_SYNC = "live_now_playing_sync"
+    const val SCHEDULED_LOCKET_QUEUE = "scheduled_locket_queue"
+    const val MOMENT_SEARCH_VAULT = "moment_search_vault"
+    const val WIDGET_PRO_ENCRYPTED_BACKUP = "widget_pro_encrypted_backup"
+    const val KEEP_REACTION_ANIMATIONS = "keep_reaction_animations"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -366,6 +386,24 @@ internal object PatchOptionId {
     const val UX_HIDE_QR_TOOLTIPS = "ux_hide_qr_tooltips"
     const val UX_USERNAME_SUGGESTIONS = "ux_username_suggestions"
     const val UX_FESTIVE_HORSE_ICON = "ux_festive_horse_icon"
+    const val TONE_TEMP_SHIFT = "tone_temp_shift"
+    const val TONE_CONTRAST_SHIFT = "tone_contrast_shift"
+    const val TONE_SATURATION_SHIFT = "tone_saturation_shift"
+    const val TONE_FADE_PCT = "tone_fade_pct"
+    const val TONE_LIVE_LUT_PREVIEW = "tone_live_lut_preview"
+    const val TEXT_STATUS_THEME = "text_status_theme"
+    const val TEXT_STATUS_STAMP_CLOCK = "text_status_stamp_clock"
+    const val LENS_FX_MODE = "lens_fx_mode"
+    const val LENS_FX_STRENGTH_PCT = "lens_fx_strength_pct"
+    const val REEL_MOTION_STYLE = "reel_motion_style"
+    const val REEL_CLIP_DURATION_SEC = "reel_clip_duration_sec"
+    const val VIDEO_VOICE_FX_PRESET = "video_voice_fx_preset"
+    const val NOW_PLAYING_AUTO_SYNC = "now_playing_auto_sync"
+    const val NOW_PLAYING_SYNC_BADGE = "now_playing_sync_badge"
+    const val SCHEDULE_AUTO_COPY_CAPTION = "schedule_auto_copy_caption"
+    const val WIDGET_TAP_SHUFFLE = "widget_tap_shuffle"
+    const val WIDGET_PRIVACY_BLUR = "widget_privacy_blur"
+    const val WIDGET_BLUR_STRENGTH = "widget_blur_strength"
 }
 
 internal val mainApplicationOnCreateFingerprint = Fingerprint(
@@ -421,6 +459,24 @@ internal fun MutableMethod.localRegisterCount(): Int {
 internal fun MutableMethod.smaliRegisterName(rawReg: Int): String {
     val locals = localRegisterCount()
     return if (rawReg < locals) "v$rawReg" else "p${rawReg - locals}"
+}
+
+/**
+ * Replaces the instruction at [index] with [singleSmaliInstruction] (preserving all incoming
+ * branch labels and try-block boundaries attached to `instructions[index]`) and re-inserts
+ * [displacedSmali] immediately afterward at `index + 1`.
+ */
+internal fun MutableMethod.replaceAndShiftPreservingLabels(
+    index: Int,
+    singleSmaliInstruction: String,
+    displacedSmali: String,
+) {
+    val trimmed = singleSmaliInstruction.trim()
+    require(trimmed.isNotEmpty() && !trimmed.contains('\n') && !trimmed.contains('\r')) {
+        "replaceAndShiftPreservingLabels requires exactly one Dalvik instruction: '$singleSmaliInstruction'"
+    }
+    replaceInstruction(index, trimmed)
+    addInstructions(index + 1, displacedSmali)
 }
 
 /**

@@ -62,9 +62,9 @@ public final class GboardSpacebarLogoSettingsFeature
 
     public GboardSpacebarLogoSettingsFeature(Context context) {
         this.context = context;
-        entryTitle = textOrFallback(R.string.gboard_patches_spacebar_logo_title, "G logo");
+        entryTitle = textOrFallback(R.string.gboard_patches_spacebar_logo_title, "Spacebar Logo");
         entrySummary = textOrFallback(R.string.gboard_patches_spacebar_logo_summary, "");
-        headerBadge = textOrFallback(R.string.gboard_patches_header_badge, "GBOARD");
+        headerBadge = textOrFallback(R.string.gboard_patches_header_badge, "Rambler Bangla");
         sectionAppearance = textOrFallback(
                 R.string.gboard_patches_spacebar_logo_section_appearance, "Appearance");
         iconTitle = textOrFallback(
@@ -123,6 +123,12 @@ public final class GboardSpacebarLogoSettingsFeature
     public boolean isAvailable(Context context) {
         return GboardPatchesFeatureAvailability.hasFeature(
                 context, GboardPatchesFeatureAvailability.FEATURE_SPACEBAR_LOGO);
+    }
+
+    @Override
+    public Boolean isEntryActive(Context context) {
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        return prefs == null ? null : GboardSpacebarLogoSettings.readEnabled(prefs);
     }
 
     @Override

@@ -31,7 +31,7 @@
 MaterialTidal is an open-source collection of **Morphe** patches for the Android **TIDAL** app (`com.aspiro.tidal`). It brings Android 12+ Material You Monet colors, Light & Dark theming, GPU frosted-glass blur, floating M3 navigation, karaoke lyrics, dual-player crossfade, swipe gestures, and optional Linn OpenHome Wi-Fi streaming directly into stock TIDAL.
 
 > [!IMPORTANT]
-> - **Supported target app:** TIDAL **`v2.220.1`** (`com.aspiro.tidal`)
+> - **Supported target app:** TIDAL **`v2.222.0`** (recommended) and **`v2.220.1`** (`com.aspiro.tidal`)
 > - **Minimum Android version:** **Android 12L (API 32)** or newer
 > - **Patcher toolchain:** `app.morphe.patches` `2.1.1` / `morphe-patcher` `2.4.0`
 
@@ -83,7 +83,7 @@ Or add the remote source manually in **Morphe Manager → Patch Sources (`+`) �
 ```text
 https://github.com/ninocss/MaterialTidal
 ```
-Then select your stock **TIDAL `v2.220.1`** APK/APKM, customize patch options if desired, and tap **Patch**.
+Then select your stock **TIDAL `v2.222.0`** (recommended) or **`v2.220.1`** APK/APKM/XAPK, customize patch options if desired, and tap **Patch**.
 
 ### 2. Manual `.mpp` Bundle
 
@@ -119,7 +119,7 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 
 - [**Patches & Options Reference**](docs/PATCHES.md) — Detailed descriptions, dependencies, and all configurable options for every patch.
 - [**Building & Releasing**](docs/BUILDING_AND_RELEASING.md) — Local Gradle build setup, DEX verification (`verifyPatchTidal`), and automated GitHub Releases.
-- [**TIDAL Architecture & Patch Catalog**](docs/TIDAL_ARCHITECTURE_AND_PATCH_CATALOG.md) — Reverse-engineered reference of TIDAL `v2.220.1` (`com.aspiro.tidal`).
+- [**TIDAL Architecture & Patch Catalog**](docs/TIDAL_ARCHITECTURE_AND_PATCH_CATALOG.md) — Reverse-engineered reference of TIDAL (`com.aspiro.tidal`, `v2.220.1` / `v2.222.0`).
 - [**Changelog**](CHANGELOG.md) — Release history and patch updates.
 
 ---

@@ -100,6 +100,7 @@ val volumeKeyCommentNavPatch = patch(
                 section = BinocularsModsSection.POSTS,
                 title = "Volume keys jump between posts and comments",
                 summary = "On feeds, volume down goes to the next post and volume up to the previous one. On a post's page they jump between top-level comments; there, while audio or video plays, the keys change the volume as usual.",
+                aiHint = "Step through feed items or skip reply threads using hardware sound buttons",
                 default = false,
             ),
         )

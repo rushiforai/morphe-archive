@@ -10,8 +10,12 @@ import { baseline, setBaseline, setTrayOpen } from "./scenes/sections.js";
 import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion } from "./stories/version.js";
 import { SB_BEHAVIOUR, SB_CATS } from "./stories/sponsorblock.js";
 import { buildMembers } from "./stories/members.js";
-import { renderBar, customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, renderStage, renderList,
-  renderInspector, renderAll, commit, pendingRestart, pendingDialog, borrowed } from "./list.js";
+import { renderBar } from "./list.js";
+import { customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, renderStage } from "./list-menu.js";
+import { renderList } from "./list-render.js";
+import { renderInspector, renderAll, commit } from "./list-search.js";
+import { pendingRestart, pendingDialog } from "./list-popups.js";
+import { borrowed } from "./list-changes.js";
 import { theme, setTheme, UI_DESIGNS, applyTheme, applyLayout, DEVICES, device_, setDevice_,
   applyDevice } from "./layout.js";
 import { runTutorial, tick } from "./tutorial.js";
@@ -26,8 +30,8 @@ async function boot() {
   addCoveredParents(CAT.preferences);
   addEditorRules(CAT.preferences);
   // Morphe writes a few descriptions as HTML (Html.fromHtml on the phone): line breaks become new lines here, and
-  // the bold parts stay bold where a description is drawn (sumHtml); the tags were shown as text (Max, Dec 1:
-  // Match whole words)
+  // the bold parts stay bold where a description is drawn (sumHtml); the tags were shown as text
+  // (Match whole words)
   for (const p of CAT.preferences) for (const f of ["summary", "summaryOn", "summaryOff"]) if (typeof p[f] === "string" && /<br\s*\/?>/i.test(p[f])) p[f] = p[f].replace(/<br\s*\/?>/gi, "\n");
   for (const p of CAT.preferences) { PREF[p.key] = p; defaults[p.key] = initialValue(p); }
   loadPrefs(defaults);
@@ -62,11 +66,11 @@ async function boot() {
   applyOrder();
   // In the app the editor opens on its screen menu, with the screen behind it hidden: only the menu is
   // drawn before the app is told the page is ready (app-post.js), and the hidden screen's list and
-  // preview follow once the page is shown (window.__drawBehind), so the editor appears sooner.
+  // preview follow once the page is shown (ext.drawBehind), so the editor appears sooner.
   let seenTut = false; try { seenTut = localStorage.getItem(LS + "-tutorial") === "1"; } catch { /* storage unavailable */ }
   if (INAPP && seenTut) {
     renderBar(); renderInspector(); applyLayout(); store.save();
-    window.__drawBehind = () => { window.__drawBehind = null; renderStage(); renderList(); };
+    ext.drawBehind = () => { ext.drawBehind = null; renderStage(); renderList(); };
   } else renderAll();
   if (window.innerWidth > 860) applyDevice(); else $("devBtns").innerHTML = "";
   tick(); setInterval(tick, 30000);

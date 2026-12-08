@@ -22,7 +22,9 @@ All patch options configured in **Morphe Manager** serve as your initial reset d
 | 12 | [M3 albums, artists & library](#12-m3-albums-artists--library) | On | Material You, M3 playlist screen |
 | 13 | [M3 search](#13-m3-search) | On | Material You dynamic theme |
 | 14 | [M3 bottom sheets & menus](#14-m3-bottom-sheets--menus) | On | Material You dynamic theme |
-| 15 | [Linn Majik DSM Wi-Fi playback](#15-linn-majik-dsm-wi-fi-playback) | Off | — |
+| 15 | [M3 homescreen widgets](#15-m3-homescreen-widgets) | On | Material You dynamic theme |
+| 16 | [Linn Majik DSM Wi-Fi playback](#16-linn-majik-dsm-wi-fi-playback) | Off | — |
+| 17 | [Dynamic smart caching](#17-dynamic-smart-caching) | On | — |
 
 ---
 
@@ -145,7 +147,16 @@ Redesigns Song & Playlist action menus as clean tap-anchored M3 popups with cris
 - `expressivePopupMenus` (*Expressive overflow & dropdown menus*, default: `true`).
 - `expressiveDialogs` (*M3 dialogs*, default: `true`).
 
-### 15. Linn Majik DSM Wi-Fi playback
+### 15. M3 homescreen widgets
+*(Depends on: **Material You dynamic theme**)*
+
+Upgrades TIDAL's two built-in widgets into Material 3 Expressive scalable widgets (**`TIDAL · M3 Pill`** and **`TIDAL · M3 Expressive Card`**) and adds two new scalable Material You widgets to your launcher's widget picker (**`TIDAL · M3 Cover Art`** and **`TIDAL · M3 Split Pill`**) with rounded cover art, Monet / cover-adaptive colors, and Play/Pause/Next/Prev/Favorite controls.
+
+- `widgetColorStyle` (*Widget color style*, default: `0`) — `Cover + Monet (Recommended)` (`0`), `System Monet` (`1`), or `Vibrant Monet` (`2`).
+- `widgetCornerStyle` (*Widget corner geometry*, default: `0`) — `Expressive Pill (Recommended)` (`0`) or `Rounded (20dp)` (`1`).
+- `widgetShowFavorite` (*Show Favorite heart button*, default: `true`).
+
+### 16. Linn Majik DSM Wi-Fi playback
 *(Optional — disabled by default)*
 
 Discovers Linn DS/DSM OpenHome speakers on your local Wi-Fi in TIDAL's Devices sheet and streams Lossless or 24-bit/192 kHz Hi-Res FLAC audio with full transport, queue, hardware volume, and lockscreen controls.
@@ -154,3 +165,13 @@ Discovers Linn DS/DSM OpenHome speakers on your local Wi-Fi in TIDAL's Devices s
 - `linnStreamMode` (*Stream delivery mode*, default: `0`) — `Local HTTP Proxy (Recommended)` (`0`) or `Direct Lossless + Hi-Res Proxy` (`1`).
 - `linnAutoWakeAndSwitch` (*Auto-wake standby & switch input*, default: `true`).
 - `linnManualDeviceIp` (*Manual Linn DSM IP (optional fallback)*, default: `""`).
+
+### 17. Dynamic smart caching
+Introduces memory-aware Stale-While-Revalidate (SWR) caching and RAM LRUs for Dynamic Pages, Playlists, Collection, and Search, instant root tab preservation, unified cover-palette caching, Coil image cache tuning, and persistent lyrics disk caching with automatic mutation invalidation and `ComponentCallbacks2` memory trimming.
+
+- `cacheProfile` (*Cache profile*, default: `"balanced"`) — `Conservative (Low RAM footprint)` (`conservative`), `Balanced (Recommended)` (`balanced`), or `Aggressive (Maximum speed)` (`aggressive`).
+- `cachePagesAndPlaylists` (*Pages, Playlists & Search cache (SWR)*, default: `true`).
+- `cacheTabPreservation` (*Keep root tabs alive*, default: `true`).
+- `cacheCoverPalettes` (*Instant cover palette cache*, default: `true`).
+- `cacheImageTuning` (*Coil image cache tuning*, default: `true`).
+- `cacheLyricsDisk` (*Persistent lyrics disk cache*, default: `true`).

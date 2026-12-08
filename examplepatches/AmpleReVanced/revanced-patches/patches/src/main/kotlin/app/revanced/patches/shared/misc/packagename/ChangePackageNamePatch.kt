@@ -10,7 +10,7 @@ import org.w3c.dom.Element
 import kotlin.sequences.forEach
 
 /**
- * For DCinside, KakaoTalk only
+ * For DCinside only
  */
 internal fun resolvePackageName(
     packageNameOption: Option<String>,
@@ -26,7 +26,7 @@ internal fun resolvePackageName(
 }
 
 /**
- * For DCinside, KakaoTalk only
+ * For DCinside only
  */
 internal fun baseChangePackageNamePatch(
     packageName: () -> Option<String>,

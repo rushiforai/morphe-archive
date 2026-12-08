@@ -38,8 +38,8 @@ import app.rimixyz.patches.shared.verifyTarget
  */
 @Suppress("unused")
 val removeAdsPatch = patch(
-    name = "Remove Ads",
-    description = "Grants the paid remove-ads entitlement the app reads locally (no purchase required).",
+    name = "Disable ads",
+    description = "Removes ads locally without a purchase.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AUTOCLICKER_FOR_GAMES)

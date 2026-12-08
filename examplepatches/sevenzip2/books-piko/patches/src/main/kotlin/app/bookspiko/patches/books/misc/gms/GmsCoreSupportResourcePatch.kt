@@ -12,6 +12,7 @@ internal fun gmsCoreSupportResourcePatch(
     fromPackageName: String,
     vendorGroupIdOption: Option<String>,
     spoofedSignatureOption: Option<String>,
+    microgReOption: Option<Boolean>,
 ) = resourcePatch {
     execute {
         val vendor = vendorGroupIdOption.value!!
@@ -71,7 +72,11 @@ internal fun gmsCoreSupportResourcePatch(
             application.child(
                 "meta-data",
                 "android:name" to "$vendor.android.gms.SPOOFED_PACKAGE_SIGNATURE",
-                "android:value" to spoofedSignatureOption.value!!,
+                // MicroG RE 7.4+ treats the lower-case Play services key as a request from Play
+                // services itself; it lower-cases the value only when sending.
+                "android:value" to spoofedSignatureOption.value!!.let {
+                    if (microgReOption.value == true) it.uppercase() else it
+                },
             )
         }
 

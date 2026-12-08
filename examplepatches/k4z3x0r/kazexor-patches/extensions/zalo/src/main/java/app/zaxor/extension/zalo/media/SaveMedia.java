@@ -127,7 +127,7 @@ public final class SaveMedia {
 
     private static String describeUrl(String url) {
         if (url == null || url.trim().isEmpty()) return "empty";
-        String lower = url.toLowerCase();
+        String lower = url.toLowerCase(java.util.Locale.ROOT);
         return lower.contains(".m3u8") ? "hls" : lower.contains(".mp4") ? "mp4" : "present";
     }
 

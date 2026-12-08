@@ -18,6 +18,19 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_BOOST = Compatibility(
+        name = "Boost for Reddit",
+        packageName = "com.rubenmayayo.reddit",
+        // Distributed as a plain APK on the GitHub releases page.
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2196F3,
+        targets = listOf(
+            AppTarget(
+                version = "1.14.4"
+            )
+        )
+    )
+
     val COMPATIBILITY_X = Compatibility(
         name = "X",
         packageName = "com.twitter.android",

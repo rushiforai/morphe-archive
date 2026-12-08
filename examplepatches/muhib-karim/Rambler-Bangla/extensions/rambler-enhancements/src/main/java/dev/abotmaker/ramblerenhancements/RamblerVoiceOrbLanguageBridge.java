@@ -17,8 +17,9 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Reflection bridge between the Rambler Voice Orb UI and Gboard's internal keyboard language
- * manager ({@code InputMethodEntryManager}) and native Voice Toolbar controller.
+ * Reflection bridge between the Rambler Floating Voice Toolbar / Voice Orb UI and Gboard's
+ * internal keyboard language manager ({@code InputMethodEntryManager}) and native Voice Toolbar
+ * controller.
  *
  * <p>Uses dynamically fingerprinted symbols from {@link RamblerDynamicConfig} and an injectable
  * {@link Backend} so Robolectric unit tests can exercise language switching and toolbar transitions
@@ -69,9 +70,10 @@ public final class RamblerVoiceOrbLanguageBridge {
             if (this == other) {
                 return true;
             }
-            if (!(other instanceof LanguageOption that)) {
+            if (!(other instanceof LanguageOption)) {
                 return false;
             }
+            LanguageOption that = (LanguageOption) other;
             return active == that.active
                     && Objects.equals(badge, that.badge)
                     && Objects.equals(displayName, that.displayName)
@@ -159,6 +161,47 @@ public final class RamblerVoiceOrbLanguageBridge {
             logWarningSafely("Failed to switch keyboard language", err);
             return false;
         }
+    }
+
+    /**
+     * Cycles Gboard's active keyboard entry to the next entry in {@link #getEnabledLanguages}
+     * (wrapping around from the last entry back to index 0).
+     *
+     * @return the newly active {@link LanguageOption} (with {@code active == true}), or
+     *         {@code null} if fewer than 2 enabled languages exist or switching fails.
+     */
+    public static LanguageOption cycleNextLanguage(Context context) {
+        List<LanguageOption> enabled = getEnabledLanguages(context);
+        int size = enabled.size();
+        if (size < 2) {
+            return null;
+        }
+        int activeIndex = -1;
+        for (int i = 0; i < size; i++) {
+            if (enabled.get(i).active) {
+                activeIndex = i;
+                break;
+            }
+        }
+        if (activeIndex < 0) {
+            LanguageOption active = getActiveLanguage(context);
+            if (active != null) {
+                for (int i = 0; i < size; i++) {
+                    LanguageOption candidate = enabled.get(i);
+                    if (candidate.languageTag.equalsIgnoreCase(active.languageTag)
+                            && candidate.layoutId.equalsIgnoreCase(active.layoutId)) {
+                        activeIndex = i;
+                        break;
+                    }
+                }
+            }
+        }
+        int nextIndex = activeIndex >= 0 ? (activeIndex + 1) % size : 1;
+        LanguageOption target = enabled.get(nextIndex);
+        if (!switchTo(context, target)) {
+            return null;
+        }
+        return target.withActive(true);
     }
 
     /** Opens Gboard's native collapsed Voice Toolbar safely. */
@@ -257,7 +300,8 @@ public final class RamblerVoiceOrbLanguageBridge {
         return raw.substring(0, MAX_BADGE_LENGTH);
     }
 
-    private static void syncScriptFix(LanguageOption option) {
+    /** Immediately syncs {@link GboardRamblerScriptFix} to {@code option}'s language and layout. */
+    public static void syncScriptFix(LanguageOption option) {
         if (option == null) {
             return;
         }
@@ -286,7 +330,11 @@ public final class RamblerVoiceOrbLanguageBridge {
                     return Collections.emptyList();
                 }
                 Object rawEntries = getEntriesMethod.invoke(null);
-                if (!(rawEntries instanceof Collection<?> entries) || entries.isEmpty()) {
+                if (!(rawEntries instanceof Collection<?>)) {
+                    return Collections.emptyList();
+                }
+                Collection<?> entries = (Collection<?>) rawEntries;
+                if (entries.isEmpty()) {
                     return Collections.emptyList();
                 }
 
@@ -545,7 +593,8 @@ public final class RamblerVoiceOrbLanguageBridge {
                         continue;
                     }
                     Object val = m.invoke(entry);
-                    if (val instanceof Locale locale) {
+                    if (val instanceof Locale) {
+                        Locale locale = (Locale) val;
                         String tag = locale.toLanguageTag();
                         if (!isBlank(tag) && !"und".equalsIgnoreCase(tag)) {
                             return tag.trim();
@@ -573,8 +622,11 @@ public final class RamblerVoiceOrbLanguageBridge {
                         Field cField = findField(imeDef.getClass(), "c");
                         if (cField != null) {
                             Object stringId = cField.get(imeDef);
-                            if (stringId instanceof String s && !s.trim().isEmpty()) {
-                                sb.append(s.trim());
+                            if (stringId instanceof String) {
+                                String s = (String) stringId;
+                                if (!s.trim().isEmpty()) {
+                                    sb.append(s.trim());
+                                }
                             }
                         }
                     }
@@ -587,12 +639,14 @@ public final class RamblerVoiceOrbLanguageBridge {
                     Method m = findNoArgInstanceMethod(entry.getClass(), mName);
                     if (m != null && m.getReturnType() == String.class) {
                         Object val = m.invoke(entry);
-                        if (val instanceof String s && !s.trim().isEmpty()) {
-                            String trimmed = s.trim();
-                            if (sb.length() == 0) {
-                                sb.append(trimmed);
-                            } else if (!sb.toString().equals(trimmed)) {
-                                sb.append('|').append(trimmed);
+                        if (val instanceof String) {
+                            String trimmed = ((String) val).trim();
+                            if (!trimmed.isEmpty()) {
+                                if (sb.length() == 0) {
+                                    sb.append(trimmed);
+                                } else if (!sb.toString().equals(trimmed)) {
+                                    sb.append('|').append(trimmed);
+                                }
                             }
                         }
                     }
@@ -611,8 +665,8 @@ public final class RamblerVoiceOrbLanguageBridge {
                         continue;
                     }
                     Object val = m.invoke(entry, Integer.valueOf(0));
-                    if (val instanceof CharSequence cs) {
-                        String text = cs.toString().trim();
+                    if (val instanceof CharSequence) {
+                        String text = val.toString().trim();
                         if (!text.isEmpty()) {
                             return text;
                         }

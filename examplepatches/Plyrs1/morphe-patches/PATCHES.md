@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.0-dev.13** (`dev`) · **41 patches** across **9 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0-dev.14** (`dev`) · **42 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -43,7 +43,7 @@
 
 ## GajiHub (com.gajihub.app)
 
-**Supported versions:** `2.0.14` `2.0.4`
+**Supported versions:** `2.0.17` `2.0.14` `2.0.4`
 
 | Patch | Details |
 |---|---|
@@ -111,6 +111,16 @@
 | **Bypass Review Dialog** | Bypasses the in-app review confirmation dialog when pressing Back on the Home screen, allowing immediate exit. |
 | **Hide Premium Button** | Hides the Premium upgrade button from both the top action bar on the Home screen and the Settings menu. |
 | **Remove Ads** | Removes all banner and interstitial ads by unlocking ad-free premium status and disabling AdMob loaders. |
+
+---
+
+## Timemark (com.oceangalaxy.camera.new)
+
+**Supported versions:** `v10.0.346`
+
+| Patch | Details |
+|---|---|
+| **Pro Unlock** | Enables local Pro membership checks; server-validated features may still require a subscription. |
 
 ---
 

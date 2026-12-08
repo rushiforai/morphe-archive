@@ -1,5 +1,5 @@
 // extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifyPatchFeature.java
-// Java / Android API 26+ / Single-source-of-truth declarative registry for all 43 Spotify X0R features
+// Java / Android API 26+ / Single-source-of-truth declarative registry for all 53 Spotify X0R features
 
 package app.zaxor.extension.spotify;
 
@@ -13,7 +13,7 @@ import java.util.Map;
  */
 public enum SpotifyPatchFeature {
 
-    // ---- Section 1: Playback, Queue & Audio Studio (15) ----
+    // ---- Section 1: Playback, Queue & Audio Studio (19) ----
 
     SHUFFLE_PLUS(
             "shuffle_plus",
@@ -180,8 +180,96 @@ public enum SpotifyPatchFeature {
             "Foreground-only accelerometer gesture (Next track or Play/Pause) with configurable sensitivity and zero background battery drain",
             "Cảm biến lắc khi mở màn hình để chuyển bài hoặc phát/tạm dừng, tùy chỉnh độ nhạy và không hao pin khi chạy nền"
     ),
+    ENABLE_VOCAL_REMOVAL(
+            "enable_vocal_removal",
+            "sp_enable_vocal_removal",
+            false,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.RESTART,
+            "Enable Sing-Along vocal removal",
+            "Bật chế độ Karaoke tách giọng hát gốc",
+            "Enables Spotify's native Sing-Along vocal removal & mask RemoteConfig flags where supported by your track and account",
+            "Bật cờ tách giọng hát Karaoke (Sing-Along) gốc của ứng dụng trên các bài hát và tài khoản có hỗ trợ"
+    ),
+    QUEUE_PLAYLIST_POWER_TOOLS(
+            "queue_playlist_power_tools",
+            "sp_queue_playlist_tools",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.RESTART,
+            "Queue swipe, Automix & playlist history",
+            "Vuốt phát tiếp theo, Automix & Lịch sử playlist",
+            "Unlocks Swipe-to-Play-Next in Queue, Swipe-to-Queue, Automix track order menu, Waveform minimap snapping, Playlist editing history, and Sort by Recently Played",
+            "Mở khóa vuốt để Phát tiếp theo trong hàng đợi, menu sắp thứ tự trộn nhạc Automix, kéo nhanh sóng âm, lịch sử chỉnh sửa playlist và sắp xếp Nghe gần đây"
+    ),
+    PER_DEVICE_EQ_PROFILES(
+            "per_device_eq_profiles",
+            "sp_per_device_eq",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Per-device Audio Studio EQ profiles",
+            "Tự đổi cấu hình EQ theo từng tai nghe / loa",
+            "Automatically remembers and switches EQ preset, Bass Boost, and Loudness independently for Phone Speaker, Wired Headset, Bluetooth Audio, USB DAC, and Car/HDMI",
+            "Tự động ghi nhớ và chuyển đổi riêng cấu hình EQ, Tăng trầm và Khuếch đại cho từng thiết bị (Loa máy, Tai nghe dây, Bluetooth, USB DAC, Xe hơi)"
+    ),
+    LONG_TRACK_RESUME_SEEK(
+            "long_track_resume_seek",
+            "sp_long_track_resume",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Long-track resume & custom seek jump",
+            "Tự nhớ mốc bài dài / Mix & Tua nhanh ±10s/±30s",
+            "Automatically bookmarks playback position on long mixes, DJ sets, and live tracks (>=10 min) with auto-resume and one-tap -30s / -10s / +10s / +30s jump controls",
+            "Tự động ghi nhớ mốc nghe dở cho bản Mix, DJ set hoặc live dài (>=10 phút), tự phát tiếp và thêm bộ nút tua nhanh -30s / -10s / +10s / +30s"
+    ),
+    SKIP_SONG_PARTS(
+            "skip_song_parts",
+            "sp_skip_song_parts",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Skip song parts (Intro/Outro ranges)",
+            "Tự bỏ qua đoạn bài hát (Intro / Outro / Skit)",
+            "Mark custom start-to-end skip ranges on any track to automatically jump past long intros, skits, or silent outros via Esperanto ContextPlayer (never touches ads)",
+            "Đánh dấu các khoảng đầu-cuối trên từng bài hát để tự động nhảy qua đoạn mở đầu dài, hội thoại hoặc kết bài im lặng qua Esperanto (không can thiệp quảng cáo)"
+    ),
+    QUEUE_TIME_CALCULATOR(
+            "queue_time_calculator",
+            "sp_queue_time",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Queue remaining time calculator",
+            "Tính tổng thời lượng còn lại của hàng đợi",
+            "Queries Spotify's active queue up to spotify:delimiter via Esperanto GetState and shows exact remaining listening time and track count",
+            "Đọc hàng đợi đang phát tới mốc spotify:delimiter qua Esperanto GetState để tính chính xác tổng thời gian nghe và số bài còn lại"
+    ),
+    PLAY_NEXT_QUEUE(
+            "play_next_queue",
+            "sp_play_next_queue",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Play Next queue insertion",
+            "Chèn bài lên đầu hàng đợi (Play Next)",
+            "Inserts recent or selected tracks directly at the top of the active queue using native ContextPlayer.PlayAsNextInQueue while honoring server player restrictions",
+            "Đưa nhanh bài hát vừa nghe hoặc được chọn lên vị trí phát kế tiếp đầu hàng đợi qua ContextPlayer.PlayAsNextInQueue chuẩn gốc, tôn trọng giới hạn từ máy chủ"
+    ),
+    FOCUS_POMODORO_TIMER(
+            "focus_pomodoro_timer",
+            "sp_focus_pomodoro",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Focus Pomodoro listening timer",
+            "Đồng hồ Pomodoro tập trung nghe nhạc",
+            "Offline study/work Pomodoro timer (25/5, 50/10, 15/3) that cycles focus and break intervals, pauses playback on break via Esperanto, and tracks completed sessions",
+            "Đồng hồ Pomodoro học tập/làm việc ngoại tuyến (25/5, 50/10, 15/3) tự luân phiên phiên tập trung và nghỉ ngắn, tạm dừng nhạc khi tới giờ nghỉ và đếm số phiên hoàn thành"
+    ),
 
-    // ---- Section 2: Interface, Navigation & Themes (16) ----
+    // ---- Section 2: Interface, Navigation & Themes (21) ----
 
     RESTORE_HOME_SCROLL(
             "restore_home_scroll",
@@ -359,8 +447,63 @@ public enum SpotifyPatchFeature {
             "Declutters concert carousels, event-day banners, and concert share-card nudges via native RemoteConfig flags for a focused music UI",
             "Thu gọn kệ gợi ý buổi hòa nhạc, biểu ngữ ngày diễn và thẻ nhắc sự kiện bằng cờ gốc cho giao diện nghe nhạc tập trung"
     ),
+    ENABLE_LYRICS_TRANSLATION(
+            "enable_lyrics_translation",
+            "sp_lyrics_translation",
+            true,
+            Section.INTERFACE_THEMES,
+            ToggleMode.RESTART,
+            "Enable lyrics & transcript translation",
+            "Bật dịch lời bài hát & bản ghi trực tiếp",
+            "Unlocks Spotify's native lyrics translation, transcript translation, and translated lyrics sharing flags directly inside Lyrics & Read-Along views",
+            "Mở khóa cờ dịch lời bài hát, dịch phụ đề bản ghi và chia sẻ lời đã dịch tích hợp sẵn ngay trong giao diện Lời bài hát"
+    ),
+    HIDE_CAMPFIRE_NUDGES(
+            "hide_campfire_nudges",
+            "sp_hide_campfire_nudges",
+            false,
+            Section.INTERFACE_THEMES,
+            ToggleMode.RESTART,
+            "Hide Campfire chat & UI nudges",
+            "Ẩn mục Chat Campfire & các gợi ý phiền toái",
+            "Hides Spotify's in-app Campfire chat rows, Jam education snackbars, sleep-timer nudges, and XR account-linking nudges via native RemoteConfig flags",
+            "Ẩn thanh chat Campfire trong menu hông, thông báo hướng dẫn Jam, thẻ nhắc hẹn giờ ngủ và các gợi ý kết nối tài khoản gây rối mắt"
+    ),
+    HIDE_NPV_COMMENTS_POLLS(
+            "hide_npv_comments_polls",
+            "sp_hide_npv_comments_polls",
+            false,
+            Section.INTERFACE_THEMES,
+            ToggleMode.RESTART,
+            "Hide Now Playing comments & polls",
+            "Ẩn khung Bình luận & Bình chọn ở Đang phát",
+            "Hides comment cards and interactive episode polls in Now Playing and episode detail screens for a cleaner listening layout",
+            "Ẩn thẻ bình luận và khung bình chọn khảo sát dưới màn hình Đang phát giúp giao diện nghe gọn gàng hơn"
+    ),
+    HIDE_CLIPS_MERCH_MINICHAT(
+            "hide_clips_merch_minichat",
+            "sp_hide_clips_merch_minichat",
+            false,
+            Section.INTERFACE_THEMES,
+            ToggleMode.RESTART,
+            "Hide short clips, merch & MiniChat AI",
+            "Ẩn Clip ngắn, Đồ lưu niệm & Bong bóng AI",
+            "Hides short-form music/audiobook clips, clip notes, artist merch shelves, and floating MiniChat AI glow widgets while never interfering with ads",
+            "Ẩn kệ clip ngắn kiểu TikTok, ghi chú clip, kệ đồ lưu niệm nghệ sĩ và bong bóng trợ lý AI MiniChat (tuyệt đối không can thiệp quảng cáo)"
+    ),
+    HD_COVER_ART_SAVER(
+            "hd_cover_art_saver",
+            "sp_hd_cover_art_saver",
+            true,
+            Section.INTERFACE_THEMES,
+            ToggleMode.LIVE,
+            "HD cover art viewer & saver",
+            "Xem & Lưu ảnh bìa Album HD gốc",
+            "Inspects full-resolution official Spotify CDN album cover art for the active track and saves directly to Pictures/Spotify X0R with zero storage permissions",
+            "Xem phóng to ảnh bìa album độ phân giải gốc từ máy chủ ảnh chính thức của Spotify và lưu thẳng vào Pictures/Spotify X0R không cần quyền bộ nhớ"
+    ),
 
-    // ---- Section 3: Privacy, Navigation & Input (6) ----
+    // ---- Section 3: Privacy, Navigation & Input (7) ----
 
     SANITIZE_SHARING_LINKS(
             "sanitize_sharing_links",
@@ -427,6 +570,17 @@ public enum SpotifyPatchFeature {
             "Nhấn giữ phím âm lượng để chuyển bài",
             "Long-press Volume Up for Next Track and Volume Down for Previous Track while Spotify is in the foreground",
             "Nhấn giữ phím Tăng âm lượng để qua bài kế tiếp và Giảm âm lượng để quay lại bài trước khi đang mở ứng dụng"
+    ),
+    EAR_HEALTH_GUARD(
+            "ear_health_guard",
+            "sp_ear_health_guard",
+            false,
+            Section.PRIVACY_NAV,
+            ToggleMode.LIVE,
+            "Ear health & safe listening guard",
+            "Cảnh báo & Bảo vệ thính giác khi đeo tai nghe",
+            "Monitors continuous high-volume headphone/Bluetooth listening (>=80%) and alerts or gently lowers volume (-15%) after your safe exposure limit (default 45 min)",
+            "Theo dõi thời gian đeo tai nghe dây/Bluetooth ở âm lượng cao (>=80%) và nhắc nhẹ hoặc tự giảm -15% âm lượng khi vượt ngưỡng an toàn (mặc định 45 phút)"
     ),
 
     // ---- Section 4: Car, Widgets & System (6) ----
@@ -496,6 +650,17 @@ public enum SpotifyPatchFeature {
             "Chặn Google Play tự cập nhật đè bản vá",
             "Sets manifest versionCode to Int.MAX_VALUE while preserving the real versionCode inside PackageInfo so Play Store does not overwrite the patched APK",
             "Đặt versionCode tối đa trong manifest và giữ nguyên versionCode thật trong ứng dụng để Google Play không tự cập nhật đè"
+    ),
+    DIAGNOSE_CLIENT(
+            "diagnose_client",
+            "sp_diagnose_client",
+            false,
+            Section.CAR_SYSTEM,
+            ToggleMode.LIVE,
+            "Diagnose Spotify client (read-only)",
+            "Chẩn đoán ứng dụng Spotify (chỉ đọc)",
+            "Logs own signing certificate SHA-256, allowlisted HTTP service status codes, and ClientToken acquisition outcomes without modifying playback or logging tokens",
+            "Ghi nhật ký chỉ đọc mã băm chứng chỉ ký, trạng thái dịch vụ HTTP cho phép và kết quả ClientToken mà không sửa phát nhạc hay lộ khóa bí mật"
     );
 
     public enum Section {

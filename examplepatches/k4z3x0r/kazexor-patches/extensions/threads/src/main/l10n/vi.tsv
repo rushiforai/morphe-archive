@@ -647,3 +647,24 @@ Applied Night reading (%1$d switches updated).	Đã bật hồ sơ Đọc đêm 
 Applied Stealth privacy (%1$d switches updated).	Đã bật hồ sơ Tàng hình bảo mật (%1$d công tắc đã đổi).
 Applied Zen focus (%1$d switches updated).	Đã bật hồ sơ Tập trung Zen (%1$d công tắc đã đổi).
 Restored previous switches (%1$d reverted).	Đã hoàn tác cấu hình trước đó (%1$d công tắc được khôi phục).
+Grayscale monochrome reading mode	Chế độ đọc đơn sắc (Đen trắng / E-ink)
+Applies a hardware-accelerated monochrome or low-saturation filter across Threads windows for calmer reading.	Áp dụng bộ lọc đơn sắc hoặc giảm bão hòa phần cứng trên toàn cửa sổ Threads giúp đọc dịu mắt và giảm nghiện lướt.
+Grayscale intensity	Cường độ đơn sắc
+100% Full monochrome (E-ink)	100% Đen trắng hoàn toàn (E-ink)
+70% Soft muted	70% Màu trầm dịu mắt
+40% Subtle desaturation	40% Giảm nhẹ độ rực
+Local draft & thread notes vault	Kho bản nháp & Ghi chú bài viết cục bộ
+Stores up to 64 offline thread drafts and quotes with a 500-character counter, search, and 1-tap copy.	Lưu tối đa 64 bản nháp và trích dẫn bài viết ngoại tuyến kèm bộ đếm 500 ký tự, tìm kiếm và sao chép 1 chạm.
+Open draft & notes vault	Mở kho bản nháp & ghi chú
+%1$d saved offline notes (max 64). Tap to view, compose, or export.	Đã lưu %1$d ghi chú ngoại tuyến (tối đa 64). Chạm để xem, viết hoặc xuất.
+Search drafts & notes...	Tìm bản nháp hoặc ghi chú...
+Optional tag (e.g. draft, quote, idea)	Thẻ tùy chọn (VD: nháp, trích dẫn, ý tưởng)
+Write a draft or paste a quote (max 500 chars)...	Viết bản nháp hoặc dán trích dẫn (tối đa 500 ký tự)...
+No local drafts or notes saved yet.	Chưa có bản nháp hay ghi chú nào được lưu.
+Save note	Lưu ghi chú
+Enter note text before saving.	Vui lòng nhập nội dung ghi chú trước khi lưu.
+Copied note to clipboard.	Đã sao chép ghi chú vào khay nhớ tạm.
+Copied all notes to clipboard.	Đã sao chép toàn bộ ghi chú vào khay nhớ tạm.
+Export TXT	Xuất TXT
+Copy	Sao chép
+Delete	Xóa

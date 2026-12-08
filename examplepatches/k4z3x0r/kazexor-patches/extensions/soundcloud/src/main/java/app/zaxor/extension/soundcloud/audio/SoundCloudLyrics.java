@@ -57,6 +57,7 @@ import app.zaxor.extension.soundcloud.BuildConfig;
 import app.zaxor.extension.soundcloud.SoundCloudI18n;
 import app.zaxor.extension.soundcloud.SoundCloudRuntime;
 import app.zaxor.extension.soundcloud.SoundCloudSettings;
+import app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio;
 import app.zaxor.extension.soundcloud.ui.SoundCloudSquareWidget;
 
 @SuppressWarnings("unused")
@@ -285,12 +286,19 @@ public final class SoundCloudLyrics {
             Object rawArt = bundle.get("android.media.metadata.ALBUM_ART");
             if (!(rawArt instanceof Bitmap)) rawArt = bundle.get("android.media.metadata.ART");
             if (rawArt instanceof Bitmap) art = (Bitmap) rawArt;
+            String artUri = firstNonEmpty(
+                    bundle.getString("android.media.metadata.ALBUM_ART_URI"),
+                    firstNonEmpty(
+                            bundle.getString("android.media.metadata.ART_URI"),
+                            bundle.getString("android.media.metadata.DISPLAY_ICON_URI")));
             if (title != null && !title.isEmpty()) {
                 currentTitle = title;
                 currentArtist = artist != null ? artist : "";
                 if (duration > 0L) currentDurationMs = duration;
                 SoundCloudListeningStats.updateActiveTrackMetadata(currentTitle, currentArtist);
                 SoundCloudSquareWidget.onMetadataUpdate(currentTitle, currentArtist, art);
+                SoundCloudCoverArtStudio.onMetadataUpdate(currentTitle, currentArtist, artUri, art);
+                SoundCloudTrackBlocklist.onTrackMetadata(currentUrn, currentTitle, currentArtist);
             }
         } catch (Throwable ignored) {
         }
@@ -550,12 +558,12 @@ public final class SoundCloudLyrics {
         String t = cleanQueryTitle(currentTitle);
         String a = currentArtist == null ? "" : currentArtist.trim();
         if (t.isEmpty()) return a;
-        if (a.isEmpty() || t.toLowerCase().contains(a.toLowerCase())) return t;
+        if (a.isEmpty() || t.toLowerCase(java.util.Locale.ROOT).contains(a.toLowerCase(java.util.Locale.ROOT))) return t;
         return t + " " + a;
     }
 
     private static LyricsResult fetchFromLrclib(String query) {
-        String key = query.toLowerCase();
+        String key = query.toLowerCase(java.util.Locale.ROOT);
         LyricsResult cached = CACHE.get(key);
         if (cached != null) return cached;
         HttpURLConnection conn = null;

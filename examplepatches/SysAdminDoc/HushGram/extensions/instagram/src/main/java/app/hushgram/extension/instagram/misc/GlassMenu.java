@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.misc;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -60,6 +61,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 public final class GlassMenu {
     static final String COUNT_SHOWN = "menus shown as glass";
     static final String WHERE = "glass menu";
+    static final String COUNT_DIALOGS = "dialogs shown as glass";
     static final int CORNER_DP = 18;
     static final int BLUR_DP = 24;
     static final int ROW_DP = 48;
@@ -75,6 +77,9 @@ public final class GlassMenu {
     static final int LIGHT = 0xffffffff;
     static final int RIM_DARK = 0x38ffffff;
     static final int RIM_LIGHT = 0x24000000;
+    /** The rim with Brighter rim on glass menus on, a full dp wide, so a dark menu stands off a black screen (D#966). */
+    static final int BRIGHT_RIM_DARK = 0x8cffffff;
+    static final int BRIGHT_RIM_LIGHT = 0x59000000;
     /** The tick on a checked line. */
     static final char TICK = (char) 0x2713;
 
@@ -86,6 +91,43 @@ public final class GlassMenu {
     private static final Map<PopupMenu, PopupMenu.OnDismissListener> CLOSERS = new WeakHashMap<>();
 
     private GlassMenu() {
+    }
+
+    /** Whether Brighter rim on glass menus is on, under Glass menus (D#966). */
+    static boolean brightRim() {
+        return wanted() && Settings.GLASS_MENU_RIM.get();
+    }
+
+    /** Whether Glass dialogs is on, under Glass menus (D#1075). */
+    public static boolean glassDialogs() {
+        return wanted() && Settings.GLASS_DIALOGS.get();
+    }
+
+    /**
+     * Puts [window], one of HushGram's own dialogs, on the menus' glass (D#1075): [colour], the dialog's own surface,
+     * see-through over a blur and nearly solid where the phone doesn't blur, with the menus' corners and rim. The dim
+     * behind a dialog stays, since it's a question waiting on an answer. Counts it under the glass tab bar's family.
+     */
+    public static void dialogPane(Window window, int colour) {
+        Context context = window.getContext();
+        boolean blurred = blurs(context);
+        boolean bright = brightRim();
+        GradientDrawable pane = new GradientDrawable();
+        pane.setCornerRadius(dp(context, CORNER_DP));
+        pane.setColor(tint(colour, blurred));
+        pane.setStroke(Math.max(1, bright ? dp(context, 1) : dp(context, 1) / 2),
+                rim(Color.luminance(colour) < 0.5f, bright));
+        window.setBackgroundDrawable(pane);
+        // A shadow would show through the tint as a dark smudge; the rim draws the edge instead.
+        window.setElevation(0);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(blurred ? dp(context, BLUR_DP) : 0);
+        HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_DIALOGS);
+    }
+
+    /** The pane's rim on a dark screen or a light one, bright or the plain hairline. */
+    static int rim(boolean night, boolean bright) {
+        if (bright) return night ? BRIGHT_RIM_DARK : BRIGHT_RIM_LIGHT;
+        return night ? RIM_DARK : RIM_LIGHT;
     }
 
     /** Whether Glass menus is on: off while HushGram is paused or its settings aren't read yet. */
@@ -185,7 +227,8 @@ public final class GlassMenu {
         GradientDrawable pane = new GradientDrawable();
         pane.setCornerRadius(dp(activity, CORNER_DP));
         pane.setColor(tint(colour, blurred));
-        pane.setStroke(Math.max(1, dp(activity, 1) / 2), night ? RIM_DARK : RIM_LIGHT);
+        boolean bright = brightRim();
+        pane.setStroke(Math.max(1, bright ? dp(activity, 1) : dp(activity, 1) / 2), rim(night, bright));
         window.setBackgroundDrawable(pane);
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         // A shadow would show through the tint as a dark smudge; the rim draws the edge instead.

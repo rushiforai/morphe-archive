@@ -72,7 +72,8 @@ public final class LocketAvatarDialog extends Dialog {
     private TextView saveButton;
 
     public static void showForUrl(Activity activity, String rawUrl) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
             return;
         }
         String sanitized = sanitizeAvatarUrl(rawUrl);
@@ -103,13 +104,13 @@ public final class LocketAvatarDialog extends Dialog {
         }
     }
 
-    /** Validates and strips common thumbnail width query parameters if present. */
+    /** Validates strict public HTTPS avatar URLs (blocks cleartext HTTP & private/loopback hosts). */
     public static String sanitizeAvatarUrl(String rawUrl) {
         if (rawUrl == null) {
             return null;
         }
         String trimmed = rawUrl.trim();
-        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+        if (!LocketVipStore.isSafeHttpsUrl(trimmed)) {
             return null;
         }
         return trimmed;
@@ -128,6 +129,7 @@ public final class LocketAvatarDialog extends Dialog {
     }
 
     private void configureWindow() {
+        LocketSheetComponents.configureEdgeToEdgeWindow(this, false);
         Window window = getWindow();
         if (window == null) {
             return;
@@ -141,6 +143,9 @@ public final class LocketAvatarDialog extends Dialog {
         params.dimAmount = 0.72f;
         window.setAttributes(params);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        if (LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
     }
 
     private View buildContent() {
@@ -260,21 +265,22 @@ public final class LocketAvatarDialog extends Dialog {
             HttpURLConnection conn = null;
             InputStream in = null;
             try {
-                URL url = new URL(avatarUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                conn.setReadTimeout(READ_TIMEOUT_MS);
-                conn.setInstanceFollowRedirects(true);
-                conn.setRequestProperty("User-Agent", "LocketAndroid");
+                conn = LocketVipStore.openSafeHttpsGet(
+                        avatarUrl, "LocketAndroid", "image/*", CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, 3);
                 int code = conn.getResponseCode();
                 if (code < 200 || code >= 300) {
                     postError("HTTP " + code);
                     return;
                 }
                 String ct = conn.getContentType();
-                if (ct != null && ct.toLowerCase().contains("png")) {
+                String lowerCt = ct != null ? ct.toLowerCase(java.util.Locale.US) : "";
+                if (!lowerCt.isEmpty() && !lowerCt.startsWith("image/") && !lowerCt.startsWith("application/octet-stream")) {
+                    postError(LocketI18n.tr("Định dạng ảnh không hỗ trợ", "Unsupported image format"));
+                    return;
+                }
+                if (lowerCt.contains("png")) {
                     contentType = "image/png";
-                } else if (ct != null && ct.toLowerCase().contains("webp")) {
+                } else if (lowerCt.contains("webp")) {
                     contentType = "image/webp";
                 } else {
                     contentType = "image/jpeg";
@@ -296,14 +302,30 @@ public final class LocketAvatarDialog extends Dialog {
                     bos.write(buf, 0, n);
                 }
                 final byte[] bytes = bos.toByteArray();
-                final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                // Two-pass bounds decode prevents pixel-bomb OOM on crafted images
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                final int origW = bounds.outWidth;
+                final int origH = bounds.outHeight;
+                if (origW <= 0 || origH <= 0 || origW > 4096 || origH > 4096) {
+                    postError(LocketI18n.tr("Định dạng ảnh không hỗ trợ", "Unsupported image format"));
+                    return;
+                }
+                BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+                int sample = 1;
+                while ((origW / sample) > 1080 || (origH / sample) > 1080) {
+                    sample *= 2;
+                }
+                decodeOpts.inSampleSize = sample;
+                final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
                 if (bitmap == null) {
                     postError(LocketI18n.tr("Định dạng ảnh không hỗ trợ", "Unsupported image format"));
                     return;
                 }
                 downloadedBytes = bytes;
-                final int w = bitmap.getWidth();
-                final int h = bitmap.getHeight();
+                final int w = origW;
+                final int h = origH;
                 final int kb = Math.max(1, bytes.length / 1024);
                 mainHandler.post(() -> {
                     if (cancelled || !isShowing()) {
@@ -350,7 +372,13 @@ public final class LocketAvatarDialog extends Dialog {
         try {
             ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("Avatar URL", avatarUrl));
+                ClipData clip = ClipData.newPlainText("Avatar URL", avatarUrl);
+                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                    clip.getDescription().setExtras(extras);
+                }
+                cm.setPrimaryClip(clip);
                 Toast.makeText(getContext(), LocketI18n.tr("Đã sao chép liên kết ảnh", "Copied avatar URL"), Toast.LENGTH_SHORT).show();
             }
         } catch (RuntimeException ex) {
@@ -435,11 +463,21 @@ public final class LocketAvatarDialog extends Dialog {
                 return false;
             }
             File target = new File(dir, fileName);
-            out = new FileOutputStream(target);
-            out.write(data);
-            out.flush();
-            out.close();
-            out = null;
+            try {
+                out = new FileOutputStream(target);
+                out.write(data);
+                out.flush();
+                out.close();
+                out = null;
+            } catch (Exception writeEx) {
+                if (out != null) {
+                    try { out.close(); } catch (IOException ignored) {}
+                    out = null;
+                }
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                throw writeEx;
+            }
             MediaScannerConnection.scanFile(
                     ctx.getApplicationContext(),
                     new String[]{target.getAbsolutePath()},

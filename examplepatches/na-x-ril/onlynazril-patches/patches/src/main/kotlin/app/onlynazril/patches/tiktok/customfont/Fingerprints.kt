@@ -135,19 +135,3 @@ internal const val WEB_FONT_VIEW = "Landroid/webkit/WebView;"
 internal const val WEB_FONT_URL = "Ljava/lang/String;"
 internal const val WEB_FONT_REQUEST = "Landroid/webkit/WebResourceRequest;"
 internal const val WEB_FONT_RESPONSE = "Landroid/webkit/WebResourceResponse;"
-
-/**
- * Where the font picker's answer comes back: the foundation
- * activity delivers every activity result through its own
- * onActivityResult, and the activities the Tweaks screen lives
- * in inherit it. The name is a ByteDance foundation class, which
- * keeps it across builds, and the signature is the framework's
- * own, so neither half of the anchor moves.
- */
-internal object BaseActivityOnActivityResultFingerprint : Fingerprint(
-    definingClass = "Lcom/bytedance/ies/foundation/activity/BaseActivity;",
-    name = "onActivityResult",
-    parameters = listOf("I", "I", "Landroid/content/Intent;"),
-    returnType = "V",
-    custom = { method, _ -> method.implementation != null },
-)

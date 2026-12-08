@@ -49,15 +49,30 @@ private const val SECTION = "Lcom/spotify/casita/v1/resolved/Section;"
 private const val PROVIDED = "Lcom/spotify/casita/v1/resolved/Provided;"
 private const val LIBRARY_HEADER = "spotify/your_library/esperanto/proto/YourLibraryResponseHeader"
 
-// Every protobuf field number the extension's Esperanto.java writes or reads, as class#NAME_FIELD_NUMBER,
-// for the extensions and for the Home pins picker, which reads Your Library's names and covers. These
-// classes keep their names and constants, so a build that renumbers a field fails here. Map entries are
-// not covered: protobuf numbers their key and value 1 and 2. Nor are enum values, since obfuscated enums
-// keep no constants: the playlist query's BoolPredicate (4, 3, 7 and 6), and Your Library's Filter
-// (PLAYLIST 2, ALBUM 0) and LinkType (TRACK 4).
+// Every protobuf field number the extension's Esperanto.java and Catalog.java write or read, as
+// class#NAME_FIELD_NUMBER, for the extensions and for the Home pins picker, which reads Your Library's names
+// and covers. These classes keep their names and constants, so a build that renumbers a field fails here.
+// Map entries are not covered: protobuf numbers their key and value 1 and 2. Nor are enum values, since
+// obfuscated enums keep no constants: the playlist query's BoolPredicate (4, 3, 7 and 6), Your Library's
+// Filter (PLAYLIST 2, ALBUM 0) and LinkType (TRACK 4), and the album type COMPILATION (3). Nor is
+// UpdateContextRequest, which has no Java class.
 internal val esperantoFieldNumbers = mapOf(
-    "Lcom/spotify/player/esperanto/proto/EsContextPlayerState\$ContextPlayerState;" to
-        mapOf("CONTEXT_URI" to 2, "TRACK" to 7),
+    "Lcom/spotify/player/esperanto/proto/EsContextPlayerState\$ContextPlayerState;" to mapOf(
+        "TIMESTAMP" to 1, "CONTEXT_URI" to 2, "CONTEXT_RESTRICTIONS" to 4, "TRACK" to 7, "PLAYBACK_ID" to 8,
+        "PLAYBACK_SPEED" to 10, "POSITION_AS_OF_TIMESTAMP" to 11, "DURATION" to 12, "IS_PLAYING" to 13,
+        "IS_PAUSED" to 14, "RESTRICTIONS" to 18, "NEXT_TRACKS" to 21, "CONTEXT_METADATA" to 22, "SESSION_ID" to 24,
+    ),
+    "Lcom/spotify/player/esperanto/proto/EsRestrictions\$Restrictions;" to mapOf(
+        "DISALLOW_SEEKING_REASONS" to 3, "DISALLOW_INSERTING_INTO_NEXT_TRACKS_REASONS" to 15,
+        "DISALLOW_ADD_TO_QUEUE_REASONS" to 22, "DISALLOW_PLAY_AS_NEXT_IN_QUEUE_REASONS" to 27,
+        "DISALLOW_ADD_TO_QUEUE_TRACK_REASONS" to 31, "DISALLOW_VIEWING_QUEUE_REASONS" to 37,
+    ),
+    "Lcom/spotify/player/esperanto/proto/EsSeekTo\$SeekToRequest;" to mapOf("OPTIONS" to 1, "POSITION" to 3),
+    "Lcom/spotify/player/esperanto/proto/EsPlayAsNextInQueueRequest\$PlayAsNextInQueueRequest;" to mapOf("TRACKS" to 1),
+    "Lcom/spotify/player/esperanto/proto/EsResume\$ResumeRequest;" to mapOf("OPTIONS" to 1),
+    "Lcom/spotify/player/esperanto/proto/EsCommandOptions\$CommandOptions;" to
+        mapOf("ONLY_FOR_LOCAL_DEVICE" to 2, "ONLY_FOR_PLAYBACK_ID" to 4),
+    "Lcom/spotify/player/esperanto/proto/EsOptional\$OptionalDouble;" to mapOf("VALUE" to 1),
     "Lcom/spotify/player/esperanto/proto/EsProvidedTrack\$ProvidedTrack;" to mapOf("CONTEXT_TRACK" to 1),
     "Lcom/spotify/player/esperanto/proto/EsContextTrack\$ContextTrack;" to mapOf("URI" to 1, "UID" to 2, "METADATA" to 3),
     "Lcom/spotify/player/esperanto/proto/EsGetStateRequest\$GetStateRequest;" to
@@ -79,19 +94,39 @@ internal val esperantoFieldNumbers = mapOf(
         mapOf("BOOL_PREDICATES" to 1, "RANGE" to 4, "SHOW_UNAVAILABLE" to 8),
     "Lspotify/playlist/esperanto/proto/PlaylistRange;" to mapOf("START" to 1, "LENGTH" to 2),
     "Lcom/spotify/playlist/policy/proto/PlaylistRequestDecorationPolicy;" to mapOf("PLAYLIST" to 1, "ITEM" to 4),
-    "Lcom/spotify/playlist/policy/proto/PlaylistDecorationPolicy;" to mapOf("UNRANGED_LENGTH" to 49),
-    "Lcom/spotify/playlist/policy/proto/PlaylistItemDecorationPolicy;" to mapOf("URI" to 1),
+    "Lcom/spotify/playlist/policy/proto/PlaylistDecorationPolicy;" to
+        mapOf("NAME" to 3, "OWNED_BY_SELF" to 19, "ALLOWS" to 35, "UNRANGED_LENGTH" to 49),
+    "Lcom/spotify/playlist/policy/proto/PlaylistAllowsDecorationPolicy;" to mapOf("INSERT" to 1),
+    "Lcom/spotify/playlist/policy/proto/PlaylistItemDecorationPolicy;" to
+        mapOf("URI" to 1, "ADD_TIME" to 10, "ADDED_BY" to 11),
+    "Lcom/spotify/playlist/policy/proto/UserDecorationPolicy;" to mapOf("USERNAME" to 1, "LINK" to 2, "NAME" to 3),
     "Lspotify/playlist/esperanto/proto/PlaylistGetResponse;" to mapOf("STATUS" to 1, "DATA" to 2),
     "Lspotify/playlist/esperanto/proto/ResponseStatus;" to mapOf("STATUS_CODE" to 1),
     "Lcom/spotify/playlist/proto/PlaylistRequest\$Response;" to
-        mapOf("ITEM" to 1, "UNRANGED_LENGTH" to 4, "LOADING_CONTENTS" to 6),
-    "Lcom/spotify/playlist/proto/PlaylistRequest\$Item;" to mapOf("URI" to 18),
+        mapOf("ITEM" to 1, "PLAYLIST" to 2, "UNRANGED_LENGTH" to 4, "LOADING_CONTENTS" to 6),
+    "Lcom/spotify/playlist/proto/PlaylistRequest\$Item;" to mapOf("ADD_TIME" to 2, "ADDED_BY" to 3, "URI" to 18),
+    "Lcom/spotify/playlist/proto/PlaylistRequest\$Playlist;" to mapOf("PLAYLIST_METADATA" to 1),
+    "Lcom/spotify/playlist/proto/PlaylistMetadata;" to mapOf("NAME" to 2, "OWNED_BY_SELF" to 4, "ALLOWS" to 18),
+    "Lcom/spotify/playlist/proto/Allows;" to mapOf("CAN_INSERT" to 1),
+    "Lcom/spotify/playlist/proto/User;" to mapOf("LINK" to 1, "USERNAME" to 2, "DISPLAY_NAME" to 3),
     "Lcom/spotify/metadata/esperanto/proto/GetEntityRequest;" to mapOf("URI" to 1),
     "Lcom/spotify/metadata/esperanto/proto/GetEntityResponse;" to mapOf("ITEM" to 1),
-    "Lcom/spotify/metadata/cosmos/proto/MetadataCosmos\$MetadataItem;" to mapOf("ALBUM" to 3),
-    "Lcom/spotify/metadata/proto/Metadata\$Album;" to mapOf("DISC" to 11),
+    "Lcom/spotify/metadata/cosmos/proto/MetadataCosmos\$MultiRequest;" to mapOf("URIS" to 1),
+    "Lcom/spotify/metadata/cosmos/proto/MetadataCosmos\$MultiResponse;" to mapOf("ITEMS" to 1),
+    "Lcom/spotify/metadata/cosmos/proto/MetadataCosmos\$MetadataItem;" to mapOf("ARTIST" to 2, "ALBUM" to 3, "TRACK" to 4),
+    "Lcom/spotify/metadata/proto/Metadata\$Artist;" to mapOf(
+        "GID" to 1, "NAME" to 2, "ALBUM_GROUP" to 5, "SINGLE_GROUP" to 6, "COMPILATION_GROUP" to 7,
+        "APPEARS_ON_GROUP" to 8,
+    ),
+    "Lcom/spotify/metadata/proto/Metadata\$AlbumGroup;" to mapOf("ALBUM" to 1),
+    "Lcom/spotify/metadata/proto/Metadata\$Album;" to
+        mapOf("GID" to 1, "NAME" to 2, "TYPE" to 4, "LABEL" to 5, "DATE" to 6, "DISC" to 11, "COPYRIGHT" to 13),
+    "Lcom/spotify/metadata/proto/Metadata\$Copyright;" to mapOf("TEXT" to 2),
+    "Lcom/spotify/metadata/proto/Metadata\$Date;" to mapOf("YEAR" to 1, "MONTH" to 2, "DAY" to 3),
     "Lcom/spotify/metadata/proto/Metadata\$Disc;" to mapOf("TRACK" to 3),
-    "Lcom/spotify/metadata/proto/Metadata\$Track;" to mapOf("GID" to 1),
+    "Lcom/spotify/metadata/proto/Metadata\$Track;" to
+        mapOf("GID" to 1, "NAME" to 2, "ALBUM" to 3, "ARTIST" to 4, "DURATION" to 7, "EXTERNAL_ID" to 10),
+    "Lcom/spotify/metadata/proto/Metadata\$ExternalId;" to mapOf("TYPE" to 1, "ID" to 2),
     "Lspotify/your_library/esperanto/proto/YourLibraryRequest;" to mapOf("HEADER" to 1),
     "Lspotify/your_library/esperanto/proto/YourLibraryRequestHeader;" to mapOf(
         "LENGTH" to 12, "FILTERS" to 14, "ALL_PLAYLISTS" to 17, "NUM_LINK_TYPES_IN_PLAYLISTS" to 25,
@@ -153,11 +188,14 @@ val extensionsPatch = bytecodePatch(
     name = "Spicetify extensions",
     description = "Adds Android versions of Spicetify extensions to the Spicetify Marketplace's Extensions tab, " +
         "in Spicetify settings, each off until you turn it on. Trash Bin skips the songs and artists you throw " +
-        "away from their menus. Play a random song plays one from all of Spotify or your library, from a " +
-        "Random pill on Home. Shuffle+ plays a playlist, album or Liked Songs in a truly random order when you " +
-        "long-press the shuffle button in Now Playing, choose Shuffle+ this playlist in a playlist's menu, or use " +
-        "its sheet. Hide podcasts hides podcasts and episodes on Home and in Search, and their " +
-        "filters there and in Your Library, and audiobooks unless you turn that off.",
+        "away, Play a random song adds a Random pill on Home, Shuffle+ plays in a truly random order from a long " +
+        "press on Now Playing's shuffle button or a playlist's menu, and Hide podcasts hides podcasts and " +
+        "episodes, and audiobooks unless you turn that off. Also: WikiFy, What It Means, YT Video, Extended " +
+        "copy, Image opener, Display full Album date, What's That Genre?, WhoAdded, Find Duplicates, Auto Skip, " +
+        "Skip by duration, Skip after timestamp, AI Band Blocker, Basify, SkipStats, Session Stats, Star " +
+        "Ratings, Writeify, Playlists with this song, Playlist intersection, Find duplicate tracks, All of " +
+        "Artist, Play without Context, Context Switcher, LuckyLP, Autoplay, Weighted Playlists, Bookmark, " +
+        "Loopy Loop, Skip song part, Play Next and Queue Time.",
     default = true,
 ) {
     compatibleWith(spotifyCompatibility)

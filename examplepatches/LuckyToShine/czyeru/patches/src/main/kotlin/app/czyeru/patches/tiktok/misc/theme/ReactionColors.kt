@@ -63,6 +63,26 @@ internal val LIKE_FILES: Map<String, ReactionFiles> = linkedMapOf(
             "tt_feed_like_tap_old_quick_tux_lottie.json",
         ),
     ),
+    "48.1.3" to ReactionFiles(
+        rawIcons = listOf(
+            "icon_color_like_red_shadow",
+            "icon_color_like_red_shadow_2",
+            "icon_color_like_red_shadow_alt_1",
+            "icon_media_like_active",
+            "icon_exp_exp_01_icon_media_like_active",
+            "icon_exp_exp_02_icon_media_like_active",
+        ),
+        drawables = listOf("c00"),
+        pictures = listOf("images/ic_home_like_after.png", "images/ic_like_fill_2_new.png", "images/icon_like_shadow_alt.png"),
+        animations = listOf(
+            "icon_home_like_new.json",
+            "feed_fill_like/feed_fill_like_add_lottie.json",
+            "tt_feed_like_tap_tux_lottie.json",
+            "tt_feed_like_tap_quick_tux_lottie.json",
+            "tt_feed_like_tap_old_tux_lottie.json",
+            "tt_feed_like_tap_old_quick_tux_lottie.json",
+        ),
+    ),
 )
 
 /**
@@ -81,6 +101,22 @@ internal val SAVE_FILES: Map<String, ReactionFiles> = linkedMapOf(
             "icon_exp_exp_02_icon_media_favoriate_active",
         ),
         drawables = listOf("bx6"),
+        pictures = listOf("images/ic_bookmark_2.png"),
+        animations = listOf(
+            "tt_feed_favorite_old_tux_lottie.json",
+            "feed_fill_favourite/feed_fill_favourite_add_lottie.json",
+            "feed_fill_favourite/feed_fill_favourite_cancel_lottie.json",
+        ),
+    ),
+    "48.1.3" to ReactionFiles(
+        rawIcons = listOf(
+            "icon_color_bookmark_yellow_shadow",
+            "icon_color_bookmark_yellow_shadow_alt_1",
+            "icon_media_favoriate_active",
+            "icon_exp_exp_01_icon_media_favoriate_active",
+            "icon_exp_exp_02_icon_media_favoriate_active",
+        ),
+        drawables = listOf("bxb"),
         pictures = listOf("images/ic_bookmark_2.png"),
         animations = listOf(
             "tt_feed_favorite_old_tux_lottie.json",

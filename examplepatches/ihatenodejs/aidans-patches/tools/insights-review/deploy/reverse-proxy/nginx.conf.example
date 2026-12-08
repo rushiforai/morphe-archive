@@ -1,0 +1,39 @@
+# Template only. Replace promotion.example.invalid and the certificate paths.
+# This block terminates TLS on the public HTTPS endpoint required by GitHub and
+# forwards only POST /webhook to the loopback-bound service. Do not expose the
+# service port directly. Preserve the exact raw request body and the
+# X-Hub-Signature-256, X-GitHub-Delivery and X-GitHub-Event headers; the service
+# verifies the HMAC over the body before JSON parsing.
+
+server {
+    listen 443 ssl http2;
+    server_name promotion.example.invalid;
+
+    ssl_certificate     /etc/letsencrypt/live/promotion.example.invalid/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/promotion.example.invalid/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    client_max_body_size 1m;
+    client_body_timeout  30s;
+
+    location = /webhook {
+        limit_except POST {
+            deny all;
+        }
+        proxy_pass         http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    # The health check is for local operators only, not a public surface.
+    location = /healthz {
+        return 404;
+    }
+
+    location / {
+        return 404;
+    }
+}

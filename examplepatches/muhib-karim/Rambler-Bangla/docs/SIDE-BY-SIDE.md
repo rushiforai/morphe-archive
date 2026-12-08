@@ -9,7 +9,7 @@ When patching with Morphe Manager or Morphe CLI (`patches-*.mpp`), the **Package
 - App label: **Rambler Bangla**
 - Package ID: **`com.aidev2024.ramblerbangla`**
 
-Official GitHub Release APKs use this exact package ID and are signed with the persistent maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`) so future updates install cleanly in-place without losing your dictionary, rules, or settings.
+Official GitHub Release APKs use this exact package ID, are 16 KiB `.so` page-aligned for Android 15+, and are signed with the persistent maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`) so future updates install cleanly in-place without losing your dictionary, rules, or settings.
 
 > **Important:** If you switch between an official Release APK and a self-patched Morphe build signed with your own key, Android requires uninstalling first (or backing up via **Settings → Patches → System & Preferences → Backup & Restore → Export everything (one tap)** before reinstalling).
 

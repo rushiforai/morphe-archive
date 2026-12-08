@@ -308,6 +308,7 @@ Pick the actions to remove from the share sheet. Names you typed by hand that Ti
 Choose what reaches your feed,Pilih apa yang sampai ke feed-mu
 Choose which bottom tabs stay visible.,Pilih tab bawah mana yang tetap terlihat.
 "Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.","Pilih tab feed mana yang tetap terlihat. Jika hanya For You yang tersisa, nama tabnya disembunyikan."
+Choose which feed tabs stay visible. For You always stays.,Pilih tab feed mana yang tetap terlihat. For You selalu tetap ada.
 Choose which rows and controls appear,Pilih baris dan kontrol yang muncul
 Clear all,Hapus semua
 "Clear all Lab data (overrides, switch, recordings)","Hapus semua data Lab (penggantian, sakelar, rekaman)"
@@ -717,6 +718,9 @@ Keep the Favorites tab,Pertahankan tab Favorit
 Keep the LIVE quality after TikTok restarts,Pertahankan kualitas LIVE setelah TikTok dimulai ulang
 Dark Favorites popup,Popup Favorit gelap
 "When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.","Saat TikTok dalam mode gelap, daftar koleksi yang muncul saat kamu menahan tombol Favorit juga gelap, bukan putih."
+Search in Add to collection,Cari di Tambahkan ke koleksi
+Adds a search field at the top of the Add to collection sheet. It shows the collections whose name has any word you type.,Menambahkan kolom pencarian di atas panel Tambahkan ke koleksi. Kolom ini menampilkan koleksi yang namanya memuat kata apa pun yang kamu ketik.
+Search collections,Cari koleksi
 Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.,Sembunyikan jam dan ikon status selama TikTok terbuka. Geser dari atas untuk mengintipnya.
 Keep the screen's refresh rate,Pertahankan laju penyegaran layar
 "Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.","Menyimpan kecepatan yang dipilih untuk video berikutnya. Mati, setiap video baru dimulai dari 1x dan pilihan manual hanya berlaku untuk video itu."
@@ -942,6 +946,8 @@ Remove feed ads,Hapus iklan di feed
 "Remove feed ads, creator commission posts, paid partnerships, and branded content.","Hapus iklan di feed, postingan komisi kreator, kemitraan berbayar, dan konten bermerek."
 "Hide voting cards and poll results above the comments, including polls that have ended.","Sembunyikan kartu jajak pendapat dan hasilnya di atas komentar, termasuk jajak pendapat yang sudah berakhir."
 Hide the Share via row.,Sembunyikan baris Bagikan lewat.
+Keep Repost,Pertahankan Posting ulang
+"With Hide sharing apps on, Repost stays in the Share via row and only the apps go.","Saat Sembunyikan aplikasi berbagi aktif, Posting ulang tetap ada di baris Bagikan lewat dan hanya aplikasinya yang hilang."
 Hide the actions row of the share sheet.,Sembunyikan baris aksi di menu bagikan.
 Cuts the tracking bits out of links you share.,Menghapus bagian pelacak dari tautan yang kamu bagikan.
 Remove watermark,Hapus tanda air
@@ -1631,6 +1637,8 @@ When to send,Kapan dikirim
 The time of day the message goes out.,Jam berapa pesan dikirim setiap hari.
 Message,Pesan
 What gets sent each day.,Yang dikirim setiap hari.
+Send a spark instead,Kirim percikan sebagai gantinya
+"Sends TikTok's own spark, the one the streak button in a chat sends, in place of the message.","Mengirim percikan milik TikTok, yang dikirim tombol streak di chat, sebagai pengganti pesan."
 Send it now,Kirim sekarang
 Sends today's message right away. The daily one then waits for tomorrow.,Mengirim pesan hari ini sekarang juga. Pesan harian lalu menunggu besok.
 Turn on Keep a streak going first,Nyalakan Pertahankan rentetan dulu
@@ -2292,7 +2300,7 @@ Bold,Tebal
 Extra bold,Sangat tebal
 Caption height in Clear display,Tinggi keterangan saat tampilan bersih
 "Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.","Menaikkan keterangan yang dipertahankan saat tampilan bersih di atas posisi biasanya. Pakai 0 untuk posisi biasa, atau hingga %1$d."
-Also on opened videos,Juga di video yang dibuka
+Hide the search bar on opened videos,Sembunyikan bilah pencarian di video yang dibuka
 "Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.","Sembunyikan bilah pencarian di bagian atas video yang kamu buka dari pencarian, profil, atau riwayat tontonanmu. Tombol Kembali tetap ada."
 Hide profile views,Sembunyikan tayangan profil
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.,Sembunyikan tombol tayangan profil di bagian atas profilmu. Pengaturan riwayat tayangan profilmu tidak berubah.
@@ -2584,6 +2592,10 @@ Hide the Create circle at the start of the story row on the Following feed and i
 The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.,Tombol tidak suka di setiap komentar memblokir pengomentar alih-alih tidak menyukai. Komentar mereka langsung hilang dari daftar dan banner batalkan muncul setelahnya.
 Hide like counts on comments,Sembunyikan jumlah suka pada komentar
 Hide the number beside the heart on each comment. The heart still works.,Sembunyikan angka di samping ikon hati pada setiap komentar. Ikon hati tetap berfungsi.
+Hide the comment bar,Sembunyikan bilah komentar
+"Hide the Add comment bar at the bottom of the comments, so the list fills the sheet.","Sembunyikan bilah Tambahkan komentar di bawah komentar, supaya daftarnya memenuhi panel."
+Hide the heart on comments,Sembunyikan ikon hati pada komentar
+Hide the heart and the number beside it on each comment and reply. The thumbs down stays.,Sembunyikan ikon hati dan angka di sampingnya pada setiap komentar dan balasan. Tombol tidak suka tetap ada.
 Hide the thumbs down on comments,Sembunyikan tombol tidak suka pada komentar
 Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.,Sembunyikan tombol tidak suka di samping ikon hati pada setiap komentar. Tombol tetap ada selama Jempol ke bawah memblokir pengomentar aktif.
 Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.,Sembunyikan deretan teman di bagian atas lembar berbagi dan di menu yang terbuka saat komentar ditekan lama.
@@ -3000,6 +3012,8 @@ Write the month as a word,Tulis bulan sebagai kata
 "Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.","Menampilkan nama kreator, tanggal, keterangan, dan baris musik di atas video pada level ini, dan semuanya tetap bisa diketuk. Di 100 mengikuti Pudarkan kontrol video. Di 0 disembunyikan."
 LIVE buttons in the long-press menu,Tombol LIVE di menu tekan lama
 Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.,Memindahkan tombol Rekam dan Ketuk otomatis serta mata Mode siluman dari video ke menu yang muncul saat menekan lama bagian tengah LIVE.
+Hushfeed menu in a LIVE's share panel,Menu Hushfeed di panel bagikan LIVE
+"Adds a Hushfeed menu row to the panel a LIVE's share button opens. It shows the small window's menu over the room, so you can change quality, record or share without leaving full screen.","Menambahkan baris Menu Hushfeed ke panel yang dibuka tombol bagikan LIVE. Baris ini menampilkan menu jendela kecil di atas ruang, jadi kamu bisa mengubah kualitas, merekam, atau membagikan tanpa keluar dari layar penuh."
 Auto tap started,Ketuk otomatis dimulai
 Hide stories from accounts you don't follow,Sembunyikan Story dari akun yang tidak kamu ikuti
 Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.,Story dari akun yang tidak kamu ikuti hilang dari deret Story. Story dari akun yang kamu ikuti tetap ada.
@@ -3309,6 +3323,7 @@ Share this LIVE,Bagikan LIVE ini
 No LIVE found to share. Reopen the LIVE.,Tidak ada LIVE untuk dibagikan. Buka LIVE lagi.
 The small window's button opens,Tombol jendela kecil membuka
 Hushfeed menu,Menu Hushfeed
+"Hushfeed menu, recording","Menu Hushfeed, sedang merekam"
 Your phone's share sheet,Menu berbagi ponsel
 "Adds a button to a LIVE's small window that opens Hushfeed's menu or your phone's share sheet while the LIVE keeps playing in the window. Nothing goes to TikTok, so it works with Ghost mode on.","Menambahkan tombol ke jendela kecil LIVE yang membuka menu Hushfeed atau menu berbagi ponsel sementara LIVE tetap diputar di jendela. Tidak ada yang dikirim ke TikTok, jadi tetap berfungsi saat Mode siluman aktif."
 "Hushfeed's menu switches the stream quality, records, copies the host's username, shares the LIVE and sets the recording quality. The share sheet has Record too on Android 14 or later.","Menu Hushfeed mengganti kualitas siaran, merekam, menyalin nama pengguna host, membagikan LIVE, dan mengatur kualitas rekaman. Di Android 14 atau yang lebih baru, menu berbagi juga punya Rekam."
@@ -3445,3 +3460,24 @@ Wait between likes and follows,Jeda antara suka dan ikuti
 %1$d of %2$d likes today,%1$d dari %2$d suka hari ini
 %1$d of %2$d follows today,%1$d dari %2$d ikuti hari ini
 Wait a moment before your next like or follow,Tunggu sebentar sebelum suka atau ikuti berikutnya
+A different time for each chat,Waktu berbeda untuk tiap chat
+"Each chat gets a random time of its own in the window, so the messages don't all go out at once.","Tiap chat mendapat waktu acaknya sendiri di dalam rentang, jadi pesannya tidak terkirim bersamaan."
+A different message for each chat,Pesan berbeda untuk tiap chat
+Picks one message a day for each chat from the lines in Message. Put each message on a line of its own.,Memilih satu pesan sehari untuk tiap chat dari baris di Pesan. Tulis tiap pesan di barisnya sendiri.
+Add built-in messages,Tambahkan pesan bawaan
+Adds a few short emoji messages that come with Hushfeed to the ones it picks from.,Menambahkan beberapa pesan emoji pendek bawaan Hushfeed ke pesan yang dipilihnya.
+Missed messages,Pesan yang terlewat
+"Each try that didn't go through, newest first, with the chat and why.","Tiap percobaan yang gagal, terbaru dulu, dengan chat dan alasannya."
+Nothing was missed,Tidak ada yang terlewat
+Try %1$d of %2$d.,Percobaan %1$d dari %2$d.
+No more tries that day.,Tidak ada percobaan lagi hari itu.
+The chat didn't turn up on this account.,Chat tidak muncul di akun ini.
+Nobody was signed in to TikTok.,Tidak ada yang masuk ke TikTok.
+A different account was signed in.,Akun lain sedang masuk.
+TikTok's messages didn't start in time.,Pesan TikTok tidak siap tepat waktu.
+TikTok may have taken it. Delivery isn't confirmed.,TikTok mungkin sudah menerimanya. Pengiriman belum pasti.
+TikTok didn't take the message.,TikTok tidak menerima pesannya.
+Hide the email prompt,Sembunyikan ajakan email
+"The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.","Banner di bagian atas Kotak Masuk yang memintamu berlangganan email tentang akunmu tidak lagi muncul, dan tidak kembali setelah beberapa hari."
+Hide TikTok's sticker sets,Sembunyikan set stiker TikTok
+"The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.","Set stiker yang ditambahkan TikTok ke panel stiker di komentar dan chat, yang tidak bisa kamu hapus, tidak ditampilkan lagi. Set yang kamu buat atau tambahkan tetap ada."

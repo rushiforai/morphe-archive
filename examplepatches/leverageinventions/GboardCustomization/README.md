@@ -1,27 +1,78 @@
-# Gboard-morphe
+# GboardTweaks
 
-Minimal standalone [Morphe](https://morphe.software/) add-on patch that overrides the hardcoded ARGB color palette in GboardWu's **Snippets & Scripts** floating panel (`GboardTopRowFloatingPanelRuntime$Palette`).
+Standalone [Morphe](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMorpheApp%2Fmorphe-patcher) add-on patch bundle for **Gboard** (`com.google.android.inputmethod.latin`), designed to run alongside [GboardWu](https://github.com/jasonwu1994/Gboard-patches) without forking the upstream repository.
 
-Designed to run alongside [`jasonwu1994/Gboard-patches`](https://github.com/jasonwu1994/Gboard-patches) without forking or duplicating its extension bundle.
+Inspired by classic jailbreak keyboard tweaks, **GboardTweaks** layers **KeyShortcut** (A–Z editing actions + 0–9 private snippets), **SwipeSelection** (continuous cursor and selection gestures), a native **Custom Settings** hub, and **Snippets & Scripts** theme overrides directly on top of Gboard and GboardWu.
 
-## How It Works
+## Installation (Morphe Manager)
 
-During Morphe's `finalize` phase—after all patches and extensions are merged—this patch locates `Palette.from(Context)` and replaces only the ARGB color constants that differ from the defaults. Any color left unchanged is skipped automatically.
+1. Make sure **GboardWu** (`jasonwu1994/Gboard-patches`) is already added as a patch source in Morphe Manager.
+2. Add this repository's bundle URL as an additional patch source in Morphe Manager:
 
-## Customizing Colors
+```text
+https://raw.githubusercontent.com/leverageinventions/GboardTweaks/main/patches-bundle.json
+```
 
-1. Open `patches/src/main/kotlin/com/custom/gboard/SnippetsPanelThemePatch.kt`.
-2. Edit the hex values (`0xAARRGGBB`) inside `PanelColors` for **Dark Mode** and/or **Light Mode**.
-3. Bump `version=` in `gradle.properties` (for example, `1.0.0` → `1.0.1`) so Morphe Manager detects the new build.
-4. Commit to `main`. GitHub Actions will automatically compile the `.mpp`, publish a GitHub Release, and update `patches-bundle.json`.
+3. Select **Gboard** (`18.5.4+`), enable the GboardWu patches you use (including **Long-Press Editing Shortcuts** and **Snippets & Scripts**), and enable the patches you want from **GboardTweaks**.
+4. Patch and install Gboard as usual.
 
-## Adding to Morphe Manager
+## Included Patches
 
-1. Open **Morphe Manager → Settings → Sources**.
-2. Add this repository's raw `patches-bundle.json` URL alongside `jasonwu1994/Gboard-patches`:
-   `https://raw.githubusercontent.com/leverageinventions/Gboard-morphe/main/patches-bundle.json`
-3. When patching Gboard, keep all of Jason's patches selected (including **Snippets & Scripts**) and enable **Snippets & Scripts Panel Custom Colors**.
+### 1. SwipeSelection
 
-## License
+Modeled on the classic iOS keyboard tweak **SwipeSelection**, this patch hooks `SoftKeyboardView.dispatchTouchEvent` to provide continuous cursor movement and text selection across the entire Gboard typing surface (letter keys, Spacebar, Shift, and Delete).
 
-GPLv3
+### 1. KeyShortcut
+
+Named in homage to the classic iOS keyboard tweak, **KeyShortcut** extends GboardWu's **Long-Press Editing Shortcuts** across all **26 Latin letter keys (A–Z)** and adds dynamic **0–9 number key snippets (`★₀`–`★₉`)** on the `?123` keyboard.
+
+### 3. Custom Settings
+
+Injects a native **Customization** entry directly onto the root screen of Gboard Settings (using Gboard's native `HeaderPreference` styling).
+
+### 4. Snippets & Scripts Panel Custom Colors
+
+Overrides the hardcoded ARGB color constants inside GboardWu's **Snippets & Scripts** floating panel (`GboardTopRowFloatingPanelRuntime$Palette.from`) during Morphe's `finalize` phase.
+
+## Repository Structure
+
+```text
+.
+├── .github/workflows/build-and-release.yml
+├── extensions/extension/
+│   ├── build.gradle.kts
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       └── java/com/custom/gboard/extension/
+│           ├── CustomSettingsHelper.java
+│           ├── KeyShortcutHelper.java
+│           └── SwipeSelectionHelper.java
+├── gradle/libs.versions.toml
+├── patches/
+│   ├── build.gradle.kts
+│   └── src/main/kotlin/com/custom/gboard/
+│       ├── CustomSettingsPatch.kt
+│       ├── KeyShortcutPatch.kt
+│       ├── SnippetsPanelThemePatch.kt
+│       └── SwipeSelectionPatch.kt
+├── gradle.properties
+├── patches-bundle.json
+└── settings.gradle.kts
+```
+
+## Building & Automated Releases
+
+This project builds with **JDK 21**, **Gradle 9.3.1**, and the `app.morphe.patches` Gradle plugin (`2.1.2` / `morphe-patcher` `2.6.0`).
+
+Every push to `main` triggers `.github/workflows/build-and-release.yml`, which automatically:
+
+1. Bumps the patch version in `gradle.properties`.
+2. Compiles the Morphe extension (`.mpe`) and patch bundle (`.mpp`).
+3. Generates commit-based release notes and publishes a GitHub Release.
+4. Updates `patches-bundle.json` on `main` so Morphe Manager picks up the new version automatically.
+
+## Credits
+
+- Built to extend [GboardWu](https://github.com/jasonwu1994/Gboard-patches) by `jasonwu1994`.
+- Powered by [Morphe Patcher](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMorpheApp%2Fmorphe-patcher).
+- Inspired by classic iOS keyboard tweaks **SwipeSelection** and **KeyShortcut**.

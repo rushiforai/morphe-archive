@@ -19,7 +19,7 @@ public final class GboardCloseProactiveSuggestionsSettingsFeature
         super(
                 GboardPatchesFeatureAvailability.FEATURE_CLOSE_PROACTIVE_SUGGESTIONS,
                 text(context, R.string.gboard_patches_close_proactive_suggestions_title),
-                "",
+                text(context, R.string.gboard_patches_close_proactive_suggestions_summary),
                 text(context, R.string.gboard_patches_close_proactive_suggestions_title),
                 text(context, R.string.gboard_patches_header_badge),
                 text(context,

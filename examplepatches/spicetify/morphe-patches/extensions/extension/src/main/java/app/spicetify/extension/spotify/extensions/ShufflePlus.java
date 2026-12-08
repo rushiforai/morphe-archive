@@ -8,11 +8,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.function.BiConsumer;
 
 /**
  * Shuffle+, after Spicetify's desktop {@code shuffle+.js}: lists every song of the playlist, album or
  * Liked Songs that's playing, or of the playlist its menu asks for, shuffles them with Fisher-Yates,
- * and plays that exact order with Spotify's own shuffle off.
+ * and plays that exact order with Spotify's own shuffle off. Weighted Playlists runs the same listing
+ * and playing, with an order of its own.
  * <p>
  * Threading: a run starts on the main thread, from Now Playing's shuffle button, a playlist's menu or
  * its sheet's button, and returns at once: it only posts its first step to the bridge thread. Each
@@ -22,8 +24,7 @@ import java.util.Random;
 public final class ShufflePlus {
     /** A playlist or Liked Songs is listed this many songs at a time. */
     private static final int PAGE = 500;
-    private static final String UNSUPPORTED = "Shuffle+ works on playlists, albums and Liked Songs";
-    private static final String REFUSED = "Spotify refused Shuffle+ (free accounts can't choose the order)";
+    private static final String TITLE = "Shuffle+";
     /**
      * The bridge streams the player state only while something listens, so this listens and does
      * nothing else: while Shuffle+ is on, {@link PlayerBridge#lastState()} knows what's playing even
@@ -31,7 +32,7 @@ public final class ShufflePlus {
      */
     private static final PlayerBridge.StateListener KEEP_ALIVE = state -> {};
     /** Not a 64-bit generator, which can reach only a sliver of the orders of a list past 20 songs. */
-    private static final Random RANDOM = new SecureRandom();
+    static final Random RANDOM = new SecureRandom();
 
     private ShufflePlus() {}
 
@@ -81,10 +82,20 @@ public final class ShufflePlus {
 
     /** Shuffles {@code contextUri}, or what's playing when it's null. */
     static void shuffle(Context context, String contextUri, long loadingRetryMillis, Random random) {
+        shuffle(context, contextUri, loadingRetryMillis, random, Extensions.SHUFFLE_PLUS, TITLE, ShufflePlus::fisherYates);
+    }
+
+    /**
+     * The same run for extension {@code id}, named {@code title} in what it tells, which plays the list in
+     * the order {@code order} puts it in.
+     */
+    static void shuffle(Context context, String contextUri, long loadingRetryMillis, Random random, String id,
+            String title, BiConsumer<List<String>, Random> order) {
         try {
-            PlayerBridge.post(new Run(context.getApplicationContext(), contextUri, loadingRetryMillis, random)::start);
+            PlayerBridge.post(new Run(context.getApplicationContext(), contextUri, loadingRetryMillis, random, id,
+                    title, order)::start);
         } catch (Throwable e) {
-            Log.w("Spicetify", "Couldn't start Shuffle+", e);
+            Log.w("Spicetify", "Couldn't start " + title, e);
         }
     }
 
@@ -97,24 +108,31 @@ public final class ShufflePlus {
         private final Context context;
         private final long loadingRetryMillis;
         private final Random random;
+        private final String id;
+        private final String title;
+        private final BiConsumer<List<String>, Random> order;
         private final List<String> uris = new ArrayList<>();
         private String contextUri;
         private int retries;
 
         /** A run of the list {@code contextUri}, or of what's playing when it's null. */
-        Run(Context context, String contextUri, long loadingRetryMillis, Random random) {
+        Run(Context context, String contextUri, long loadingRetryMillis, Random random, String id, String title,
+                BiConsumer<List<String>, Random> order) {
             this.context = context;
             this.contextUri = contextUri;
             this.loadingRetryMillis = loadingRetryMillis;
             this.random = random;
+            this.id = id;
+            this.title = title;
+            this.order = order;
         }
 
         /**
          * Lists the playlist, Liked Songs or album asked for, or else the one playing; anything else is
-         * only told. While Shuffle+ is off nothing shuffles, even when Trash Bin's stream says what's playing.
+         * only told. While the extension is off nothing shuffles, even when Trash Bin's stream says what's playing.
          */
         void start() {
-            if (!Extensions.isOn(context, Extensions.SHUFFLE_PLUS)) return;
+            if (!Extensions.isOn(context, id)) return;
             String asked = contextUri;
             if (asked == null) {
                 Esperanto.PlayerState state = PlayerBridge.lastState();
@@ -136,7 +154,7 @@ public final class ShufflePlus {
                     play();
                 });
             } else {
-                RandomSong.tell(context, Extensions.SHUFFLE_PLUS, UNSUPPORTED);
+                RandomSong.tell(context, id, title + " works on playlists, albums and Liked Songs");
             }
         }
 
@@ -161,21 +179,21 @@ public final class ShufflePlus {
             });
         }
 
-        /** Shuffles the list and plays it in that order. A refusal is told as one, and any other error ends the run. */
+        /** Orders the list and plays it in that order. A refusal is told as one, and any other error ends the run. */
         private void play() {
             if (uris.isEmpty()) {
-                RandomSong.tell(context, Extensions.SHUFFLE_PLUS, "Found no songs to shuffle");
+                RandomSong.tell(context, id, "Found no songs to shuffle");
                 return;
             }
-            fisherYates(uris, random);
+            order.accept(uris, random);
             call(Esperanto.CONTEXT_PLAYER, "Play", Esperanto.playOrder(contextUri, uris), body -> {
                 int error = Esperanto.parseResult(body);
                 if (error == Esperanto.FORBIDDEN) {
-                    RandomSong.tell(context, Extensions.SHUFFLE_PLUS, REFUSED);
+                    RandomSong.tell(context, id, "Spotify refused " + title + " (free accounts can't choose the order)");
                 } else if (error != Esperanto.OK) {
                     throw new IOException("Spotify answered error " + error);
                 } else {
-                    Extensions.status(Extensions.SHUFFLE_PLUS, "Shuffled " + uris.size() + " songs");
+                    Extensions.status(id, "Shuffled " + uris.size() + " songs");
                 }
             });
         }
@@ -185,8 +203,8 @@ public final class ShufflePlus {
         }
 
         private void fail(String reason, Throwable e) {
-            Log.w("Spicetify", "Shuffle+ failed: " + reason, e);
-            RandomSong.tell(context, Extensions.SHUFFLE_PLUS, "Couldn't shuffle: " + reason);
+            Log.w("Spicetify", title + " failed: " + reason, e);
+            RandomSong.tell(context, id, "Couldn't shuffle: " + reason);
         }
     }
 }

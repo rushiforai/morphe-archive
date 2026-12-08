@@ -10,7 +10,7 @@ object Constants {
         packageName = "com.crunchyroll.crunchyroid",
         apkFileType = ApkFileType.APKM_REQUIRED,
         targets = listOf(
-            AppTarget(version = "3.130.2", minSdk = 26),
+            AppTarget(version = "3.131.0", minSdk = 26),
         ),
     )
 }

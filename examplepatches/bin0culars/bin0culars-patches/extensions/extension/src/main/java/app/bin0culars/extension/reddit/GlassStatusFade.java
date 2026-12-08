@@ -110,6 +110,9 @@ public final class GlassStatusFade extends View {
         if (w <= 0 || h <= 0) {
             return;
         }
+        if (SeeThroughStatusBarPatch.isFadeHidden()) {
+            return;
+        }
         int inset = effectiveStatusBarInsetPx();
         int rgb = pageArgb() & 0x00FFFFFF;
         if (shader == null || cachedHeight != h || cachedRgb != rgb || cachedInset != inset) {

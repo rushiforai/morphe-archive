@@ -576,6 +576,157 @@ public class SoundCloudExtensionLogicTest {
         for (int i = 0; i < 66_000; i++) huge.append('x');
         huge.append("\"}}");
         assertEquals(-1, SoundCloudSettings.importBackupJson(huge.toString()));
+
+        // Wave G: mismatched JSON types must be rejected, and resetAllToDefaults preserves App Lock
+        String badTypes = "{\"format\":\"zaxor-soundcloud-settings\",\"version\":2,\"values\":{\"sc_speed_percent\":\"evil\",\"sc_eq_preset\":123,\"sc_eq_enabled\":\"yes\",\"sc_speed_percent_unknown\":1}}";
+        assertEquals(0, SoundCloudSettings.importBackupJson(badTypes));
+        SoundCloudSettings.resetAllToDefaults();
+        assertTrue("resetAllToDefaults must preserve App Lock", SoundCloudSettings.isAppLockActiveIgnorePause());
+        assertEquals(30, SoundCloudSettings.getAppLockTimeoutSeconds());
+    }
+
+    @Test
+    public void waveC_earHealth_coverArtCdn_doubleBack_volumeSkip_and_blocklistLoopGuard() {
+        SoundCloudSettings.resetForTesting();
+        app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.resetExposure();
+        app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.resetForTesting();
+        app.zaxor.extension.soundcloud.ui.SoundCloudDoubleBackExit.reset();
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.resetForTesting();
+
+        // 1. Ear Health Guard: exposure accumulation, rising-edge guard, 5m pause reset & alert cooldown
+        SoundCloudSettings.markApplied("ear_health_guard");
+        SoundCloudSettings.setFeatureEnabled(SoundCloudPatchFeature.EAR_HEALTH_GUARD, true);
+        SoundCloudSettings.setEarHealthLimitMinutes(15);
+        long t = 1_000_000L;
+        assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.recordExposureTick(true, true, 0.85f, t));
+        // 14 minutes of loud headphone listening (7 * 2m) -> not yet alerted
+        for (int i = 0; i < 7; i++) {
+            t += 120_000L;
+            assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.recordExposureTick(true, true, 0.85f, t));
+        }
+        assertEquals(14, app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.getContinuousHighVolMinutes());
+        // 15th minute crosses limit -> triggers alert
+        t += 60_000L;
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.recordExposureTick(true, true, 0.85f, t));
+        assertEquals(1, app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.getSessionWarnings());
+        // Immediate next tick within 10m cooldown -> suppressed
+        t += 60_000L;
+        assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.recordExposureTick(true, true, 0.85f, t));
+        // Pause then resume 6 minutes later with no intermediate ticks -> exposure resets cleanly
+        t += 1_000L;
+        assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.recordExposureTick(false, true, 0.85f, t));
+        t += 6 * 60_000L;
+        assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.recordExposureTick(true, true, 0.85f, t));
+        assertEquals(0, app.zaxor.extension.soundcloud.audio.SoundCloudEarHealthGuard.getContinuousHighVolMinutes());
+
+        // 2. HD Cover Art CDN SSRF allowlist, upgradeToHdUrl & magic-byte validation
+        assertTrue(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.isAllowedCoverArtUrl("https://i1.sndcdn.com/artworks-abc123-large.jpg"));
+        assertFalse(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.isAllowedCoverArtUrl("http://i1.sndcdn.com/artworks-abc123-large.jpg"));
+        assertFalse(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.isAllowedCoverArtUrl("https://i1.sndcdn.com.evil.com/x.jpg"));
+        assertFalse(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.isAllowedCoverArtUrl("https://user@i1.sndcdn.com/x.jpg"));
+        assertFalse(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.isAllowedCoverArtUrl("https://i1.sndcdn.com:8443/x.jpg"));
+        assertFalse(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.isAllowedCoverArtUrl("https://127.0.0.1/x.jpg"));
+        assertEquals(
+                "https://i1.sndcdn.com/artworks-abc123-t500x500.jpg",
+                app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.upgradeToHdUrl("https://i1.sndcdn.com/artworks-abc123-large.jpg"));
+        assertEquals("image/jpeg", app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.detectImageMimeType(
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0}));
+        assertEquals("image/png", app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.detectImageMimeType(
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0, 0, 0, 0, 0}));
+        assertNull(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.detectImageMimeType("<html>bad</html>".getBytes()));
+        assertTrue(app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.sanitizeFilename("../evil/track?", "png").startsWith("SoundCloudX0R_"));
+
+        // 3. Double-Back Exit state machine
+        SoundCloudSettings.markApplied("double_back_exit");
+        assertTrue(app.zaxor.extension.soundcloud.ui.SoundCloudDoubleBackExit.shouldBlockAt(10_000L, true, false));
+        assertFalse(app.zaxor.extension.soundcloud.ui.SoundCloudDoubleBackExit.shouldBlockAt(11_200L, true, false));
+        assertTrue(app.zaxor.extension.soundcloud.ui.SoundCloudDoubleBackExit.shouldBlockAt(15_000L, true, false));
+        assertFalse("In-app back stack must pop on single press",
+                app.zaxor.extension.soundcloud.ui.SoundCloudDoubleBackExit.shouldBlockAt(15_500L, true, true));
+        assertFalse("Non-task-root must never be blocked",
+                app.zaxor.extension.soundcloud.ui.SoundCloudDoubleBackExit.shouldBlockAt(16_000L, false, false));
+
+        // 4. Volume-Key Track Skip mapping & threshold
+        assertEquals(app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.ACTION_NEXT,
+                app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.resolveDirectionForKey(android.view.KeyEvent.KEYCODE_VOLUME_UP));
+        assertEquals(app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.ACTION_PREV,
+                app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.resolveDirectionForKey(android.view.KeyEvent.KEYCODE_VOLUME_DOWN));
+        assertEquals(app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.ACTION_NONE,
+                app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.resolveDirectionForKey(android.view.KeyEvent.KEYCODE_BACK));
+        assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.isLongPressDuration(449L));
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudVolumeKeySkip.isLongPressDuration(450L));
+
+        // 5. Artist & Track Blocklist + 5-skip infinite-loop guard + JSON backup portability
+        SoundCloudSettings.markApplied("artist_track_blocklist");
+        assertFalse(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.blockTrackUrn("invalid:urn"));
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.blockTrackUrn("soundcloud:tracks:1001"));
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.blockArtist("  Spam   DJ  "));
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.isBlocked("soundcloud:tracks:1001", null));
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.isBlocked(null, "spam dj"));
+        long bt = 50_000L;
+        for (int i = 1; i <= 5; i++) {
+            assertEquals("Skip #" + i + " should fire", 1,
+                    app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.evaluateAutoSkipAt("soundcloud:tracks:" + (2000 + i), "Spam DJ", bt));
+            bt += 1_000L;
+        }
+        assertEquals("6th consecutive blocked track must trip loop guard (-1)", -1,
+                app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.evaluateAutoSkipAt("soundcloud:tracks:2006", "Spam DJ", bt));
+        assertEquals("During 30s cooldown must return 0", 0,
+                app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.evaluateAutoSkipAt("soundcloud:tracks:2007", "Spam DJ", bt + 5_000L));
+        assertEquals("After 30s cooldown auto-skip resumes", 1,
+                app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.evaluateAutoSkipAt("soundcloud:tracks:2008", "Spam DJ", bt + 31_000L));
+
+        String exported = SoundCloudSettings.exportBackupJson();
+        assertTrue(exported.contains("sc_blocklist_tracks"));
+        assertTrue(exported.contains("sc_blocklist_artists"));
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.clearAll();
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.getBlockedArtists().isEmpty());
+        assertTrue(SoundCloudSettings.importBackupJson(exported) > 0);
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.isBlocked(null, "spam dj"));
+
+        // 6. Regression: onTrackStarted(urn) followed 100ms later by onTrackMetadata(urn, title, artist) must NOT double-skip
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.resetForTesting();
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.blockTrackUrn("soundcloud:tracks:7777");
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.blockArtist("Double Skip DJ");
+        assertEquals(1, app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.evaluateAutoSkipAt("soundcloud:tracks:7777", null, 200_000L));
+        assertEquals("Metadata arriving 100ms later for same URN must debounce cleanly", 0,
+                app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.evaluateAutoSkipAt("soundcloud:tracks:7777", "Double Skip DJ", 200_100L));
+        // Stale artist must be cleared when switching to a new track URN
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.onTrackMetadata("soundcloud:tracks:7777", "Song A", "Old Artist");
+        assertEquals("Old Artist", app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.getCurrentArtistForTesting());
+        app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.onTrackStarted("soundcloud:tracks:8888", "Song B");
+        assertEquals("", app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.getCurrentArtistForTesting());
+        // Control & BiDi characters stripped from artist names
+        assertEquals("clean dj", app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.normalizeArtist("\u202EClean\u0007  DJ\u200B"));
+
+        // 7. Regression: Hostile type-confused JSON backup must reject bad types, unknown sc_* keys & clamp integers
+        String hostile = "{\"format\":\"zaxor-soundcloud-settings\",\"version\":2,\"values\":{"
+                + "\"sc_double_back_exit\":1,"
+                + "\"sc_ear_health_limit_min\":2147483648,"
+                + "\"sc_ear_health_auto_lower\":\"true\","
+                + "\"sc_blocklist_tracks\":true,"
+                + "\"sc_blocklist_artists\":\"[\\\"Valid Artist\\\", 123, \\\"\\\"]\","
+                + "\"sc_evil_unknown_key\":\"injected\""
+                + "}}";
+        int imported = SoundCloudSettings.importBackupJson(hostile);
+        assertEquals("Only clamped ear_health_limit_min + sanitized blocklist_artists should import", 2, imported);
+        assertEquals(120, SoundCloudSettings.getEarHealthLimitMinutes());
+        assertFalse(SoundCloudSettings.isEarHealthAutoLowerEnabled());
+        assertTrue(app.zaxor.extension.soundcloud.audio.SoundCloudTrackBlocklist.isBlocked(null, "valid artist"));
+        assertFalse(SoundCloudSettings.isPortableBackupKey("sc_evil_unknown_key"));
+
+        // 8. Regression: CoverArtStudio track change clears stale artwork URL and respects disabled gate
+        SoundCloudSettings.markApplied("hd_cover_art_saver");
+        SoundCloudSettings.setFeatureEnabled(SoundCloudPatchFeature.HD_COVER_ART_SAVER, true);
+        app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.onMetadataUpdate("Track 1", "Artist 1", "https://i1.sndcdn.com/artworks-1-large.jpg", null);
+        assertEquals("https://i1.sndcdn.com/artworks-1-large.jpg", app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.getLastArtworkUrlForTesting());
+        app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.onMetadataUpdate("Track 2", "Artist 2", null, null);
+        assertNull("Track change without URL must clear previous track's artwork URL",
+                app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.getLastArtworkUrlForTesting());
+        SoundCloudSettings.setFeatureEnabled(SoundCloudPatchFeature.HD_COVER_ART_SAVER, false);
+        app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.onMetadataUpdate("Track 3", "Artist 3", "https://i1.sndcdn.com/artworks-3-large.jpg", null);
+        assertNull("Disabled hd_cover_art_saver must ignore metadata updates",
+                app.zaxor.extension.soundcloud.ui.SoundCloudCoverArtStudio.getLastArtworkUrlForTesting());
     }
 
     private static final class ObfuscatedPlaybackItem {
@@ -583,5 +734,42 @@ public class SoundCloudExtensionLogicTest {
         public FakeTrackUrn h() {
             return new FakeTrackUrn();
         }
+    }
+
+    private static final class FakeSduiUrn {
+        private final String content;
+        FakeSduiUrn(String c) { this.content = c; }
+        @SuppressWarnings("unused") public String getContent() { return content; }
+    }
+
+    private static final class FakeSduiSection {
+        private final FakeSduiUrn urn;
+        FakeSduiSection(String c) { this.urn = new FakeSduiUrn(c); }
+        @SuppressWarnings("unused") public FakeSduiUrn getUrn() { return urn; }
+    }
+
+    @Test
+    public void waveMHomeSectionFilterAndUploadBellVisibilityWork() {
+        SoundCloudSettings.resetForTesting();
+        SoundCloudSettings.markApplied("filter_home_sections");
+        SoundCloudSettings.markApplied("hide_upload_and_bell_icons");
+
+        List<FakeSduiSection> sections = Arrays.asList(
+                new FakeSduiSection("soundcloud:sections:home-get-back"),
+                new FakeSduiSection("soundcloud:sections:home-upsell"),
+                new FakeSduiSection("soundcloud:sections:home-buzzing"),
+                new FakeSduiSection("soundcloud:sections:home-made-for-you")
+        );
+
+        // Disabled by default -> passes all untouched
+        assertEquals(4, SoundCloudRuntime.filterHomeSections(sections).size());
+        assertTrue(SoundCloudRuntime.filterUploadAndBellMenuVisible(true));
+
+        // Enabled -> removes upsell & buzzing while keeping personal shelves
+        SoundCloudSettings.setFeatureEnabled(SoundCloudPatchFeature.FILTER_HOME_SECTIONS, true);
+        SoundCloudSettings.setFeatureEnabled(SoundCloudPatchFeature.HIDE_UPLOAD_AND_BELL_ICONS, true);
+        List<?> filtered = SoundCloudRuntime.filterHomeSections(sections);
+        assertEquals(2, filtered.size());
+        assertFalse(SoundCloudRuntime.filterUploadAndBellMenuVisible(true));
     }
 }

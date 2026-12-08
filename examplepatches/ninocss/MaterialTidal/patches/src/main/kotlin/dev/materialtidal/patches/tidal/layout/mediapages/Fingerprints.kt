@@ -1,6 +1,7 @@
 package dev.materialtidal.patches.tidal.layout.mediapages
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -9,6 +10,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val FADING_TOOLBAR_TYPE = "Lcom/aspiro/wamp/dynamicpages/ui/widget/FadingToolbar;"
 private const val ALBUM_HEADER_STATE_TYPE = "Lcom/aspiro/wamp/dynamicpages/modules/albumheader/a;"
@@ -151,7 +153,6 @@ internal object FavoriteTracksShowHeaderFingerprint : Fingerprint(
     parameters = emptyList(),
     returnType = "V",
     filters = listOf(
-        checkCast("Landroidx/constraintlayout/widget/ConstraintLayout;"),
         methodCall(
             definingClass = "Landroid/view/View;",
             name = "setVisibility",
@@ -159,9 +160,16 @@ internal object FavoriteTracksShowHeaderFingerprint : Fingerprint(
         ),
     ),
     custom = { method, _ ->
-        method.implementation?.instructions?.any { insn ->
+        val insns = method.implementation?.instructions?.toList().orEmpty()
+        val hasVisibleConst = insns.any { insn ->
             insn.opcode == Opcode.CONST_4 && (insn as? NarrowLiteralInstruction)?.narrowLiteral == 0
-        } == true
+        }
+        val hasConstraintLayoutRef = insns.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference
+            (insn.opcode == Opcode.CHECK_CAST && (ref as? TypeReference)?.type == "Landroidx/constraintlayout/widget/ConstraintLayout;") ||
+                (insn.opcode == Opcode.IGET_OBJECT && (ref as? FieldReference)?.type == "Landroidx/constraintlayout/widget/ConstraintLayout;")
+        }
+        hasVisibleConst && hasConstraintLayoutRef
     },
 )
 
@@ -170,13 +178,20 @@ internal object FavoriteTracksSetOfflineCheckedFingerprint : Fingerprint(
     parameters = listOf("Z"),
     returnType = "V",
     filters = listOf(
-        checkCast(OFFLINE_TOGGLE_BUTTON_TYPE),
         methodCall(
             definingClass = "Landroidx/appcompat/widget/SwitchCompat;",
             name = "setChecked",
             parameters = listOf("Z"),
         ),
     ),
+    custom = { method, _ ->
+        val insns = method.implementation?.instructions?.toList().orEmpty()
+        insns.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference
+            (insn.opcode == Opcode.CHECK_CAST && (ref as? TypeReference)?.type == OFFLINE_TOGGLE_BUTTON_TYPE) ||
+                (insn.opcode == Opcode.IGET_OBJECT && (ref as? FieldReference)?.type == OFFLINE_TOGGLE_BUTTON_TYPE)
+        }
+    },
 )
 
 // ---- My Albums & My Artists Collection Pages ----
@@ -277,5 +292,177 @@ internal object MyCollectionAppBarIconFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
         string("com.aspiro.wamp.mycollectionscreen.presentation.AppBarIcon (MyCollectionScreen.kt:499)"),
+    ),
+)
+
+internal object MyCollectionToolbarActionsFingerprint : Fingerprint(
+    definingClass = MY_COLLECTION_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.aspiro.wamp.mycollectionscreen.presentation.MyCollectionToolbarActions (MyCollectionScreen.kt:453)"),
+    ),
+)
+
+internal object AvatarProfileIconFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.AvatarProfileIcon (ProfileIcon.kt:108)"),
+    ),
+)
+
+internal object WaveAvatarAbbreviationFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/wave2/components/atoms/WaveAvatarKt;",
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.wave2.components.atoms.AbbreviationInTheCircle (WaveAvatar.kt:302)"),
+    ),
+)
+
+internal object RecentActivityAlbumArtworkFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.aspiro.wamp.mycollectionscreen.presentation.recentactivity.AlbumGridItemCell.<anonymous> (RecentActivityItem.kt:157)"),
+    ),
+)
+
+internal object RecentActivityMixArtworkFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.aspiro.wamp.mycollectionscreen.presentation.recentactivity.MixGridItemCell.<anonymous> (RecentActivityItem.kt:222)"),
+    ),
+)
+
+internal object RecentActivityPlaylistArtworkFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.aspiro.wamp.mycollectionscreen.presentation.recentactivity.PlaylistGridItemCell.<anonymous> (RecentActivityItem.kt:251)"),
+    ),
+)
+
+internal object RecentActivityTrackArtworkFingerprint : Fingerprint(
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.aspiro.wamp.mycollectionscreen.presentation.recentactivity.TrackGridItemCell.<anonymous> (RecentActivityItem.kt:285)"),
+    ),
+)
+
+// Compose SaveForLater, Purchases, and Activity Inbox screen fingerprints
+
+internal const val SAVE_FOR_LATER_SCREEN_KT_TYPE =
+    "Lcom/tidal/android/feature/saveforlater/ui/SaveForLaterScreenKt;"
+internal const val PURCHASES_SCREEN_KT_TYPE =
+    "Lcom/tidal/android/feature/marketplace/ui/paygating/purchases/PurchasesScreenKt;"
+internal const val ACTIVITY_ROW_KT_TYPE =
+    "Lcom/tidal/android/feature/activity/ui/ActivityRowKt;"
+internal const val ACTIVITY_CONTENT_VIEW_KT_TYPE =
+    "Lcom/tidal/android/feature/activity/ui/ActivityContentViewKt;"
+
+internal object SaveForLaterBackButtonFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.saveforlater.ui.SaveForLaterScreen.<anonymous>.<anonymous>.<anonymous> (SaveForLaterScreen.kt:109)"),
+    ),
+)
+
+internal object SaveForLaterFilterChipFingerprint : Fingerprint(
+    definingClass = SAVE_FOR_LATER_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.saveforlater.ui.FilterChip (SaveForLaterScreen.kt:306)"),
+    ),
+)
+
+internal object SaveForLaterItemArtworkFingerprint : Fingerprint(
+    definingClass = SAVE_FOR_LATER_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.saveforlater.ui.SaveForLaterItemArtwork (SaveForLaterScreen.kt:379)"),
+    ),
+)
+
+internal object SaveForLaterItemRowFingerprint : Fingerprint(
+    definingClass = SAVE_FOR_LATER_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.saveforlater.ui.SaveForLaterItemRow (SaveForLaterScreen.kt:338)"),
+    ),
+)
+
+internal object SaveForLaterLoadingFingerprint : Fingerprint(
+    definingClass = SAVE_FOR_LATER_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.saveforlater.ui.LoadingContent (SaveForLaterScreen.kt:143)"),
+    ),
+)
+
+internal object PurchasesBackButtonFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.marketplace.ui.paygating.purchases.PurchasesScreen.<anonymous>.<anonymous>.<anonymous> (PurchasesScreen.kt:101)"),
+    ),
+)
+
+internal object PurchasesRowFingerprint : Fingerprint(
+    definingClass = PURCHASES_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.marketplace.ui.paygating.purchases.PurchaseRow (PurchasesScreen.kt:256)"),
+    ),
+)
+
+internal object PurchasesTabsFingerprint : Fingerprint(
+    definingClass = PURCHASES_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.marketplace.ui.paygating.purchases.PurchasesTabs (PurchasesScreen.kt:171)"),
+    ),
+)
+
+internal object PurchasesLoadingFingerprint : Fingerprint(
+    definingClass = PURCHASES_SCREEN_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.marketplace.ui.paygating.purchases.PurchasesLoading (PurchasesScreen.kt:143)"),
+    ),
+)
+
+internal object ActivityArtworkFingerprint : Fingerprint(
+    definingClass = ACTIVITY_ROW_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.activity.ui.ActivityArtwork (ActivityRow.kt:", StringComparisonType.STARTS_WITH),
+    ),
+)
+
+internal object ActivityRowFingerprint : Fingerprint(
+    definingClass = ACTIVITY_ROW_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.activity.ui.ActivityRow (ActivityRow.kt:", StringComparisonType.STARTS_WITH),
+    ),
+)
+
+internal object ActivityLoadingFingerprint : Fingerprint(
+    definingClass = ACTIVITY_CONTENT_VIEW_KT_TYPE,
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.activity.ui.ActivityLoading (ActivityContentView.kt:", StringComparisonType.STARTS_WITH),
+    ),
+)
+
+internal object ActivityTabsContentFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.activity.ui.ActivityScreen.<anonymous>.<anonymous> (ActivityScreen.kt:", StringComparisonType.STARTS_WITH),
     ),
 )

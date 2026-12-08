@@ -4,6 +4,7 @@ build/
 **/build/
 local.properties
 *.apkm
+*.xapk
 *.apk
 dist/
 MaterialTidal-patches.zip

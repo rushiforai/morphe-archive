@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -48,15 +49,22 @@ public final class BridgeBenchmark {
         String host = BridgeSettings.host();
         int port = BridgeSettings.port();
         if (host.isEmpty()) throw new IOException("Set your computer's address first");
-        if (BridgeSettings.token().isEmpty()) throw new IOException("Set the bridge token first");
+        if (port < 1 || port > 65535) throw new IOException("Invalid bridge port: " + port);
+        String token = BridgeSettings.token();
+        if (token.isEmpty()) throw new IOException("Set the bridge token first");
+        if (!NetEngine.isValidToken(token)) throw new IOException("Invalid bridge token");
 
         long[] millis = new long[BUDGETS.length];
         long startup = 0;
         int threads = 0, hash = 0;
         Socket socket = new Socket();
         try {
+            InetAddress addr = InetAddress.getByName(host);
+            if (!NetEngine.isLanAddress(addr)) {
+                throw new IOException("Refused non-LAN host: " + host);
+            }
             long opened = System.currentTimeMillis();
-            socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
+            socket.connect(new InetSocketAddress(addr, port), CONNECT_TIMEOUT_MS);
             socket.setSoTimeout(READ_TIMEOUT_MS);
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8), 1 << 16);
@@ -64,10 +72,14 @@ public final class BridgeBenchmark {
                 new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
 
             String greeting = reader.readLine();
-            if (greeting == null) throw new IOException("The bridge said nothing at " + host + ":" + port);
+            if (!NetEngine.isBridgeGreeting(greeting)) {
+                throw new IOException(greeting == null
+                    ? "The bridge said nothing at " + host + ":" + port
+                    : "Host at " + host + ":" + port + " is not an sf-bridge server");
+            }
             int cores = NetEngine.coresIn(greeting);
             if (cores <= 0) cores = 8;
-            writer.println("auth " + BridgeSettings.token());
+            writer.println("auth " + token);
             if (!"auth ok".equals(reader.readLine())) throw new IOException("The bridge refused the token");
 
             // The same sizing a review would use, so the numbers mean something.
@@ -92,6 +104,8 @@ public final class BridgeBenchmark {
                 millis[i] = Math.max(1, (System.nanoTime() - started) / 1_000_000L);
             }
             writer.println("quit");
+        } catch (SecurityException se) {
+            throw new IOException("Local network access denied (Android 17+ ACCESS_LOCAL_NETWORK): " + se.getMessage(), se);
         } finally {
             try {
                 socket.close();
@@ -102,11 +116,15 @@ public final class BridgeBenchmark {
         return new Report(startup, threads, hash, millis);
     }
 
-    /** Reads lines until one starts with the token; the info lines of a search are skipped on the way. */
+    /** Reads lines until one starts with the token within a strict monotonic wall-clock deadline. */
     private static boolean until(BufferedReader reader, String token) throws IOException {
+        long deadlineNs = System.nanoTime() + (READ_TIMEOUT_MS * 1_000_000L);
         String line;
         while ((line = reader.readLine()) != null) {
             if (line.startsWith(token)) return true;
+            if (System.nanoTime() > deadlineNs) {
+                throw new IOException("Timed out waiting for " + token);
+            }
         }
         return false;
     }

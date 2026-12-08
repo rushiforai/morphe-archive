@@ -17,6 +17,15 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.zaxor.aurora.AuroraAboutDialog;
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraThemeStudioDialog;
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * "Customization" screen, reached from the account sheet. Laid out like Maps'
  * own Settings screen (account sheet -> Settings): a 22 sp left-aligned title
@@ -53,8 +62,46 @@ public final class CustomizationActivity extends Activity {
         return t("Tùy chỉnh Zaxor Maps", "Zaxor Maps Customization");
     }
     private boolean dark, black;
+    private AuroraConfig auroraConfig;
+    private AuroraTokens.AuroraPalette aurora;
     private TextView proxySub;
     private TextView playingMediaSub;
+    private static final int REQUEST_SAVE_DEBUG_LOG = 9412;
+    private static final String STATE_DEBUG_LOG_FILE = "zaxor_debug_log_file";
+    private java.io.File pendingDebugLog;
+
+    private AuroraTokens.BrandSpec mapsBrandSpec() {
+        boolean vi = "vi".equalsIgnoreCase(app.zaxor.extension.maps.MapsI18n.t(this, "vi", "en"));
+        String hostVer = AuroraHubChrome.resolveHostVersion(this);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Tìm kiếm nhanh không dấu & Hồ sơ lái xe 1 chạm",
+                        "Tối ưu màn hình 120Hz/144Hz, tương phản WCAG 2.1 AA & kính mờ Glassmorphism",
+                        "Đầy đủ tính năng Google Maps X0R: HUD tốc độ, Camera tốc độ, Waze/Flitsmeister, Android Auto & BYD EV"
+                }
+                : new String[]{
+                        "Aurora X0R futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Live accent-insensitive Search + 1-tap Curated Driving Profiles",
+                        "120Hz/144Hz refresh tuning, WCAG 2.1 AA contrast guard & frosted Glassmorphism",
+                        "Complete Google Maps X0R suite: Live HUD, Speed Cameras, Waze/Flitsmeister, Android Auto & BYD EV"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Maps X0R",
+                vi ? "Aurora X0R • Dẫn đường & An toàn • 100% Non-Root" : "Aurora X0R • Navigation & Privacy • 100% Non-Root",
+                app.zaxor.extension.maps.BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFF14B8A6,
+                0xFF38BDF8,
+                0xFF34D399,
+                "https://github.com/K4Z3X0R/kazexor-patches",
+                changelog
+        );
+    }
+
+    private boolean isViUi() {
+        return "vi".equalsIgnoreCase(t("vi", "en"));
+    }
 
     private String proxySummary() {
         String effective = Shapes.proxy(this);
@@ -76,6 +123,10 @@ public final class CustomizationActivity extends Activity {
     @Override protected void onPause() {
         screenVisible = false;
         liveHandler.removeCallbacks(liveTick);
+        if (app.zaxor.extension.maps.ZaxorMapsPrefs.APP_LOCK_ENABLED
+                || app.zaxor.extension.maps.ZaxorMapsPrefs.PRIVACY_SHIELD_MODE != 0) {
+            AuroraComponents.dismissAllForActivity(this);
+        }
         super.onPause();
         app.zaxor.extension.maps.MapsPrivacyShield.onPause(this);
     }
@@ -89,12 +140,50 @@ public final class CustomizationActivity extends Activity {
         if (app.zaxor.extension.maps.ZaxorDiagnosticsDialog.handleSafResult(this, requestCode, resultCode, data, this::recreate)) {
             return;
         }
+        if (app.zaxor.extension.maps.MapsVietmapWidget.handleBindResult(this, requestCode, resultCode, data)) {
+            Toast.makeText(this,
+                    app.zaxor.extension.maps.MapsVietmapWidget.isWidgetBound(this)
+                            ? t("Đã kết nối Widget cảnh báo VIETMAP LIVE!", "VIETMAP LIVE Alert Widget connected!")
+                            : t("Đã hủy kết nối Widget VIETMAP LIVE", "VIETMAP LIVE widget bind cancelled"),
+                    Toast.LENGTH_SHORT).show();
+            recreate();
+            return;
+        }
+        if (requestCode == REQUEST_SAVE_DEBUG_LOG && pendingDebugLog != null) {
+            java.io.File archive = pendingDebugLog;
+            pendingDebugLog = null;
+            android.net.Uri destination = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            if (destination == null) {
+                archive.delete();
+                return;
+            }
+            android.content.Context app = getApplicationContext();
+            new Thread(() -> {
+                try (java.io.InputStream in = new java.io.FileInputStream(archive);
+                     java.io.OutputStream out = app.getContentResolver().openOutputStream(destination, "wt")) {
+                    if (out == null) throw new java.io.IOException("Could not open ZIP destination");
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) >= 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                } catch (java.io.IOException | RuntimeException e) {
+                    runOnUiThread(() -> reportDebugExportError(app, e));
+                    return;
+                } finally {
+                    archive.delete();
+                }
+                runOnUiThread(() -> Toast.makeText(app, t("Đã lưu log debug", "Debug logs saved"), Toast.LENGTH_SHORT).show());
+            }, "maps-debug-save").start();
+            return;
+        }
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    private int bg() { return black ? 0xFF000000 : dark ? BG_D : BG; }
-    private int text() { return dark ? TEXT_D : TEXT; }
-    private int summary() { return dark ? SUMMARY_D : SUMMARY; }
+    private int bg() { return aurora != null ? aurora.bgMid : (black ? 0xFF000000 : dark ? BG_D : BG); }
+    private int text() { return aurora != null ? aurora.textPrimary : (dark ? TEXT_D : TEXT); }
+    private int summary() { return aurora != null ? aurora.textSecondary : (dark ? SUMMARY_D : SUMMARY); }
 
     /** Same override configuration every Maps Activity gets from the patched base class. */
     @Override protected void attachBaseContext(android.content.Context base) {
@@ -104,51 +193,108 @@ public final class CustomizationActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         Screens.prepare(this);
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            String name = savedInstanceState.getString(STATE_DEBUG_LOG_FILE);
+            if (name != null) {
+                java.io.File restored = new java.io.File(getCacheDir(), new java.io.File(name).getName());
+                if (restored.isFile()) pendingDebugLog = restored;
+            }
+        }
         // Follow Maps' theme, not the system's: Maps decides dark/light from its own
         // settings_preference/dark_mode (ON | OFF | FOLLOW_SYSTEM), see Shapes.enforceDark.
         black = Shapes.BLACK;
         String darkMode = getSharedPreferences("settings_preference", MODE_PRIVATE).getString("dark_mode", "FOLLOW_SYSTEM");
         boolean systemNight = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        dark = black || "ON".equals(darkMode) || (!"OFF".equals(darkMode) && systemNight);
+        boolean hostDark = black || "ON".equals(darkMode) || (!"OFF".equals(darkMode) && systemNight);
+        auroraConfig = AuroraConfig.load(this);
+        aurora = AuroraTokens.resolve(this, hostDark, auroraConfig, mapsBrandSpec());
+        dark = aurora.dark;
         String page = getIntent().getStringExtra(EXTRA_PAGE);
         String pageTitle = title(page);
         setTitle(pageTitle);
         if (getActionBar() != null) getActionBar().hide();
-        getWindow().getDecorView().setBackgroundColor(bg());
-        getWindow().setStatusBarColor(bg());
-        getWindow().setNavigationBarColor(bg());
-        Res.applySystemBarAppearance(this, dark);
+        try {
+            AuroraMotion.applyWindowChrome(getWindow(), aurora, auroraConfig);
+            getWindow().getDecorView().setBackgroundColor(bg());
+        } catch (Throwable ignored) {
+            getWindow().getDecorView().setBackgroundColor(bg());
+            Res.applySystemBarAppearance(this, dark);
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(bg());
+        if (AuroraConfig.hasLanguageModeStored(this)) {
+            String globalLang = AuroraConfig.getLanguageMode(this);
+            if (!globalLang.equals(app.zaxor.extension.maps.MapsI18n.getLanguageMode(this))) {
+                app.zaxor.extension.maps.MapsI18n.setLanguageMode(this, globalLang);
+            }
+        }
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(root,
+                app.zaxor.aurora.AuroraI18n.resolveForAurora(this, isViUi()));
+        root.setBackground(AuroraGraphics.makeCanvasBackground(aurora));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int[] sb = Shapes.barInsets(insets, false);
-            v.setPadding(sb[0], sb[1], sb[2], sb[3]);
+            int gutter = AuroraMotion.computeSideGutterPx(this, Math.max(sb[0], sb[2]), dp(680));
+            v.setPadding(sb[0] + gutter, sb[1], sb[2] + gutter, sb[3]);
             return insets;
         });
 
-        // header, as on Settings: 22 sp left-aligned title, Maps' close icon on the right
-        android.widget.FrameLayout header = new android.widget.FrameLayout(this);
-        header.setPadding(dp(20), dp(20), dp(20), dp(12));
+        boolean isSubPage = page != null && !page.isEmpty();
+        // Futuristic frosted Aurora top bar (on main hub, Hero owns [Surface, Studio, About] so zero duplication)
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(14), dp(10), dp(14), dp(10));
+        header.setBackgroundColor(AuroraTokens.withAlpha(aurora.dockBg, aurora.dark ? 215 : 235));
+
+        if (isSubPage) {
+            View backBtn = AuroraComponents.makeIconButton(this, aurora, AuroraGraphics.Icon.BACK,
+                    aurora.textPrimary, t("Quay lại", "Back"), v -> finish());
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            blp.rightMargin = dp(10);
+            header.addView(backBtn, blp);
+        }
+
         TextView title = new TextView(this);
         title.setText(pageTitle);
-        title.setTextColor(text());
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        header.addView(title, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
-        ImageView close = new ImageView(this);
-        int closeRes = getResources().getIdentifier("gs_close_vd_theme_24", "drawable", getPackageName());
-        close.setImageResource(closeRes != 0 ? closeRes : android.R.drawable.ic_menu_close_clear_cancel);
-        close.setColorFilter(text());
-        close.setContentDescription("Close");
-        close.setOnClickListener(v -> finish());
-        header.addView(close, new android.widget.FrameLayout.LayoutParams(dp(24), dp(24), Gravity.END | Gravity.CENTER_VERTICAL));
+        title.setTextColor(aurora.textPrimary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setSingleLine(true);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        if (isSubPage) {
+            View studioBtn = AuroraComponents.makeIconButton(this, aurora, AuroraGraphics.Icon.PALETTE,
+                    aurora.accentInk, t("Aurora Studio", "Aurora Theme Studio"),
+                    v -> AuroraThemeStudioDialog.show(this, mapsBrandSpec(), isViUi(), this::recreate));
+            LinearLayout.LayoutParams slpHdr = new LinearLayout.LayoutParams(dp(44), dp(44));
+            slpHdr.rightMargin = dp(6);
+            header.addView(studioBtn, slpHdr);
+
+            View modeBtn = AuroraComponents.makeIconButton(this, aurora,
+                    aurora.dark ? AuroraGraphics.Icon.SUN : AuroraGraphics.Icon.MOON,
+                    AuroraTokens.ensureReadableInk(aurora.accentSecondary, aurora.chipBg, 4.5),
+                    t("Đổi Sáng/Tối/AMOLED", "Cycle Surface Mode"), v -> {
+                        AuroraConfig.cycleSurfaceMode(this);
+                        recreate();
+                    });
+            LinearLayout.LayoutParams mlpHdr = new LinearLayout.LayoutParams(dp(44), dp(44));
+            mlpHdr.rightMargin = dp(6);
+            header.addView(modeBtn, mlpHdr);
+        }
+
+        View closeBtn = AuroraComponents.makeIconButton(this, aurora, AuroraGraphics.Icon.CLOSE,
+                aurora.textSecondary, "Close", v -> finish());
+        header.addView(closeBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         root.addView(header);
+
+        View headerLine = new View(this);
+        headerLine.setBackgroundColor(aurora.divider);
+        root.addView(headerLine, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, dp(4), 0, dp(24));
+        body.setPadding(dp(12), dp(8), dp(12), dp(24));
 
         if (PAGE_POWER.equals(page)) buildPowerPage(body);
         else if (PAGE_WAZE.equals(page)) buildWazePage(body);
@@ -164,31 +310,24 @@ public final class CustomizationActivity extends Activity {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // Deferred non-destructive Restart bar (shown only when a restart-required toggle changes)
+        // Deferred non-destructive Aurora frosted Restart bar
         restartBar = new LinearLayout(this);
         restartBar.setOrientation(LinearLayout.HORIZONTAL);
         restartBar.setGravity(Gravity.CENTER_VERTICAL);
-        restartBar.setBackgroundColor(dark ? 0xFF1F2937 : 0xFFE8F0FE);
-        restartBar.setPadding(dp(16), dp(10), dp(16), dp(10));
+        restartBar.setBackground(AuroraGraphics.makeGlassCard(this, aurora, true, false, aurora.warning));
+        restartBar.setPadding(dp(14), dp(10), dp(14), dp(10));
         restartBar.setVisibility(View.GONE);
         TextView rMsg = new TextView(this);
         rMsg.setText(t("Có thay đổi cần khởi động lại Maps", "Restart Maps to apply changes"));
-        rMsg.setTextColor(text());
+        rMsg.setTextColor(aurora.textPrimary);
         rMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         restartBar.addView(rMsg, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView rBtn = new TextView(this);
-        rBtn.setText(t("Khởi động lại", "Restart now"));
-        rBtn.setTextColor(0xFFFFFFFF);
-        rBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        rBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        rBtn.setPadding(dp(14), dp(7), dp(14), dp(7));
-        android.graphics.drawable.GradientDrawable rBg = new android.graphics.drawable.GradientDrawable();
-        rBg.setColor(0xFF4285F4);
-        rBg.setCornerRadius(dp(14));
-        rBtn.setBackground(rBg);
-        rBtn.setOnClickListener(v -> Shapes.restart(this));
+        TextView rBtn = AuroraComponents.makeButton(this, aurora, t("Khởi động lại", "Restart now"), 0, v -> Shapes.restart(this));
+        rBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         restartBar.addView(rBtn);
-        root.addView(restartBar, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams rBarLp = new LinearLayout.LayoutParams(-1, -2);
+        rBarLp.setMargins(dp(12), dp(4), dp(12), dp(8));
+        root.addView(restartBar, rBarLp);
 
         setContentView(root);
     }
@@ -208,22 +347,45 @@ public final class CustomizationActivity extends Activity {
         }
     };
 
-    /** The main Zaxor Customization Hub: live search, Master Pause, categorized sections, and tools. */
+    /** The main Zaxor Maps Aurora X0R Control Hub: Living Hero, frosted search, Profiles & glass categories. */
     private void buildMainPage(LinearLayout body) {
-        // Real-time accent-insensitive search bar
-        final android.widget.EditText searchBox = new android.widget.EditText(this);
-        searchBox.setHint(t("Tìm cài đặt (VD: đen, camera, 120hz, pip, giọng nói…)", "Search settings (e.g. black, camera, 120hz, pip, voice…)"));
-        searchBox.setTextColor(text());
-        searchBox.setHintTextColor(summary());
-        searchBox.setSingleLine(true);
-        searchBox.setPadding(dp(16), dp(12), dp(16), dp(12));
-        android.graphics.drawable.GradientDrawable searchBg = new android.graphics.drawable.GradientDrawable();
-        searchBg.setColor(dark ? 0xFF1F2126 : 0xFFF1F3F4);
-        searchBg.setCornerRadius(dp(12));
-        searchBox.setBackground(searchBg);
+        // Living Aurora Hero Dashboard with real active / total Maps feature counts
+        int[] mapsCounts = app.zaxor.extension.maps.ZaxorMapsPrefs.countActiveAndPatched();
+        View hero = AuroraHubChrome.buildHeroDashboard(
+                this, mapsBrandSpec(), auroraConfig, aurora,
+                mapsCounts[0], mapsCounts[1],
+                isViUi(), this::recreate, null);
+        LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, -2);
+        heroLp.bottomMargin = dp(10);
+        body.addView(hero, heroLp);
+
+        // Real-time frosted Aurora accent-insensitive search bar
+        final String[] queryHolder = {""};
+        final LinearLayout sectionsContainer = new LinearLayout(this);
+        sectionsContainer.setOrientation(LinearLayout.VERTICAL);
+        View searchWrap = AuroraComponents.makeSearchBar(this, aurora,
+                t("Tìm cài đặt (đen, 120hz, pip…)", "Search settings (dark, 120hz, pip…)"),
+                "",
+                new android.text.TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        queryHolder[0] = app.zaxor.extension.maps.MapsI18n.normalizeSearch(s == null ? "" : s.toString());
+                        String q = queryHolder[0];
+                        for (int i = 0; i < sectionsContainer.getChildCount(); i++) {
+                            View child = sectionsContainer.getChildAt(i);
+                            if (q.isEmpty()) {
+                                child.setVisibility(View.VISIBLE);
+                            } else {
+                                String hay = app.zaxor.extension.maps.MapsI18n.normalizeSearch(collectTexts(child));
+                                child.setVisibility(hay.contains(q) ? View.VISIBLE : View.GONE);
+                            }
+                        }
+                    }
+                    @Override public void afterTextChanged(android.text.Editable s) {}
+                });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.setMargins(dp(16), dp(4), dp(16), dp(10));
-        body.addView(searchBox, slp);
+        slp.bottomMargin = dp(8);
+        body.addView(searchWrap, slp);
 
         // Master Pause switch
         final boolean[] syncingMasterPause = {false};
@@ -247,14 +409,32 @@ public final class CustomizationActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(dp(16), dp(4), dp(16), dp(8));
+            final Object[] undoSnapshot = new Object[1];
+            Runnable captureUndo = () -> {
+                if (undoSnapshot[0] == null) {
+                    undoSnapshot[0] = new Object[]{
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused(),
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.LIVE_HUD,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.KEEP_AWAKE,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.CLEAN_SHARE,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.AUTO_NIGHT_DIMMER,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.NIGHT_TINT_MODE,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.TUNNEL_AUTO_DIM,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.PRIVACY_SHIELD_MODE,
+                            app.zaxor.extension.maps.ZaxorMapsPrefs.DISABLE_SURVEYS,
+                    };
+                }
+            };
             String[] pNames = {
                     t("Đi làm hàng ngày", "Daily Commute"),
                     t("Lái xe ban đêm", "Night Driver"),
                     t("Bảo mật tối đa", "Privacy Shield"),
                     t("Mặc định gốc", "Pure Stock"),
+                    t("Hoàn tác", "Undo"),
             };
             Runnable[] pActions = {
                     () -> {
+                        captureUndo.run();
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setMasterPaused(this, false);
                         syncingMasterPause[0] = true; masterPause.setChecked(false); syncingMasterPause[0] = false;
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_LIVE_HUD, true);
@@ -263,6 +443,7 @@ public final class CustomizationActivity extends Activity {
                         Toast.makeText(this, t("Đã bật hồ sơ Đi làm hàng ngày", "Applied Daily Commute profile"), Toast.LENGTH_SHORT).show();
                     },
                     () -> {
+                        captureUndo.run();
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setMasterPaused(this, false);
                         syncingMasterPause[0] = true; masterPause.setChecked(false); syncingMasterPause[0] = false;
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_AUTO_NIGHT_DIMMER, true);
@@ -272,34 +453,48 @@ public final class CustomizationActivity extends Activity {
                         Toast.makeText(this, t("Đã bật hồ sơ Lái xe ban đêm (Hổ phách + Hầm)", "Applied Night Driver profile (Amber + Tunnel)"), Toast.LENGTH_SHORT).show();
                     },
                     () -> {
+                        captureUndo.run();
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setMasterPaused(this, false);
                         syncingMasterPause[0] = true; masterPause.setChecked(false); syncingMasterPause[0] = false;
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_CLEAN_SHARE, true);
-                        app.zaxor.extension.maps.ZaxorMapsPrefs.setInt(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_PRIVACY_SHIELD_MODE, 1);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setInt(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_PRIVACY_SHIELD_MODE, app.zaxor.extension.maps.MapsPrivacyShield.MODE_FULL_SHIELD);
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_DISABLE_SURVEYS, true);
                         app.zaxor.extension.maps.MapsPrivacyShield.onResume(this);
                         Toast.makeText(this, t("Đã bật hồ sơ Bảo mật tối đa", "Applied Privacy Shield profile"), Toast.LENGTH_SHORT).show();
                     },
                     () -> {
+                        captureUndo.run();
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setMasterPaused(this, true);
                         syncingMasterPause[0] = true; masterPause.setChecked(true); syncingMasterPause[0] = false;
                         Toast.makeText(this, t("Đã bật Master Pause (Chế độ gốc)", "Master Pause ON (Pure Stock)"), Toast.LENGTH_SHORT).show();
                         restartSoon(row);
                     },
+                    () -> {
+                        if (!(undoSnapshot[0] instanceof Object[])) {
+                            Toast.makeText(this, t("Chưa có hồ sơ nào để hoàn tác", "No profile change to undo"), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        Object[] snap = (Object[]) undoSnapshot[0];
+                        undoSnapshot[0] = null;
+                        boolean prevPaused = (Boolean) snap[0];
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setMasterPaused(this, prevPaused);
+                        syncingMasterPause[0] = true; masterPause.setChecked(prevPaused); syncingMasterPause[0] = false;
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_LIVE_HUD, (Boolean) snap[1]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_KEEP_AWAKE, (Boolean) snap[2]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_CLEAN_SHARE, (Boolean) snap[3]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_AUTO_NIGHT_DIMMER, (Boolean) snap[4]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setInt(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_NIGHT_TINT_MODE, (Integer) snap[5]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_TUNNEL_AUTO_DIM, (Boolean) snap[6]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setInt(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_PRIVACY_SHIELD_MODE, (Integer) snap[7]);
+                        app.zaxor.extension.maps.ZaxorMapsPrefs.setBool(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_DISABLE_SURVEYS, (Boolean) snap[8]);
+                        app.zaxor.extension.maps.MapsPrivacyShield.onResume(this);
+                        Toast.makeText(this, t("Đã hoàn tác hồ sơ lái xe", "Reverted driving profile"), Toast.LENGTH_SHORT).show();
+                    },
             };
             for (int i = 0; i < pNames.length; i++) {
                 final int idx = i;
-                TextView chip = new TextView(this);
-                chip.setText(pNames[i]);
-                chip.setTextColor(text());
-                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                chip.setTypeface(Typeface.DEFAULT_BOLD);
-                chip.setPadding(dp(12), dp(7), dp(12), dp(7));
-                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-                bg.setColor(dark ? 0xFF252830 : 0xFFE8EEF5);
-                bg.setCornerRadius(dp(16));
-                chip.setBackground(bg);
-                chip.setOnClickListener(v -> pActions[idx].run());
+                TextView chip = AuroraComponents.makeChip(this, aurora, pNames[i], false, aurora.jewel(i),
+                        v -> pActions[idx].run());
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
                 if (i > 0) clp.leftMargin = dp(8);
                 row.addView(chip, clp);
@@ -308,8 +503,6 @@ public final class CustomizationActivity extends Activity {
             body.addView(hsv);
         }
 
-        final LinearLayout sectionsContainer = new LinearLayout(this);
-        sectionsContainer.setOrientation(LinearLayout.VERTICAL);
         body.addView(sectionsContainer);
 
         section(sectionsContainer, PAGE_UI, names(
@@ -398,23 +591,6 @@ public final class CustomizationActivity extends Activity {
                 Shapes.proxyPatched(), "Proxy",
                 Shapes.playingMediaPatched(), t("Đồng bộ nhạc đang phát", "Follow playing media")));
         section(sectionsContainer, PAGE_TOOLS, t("Tiếng Việt / English · Sao lưu File & JSON · Đặt lại · Chẩn đoán", "Language · File & JSON Backup · Reset · Diagnostics"));
-
-        searchBox.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                String q = app.zaxor.extension.maps.MapsI18n.normalizeSearch(s == null ? "" : s.toString());
-                for (int i = 0; i < sectionsContainer.getChildCount(); i++) {
-                    View child = sectionsContainer.getChildAt(i);
-                    if (q.isEmpty()) {
-                        child.setVisibility(View.VISIBLE);
-                    } else {
-                        String hay = app.zaxor.extension.maps.MapsI18n.normalizeSearch(collectTexts(child));
-                        child.setVisibility(hay.contains(q) ? View.VISIBLE : View.GONE);
-                    }
-                }
-            }
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
     }
 
     private static String collectTexts(View v) {
@@ -430,11 +606,20 @@ public final class CustomizationActivity extends Activity {
         return "";
     }
 
-    /** A section's row: its title, what it holds, and its page when tapped. Left out when it holds nothing. */
+    /** A section's glass card row: preserves childAt(0)=text column contract while adding a luminous chevron. */
     private void section(LinearLayout body, String page, String holds) {
         if (holds == null) return;
         LinearLayout r = rowBase(title(page), holds);
-        r.setOnClickListener(v -> startActivity(Screens.intent(this, CustomizationActivity.class).putExtra(EXTRA_PAGE, page)));
+        AuroraGraphics.IconMedallionView chev = new AuroraGraphics.IconMedallionView(
+                this, AuroraGraphics.Icon.CHEVRON, aurora.accent, aurora);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        clp.leftMargin = dp(10);
+        r.addView(chev, clp);
+        AuroraMotion.attachSpringPress(r, aurora);
+        r.setOnClickListener(v -> {
+            AuroraConfig.recordRecent(this, "maps_" + page);
+            startActivity(Screens.intent(this, CustomizationActivity.class).putExtra(EXTRA_PAGE, page));
+        });
         body.addView(r);
     }
 
@@ -1286,17 +1471,17 @@ public final class CustomizationActivity extends Activity {
 
     /** Backup, Language, Reset & Live Diagnostics. */
     private void buildToolsPage(LinearLayout body) {
-        final String[] langCodes = {app.zaxor.extension.maps.MapsI18n.LANG_AUTO, app.zaxor.extension.maps.MapsI18n.LANG_VI, app.zaxor.extension.maps.MapsI18n.LANG_EN};
-        final String[] langLabels = {t("Tự động theo hệ thống", "Auto (Follow system)"), "Tiếng Việt", "English"};
-        String curLang = app.zaxor.extension.maps.MapsI18n.getLanguageMode(this);
-        int curLangIdx = 0;
-        for (int i = 0; i < langCodes.length; i++) if (langCodes[i].equals(curLang)) curLangIdx = i;
-        final int initLang = curLangIdx;
-        LinearLayout langRow = rowBase(t("Ngôn ngữ giao diện Zaxor", "Zaxor UI language"), langLabels[curLangIdx]);
-        langRow.setOnClickListener(v -> choose(t("Chọn ngôn ngữ", "Choose language"), langLabels, initLang, which -> {
-            app.zaxor.extension.maps.MapsI18n.setLanguageMode(this, langCodes[which]);
-            recreate();
-        }));
+        String curLang = AuroraConfig.hasLanguageModeStored(this)
+                ? AuroraConfig.getLanguageMode(this)
+                : app.zaxor.extension.maps.MapsI18n.getLanguageMode(this);
+        LinearLayout langRow = rowBase(
+                t("Ngôn ngữ giao diện Zaxor", "Zaxor UI language"),
+                app.zaxor.aurora.AuroraI18n.displayLabel(curLang));
+        langRow.setOnClickListener(v -> app.zaxor.aurora.AuroraLanguagePickerDialog.show(
+                this, mapsBrandSpec(), curLang, chosen -> {
+                    app.zaxor.extension.maps.MapsI18n.setLanguageMode(this, chosen);
+                    recreate();
+                }));
         body.addView(langRow);
 
         LinearLayout exportRow = rowBase(t("Sao lưu cài đặt (Clipboard JSON)", "Export settings (Clipboard JSON)"),
@@ -1328,6 +1513,72 @@ public final class CustomizationActivity extends Activity {
                 t("Xem danh sách module đang chạy và số lần kích hoạt hook thực tế", "Inspect active patches and live runtime hook hit counters"));
         diagRow.setOnClickListener(v -> app.zaxor.extension.maps.ZaxorDiagnosticsDialog.showDiagnostics(this));
         body.addView(diagRow);
+
+        if (Shapes.debugLogExportPatched()) {
+            LinearLayout logRow = rowBase(
+                    t("Xuất log debug (ZIP 60 giây)", "Export debug logs (60s ZIP)"),
+                    t("Lưu 60 giây log gần nhất của Maps thành tệp ZIP qua trình chọn tệp Android",
+                            "Save the last minute of Maps logs as a ZIP file via Android document picker"));
+            logRow.setOnClickListener(v -> captureDebugLog(logRow));
+            body.addView(logRow);
+        }
+    }
+
+    private void captureDebugLog(View row) {
+        if (pendingDebugLog != null) return;
+        row.setEnabled(false);
+        android.content.Context app = getApplicationContext();
+        long endMillis = System.currentTimeMillis();
+        Toast.makeText(this, t("Đang thu thập log debug…", "Preparing debug logs…"), Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                java.io.File archive = DebugLogExport.capture(app, endMillis);
+                runOnUiThread(() -> {
+                    row.setEnabled(true);
+                    if (isFinishing() || isDestroyed()) {
+                        archive.delete();
+                        return;
+                    }
+                    pendingDebugLog = archive;
+                    android.content.Intent picker = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                            .setType("application/zip")
+                            .putExtra(android.content.Intent.EXTRA_TITLE, "maps-debug-" + endMillis + ".zip");
+                    try {
+                        startActivityForResult(picker, REQUEST_SAVE_DEBUG_LOG);
+                    } catch (RuntimeException e) {
+                        pendingDebugLog = null;
+                        archive.delete();
+                        reportDebugExportError(app, e);
+                    }
+                });
+            } catch (java.io.IOException | InterruptedException | RuntimeException e) {
+                runOnUiThread(() -> {
+                    row.setEnabled(true);
+                    reportDebugExportError(app, e);
+                });
+            }
+        }, "maps-debug-capture").start();
+    }
+
+    private void reportDebugExportError(android.content.Context context, Exception error) {
+        android.util.Log.w("UA-Debug", "Exporting debug logs", error);
+        Toast.makeText(context, t("Không thể xuất log debug", "Could not export debug logs"), Toast.LENGTH_LONG).show();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (pendingDebugLog != null) {
+            outState.putString(STATE_DEBUG_LOG_FILE, pendingDebugLog.getName());
+        }
+    }
+
+    @Override protected void onDestroy() {
+        if (isFinishing() && pendingDebugLog != null) {
+            pendingDebugLog.delete();
+            pendingDebugLog = null;
+        }
+        super.onDestroy();
     }
 
     /** Hide Telemetry: what Maps shows that it should not. */
@@ -2218,31 +2469,51 @@ public final class CustomizationActivity extends Activity {
 
     private void showVietnamAlertsDialog(final TextView summaryView) {
         java.util.List<String> pkgs = app.zaxor.extension.maps.MapsVietnamAlerts.supportedPackages();
-        String[] labels = new String[pkgs.size() + 1];
-        labels[0] = t("Tự động (Ưu tiên ứng dụng đã cài)", "Auto (First installed provider)");
+        boolean vmAvail = app.zaxor.extension.maps.MapsVietmapWidget.isWidgetAvailable(this);
+        boolean vmBound = app.zaxor.extension.maps.MapsVietmapWidget.isWidgetBound(this);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        items.add(t("Tự động (Ưu tiên ứng dụng đã cài)", "Auto (First installed provider)"));
         for (int i = 0; i < pkgs.size(); i++) {
             String p = pkgs.get(i);
             boolean inst = app.zaxor.extension.maps.MapsVietnamAlerts.isProviderInstalled(this, p);
             boolean api = app.zaxor.extension.maps.MapsVietnamAlerts.offersAlertBridge(this, p);
-            labels[i + 1] = app.zaxor.extension.maps.MapsVietnamAlerts.displayName(p)
-                    + (api ? " [API Ready]" : inst ? " [Installed]" : " [Not installed]");
+            String badge = app.zaxor.extension.maps.MapsVietnamAlerts.PKG_VIETMAP.equals(p)
+                    ? (vmBound ? " [Widget Live]" : vmAvail ? " [Widget Ready]" : inst ? " [Installed]" : " [Not installed]")
+                    : (api ? " [API Ready]" : inst ? " [Installed]" : " [Not installed]");
+            items.add(app.zaxor.extension.maps.MapsVietnamAlerts.displayName(p) + badge);
         }
-        new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+        if (vmAvail || vmBound) {
+            items.add(vmBound
+                    ? t("Ngắt kết nối Widget VIETMAP LIVE", "Disconnect VIETMAP LIVE Widget")
+                    : t("Kết nối trực tiếp Widget VIETMAP LIVE (Non-Root)", "Bind Live VIETMAP LIVE Widget (Non-Root)"));
+        }
+        String[] labels = items.toArray(new String[0]);
+        AlertDialog dlg = new AlertDialog.Builder(this, dark ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
                 .setTitle(t("Nguồn cảnh báo giao thông VN / Waze Mod", "Regional Driving Alert Provider"))
                 .setItems(labels, (d, which) -> {
                     if (which == 0) {
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setString(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_VIETMAP_PROVIDER, "");
-                    } else {
+                    } else if (which <= pkgs.size()) {
                         String pkg = pkgs.get(which - 1);
                         app.zaxor.extension.maps.ZaxorMapsPrefs.setString(this, app.zaxor.extension.maps.ZaxorMapsPrefs.KEY_VIETMAP_PROVIDER, pkg);
-                        if (app.zaxor.extension.maps.MapsVietnamAlerts.isProviderInstalled(this, pkg)) {
+                        if (app.zaxor.extension.maps.MapsVietnamAlerts.PKG_VIETMAP.equals(pkg) && vmAvail && !vmBound) {
+                            app.zaxor.extension.maps.MapsVietmapWidget.requestWidgetBind(this);
+                        } else if (app.zaxor.extension.maps.MapsVietnamAlerts.isProviderInstalled(this, pkg)) {
                             app.zaxor.extension.maps.MapsVietnamAlerts.openAccessScreen(this, pkg);
+                        }
+                    } else {
+                        if (vmBound) {
+                            app.zaxor.extension.maps.MapsVietmapWidget.unbindWidget(this);
+                        } else {
+                            app.zaxor.extension.maps.MapsVietmapWidget.requestWidgetBind(this);
                         }
                     }
                     summaryView.setText(app.zaxor.extension.maps.MapsVietnamAlerts.statusSummary(this));
                 })
                 .setNegativeButton(t("Đóng", "Close"), null)
-                .show();
+                .create();
+        app.zaxor.extension.maps.MapsWindowSecurity.secureDialog(this, dlg);
+        dlg.show();
     }
 
     private void restartSoon(View v) {
@@ -2269,24 +2540,38 @@ public final class CustomizationActivity extends Activity {
         }
     }
 
+    /**
+     * Sculpted Aurora X0R glass card row preserving the exact DOM invariant required by
+     * {@code ExternalSettingsTest}: {@code r.getChildAt(0)} is the vertical text column with
+     * {@code title} at index 0 and {@code summary} at index 1.
+     */
     private LinearLayout rowBase(String label, String sub) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(20), dp(10), dp(20), dp(10));
-        r.setMinimumHeight(dp(60));
+        r.setPadding(dp(14), dp(8), dp(14), dp(8));
+        r.setMinimumHeight(dp(52));
+        if (aurora != null) {
+            r.setBackground(AuroraGraphics.makeGlassCard(this, aurora, false, false, 0));
+        }
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(3);
+        rlp.bottomMargin = dp(3);
+        r.setLayoutParams(rlp);
+
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextColor(text());
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(tv);
         if (sub != null) {
             TextView s = new TextView(this);
             s.setText(sub);
             s.setTextColor(summary());
-            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             col.addView(s);
         }
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -2297,10 +2582,25 @@ public final class CustomizationActivity extends Activity {
 
     private View toggleRow(String label, String sub, Switch sw) {
         LinearLayout r = rowBase(label, sub);
+        if (aurora != null) {
+            android.content.res.ColorStateList thumbTint = new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                    new int[]{0xFFFFFFFF, aurora.dark ? 0xFFE2E8F0 : 0xFFFFFFFF});
+            android.content.res.ColorStateList trackTint = new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                    new int[]{aurora.accent, aurora.dark ? 0xFF334155 : 0xFFCBD5E1});
+            sw.setThumbTintList(thumbTint);
+            sw.setTrackTintList(trackTint);
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMarginStart(dp(12));
         r.addView(sw, lp);
-        r.setOnClickListener(v -> { if (sw.isEnabled()) sw.toggle(); });
+        r.setOnClickListener(v -> {
+            if (sw.isEnabled()) {
+                AuroraMotion.hapticTick(v, aurora);
+                sw.toggle();
+            }
+        });
         return r;
     }
 

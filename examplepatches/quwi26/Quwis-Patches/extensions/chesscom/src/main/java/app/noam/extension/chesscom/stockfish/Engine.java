@@ -60,16 +60,20 @@ public class Engine {
         public final boolean over;
         /** The best line's full principal variation, in UCI, starting with its first move. */
         public final List<String> pv;
+        /** The second line's full principal variation, in UCI, when two lines were requested. */
+        public final List<String> secondPv;
         /** Every requested line's score in pawns from White's side, in line order. */
         public final float[] lineScores;
 
-        Result(List<String> moves, float score, int mate, int depth, boolean over, List<String> pv, float[] lineScores) {
+        Result(List<String> moves, float score, int mate, int depth, boolean over, List<String> pv,
+               List<String> secondPv, float[] lineScores) {
             this.moves = moves;
             this.score = score;
             this.mate = mate;
             this.depth = depth;
             this.over = over;
             this.pv = pv;
+            this.secondPv = secondPv;
             this.lineScores = lineScores;
         }
 
@@ -345,11 +349,12 @@ public class Engine {
         boolean finished = over && list.isEmpty();
         List<String> pv = pvs.length > 0 && pvs[0] != null ? pvs[0]
             : list.isEmpty() ? new ArrayList<>() : new ArrayList<>(Collections.singletonList(list.get(0)));
-        return new Result(list, scores[0], mate, depth, finished, pv, scores.clone());
+        List<String> secondPv = pvs.length > 1 && pvs[1] != null ? pvs[1] : new ArrayList<>();
+        return new Result(list, scores[0], mate, depth, finished, pv, secondPv, scores.clone());
     }
 
     private static Result empty() {
-        return new Result(new ArrayList<>(), 0f, 0, 0, false, new ArrayList<>(), new float[0]);
+        return new Result(new ArrayList<>(), 0f, 0, 0, false, new ArrayList<>(), new ArrayList<>(), new float[0]);
     }
 
     /**

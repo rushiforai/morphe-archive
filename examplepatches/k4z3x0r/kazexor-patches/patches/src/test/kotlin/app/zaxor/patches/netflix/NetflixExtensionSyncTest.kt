@@ -18,12 +18,16 @@ import app.zaxor.patches.netflix.appearance.appRefreshRatePatch
 import app.zaxor.patches.netflix.appearance.autoSelectProfilePatch
 import app.zaxor.patches.netflix.appearance.customAppNamePatch
 import app.zaxor.patches.netflix.appearance.disableHapticFeedbackPatch
+import app.zaxor.patches.netflix.appearance.doubleBackExitPatch
 import app.zaxor.patches.netflix.appearance.enableSplitScreenPatch
 import app.zaxor.patches.netflix.appearance.hiddenCategoriesPatch
 import app.zaxor.patches.netflix.appearance.skipStartupSplashPatch
 import app.zaxor.patches.netflix.appearance.unlockCatalogLanguagesPatch
 import app.zaxor.patches.netflix.appearance.watchTimeGuardPatch
+import app.zaxor.patches.netflix.appearance.watchlistNotesPatch
+import app.zaxor.patches.netflix.playback.audioChannelBalancePatch
 import app.zaxor.patches.netflix.playback.audioVolumeBoostPatch
+import app.zaxor.patches.netflix.playback.autoPauseNoisyPatch
 import app.zaxor.patches.netflix.playback.autoSkipPatch
 import app.zaxor.patches.netflix.playback.backgroundPlaybackPatch
 import app.zaxor.patches.netflix.playback.cinemaNightFilterPatch
@@ -35,6 +39,7 @@ import app.zaxor.patches.netflix.playback.defaultVideoZoomPatch
 import app.zaxor.patches.netflix.playback.disableAutoplayPatch
 import app.zaxor.patches.netflix.playback.disablePauseTimeoutPatch
 import app.zaxor.patches.netflix.playback.disablePostPlayShrinkPatch
+import app.zaxor.patches.netflix.playback.earHealthGuardPatch
 import app.zaxor.patches.netflix.playback.enablePictureInPicturePatch
 import app.zaxor.patches.netflix.playback.expandedPlaybackSpeedPatch
 import app.zaxor.patches.netflix.playback.hideContentAdvisoryPatch
@@ -42,6 +47,7 @@ import app.zaxor.patches.netflix.playback.horizontalSwipeSeekPatch
 import app.zaxor.patches.netflix.playback.keepBrightnessPatch
 import app.zaxor.patches.netflix.playback.keepScreenAwakePatch
 import app.zaxor.patches.netflix.playback.offlineDownloadTweaksPatch
+import app.zaxor.patches.netflix.playback.perDeviceAudioProfilesPatch
 import app.zaxor.patches.netflix.playback.playerABLoopPatch
 import app.zaxor.patches.netflix.playback.playerOrientationPatch
 import app.zaxor.patches.netflix.playback.playerSwipeGesturesPatch
@@ -49,8 +55,10 @@ import app.zaxor.patches.netflix.playback.playerTouchLockPatch
 import app.zaxor.patches.netflix.playback.preferredLanguagePatch
 import app.zaxor.patches.netflix.playback.removeBitrateCapPatch
 import app.zaxor.patches.netflix.playback.respectRotationLockPatch
+import app.zaxor.patches.netflix.playback.sceneBookmarksPatch
 import app.zaxor.patches.netflix.playback.skipStillWatchingPatch
 import app.zaxor.patches.netflix.playback.unlockCodecsAndHdrPatch
+import app.zaxor.patches.netflix.playback.volumeKeySeekPatch
 import app.zaxor.patches.netflix.privacy.allowScreenshotsPatch
 import app.zaxor.patches.netflix.privacy.blockPromoNotificationsPatch
 import app.zaxor.patches.netflix.privacy.blockTelemetryPatch
@@ -133,6 +141,14 @@ class NetflixExtensionSyncTest {
         playerTouchLockPatch,
         watchTimeGuardPatch,
         netflixAppLockPatch,
+        doubleBackExitPatch,
+        earHealthGuardPatch,
+        perDeviceAudioProfilesPatch,
+        autoPauseNoisyPatch,
+        volumeKeySeekPatch,
+        sceneBookmarksPatch,
+        audioChannelBalancePatch,
+        watchlistNotesPatch,
     )
 
     private fun resolveRepoRoot(): File {
@@ -145,8 +161,8 @@ class NetflixExtensionSyncTest {
     }
 
     @Test
-    fun `all 60 Netflix patches have unique names and target com_netflix_mediaclient`() {
-        assertEquals(60, allPatches.size)
+    fun `all 68 Netflix patches have unique names and target com_netflix_mediaclient`() {
+        assertEquals(68, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)
@@ -219,8 +235,16 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.PLAYER_TOUCH_LOCK,
             NetflixFeatureId.WATCH_TIME_GUARD,
             NetflixFeatureId.APP_LOCK,
+            NetflixFeatureId.DOUBLE_BACK_EXIT,
+            NetflixFeatureId.EAR_HEALTH_GUARD,
+            NetflixFeatureId.PER_DEVICE_AUDIO_PROFILES,
+            NetflixFeatureId.AUTO_PAUSE_NOISY,
+            NetflixFeatureId.VOLUME_KEY_SEEK,
+            NetflixFeatureId.SCENE_BOOKMARKS,
+            NetflixFeatureId.AUDIO_CHANNEL_BALANCE,
+            NetflixFeatureId.WATCHLIST_NOTES,
         )
-        assertEquals(59, kotlinIds.size)
+        assertEquals(67, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java")
@@ -243,8 +267,16 @@ class NetflixExtensionSyncTest {
             "NetflixRotationLock.java",
             "NetflixPlayerGestures.java",
             "NetflixAudioDsp.java",
+            "NetflixDeviceAudioProfile.java",
+            "NetflixSceneBookmarks.java",
+            "NetflixWatchlistNotes.java",
             "NetflixProxyRouter.java",
             "NetflixAppLock.java",
+            "NetflixDoubleBackExit.java",
+            "NetflixEarHealthGuard.java",
+            "NetflixDeviceAudioProfile.java",
+            "NetflixNoisyGuard.java",
+            "NetflixVolumeKeySeek.java",
             "NetflixPlayerToolbox.java",
             "NetflixLifecycleController.java",
             "NetflixRuntime.java",
@@ -360,6 +392,15 @@ class NetflixExtensionSyncTest {
             "getFilteredNetworkInterfaces",
             "getWifiScanResults",
             "getAllCellInfo",
+            "shouldBlockBackExit",
+            "onPlayerDispatchKeyEvent",
+            "shouldConsumeBackExit",
+            "registerBrowseActivityClass",
+            "pausePlaybackForNoisyOutput",
+            "applyLivePlaybackSpeed",
+            "startSleepAtEndOfEpisode",
+            "consumeEndOfEpisodeSleepTimer",
+            "extendSleepTimer",
         ).forEach { methodName ->
             assertTrue(runtimeText.contains(methodName), "NetflixRuntime missing $methodName")
         }

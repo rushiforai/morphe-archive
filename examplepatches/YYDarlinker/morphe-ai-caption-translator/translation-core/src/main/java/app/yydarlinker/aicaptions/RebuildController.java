@@ -396,6 +396,12 @@ public final class RebuildController {
         return current(s) && !s.sourceOnly;
     }
 
+    /** Independent of page visibility, fallback text and ordinary gaps in the source. */
+    public static boolean ownsCaptionDisplay() {
+        Session s = active;
+        return current(s) && s.visible && !s.terminal;
+    }
+
     public static void activity(Context ignored) {
         tick();
     }
@@ -420,7 +426,7 @@ public final class RebuildController {
         if (previous != null) {
             clear(epoch);
             previous.cancel();
-            TranslationRuntime.suppressNative(false);
+            TranslationRuntime.sessionDisplayChanged();
         }
         if (changed) CLOCK.reset(SystemClock.elapsedRealtime());
     }
@@ -472,7 +478,7 @@ public final class RebuildController {
         // A stopped session must not donate a media snapshot to the next same-video session.
         CLOCK.reset(SystemClock.elapsedRealtime());
         if (s != null) s.cancel();
-        TranslationRuntime.suppressNative(false);
+        TranslationRuntime.sessionDisplayChanged();
     }
 
     private static void clear(long epoch) {
@@ -525,21 +531,21 @@ public final class RebuildController {
         if (TranslationRuntime.settings(c).enabled) activate(c, url, original, show);
     }
 
-    public static void activate(Context c, String url, boolean original, boolean show) {
-        if (c == null || !CaptionUrls.isTimedText(url)) return;
+    public static boolean activate(Context c, String url, boolean original, boolean show) {
+        if (c == null || !CaptionUrls.isTimedText(url)) return false;
         TranslationSettings cfg = TranslationRuntime.settings(c);
-        if (!cfg.enabled) return;
+        if (!cfg.enabled) return false;
         String owner = CaptionUrls.videoId(url);
         if (owner.isEmpty()) owner = video;
-        if (owner.isEmpty() || !video.isEmpty() && !owner.equals(video)) return;
+        if (owner.isEmpty() || !video.isEmpty() && !owner.equals(video)) return false;
         TargetLanguage language =
                 original
                         ? TargetLanguage.fromCode(TranslationRuntime.target())
                         : TargetLanguage.fromUrl(url);
         String target = language == null ? "" : language.code;
-        if (target.isEmpty()) return;
+        if (target.isEmpty()) return false;
         CaptionLanguageContext languageContext = CaptionLanguageContext.observe(url, target);
-        if (!original && languageContext.targetCode.equals("UNKNOWN")) return;
+        if (!original && languageContext.targetCode.equals("UNKNOWN")) return false;
         // Track identity is the cache identity, not an expiring signature.
         String key =
                 TranslationRuntime.sourceKey(CaptionUrls.sourceCaptionUrl(url))
@@ -569,7 +575,7 @@ public final class RebuildController {
         Session s, previous = null;
         long epoch;
         synchronized (RebuildController.class) {
-            if (!video.isEmpty() && !video.equals(owner)) return;
+            if (!video.isEmpty() && !video.equals(owner)) return false;
             Session prev = active;
             if (current(prev)
                     && prev.identity.equals(key)
@@ -587,7 +593,7 @@ public final class RebuildController {
         if (previous != null) previous.retire();
         long initialPosition = position(s);
         synchronized (s) {
-            if (!current(s)) return;
+            if (!current(s)) return false;
             s.url = url;
             s.visible |= show;
             if (s.source == null && s.sourceFailures > 0) {
@@ -646,9 +652,10 @@ public final class RebuildController {
                         + (original
                                 ? "source_passthrough"
                                 : "single_pass_events;source_owned_time;no_legacy_core"));
-        TranslationRuntime.suppressNative(true);
+        TranslationRuntime.sessionDisplayChanged();
         kick(s);
         scheduleTick();
+        return true;
     }
 
     public static void time(long ms) {
@@ -876,7 +883,6 @@ public final class RebuildController {
 
     private static void kick(Session s) {
         if (!current(s)) return;
-        TranslationRuntime.suppressNative(false);
         boolean load = false;
         synchronized (s) {
             if (!current(s)) return;
@@ -1000,6 +1006,7 @@ public final class RebuildController {
             }
             TranslationRuntime.mark(
                     s.context, "REBUILD_SOURCE_ERROR", f.category + ";attempt=" + failureCount);
+            if (!f.retryable) TranslationRuntime.sessionDisplayChanged();
             render(s);
         }
     }
@@ -1551,7 +1558,9 @@ public final class RebuildController {
         boolean fatal = failure != null && failure.configuration;
         boolean filtered = failure != null && "content_filter".equals(code);
         if (fatal) {
+            boolean newlyTerminal = !s.terminal;
             s.terminal = true;
+            if (newlyTerminal) TranslationRuntime.sessionDisplayChanged();
             s.status = String.format(Locale.ROOT,
                     TranslationRuntime.message(s.context, "api_config_error"), code);
         }

@@ -47,7 +47,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -73,6 +75,7 @@ internal class MessengerRunState {
     var titleBarButtonsHooked = false
     var externalMediaLauncherHooked = false
     var localReadAndBadgeHooked = false
+    var inboxRefreshHooked = false
     var previewDialogHooked = false
     val markedFeatures = LinkedHashSet<String>()
     val appliedDefaults = LinkedHashSet<String>()
@@ -177,6 +180,50 @@ internal fun Instruction.invokeRegisters(): List<Int> = when (this) {
     is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
     is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
     else -> emptyList()
+}
+
+internal fun Instruction.writesRegister(target: Int): Boolean {
+    val regA = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return (opcode.setsRegister() && regA == target) ||
+        (opcode.setsWideRegister() && (regA == target || regA + 1 == target))
+}
+
+internal fun Instruction.referencesAnyRegister(targets: Set<Int>): Boolean {
+    if (this is FiveRegisterInstruction || this is RegisterRangeInstruction) {
+        if (invokeRegisters().any { it in targets }) return true
+    }
+    return when (this) {
+        is ThreeRegisterInstruction -> registerA in targets || registerB in targets || registerC in targets
+        is TwoRegisterInstruction -> registerA in targets || registerB in targets
+        is OneRegisterInstruction -> registerA in targets
+        else -> false
+    }
+}
+
+internal fun List<Instruction>.hasBackwardJumpFromTail(tailStart: Int, boundaryInclusive: Int): Boolean {
+    if (tailStart >= size) return false
+    val addresses = IntArray(size + 1)
+    for (i in indices) addresses[i + 1] = addresses[i] + this[i].codeUnits
+    val indexAt = HashMap<Int, Int>(size * 2)
+    for (i in indices) indexAt[addresses[i]] = i
+    for (i in tailStart until size) {
+        val ins = this[i]
+        if (ins !is OffsetInstruction || ins.opcode == Opcode.FILL_ARRAY_DATA) continue
+        val landing = indexAt[addresses[i] + ins.codeOffset] ?: continue
+        if (ins.opcode == Opcode.PACKED_SWITCH || ins.opcode == Opcode.SPARSE_SWITCH) {
+            val payload = this.getOrNull(landing) as? SwitchPayload ?: continue
+            if (payload.switchElements.any { el ->
+                    val targetIdx = indexAt[addresses[i] + el.offset]
+                    targetIdx != null && targetIdx in 0..boundaryInclusive
+                }
+            ) {
+                return true
+            }
+        } else if (landing in 0..boundaryInclusive) {
+            return true
+        }
+    }
+    return false
 }
 
 internal fun MutableMethod.indexAfterSuperCall(methodName: String): Int {
@@ -1001,10 +1048,28 @@ internal fun ensureMsysChatViewCreatedHooked(): Boolean {
     }
     val (clsType, methodId) = target ?: return false
     val m = mutableClassDefBy(clsType).methods.first { it.hookId() == methodId }
-    m.addInstruction(
-        0,
-        "invoke-static/range {p0 .. p1}, $INBOX_CHAT_CLASS->onMsysChatViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
-    )
+    val p0 = m.parameterRegister(0)
+    val p1 = m.parameterRegister(1)
+    val code = m.implementation!!.instructions.toList()
+    val paramsWritten = code.any { ins ->
+        ins.writesRegister(p0) || ins.writesRegister(p1)
+    }
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
+    if (!paramsWritten && returns.isNotEmpty() && p1 == p0 + 1) {
+        // Hook at return-void so super.onViewCreated and fragment.threadKey are already initialized
+        for (retIdx in returns.sortedDescending()) {
+            m.replaceInstruction(
+                retIdx,
+                "invoke-static/range {v$p0 .. v$p1}, $INBOX_CHAT_CLASS->onMsysChatViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
+            )
+            m.addInstruction(retIdx + 1, "return-void")
+        }
+    } else {
+        m.addInstruction(
+            0,
+            "invoke-static/range {p0 .. p1}, $INBOX_CHAT_CLASS->onMsysChatViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
+        )
+    }
     state.msysChatViewCreatedHooked = true
     return true
 }
@@ -1140,7 +1205,11 @@ internal fun ensureChatLongPressMenuHooked(): Boolean {
 internal fun ensureCallAudioPipelineHooked(): Boolean {
     val state = messengerRunState()
     if (state.callAudioPipelineHooked) return true
-    var hooked = 0
+    var holderOk = false
+    var startOk = false
+    var stopOk = false
+    var farOk = false
+    var nearOk = false
 
     // 1) OverlayConfigManagerHolder.<init>(ArrayList)V -> appendJavaAudioOverlayLayer(ArrayList)V
     val holderCls = mutableClassDefByOrNull("Lcom/facebook/rsys/overlayconfigmanager/OverlayConfigManagerHolder;")
@@ -1155,7 +1224,7 @@ internal fun ensureCallAudioPipelineHooked(): Boolean {
             afterSuper,
             "invoke-static/range {p1 .. p1}, $SYSTEM_CALLS_CLASS->appendJavaAudioOverlayLayer(Ljava/util/ArrayList;)V",
         )
-        hooked++
+        holderOk = true
     }
 
     // 2) WebRtcAudioTrack.startPlayout()Z & stopPlayout()Z
@@ -1176,7 +1245,7 @@ internal fun ensureCallAudioPipelineHooked(): Boolean {
                 """.trimIndent(),
                 ExternalLabel("zaxor_skip_playout_start", startPlayout.getInstruction(retIdx)),
             )
-            hooked++
+            startOk = true
         }
     }
     val stopPlayout = trackCls?.methods?.firstOrNull {
@@ -1184,7 +1253,7 @@ internal fun ensureCallAudioPipelineHooked(): Boolean {
     }
     if (stopPlayout != null) {
         stopPlayout.addInstruction(0, "invoke-static {}, $SYSTEM_CALLS_CLASS->onCallPlayoutStopped()V")
-        hooked++
+        stopOk = true
     }
 
     // 3) Far-end PCM (WebRtcAudioTrack thread calling nativeGetPlayoutData + AudioTrack.write(ByteBuffer, I, I)I)
@@ -1241,13 +1310,13 @@ internal fun ensureCallAudioPipelineHooked(): Boolean {
                         idx,
                         "invoke-static {v$bufReg, v$sizeReg}, $SYSTEM_CALLS_CLASS->onFarEndPcm(Ljava/nio/ByteBuffer;I)V",
                     )
-                    hooked++
+                    farOk = true
                 } else if (sizeReg == bufReg + 1) {
                     m.addInstruction(
                         idx,
                         "invoke-static/range {v$bufReg .. v$sizeReg}, $SYSTEM_CALLS_CLASS->onFarEndPcm(Ljava/nio/ByteBuffer;I)V",
                     )
-                    hooked++
+                    farOk = true
                 }
             }
         }
@@ -1272,18 +1341,18 @@ internal fun ensureCallAudioPipelineHooked(): Boolean {
                     idx + 2,
                     "invoke-static {v$bufReg, v$bytesReg}, $SYSTEM_CALLS_CLASS->onNearEndPcm(Ljava/nio/ByteBuffer;I)V",
                 )
-                hooked++
+                nearOk = true
             } else if (bytesReg == bufReg + 1) {
                 m.addInstruction(
                     idx + 2,
                     "invoke-static/range {v$bufReg .. v$bytesReg}, $SYSTEM_CALLS_CLASS->onNearEndPcm(Ljava/nio/ByteBuffer;I)V",
                 )
-                hooked++
+                nearOk = true
             }
         }
     }
 
-    if (hooked >= 4) {
+    if (holderOk && startOk && stopOk && farOk && nearOk) {
         state.callAudioPipelineHooked = true
         return true
     }
@@ -1546,7 +1615,8 @@ internal fun ensureExternalMediaLauncherHooked(): Boolean {
 internal fun ensureLocalReadAndBadgeHooked(): Boolean {
     val state = messengerRunState()
     if (state.localReadAndBadgeHooked) return true
-    var hooked = 0
+    var unreadHooked = false
+    var markHooked = false
 
     // 1) Unread predicate: static (ThreadSummary)Z called by UnreadCountSnippetImpl
     var unreadPredRef: MethodReference? = null
@@ -1581,21 +1651,118 @@ internal fun ensureLocalReadAndBadgeHooked(): Boolean {
         if (m != null) {
             val sumReg = m.parameterRegister(0)
             val code = m.implementation!!.instructions.toList()
-            for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN }.sortedDescending()) {
-                val retReg = (code[retIdx] as OneRegisterInstruction).registerA
-                if (retReg < 16 && sumReg < 16 && retReg != sumReg) {
-                    m.replaceInstruction(
-                        retIdx,
-                        "invoke-static {v$retReg, v$sumReg}, $PRIVACY_SAFETY_CLASS->overrideThreadUnread(ZLjava/lang/Object;)Z",
-                    )
-                    m.addInstructions(
-                        retIdx + 1,
+            val tkField = code.asSequence()
+                .filter { it.opcode == Opcode.IGET_OBJECT }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .firstOrNull { it.definingClass == THREAD_SUMMARY_TYPE && it.type == THREAD_KEY_TYPE }
+                ?: classDefByOrNull(THREAD_SUMMARY_TYPE)?.instanceFields?.firstOrNull { it.type == THREAD_KEY_TYPE }
+
+            // Structurally capture exact newest-message long fields (A0A, A0M, A0D) before Math.max(JJ)J
+            val maxCallIdx = code.indexOfFirst { ins ->
+                ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.toString() ==
+                    "Ljava/lang/Math;->max(JJ)J"
+            }
+            if (maxCallIdx >= 3) {
+                val tsFieldNames = (0 until maxCallIdx).asSequence()
+                    .filter { code[it].opcode == Opcode.IGET_WIDE }
+                    .mapNotNull { (code[it] as? ReferenceInstruction)?.reference as? FieldReference }
+                    .filter { it.definingClass == THREAD_SUMMARY_TYPE && it.type == "J" }
+                    .map { it.name }
+                    .toList()
+                if (tsFieldNames.size >= 3) {
+                    val last3 = tsFieldNames.takeLast(3)
+                    val onCreate = ensureMessengerLifecycleHooked()
+                    if (onCreate.localRegisterCount() >= 1) {
+                        onCreate.addInstructions(
+                            0,
+                            """
+                                const-string v0, "${last3[0]}|${last3[1]}|${last3[2]}"
+                                invoke-static {v0}, $PRIVACY_SAFETY_CLASS->setSummaryTimestampFields(Ljava/lang/String;)V
+                            """.trimIndent(),
+                        )
+                    }
+                }
+            }
+
+            val sumWritten = code.any { it.writesRegister(sumReg) }
+            val lastCmpIdx = code.indexOfLast { it.opcode == Opcode.CMP_LONG }
+            val nextOp = code.getOrNull(lastCmpIdx + 1)?.opcode
+            val cmpIns = code.getOrNull(lastCmpIdx) as? ThreeRegisterInstruction
+            val clobberedPair = cmpIns?.let { setOf(it.registerB, it.registerB + 1) }.orEmpty()
+            val canHookDirectCmp = !sumWritten &&
+                lastCmpIdx >= 0 &&
+                nextOp == Opcode.IF_GEZ &&
+                cmpIns != null &&
+                tkField != null &&
+                sumReg < 16 &&
+                cmpIns.registerA < 16 &&
+                cmpIns.registerB < 16 &&
+                (cmpIns.registerC + 1) < 16 &&
+                cmpIns.registerB != sumReg &&
+                (cmpIns.registerB + 1) != sumReg &&
+                cmpIns.registerB != cmpIns.registerA &&
+                (cmpIns.registerB + 1) != cmpIns.registerA &&
+                cmpIns.registerB != cmpIns.registerC &&
+                cmpIns.registerB != (cmpIns.registerC + 1) &&
+                !code.hasBackwardJumpFromTail(lastCmpIdx + 1, lastCmpIdx) &&
+                code.drop(lastCmpIdx + 1).none { ins -> ins.referencesAnyRegister(clobberedPair) }
+
+            if (canHookDirectCmp) {
+                val vA = cmpIns.registerA
+                val vB = cmpIns.registerB
+                val vC = cmpIns.registerC
+                val edits = mutableListOf<Triple<Int, Boolean, String>>()
+                edits.add(
+                    Triple(
+                        lastCmpIdx + 1,
+                        false,
                         """
-                            move-result v$retReg
-                            return v$retReg
+                            iget-object v$vB, v$sumReg, ${tkField.definingClass}->${tkField.name}:$THREAD_KEY_TYPE
+                            invoke-static {v$vB, v$sumReg, v$vC, v${vC + 1}, v$vA}, $PRIVACY_SAFETY_CLASS->evaluateLocalReadComparison(Ljava/lang/Object;Ljava/lang/Object;JI)I
+                            move-result v$vA
                         """.trimIndent(),
-                    )
-                    hooked++
+                    ),
+                )
+                // Also wrap any early community/special-folder return before lastCmpIdx
+                for (retIdx in code.indices.filter { it < lastCmpIdx && code[it].opcode == Opcode.RETURN }) {
+                    val retReg = (code[retIdx] as OneRegisterInstruction).registerA
+                    if (retReg < 16 && retReg != sumReg) {
+                        edits.add(
+                            Triple(
+                                retIdx,
+                                true,
+                                "invoke-static {v$retReg, v$sumReg}, $PRIVACY_SAFETY_CLASS->overrideCommunityThreadUnread(ZLjava/lang/Object;)Z\nmove-result v$retReg\nreturn v$retReg",
+                            ),
+                        )
+                    }
+                }
+                for ((idx, isReplace, smali) in edits.sortedByDescending { it.first }) {
+                    if (isReplace) {
+                        val lines = smali.lines()
+                        m.replaceInstruction(idx, lines.first())
+                        m.addInstructions(idx + 1, lines.drop(1).joinToString("\n"))
+                    } else {
+                        m.addInstructions(idx, smali)
+                    }
+                }
+                unreadHooked = true
+            } else if (!sumWritten) {
+                for (retIdx in code.indices.filter { code[it].opcode == Opcode.RETURN }.sortedDescending()) {
+                    val retReg = (code[retIdx] as OneRegisterInstruction).registerA
+                    if (retReg < 16 && sumReg < 16 && retReg != sumReg) {
+                        m.replaceInstruction(
+                            retIdx,
+                            "invoke-static {v$retReg, v$sumReg}, $PRIVACY_SAFETY_CLASS->overrideThreadUnread(ZLjava/lang/Object;)Z",
+                        )
+                        m.addInstructions(
+                            retIdx + 1,
+                            """
+                                move-result v$retReg
+                                return v$retReg
+                            """.trimIndent(),
+                        )
+                        unreadHooked = true
+                    }
                 }
             }
         }
@@ -1741,7 +1908,7 @@ internal fun ensureLocalReadAndBadgeHooked(): Boolean {
 
             for ((idx, smali) in replacements.sortedByDescending { it.first }) {
                 m.replaceInstruction(idx, smali)
-                hooked++
+                markHooked = true
             }
         }
     }
@@ -1764,20 +1931,159 @@ internal fun ensureLocalReadAndBadgeHooked(): Boolean {
     var badgeHooked = false
     badgeTarget?.let { (clsType, methodId) ->
         val m = mutableClassDefBy(clsType).methods.first { it.hookId() == methodId }
+        val firstReg = m.parameterRegister(0)
         val totalReg = m.parameterRegister(4)
-        m.addInstructions(
-            0,
-            """
-                invoke-static/range {v$totalReg .. v$totalReg}, $PRIVACY_SAFETY_CLASS->adjustUnreadBadgeCount(I)I
-                move-result v$totalReg
-            """.trimIndent(),
-        )
+        val lastReg = m.parameterRegister(7)
+        if (lastReg - firstReg == 7) {
+            m.addInstructions(
+                0,
+                """
+                    invoke-static/range {v$firstReg .. v$lastReg}, $PRIVACY_SAFETY_CLASS->onUnreadBadgeUpdate(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;IIIII)I
+                    move-result v$totalReg
+                """.trimIndent(),
+            )
+        } else {
+            m.addInstructions(
+                0,
+                """
+                    invoke-static/range {v$totalReg .. v$totalReg}, $PRIVACY_SAFETY_CLASS->adjustUnreadBadgeCount(I)I
+                    move-result v$totalReg
+                """.trimIndent(),
+            )
+        }
         badgeHooked = true
-        hooked++
     }
 
-    if (hooked > 0 && badgeHooked) {
+    // 4) Live inbox refresh capture (MSYS ThreadListItemSupplierImplementation + ModularSync + InboxLoaderCoordinator)
+    ensureInboxRefreshHooked()
+
+    if (unreadHooked && markHooked && badgeHooked) {
         state.localReadAndBadgeHooked = true
+        return true
+    }
+    return false
+}
+
+/**
+ * Captures live MSYS & ModularSync inbox item suppliers and InboxLoaderCoordinator callbacks so
+ * local read transitions immediately redraw visible inbox rows via DiffUtil.
+ */
+internal fun ensureInboxRefreshHooked(): Boolean {
+    val state = messengerRunState()
+    if (state.inboxRefreshHooked) return true
+    var hookedCount = 0
+
+    // 1) MSYS ThreadListItemSupplierImplementation: capture live instances & register static subscribe/refresh method
+    val msysSupplierType = "Lcom/facebook/messaging/msys/threadlist/plugins/core/itemsupplier/ThreadListItemSupplierImplementation;"
+    classDefByOrNull(msysSupplierType)?.let { cls ->
+        val mutCls = mutableClassDefBy(cls)
+        val getItems = mutCls.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.isEmpty() &&
+                it.returnType == IMMUTABLE_LIST &&
+                it.implementation != null &&
+                "ThreadListItemSupplierImplementation.getInboxItems" in it.stringConstants()
+        }
+        if (getItems != null) {
+            val thisReg = getItems.parameterRegister(0)
+            getItems.addInstruction(
+                0,
+                "invoke-static/range {v$thisReg .. v$thisReg}, $PRIVACY_SAFETY_CLASS->registerInboxSupplier(Ljava/lang/Object;)V",
+            )
+            hookedCount++
+        }
+
+        val subscribeMethod3 = mutCls.methods.firstOrNull {
+            AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.returnType == "V" &&
+                it.parameterTypes.map { p -> p.toString() } ==
+                listOf(msysSupplierType, "Lkotlin/jvm/functions/Function0;", "Z")
+        }
+        val subscribeMethod2 = if (subscribeMethod3 == null) {
+            mutCls.methods.firstOrNull {
+                AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.map { p -> p.toString() } == listOf(msysSupplierType, "Z")
+            }
+        } else null
+        val subMethod = subscribeMethod3 ?: subscribeMethod2
+        val arity = if (subscribeMethod3 != null) 3 else 2
+        if (subMethod != null) {
+            val onCreate = ensureMessengerLifecycleHooked()
+            if (onCreate.localRegisterCount() >= 1) {
+                val javaCls = msysSupplierType.removePrefix("L").removeSuffix(";").replace('/', '.')
+                onCreate.addInstructions(
+                    0,
+                    """
+                        const-string v0, "$javaCls|${subMethod.name}|$arity"
+                        invoke-static {v0}, $PRIVACY_SAFETY_CLASS->setInboxRefreshMethodName(Ljava/lang/String;)V
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+
+    // 2) ModularSyncThreadListItemSupplierImplementation: capture live supplier instances
+    val modularSupplierType = "Lcom/facebook/messaging/modularsync/plugins/inbox/itemsupplier/ModularSyncThreadListItemSupplierImplementation;"
+    classDefByOrNull(modularSupplierType)?.let { cls ->
+        val mutCls = mutableClassDefBy(cls)
+        val getItems = mutCls.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.isEmpty() &&
+                it.returnType == IMMUTABLE_LIST &&
+                it.implementation != null
+        }
+        if (getItems != null) {
+            val thisReg = getItems.parameterRegister(0)
+            getItems.addInstruction(
+                0,
+                "invoke-static/range {v$thisReg .. v$thisReg}, $PRIVACY_SAFETY_CLASS->registerInboxSupplier(Ljava/lang/Object;)V",
+            )
+            hookedCount++
+        }
+    }
+
+    // 3) InboxLoaderCoordinator.onItemsChanged callback (LX/28X;.A00)
+    var coordTarget: Pair<String, String>? = null
+    classDefForEach { cls ->
+        if (coordTarget != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
+            if (m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+                "InboxLoaderCoordinator.onItemsChanged (finderKey=" in m.stringConstants()
+            ) {
+                coordTarget = cls.type to m.hookId()
+                break
+            }
+        }
+    }
+    coordTarget?.let { (clsType, methodId) ->
+        val m = mutableClassDefBy(clsType).methods.first { it.hookId() == methodId }
+        val p0 = m.parameterRegister(0)
+        val p1 = m.parameterRegister(1)
+        if (p1 == p0 + 1) {
+            m.addInstruction(
+                0,
+                "invoke-static/range {v$p0 .. v$p1}, $PRIVACY_SAFETY_CLASS->registerInboxCoordinator(Ljava/lang/Object;Ljava/lang/String;)V",
+            )
+            val onCreate = ensureMessengerLifecycleHooked()
+            if (onCreate.localRegisterCount() >= 1) {
+                val javaCls = clsType.removePrefix("L").removeSuffix(";").replace('/', '.')
+                onCreate.addInstructions(
+                    0,
+                    """
+                        const-string v0, "$javaCls|${m.name}"
+                        invoke-static {v0}, $PRIVACY_SAFETY_CLASS->setInboxCoordinatorNotifyMethodName(Ljava/lang/String;)V
+                    """.trimIndent(),
+                )
+            }
+            hookedCount++
+        }
+    }
+
+    if (hookedCount > 0) {
+        state.inboxRefreshHooked = true
         return true
     }
     return false

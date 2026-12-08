@@ -16,6 +16,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -70,10 +71,22 @@ public final class SpotifySheet extends Dialog {
     }
 
     /** Adds custom content between the message and the buttons. */
-    SpotifySheet view(View view) {
+    public SpotifySheet view(View view) {
         LinearLayout.LayoutParams params = wide();
         params.topMargin = SpotifyStyle.dp(getContext(), 16);
         content.addView(view, content.indexOfChild(buttons), params);
+        return this;
+    }
+
+    /** As {@link #view}, but it scrolls once the sheet would be taller than the screen, and the buttons stay in reach. */
+    public SpotifySheet scrolling(View view) {
+        ScrollView scroll = new ScrollView(getContext());
+        scroll.addView(view);
+        view(scroll);
+        // With a weight and no height of its own, it wraps its rows while they fit and shrinks when they don't.
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) scroll.getLayoutParams();
+        params.height = 0;
+        params.weight = 1;
         return this;
     }
 

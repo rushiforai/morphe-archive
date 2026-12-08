@@ -93,6 +93,7 @@ public final class CaptionPlayer {
         cancelProbe();
         stopWaitingForShorts();
         state = next;
+        NativeCaptionBridge.setOverlayOwnsDraw(false);
         surfaceDirty = true;
         if (AiCaptionHook.enabled()) CaptionOverlay.denyDisplay(epoch);
     }
@@ -201,6 +202,7 @@ public final class CaptionPlayer {
     private static void moveTo(int next) {
         if (state == next) return;
         state = next;
+        NativeCaptionBridge.syncDrawOwnership();
         cancelProbe();
         if (next == REGULAR) {
             CaptionOverlay.requestPlayerRender();
@@ -263,6 +265,10 @@ public final class CaptionPlayer {
     }
 
     public static void reconcileCurrentPlayerType() {
+        if (!ownerValid()) {
+            moveTo(CLOSED);
+            return;
+        }
         String type = Official.playerType();
         if (!type.isEmpty() && !"NONE".equals(type) && !playerType.equals(type)) onNotification(type);
     }

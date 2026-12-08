@@ -471,6 +471,44 @@ val expressiveMediaPagesPatch = patch(
         }
 
         patchCollectionAppBarIcon(MyCollectionAppBarIconFingerprint.matchSingle().method)
+        patchCollectionToolbarActions(MyCollectionToolbarActionsFingerprint.matchSingle().method)
+
+        // Strip random outlines from profile & initials avatars and upgrade Recent Activity artwork corners.
+        stripCollectionBorderCalls(AvatarProfileIconFingerprint.matchSingle().method, "AvatarProfileIcon")
+        stripCollectionBorderCalls(WaveAvatarAbbreviationFingerprint.matchSingle().method, "AbbreviationInTheCircle")
+        patchRecentActivityArtworkRadius(RecentActivityAlbumArtworkFingerprint.matchSingle().method, "RecentActivityAlbumArtwork")
+        patchRecentActivityArtworkRadius(RecentActivityMixArtworkFingerprint.matchSingle().method, "RecentActivityMixArtwork")
+        patchRecentActivityArtworkRadius(RecentActivityPlaylistArtworkFingerprint.matchSingle().method, "RecentActivityPlaylistArtwork")
+        patchRecentActivityArtworkRadius(RecentActivityTrackArtworkFingerprint.matchSingle().method, "RecentActivityTrackArtwork")
+
+        // Compose SaveForLater, Purchases, and Activity Inbox screen styling.
+        patchComposeTopBarBackIconButton(SaveForLaterBackButtonFingerprint.matchSingle().method)
+        patchSaveForLaterFilterChip(SaveForLaterFilterChipFingerprint.matchSingle().method)
+        patchHardcoded4dpCornerTo14dp(SaveForLaterItemArtworkFingerprint.matchSingle().method)
+        patchExpressiveComposeListRow(
+            SaveForLaterItemRowFingerprint.matchSingle().method,
+            isPurchaseRow = false,
+            isActivityRow = false,
+        )
+        patchComposeLoadingSpinnerColor(SaveForLaterLoadingFingerprint.matchSingle().method)
+
+        patchComposeTopBarBackIconButton(PurchasesBackButtonFingerprint.matchSingle().method)
+        patchExpressiveComposeListRow(
+            PurchasesRowFingerprint.matchSingle().method,
+            isPurchaseRow = true,
+            isActivityRow = false,
+        )
+        patchMarketPagingTabsStyle(PurchasesTabsFingerprint.matchSingle().method)
+        patchComposeLoadingSpinnerColor(PurchasesLoadingFingerprint.matchSingle().method)
+
+        patchHardcoded4dpCornerTo14dp(ActivityArtworkFingerprint.matchSingle().method)
+        patchExpressiveComposeListRow(
+            ActivityRowFingerprint.matchSingle().method,
+            isPurchaseRow = false,
+            isActivityRow = true,
+        )
+        patchComposeLoadingSpinnerColor(ActivityLoadingFingerprint.matchSingle().method)
+        patchMarketPagingTabsStyle(ActivityTabsContentFingerprint.matchSingle().method)
     }
 }
 
@@ -981,7 +1019,8 @@ private fun patchCollectionAppBarIcon(method: MutableMethod) {
             const/high16 v9, 0x42200000
             invoke-static { v8, v9 }, Landroidx/compose/foundation/layout/SizeKt;->size-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
             move-result-object v8
-            invoke-static {}, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->getCircleShape()Landroidx/compose/foundation/shape/RoundedCornerShape;
+            const/high16 v11, 0x41600000
+            invoke-static { v11 }, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-0680j_4(F)Landroidx/compose/foundation/shape/RoundedCornerShape;
             move-result-object v11
             invoke-static { v8, v11 }, Landroidx/compose/ui/draw/ClipKt;->clip(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
             move-result-object v8
@@ -991,6 +1030,481 @@ private fun patchCollectionAppBarIcon(method: MutableMethod) {
             move-result-object v8
             move-object/from16 v$modReg, v8
             :mt_skip_wrap_appbar_icon
+            nop
+        """,
+    )
+}
+
+/**
+ * Aligns {@code ProfileButton} inside {@code MyCollectionToolbarActions} with the 40dp {@code AppBarIcon}
+ * squircles (8dp inter-item spacing and 16dp right margin flush with the Bento grid).
+ */
+private fun patchCollectionToolbarActions(method: MutableMethod) {
+    val (cloned, _) = method.addFreeRegisters(1)
+    val regCount = cloned.implementation!!.registerCount
+    val s0 = regCount - 1
+    if (s0 > 255) {
+        throw PatchException("Register overflow in patchCollectionToolbarActions: s0=$s0")
+    }
+
+    val insns = cloned.instructions.toList()
+    val padIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Landroidx/compose/foundation/layout/PaddingKt;" &&
+                    it.name == "padding-qDBjuR0\$default"
+            } == true
+    }
+    if (padIdx < 0) {
+        throw PatchException("Missing PaddingKt.padding-qDBjuR0\$default in ${cloned.definingClass}.${cloned.name}")
+    }
+    val padRange = insns[padIdx] as RegisterRangeInstruction
+    if (padRange.registerCount < 7) {
+        throw PatchException("Unexpected padding-qDBjuR0\$default registerCount=${padRange.registerCount}")
+    }
+    val startReg = padRange.startRegister + 1
+    val endReg = padRange.startRegister + 3
+
+    val profileIdx = (padIdx + 1 until insns.size).firstOrNull { idx ->
+        insns[idx].opcode == Opcode.INVOKE_STATIC_RANGE &&
+            ((insns[idx] as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                ref.parameterTypes.size == 9 &&
+                    ref.parameterTypes[2].toString() == "Landroidx/compose/ui/Modifier;" &&
+                    ref.parameterTypes[3].toString() == "F" &&
+                    ref.parameterTypes[8].toString() == "I"
+            } == true
+    } ?: throw PatchException("Missing ProfileIcon call after padding in ${cloned.definingClass}.${cloned.name}")
+    val profileRange = insns[profileIdx] as RegisterRangeInstruction
+    if (profileRange.registerCount < 9) {
+        throw PatchException("Unexpected ProfileIcon registerCount=${profileRange.registerCount}")
+    }
+    val sizeReg = profileRange.startRegister + 3
+    val defaultMaskReg = profileRange.startRegister + 8
+
+    // Apply in descending instruction-index order so padIdx remains valid.
+    cloned.addInstructionsWithLabels(
+        profileIdx,
+        """
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isExpressiveCollectionEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_toolbar_profile_size
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isMaterialYouEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_toolbar_profile_size
+            const/high16 v$sizeReg, 0x42200000
+            and-int/lit8 v$defaultMaskReg, v$defaultMaskReg, -0x9
+            :mt_skip_toolbar_profile_size
+            nop
+        """,
+    )
+
+    cloned.addInstructionsWithLabels(
+        padIdx,
+        """
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isExpressiveCollectionEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_toolbar_profile_pad
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isMaterialYouEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_toolbar_profile_pad
+            const/high16 v$startReg, 0x40800000
+            const/high16 v$endReg, 0x41400000
+            :mt_skip_toolbar_profile_pad
+            nop
+        """,
+    )
+}
+
+/**
+ * Strips {@code BorderKt.border-xT4_qwU} calls by delegating to
+ * {@link ExpressiveCollectionBridge#stripBorder} so avatars remain outline-free.
+ */
+private fun stripCollectionBorderCalls(method: MutableMethod, callerName: String) {
+    val indices = method.instructions.withIndex()
+        .filter { (_, insn) ->
+            insn.opcode == Opcode.INVOKE_STATIC &&
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == "Landroidx/compose/foundation/BorderKt;" &&
+                        it.name == "border-xT4_qwU"
+                } == true
+        }
+        .map { it.index }
+    if (indices.isEmpty()) {
+        throw PatchException("Could not find BorderKt.border-xT4_qwU in $callerName")
+    }
+    for (idx in indices.sortedDescending()) {
+        val insn = method.getInstruction(idx) as FiveRegisterInstruction
+        val move = method.getInstruction(idx + 1)
+        if (move.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Expected move-result-object after border in $callerName")
+        }
+        val outReg = (move as OneRegisterInstruction).registerA
+        if (outReg > 255) {
+            throw PatchException("Register out of range in $callerName: v$outReg")
+        }
+        method.replaceInstruction(
+            idx,
+            "invoke-static { v${insn.registerC}, v${insn.registerD}, v${insn.registerE}, v${insn.registerF}, v${insn.registerG} }, " +
+                "$EXPRESSIVE_COLLECTION_BRIDGE_CLASS->stripBorder(Ljava/lang/Object;FJLjava/lang/Object;)Ljava/lang/Object;",
+        )
+        method.addInstructions(idx + 2, "check-cast v$outReg, Landroidx/compose/ui/Modifier;")
+    }
+}
+
+/**
+ * Upgrades Recent Activity grid artwork corners to M3 Expressive rounded radii via
+ * {@link ExpressiveCollectionBridge#getRecentActivityArtworkRadiusDp}.
+ */
+private fun patchRecentActivityArtworkRadius(method: MutableMethod, callerName: String) {
+    val insns = method.instructions.toList()
+    val roundIdx = insns.indexOfFirst { insn ->
+        (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Landroidx/compose/foundation/shape/RoundedCornerShapeKt;" &&
+                    it.name == "RoundedCornerShape-0680j_4" &&
+                    it.parameterTypes == listOf("F")
+            } == true
+    }
+    if (roundIdx < 0) {
+        throw PatchException("Missing RoundedCornerShape-0680j_4(F) in $callerName")
+    }
+    val radiusReg = when (val insn = insns[roundIdx]) {
+        is FiveRegisterInstruction -> insn.registerC
+        is RegisterRangeInstruction -> insn.startRegister
+        else -> throw PatchException("Unexpected instruction ${insn.opcode} in $callerName")
+    }
+    method.addInstructions(
+        roundIdx,
+        """
+            invoke-static {}, $EXPRESSIVE_COLLECTION_BRIDGE_CLASS->getRecentActivityArtworkRadiusDp()F
+            move-result v$radiusReg
+        """,
+    )
+}
+
+/**
+ * Wraps the Compose M3 {@code IconButton} in {@code SaveForLaterScreen} / {@code PurchasesScreen}
+ * TopAppBar with a circular tonal {@code surfaceContainerHigh} pill matching {@code MyCollectionScreen}.
+ */
+private fun patchComposeTopBarBackIconButton(method: MutableMethod) {
+    val (cloned, _) = method.addFreeRegisters(4)
+    val regCount = cloned.implementation!!.registerCount
+    val s0 = regCount - 4
+    val s1 = regCount - 3
+    val s2 = regCount - 2
+    val s3 = regCount - 1
+    if (s3 > 255) {
+        throw PatchException("Register overflow in patchComposeTopBarBackIconButton: s3=$s3")
+    }
+
+    val insns = cloned.instructions.toList()
+    val iconIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Landroidx/compose/material3/IconButtonKt;" &&
+                    it.name == "IconButton"
+            } == true
+    }
+    if (iconIdx < 0) {
+        throw PatchException("Missing IconButtonKt.IconButton in ${cloned.definingClass}.${cloned.name}")
+    }
+    val rangeInsn = insns[iconIdx] as RegisterRangeInstruction
+    if (rangeInsn.registerCount < 9) {
+        throw PatchException("Unexpected IconButton registerCount=${rangeInsn.registerCount}")
+    }
+    val r0 = rangeInsn.startRegister
+    val modReg = r0 + 1
+    val defaultReg = r0 + 8
+    if (defaultReg > 15) {
+        throw PatchException("Expected IconButton default register <= 15, got v$defaultReg")
+    }
+
+    cloned.addInstructionsWithLabels(
+        iconIdx,
+        """
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isMaterialYouEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_compose_back_pill
+            sget-object v$s0, Landroidx/compose/ui/Modifier;->Companion:Landroidx/compose/ui/Modifier${'$'}Companion;
+            const/high16 v$s1, 0x40c00000
+            const/4 v$s2, 0x0
+            invoke-static/range { v$s0 .. v$s2 }, Landroidx/compose/foundation/layout/PaddingKt;->padding-VpY3zN4(Landroidx/compose/ui/Modifier;FF)Landroidx/compose/ui/Modifier;
+            move-result-object v$s0
+            const/high16 v$s1, 0x42200000
+            invoke-static/range { v$s0 .. v$s1 }, Landroidx/compose/foundation/layout/SizeKt;->size-3ABfNKs(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+            move-result-object v$s0
+            invoke-static {}, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->getCircleShape()Landroidx/compose/foundation/shape/RoundedCornerShape;
+            move-result-object v$s3
+            move-object/from16 v$s1, v$s3
+            invoke-static/range { v$s0 .. v$s1 }, Landroidx/compose/ui/draw/ClipKt;->clip(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
+            move-result-object v$s0
+            invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->getSurfaceContainerHighCompose()J
+            move-result-wide v$s1
+            invoke-static/range { v$s0 .. v$s3 }, Landroidx/compose/foundation/BackgroundKt;->background-bw27NRU(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
+            move-result-object v$modReg
+            and-int/lit8 v$defaultReg, v$defaultReg, -0x3
+            :mt_skip_compose_back_pill
+            nop
+        """,
+    )
+}
+
+/**
+ * Replaces the Square Market button style returned in {@code SaveForLaterScreenKt.FilterChip}
+ * with a borderless M3 tonal pill style via {@link ExpressiveMediaPagesBridge#styleSaveForLaterFilterChipStyle}.
+ */
+private fun patchSaveForLaterFilterChip(method: MutableMethod) {
+    val paramTypes = method.parameterTypes.map { it.toString() }
+    if (paramTypes.getOrNull(1) != "Z") {
+        throw PatchException("Unexpected SaveForLater FilterChip parameterTypes=$paramTypes")
+    }
+    val (cloned, _) = method.addFreeRegisters(2)
+    val regCount = cloned.implementation!!.registerCount
+    val selectedParamReg = cloned.p0Register - 2 + 1
+    val s0 = regCount - 2
+    val s1 = regCount - 1
+    if (s1 > 255) {
+        throw PatchException("Register overflow in patchSaveForLaterFilterChip: s1=$s1")
+    }
+
+    val insns = cloned.instructions.toList()
+    val styleIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Lcom/squareup/ui/market/components/MarketButtonKt;" &&
+                    it.parameterTypes.size == 6 &&
+                    it.parameterTypes.firstOrNull()?.toString() == "Lcom/squareup/ui/market/core/theme/MarketStylesheet;"
+            } == true
+    }
+    if (styleIdx < 0 || styleIdx + 1 >= insns.size || insns[styleIdx + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        throw PatchException("Missing MarketButtonKt style factory call in ${cloned.definingClass}.${cloned.name}")
+    }
+    val styleType = ((insns[styleIdx] as ReferenceInstruction).reference as MethodReference).returnType
+    val styleReg = (insns[styleIdx + 1] as OneRegisterInstruction).registerA
+
+    cloned.addInstructions(
+        styleIdx + 2,
+        """
+            move-object/from16 v$s0, v$styleReg
+            move/from16 v$s1, v$selectedParamReg
+            invoke-static/range { v$s0 .. v$s1 }, $EXPRESSIVE_MEDIA_PAGES_BRIDGE_CLASS->styleSaveForLaterFilterChipStyle(Ljava/lang/Object;Z)Ljava/lang/Object;
+            move-result-object v$styleReg
+            check-cast v$styleReg, $styleType
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Applies Monet {@code primaryAccent} indicator, {@code surfaceBase} overflow gradient, and transparent
+ * bottom divider to {@code MarketPagingTabs} in Purchases and Activity Inbox.
+ */
+private fun patchMarketPagingTabsStyle(method: MutableMethod) {
+    val insns = method.instructions.toList()
+    val styleIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Lcom/squareup/ui/market/components/c0;" &&
+                    it.parameterTypes.size == 2 &&
+                    it.parameterTypes[0].toString() == "Lcom/squareup/ui/market/core/theme/MarketStylesheet;"
+            } == true
+    }
+    if (styleIdx < 0 || styleIdx + 1 >= insns.size || insns[styleIdx + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        throw PatchException("Missing MarketPagingTabs style call in ${method.definingClass}.${method.name}")
+    }
+    val styleType = ((insns[styleIdx] as ReferenceInstruction).reference as MethodReference).returnType
+    val styleReg = (insns[styleIdx + 1] as OneRegisterInstruction).registerA
+
+    method.addInstructions(
+        styleIdx + 2,
+        """
+            invoke-static/range { v$styleReg .. v$styleReg }, $EXPRESSIVE_MEDIA_PAGES_BRIDGE_CLASS->styleMarketPagingTabsStyle(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$styleReg
+            check-cast v$styleReg, $styleType
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Upgrades 4dp artwork corners to 14dp expressive rounded corners in Compose rows/artworks.
+ */
+private fun patchHardcoded4dpCornerTo14dp(method: MutableMethod) {
+    val insns = method.instructions.toList()
+    for (idx in insns.indices) {
+        val insn = insns[idx]
+        if ((insn as? NarrowLiteralInstruction)?.narrowLiteral != 0x40800000) {
+            continue
+        }
+        val windowEnd = (idx + 5).coerceAtMost(insns.size)
+        val isCornerCall = (idx + 1 until windowEnd).any { j ->
+            val target = insns[j]
+            (target.opcode == Opcode.INVOKE_STATIC || target.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                ((target as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    (ref.definingClass == "Landroidx/compose/foundation/shape/RoundedCornerShapeKt;" &&
+                        ref.name == "RoundedCornerShape-0680j_4") ||
+                        (ref.parameterTypes.map { it.toString() } == listOf("Landroidx/compose/ui/Modifier;", "F") &&
+                            ref.returnType == "Landroidx/compose/ui/Modifier;")
+                } == true
+        }
+        if (isCornerCall) {
+            val reg = (insn as OneRegisterInstruction).registerA
+            method.replaceInstruction(idx, "const/high16 v$reg, 0x41600000")
+            return
+        }
+    }
+    throw PatchException("Missing 4dp corner literal in ${method.definingClass}.${method.name}")
+}
+
+/**
+ * Wraps Compose list rows in SaveForLater, Purchases, and Activity Inbox inside borderless 18dp
+ * {@code surfaceContainer} tonal cards, and accents Activity unread indicator dots with {@code primaryAccent}.
+ */
+private fun patchExpressiveComposeListRow(
+    method: MutableMethod,
+    isPurchaseRow: Boolean,
+    isActivityRow: Boolean,
+) {
+    if (isPurchaseRow) {
+        patchHardcoded4dpCornerTo14dp(method)
+    }
+
+    val (cloned, _) = method.addFreeRegisters(4)
+    val regCount = cloned.implementation!!.registerCount
+    val s0 = regCount - 4
+    val s1 = regCount - 3
+    val s2 = regCount - 2
+    val s3 = regCount - 1
+    if (s3 > 255) {
+        throw PatchException("Register overflow in patchExpressiveComposeListRow: s3=$s3")
+    }
+
+    val insns = cloned.instructions.toList()
+
+    // Apply higher-index edits first in ActivityRow so earlier indices stay untouched.
+    if (isActivityRow) {
+        val circleIdx = insns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC &&
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == "Landroidx/compose/foundation/shape/RoundedCornerShapeKt;" &&
+                        it.name == "getCircleShape"
+                } == true
+        }
+        if (circleIdx < 0) {
+            throw PatchException("Missing unread dot getCircleShape in ${cloned.definingClass}.${cloned.name}")
+        }
+        val moveColorIdx = (circleIdx + 1 until (circleIdx + 14).coerceAtMost(insns.size)).firstOrNull { j ->
+            insns[j].opcode == Opcode.MOVE_RESULT_WIDE
+        } ?: throw PatchException("Missing unread dot color move-result-wide in ${cloned.definingClass}.${cloned.name}")
+        val dotColorReg = (insns[moveColorIdx] as OneRegisterInstruction).registerA
+
+        cloned.addInstructionsWithLabels(
+            moveColorIdx + 1,
+            """
+                invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isMaterialYouEnabled()Z
+                move-result v$s0
+                if-eqz v$s0, :mt_skip_activity_unread_dot
+                invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->getPrimaryAccentCompose()J
+                move-result-wide v$dotColorReg
+                :mt_skip_activity_unread_dot
+                nop
+            """,
+        )
+    }
+
+    val fillIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Landroidx/compose/foundation/layout/SizeKt;" &&
+                    it.name == "fillMaxWidth${'$'}default"
+            } == true
+    }
+    if (fillIdx < 0 || fillIdx + 1 >= insns.size || insns[fillIdx + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        throw PatchException("Missing SizeKt.fillMaxWidth in ${cloned.definingClass}.${cloned.name}")
+    }
+
+    val insertIdx: Int
+    val modReg: Int
+    if (isActivityRow) {
+        val semIdx = (fillIdx + 2 until insns.size).firstOrNull { j ->
+            insns[j].opcode == Opcode.INVOKE_STATIC &&
+                ((insns[j] as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == "Landroidx/compose/ui/semantics/SemanticsModifierKt;" &&
+                        it.name == "semantics"
+                } == true
+        } ?: throw PatchException("Missing SemanticsModifierKt.semantics in ${cloned.definingClass}.${cloned.name}")
+        if (semIdx + 1 >= insns.size || insns[semIdx + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Expected move-result-object after semantics in ${cloned.definingClass}.${cloned.name}")
+        }
+        modReg = (insns[semIdx + 1] as OneRegisterInstruction).registerA
+        insertIdx = semIdx + 2
+    } else {
+        modReg = (insns[fillIdx + 1] as OneRegisterInstruction).registerA
+        insertIdx = fillIdx + 2
+    }
+
+    cloned.addInstructionsWithLabels(
+        insertIdx,
+        """
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isMaterialYouEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_compose_list_card
+            move-object/from16 v$s0, v$modReg
+            const/high16 v$s1, 0x41400000
+            const/high16 v$s2, 0x40800000
+            invoke-static/range { v$s0 .. v$s2 }, Landroidx/compose/foundation/layout/PaddingKt;->padding-VpY3zN4(Landroidx/compose/ui/Modifier;FF)Landroidx/compose/ui/Modifier;
+            move-result-object v$s0
+            const/high16 v$s1, 0x41900000
+            invoke-static/range { v$s1 .. v$s1 }, Landroidx/compose/foundation/shape/RoundedCornerShapeKt;->RoundedCornerShape-0680j_4(F)Landroidx/compose/foundation/shape/RoundedCornerShape;
+            move-result-object v$s3
+            move-object/from16 v$s1, v$s3
+            invoke-static/range { v$s0 .. v$s1 }, Landroidx/compose/ui/draw/ClipKt;->clip(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
+            move-result-object v$s0
+            invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->getSurfaceContainerCompose()J
+            move-result-wide v$s1
+            invoke-static/range { v$s0 .. v$s3 }, Landroidx/compose/foundation/BackgroundKt;->background-bw27NRU(Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/graphics/Shape;)Landroidx/compose/ui/Modifier;
+            move-result-object v$modReg
+            :mt_skip_compose_list_card
+            nop
+        """,
+    )
+}
+
+/**
+ * Tints M3 {@code CircularProgressIndicator} in SaveForLater, Purchases, and Activity loading states
+ * with Monet {@code primaryAccent}.
+ */
+private fun patchComposeLoadingSpinnerColor(method: MutableMethod) {
+    val (cloned, _) = method.addFreeRegisters(1)
+    val regCount = cloned.implementation!!.registerCount
+    val s0 = regCount - 1
+    if (s0 > 255) {
+        throw PatchException("Register overflow in patchComposeLoadingSpinnerColor: s0=$s0")
+    }
+
+    val insns = cloned.instructions.toList()
+    val progIdx = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.definingClass == "Landroidx/compose/material3/ProgressIndicatorKt;" &&
+                    it.name.startsWith("CircularProgressIndicator")
+            } == true
+    }
+    if (progIdx < 0) {
+        throw PatchException("Missing CircularProgressIndicator in ${cloned.definingClass}.${cloned.name}")
+    }
+    val moveWideIdx = (progIdx - 1 downTo (progIdx - 8).coerceAtLeast(0)).firstOrNull { j ->
+        insns[j].opcode == Opcode.MOVE_RESULT_WIDE
+    } ?: throw PatchException("Missing spinner color move-result-wide in ${cloned.definingClass}.${cloned.name}")
+    val colorReg = (insns[moveWideIdx] as OneRegisterInstruction).registerA
+
+    cloned.addInstructionsWithLabels(
+        moveWideIdx + 1,
+        """
+            invoke-static {}, $MATERIAL_YOU_CONFIG_CLASS->isMaterialYouEnabled()Z
+            move-result v$s0
+            if-eqz v$s0, :mt_skip_compose_spinner_tint
+            invoke-static {}, $MATERIAL_YOU_ENGINE_CLASS->getPrimaryAccentCompose()J
+            move-result-wide v$colorReg
+            :mt_skip_compose_spinner_tint
             nop
         """,
     )

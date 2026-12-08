@@ -150,7 +150,7 @@ internal object LiveDrawRoomPageFingerprint : Fingerprint(
                 "Lcom/bytedance/android/live/base/model/feed/FeedExtra;", "Ljava/lang/String;", "I") &&
             parameters.last() == "I" &&
             parameters.subList(5, parameters.size - 1).let { flags ->
-                flags.firstOrNull() == "Z" && flags.dropWhile { it == "Z" }.all { it == "I" }
+                flags.firstOrNull() == "Z" && flags.dropWhile { it == "Z" }.all { it == "I" || it.startsWith("L") }
             } &&
             (method.returnType == "V" || method.returnType == "I") &&
             method.liveRequestTypeCheck(classDef) != null

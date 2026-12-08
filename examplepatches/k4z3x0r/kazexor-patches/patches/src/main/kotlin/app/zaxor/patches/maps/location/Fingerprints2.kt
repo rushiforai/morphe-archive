@@ -51,6 +51,19 @@ internal object FusedLocationAvailabilityFingerprint2647 : Fingerprint(
     custom = { _, classDef -> classDef.type == "Lajny;" },
 )
 
+/** 26.49 keeps the fused-provider availability test in ajsa.g() over akao. */
+internal object FusedLocationAvailabilityFingerprint2649 : Fingerprint(
+    name = "g",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lajsa;", name = "k", type = "Lakao;"),
+        opcode(Opcode.IF_EQZ, MatchAfterImmediately()),
+        opcode(Opcode.IF_NEZ, MatchAfterImmediately()),
+    ),
+    custom = { _, classDef -> classDef.type == "Lajsa;" },
+)
+
 /**
  * Where every Play services connection Maps opens gets its descriptor: the
  * bundled client's getServiceStartIntent-style package (A()) and service
@@ -76,7 +89,7 @@ internal object PlayServicesConnectionFingerprint : Fingerprint(
     ),
 )
 
-/** 26.47's connection descriptor: the client's own B()/d()/f() feed the same constructor. */
+/** 26.47+ connection descriptor: the client's own B()/d()/f() feed the same constructor (verified unique on 26.47 & 26.49). */
 internal object PlayServicesConnectionFingerprint2647 : Fingerprint(
     returnType = "Z",
     parameters = listOf("I", "Landroid/os/IInterface;", "I"),
@@ -94,7 +107,6 @@ internal object PlayServicesConnectionFingerprint2647 : Fingerprint(
             location = MatchAfterImmediately(),
         ),
     ),
-    custom = { method, _ -> method.definingClass == "Lbfrn;" },
 )
 
 /**

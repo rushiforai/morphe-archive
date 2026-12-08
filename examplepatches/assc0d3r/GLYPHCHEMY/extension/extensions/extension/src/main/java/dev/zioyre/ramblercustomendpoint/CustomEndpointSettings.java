@@ -3,6 +3,8 @@ package dev.zioyre.ramblercustomendpoint;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import dev.jason.gboardpatches.extension.prefs.SecretBox;
+
 /**
  * All user settings live in a private SharedPreferences file owned by this patch (keys are
  * prefixed {@code pref_rce_}) so they can never collide with Gboard, GboardWu or
@@ -146,7 +148,7 @@ public final class CustomEndpointSettings {
         return new Snapshot(
                 p.getBoolean(KEY_ENABLED, d.enabled),
                 p.getString(KEY_URL, d.url),
-                p.getString(KEY_TOKEN, d.token),
+                SecretBox.decrypt(p.getString(KEY_TOKEN, d.token)),
                 p.getString(KEY_MODE, d.mode),
                 p.getString(KEY_LANGUAGE, d.language),
                 p.getBoolean(KEY_STREAMING_PARTIALS, d.streamingPartials),
@@ -166,7 +168,7 @@ public final class CustomEndpointSettings {
         prefs(context).edit()
                 .putBoolean(KEY_ENABLED, s.enabled)
                 .putString(KEY_URL, s.url)
-                .putString(KEY_TOKEN, s.token)
+                .putString(KEY_TOKEN, SecretBox.encrypt(s.token))
                 .putString(KEY_MODE, s.mode)
                 .putString(KEY_LANGUAGE, s.language)
                 .putBoolean(KEY_STREAMING_PARTIALS, s.streamingPartials)

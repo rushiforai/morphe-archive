@@ -1,0 +1,398 @@
+"use strict";
+// Action rows and the editor's own dialogs: import and export, text, menu filter, colour, Series Tracker, links.
+import "./list-needs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { INAPP, ext, expose } from "./env.js";
+import { $ } from "./dom.js";
+import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, store, defaults, V, shownTitle, ROW_TOGGLES,
+  tapFeel } from "./core.js";
+import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
+import { SCN } from "./stories/kit.js";
+import { coerceVal } from "./stories/version.js";
+import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
+import { renderBar } from "./list.js";
+import { sameVal } from "./list-controls.js";
+import { renderList } from "./list-render.js";
+import { toggleGlide } from "./list-glide.js";
+import { commit } from "./list-search.js";
+import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
+import { snack } from "./interactions.js";
+import { afterChange, ensureMod, coerce } from "./select.js";
+import { typeNow, liveDrop, colorLive } from "./press.js";
+
+// Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
+// In the app a tap runs Morphe's own row (app-post.js, MorpheApp.action), so its dialog opens exactly as
+// in the regular settings; the web preview shows the same dialog with Morphe's texts.
+const ACTION_ROWS = {
+  morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
+  morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
+  // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
+  morphe_settings_menu_filter: { btn: "Open", icon: "tune", own: true, run: () => menuFilterDialog() },
+  // Series Tracker's own rows (BackupPreference, CompletionPreference; Backup and restore did nothing, and
+  // the phone said it was not available): in the app Morphe's own sheet opens, here its copy
+  morphe_series_tracker_backup: { btn: "Open", icon: "save", run: () => seriesBackupDialog() },
+  morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
+};
+// Info rows ("cards like this, that are informative, rather than having a function cannot be displayed
+// inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
+// an attribution, guidelines, a note about another setting) are drawn as a plain note between the cards, with an
+// info icon and no card around them (renderList takes them out of their group; list.css .row.note).
+const NOTE_KEY = /_(about|about_api|attribution|info|guidelines|not_available)$/;
+const isNote = k => { const p = PREF[k]; return !!p && p.widget === "NonInteractivePreference" && !p.type && !ACTION_ROWS[k] && !ROW_TOGGLES[k] && !SCN[k] && !DEMOS[k] && !/^morphe_settings_screen_/.test(k) && NOTE_KEY.test(k.replace(/:.*/, "")) && !/(Tap|Click) here to (continue|fetch)/i.test(String(p.summary || "")); };
+const NOTE_CARD = /^<div class="row note[ "]/;
+// Import / Export as Morphe's own dialog has it (AbstractPreferenceFragment.showImportExportTextDialog,
+// Setting.exportToJson / importFromJSON): the settings that differ from their default, sorted by key, as
+// JSON lines without the outer braces, editable; Export to file / Import from file; Save applies the text (a
+// setting it names takes that value, every other setting goes back to its default), Copy copies it,
+// Cancel closes. The messages are Morphe's. In the app Morphe's own dialog opens instead (app-post.js).
+const IE_KINDS = new Set(["boolean", "integer", "long", "float", "string", "enum"]);
+const ieKeys = () => Object.keys(PREF).filter(k => IE_KINDS.has(PREF[k].type));
+function exportText() {
+  const lines = ieKeys().filter(k => !sameVal(state[k], defaults[k])).sort().map(k => `${JSON.stringify(k)}:${JSON.stringify(state[k])}`);
+  return lines.join(",\n");
+}
+function importText(text) {
+  if (text === exportText()) return;
+  let t = text.trim(), json;
+  if (!/^\{/.test(t)) t = "{" + t + "}"; // Morphe adds the braces it leaves out of the export
+  try { json = JSON.parse(t); if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Not a JSON object"); }
+  catch (e) { snack(`Import failed: ${e.message}`); return; }
+  let n = 0;
+  for (const k of ieKeys()) {
+    if (k in json) { const v = coerceVal(k, json[k]); if (!sameVal(state[k], v)) { setPref(k, v); n++; } }
+    else if (!sameVal(state[k], defaults[k])) { setPref(k, defaults[k]); n++; }
+  }
+  commit();
+  snack(Object.keys(json).length ? `Imported ${n} settings` : "Morphe settings reset to default");
+}
+const SEL_ENTS = {}; // a long list's choices, as its button was drawn with them
+function choiceDialog(k) {
+  const ents = SEL_ENTS[k] || PREF[k].entries || [], v = V(k);
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="chlist" role="listbox" aria-labelledby="dlgTitle">${ents.map(e => `<button class="chopt" role="option" data-chv="${esc(e.value)}" aria-selected="${sameVal(e.value, v)}"><i class="rad"></i><span>${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>
+    <div class="acts"><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  const box = $("dlgBox"), on = box.querySelector('.chopt[aria-selected="true"]'), list = box.querySelector(".chlist");
+  if (on && list) list.scrollTop = on.offsetTop - list.clientHeight / 2 + on.offsetHeight / 2;
+  $("dBack").onclick = closeDialog;
+  list.onclick = e => {
+    const b = e.target.closest(".chopt"); if (!b) return;
+    list.querySelectorAll(".chopt").forEach(x => x.setAttribute("aria-selected", String(x === b))); tapFeel("tick");
+    setTimeout(() => { closeDialog(); ensureMod(); const before = state[k]; setPref(k, coerce(k, b.dataset.chv)); afterChange(k, before); }, 140);
+  };
+}
+// Every Reset (and Default) button does nothing while there is nothing to reset: greyed out, it takes no press and opens
+// no popup ("when there's nothing to reset (targets are already default) the pop up is not triggered and
+// the button does nothing on press"). Returns the check, to run again when what it resets changes.
+function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () => { btn.disabled = !!atDefault(); }; f(); return f; }
+// A dialog whose value the preview follows while it is edited (text, buttons order) sits under the preview like the
+// colour picker (openDialog o.low), so what it changes stays in view; one for a setting with no picture stays centred.
+// (a part of the preview of its own: a setting that only points at another one's part has nothing there to change)
+// (the buttons order: the bar it orders, ORDER_KEYS, btnorder.js)
+const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || document.querySelector(`#stage [data-k="${CSS.escape(k)}"], #stage [data-also~="${CSS.escape(k)}"]`));
+// A text setting's dialog ("API endpoint should open the animated pop up when the box is pressed. apply
+// to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
+// takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, press.js).
+// OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
+function textDialog(k) {
+  const d = defaults[k];
+  // the field wraps a long value onto more lines and grows with it (API endpoint's link was cut to one
+  // line); Enter still keeps the value, as a setting's text has no line breaks
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
+  const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
+  const defChk = resetGuard($("dtDef"), () => f.value === String(d));
+  // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
+  const before = state[k], was = V(k); let moved = false;
+  const live = () => { const v = coerce(k, f.value); if (!moved && sameVal(v, was)) return; moved = true; colorLive(k, v, before); };
+  fit(); f.addEventListener("input", () => { if (/\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); live(); });
+  setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
+  const keep = () => {
+    const v = coerce(k, f.value); setDlgOnClose(null); closeDialog(); liveDrop();
+    if (sameVal(v, was)) { if (moved) colorLive(k, before, before, true); return; }
+    ensureMod(); setPref(k, v); afterChange(k, before);
+  };
+  $("dtOk").onclick = keep;
+  f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
+  $("dBack").onclick = closeDialog;
+  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
+  typeNow(f); // the keyboard comes up with the dialog (press.js)
+}
+// Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, it didn't open in the preview, and
+// on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
+// as Morphe found them the last time that screen was open (morphe_settings_menu_filter_discovered, a JSON list of
+// {parent, title}), each with a Hide / Show switch. A hidden item is a line of morphe_settings_menu_filter_strings;
+// hiding a group hides what is in it, so its items are locked meanwhile. OK saves (YouTube restarts to apply),
+// Cancel keeps the old filter, Reset shows everything again.
+const MF_FOUND = "morphe_settings_menu_filter_discovered", MF_LIST = "morphe_settings_menu_filter_strings";
+// (the preview has no YouTube settings screen behind it: the items it shows on a phone in English)
+const MF_SAMPLE = [["General", ["Remind me to take a break", "Remind me when it's bedtime", "Playback in feeds", "Appearance", "App language"]],
+  ["Account"], ["Family Center"], ["Data saving"], ["Autoplay"], ["Video quality preferences"], ["Downloads"], ["Watch on TV"],
+  ["Manage all history"], ["Your data in YouTube"], ["Privacy"], ["Try experimental new features"], ["Purchases and memberships"],
+  ["Billing and payments"], ["Notifications"], ["Connected apps"], ["Live chat"], ["Captions"], ["Accessibility"], ["About"]]
+  .flatMap(([t, kids]) => [{ title: t }, ...(kids || []).map(c => ({ parent: t, title: c }))]);
+function menuFilterRows() {
+  let found = null;
+  try { const raw = state[MF_FOUND]; if (typeof raw === "string" && raw.trim()) found = JSON.parse(raw); } catch { found = null; }
+  if (!found && !(INAPP && !(window.MorpheApp && MorpheApp.preview))) found = MF_SAMPLE;
+  const roots = [], kids = {};
+  for (const n of found || []) { if (!n || !n.title) continue; if (n.parent) (kids[n.parent] = kids[n.parent] || new Set()).add(n.title); else if (!roots.includes(n.title)) roots.push(n.title); }
+  return roots.flatMap(r => kids[r] && kids[r].size ? [{ title: r, cat: true }, ...[...kids[r]].map(c => ({ title: c, parent: r }))] : [{ title: r }]);
+}
+function menuFilterDialog() {
+  const k = MF_LIST, rows = menuFilterRows(), was = String(state[k] ?? "");
+  const hidden = new Set(was.split("\n").map(x => x.trim().toLowerCase()).filter(Boolean));
+  const on = t => hidden.has(t.toLowerCase());
+  const locked = r => !!r.parent && on(r.parent);
+  const sw = r => { const h = on(r.title) || locked(r); return `<button class="lt7" role="switch" data-mf="${esc(r.title)}" aria-checked="${!h}" data-at="${h ? "l" : "r"}" data-tone="${h ? "neg" : "pos"}" aria-label="${esc(r.title)}: ${h ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`; };
+  const row = r => `<div class="mfrow${r.parent ? " kid" : ""}${r.cat ? " cat" : ""}${locked(r) ? " dim" : ""}" data-mfrow="${esc(r.title)}"><span class="mfl">${esc(r.title)}</span>${sw(r)}</div>`;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle("morphe_settings_menu_filter") || "Settings menu filter")}</h2>
+    ${rows.length ? `<div class="ordlist mflist" id="mfList">${rows.map(row).join("")}</div>` : `<p>Open the standard app settings screen once to populate the list</p>`}
+    <div class="acts"><button class="dbtn primary" id="mfOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="mfReset">Reset</button></div>`);
+  const list = $("mfList"), resetChk = resetGuard($("mfReset"), () => !hidden.size);
+  const draw = () => { if (!list) return; rows.forEach(r => { const el = list.querySelector(`[data-mfrow="${CSS.escape(r.title)}"]`); if (!el) return; el.classList.toggle("dim", locked(r));
+    const b = el.querySelector(".lt7"), h = on(r.title) || locked(r), now = h ? "l" : "r";
+    if (b.dataset.at !== now) toggleGlide(b, b.dataset.at, now, v => { b.dataset.at = v; b.dataset.tone = v === "l" ? "neg" : "pos"; b.setAttribute("aria-checked", String(v !== "l")); }); }); resetChk(); };
+  if (list) list.addEventListener("click", e => {
+    const b = e.target.closest("[data-mf]"); if (!b) return;
+    const r = rows.find(x => x.title === b.dataset.mf); if (!r || locked(r)) return;
+    const t = r.title.toLowerCase(); if (hidden.has(t)) hidden.delete(t); else hidden.add(t);
+    tapFeel("toggle"); draw();
+  });
+  // the lines as Morphe writes them: the item's own spelling, in the order they were hidden
+  const save = () => { const keep = was.split("\n").filter(l => l.trim() && hidden.has(l.trim().toLowerCase())), have = new Set(keep.map(l => l.trim().toLowerCase()));
+    const v = [...keep, ...rows.filter(r => hidden.has(r.title.toLowerCase()) && !have.has(r.title.toLowerCase())).map(r => r.title)].join("\n");
+    closeDialog(); if (v === was) return; ensureMod(); setPref(k, v); commit(); renderBar(); };
+  $("mfOk").onclick = save;
+  $("dBack").onclick = closeDialog;
+  $("mfReset").onclick = () => { if ($("mfReset").disabled) return; hidden.clear(); draw(); tapFeel("tick"); };
+}
+// Navigation buttons order and Toolbar buttons order (NavigationButtonsOrderPreference.onClick): the dialog lists the
+// buttons, each with a drag handle; the buttons not shown now are dimmed. Dragging a handle moves its row, and a row it
+// passes by half its height trades places (Morphe moves the other row, eased here); letting go eases the row into its
+// place. OK saves the order when it changed (from no order, it always saves), Cancel keeps the old one, Reset goes
+// back to YouTube's order. The bar in the preview is drawn in the saved order (btnorder.js inOrder).
+function orderDialog(k) {
+  const row = b => `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
+    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
+  // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
+  const before = state[k], was = String(V(k) ?? ""), now = () => [...list.children].map(r => r.dataset.id).join(",");
+  let moved = false;
+  const list = $("ordList"), save = v => { setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
+  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === defaultOrderList(k).map(b => b.id).join(","));
+  setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
+  dragSort(list); list.addEventListener("ordmoved", () => { resetChk(); moved = true; colorLive(k, now(), before); });
+  $("odOk").onclick = () => save(now());
+  $("dBack").onclick = closeDialog;
+  $("odReset").onclick = () => save(String(defaults[k] ?? ""));
+}
+// a row moved in the list eases from where it was (transform only)
+function slideFrom(el, top) { const d = top - el.offsetTop; if (d) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" }); }
+function dragSort(list) {
+  list.addEventListener("pointerdown", e => {
+    const h = e.target.closest(".ordh"); if (!h || e.button > 0) return;
+    const row = h.closest(".ordrow"); e.preventDefault(); h.setPointerCapture(e.pointerId); tapFeel("tick");
+    const z = list.getBoundingClientRect().height / (list.offsetHeight || 1) || 1; // the dialog may be drawn scaled
+    let y0 = e.clientY / z; row.classList.add("drag");
+    const move = ev => {
+      let off = ev.clientY / z - y0;
+      const next = row.nextElementSibling, prev = row.previousElementSibling;
+      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved")); }
+      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved")); }
+      row.style.transform = `translateY(${off}px)`;
+    };
+    const up = () => {
+      h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+      const from = row.style.transform; row.style.transform = ""; row.classList.remove("drag");
+      if (from) row.animate([{ transform: from }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" });
+      list.dispatchEvent(new Event("ordmoved"));
+    };
+    h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+}
+// ---------- Colour settings ("Translated text color" opened the phone's plain white colour box, and the
+// preview could not be followed while the colour changed). One picker for every colour setting, in the editor's
+// dialog design, grown from the colour pill like every popup. It sits under the preview, which stays in view and
+// undimmed, and every move of a knob is drawn there at once (colorLive, press.js). Its parts follow Morphe's own
+// colour picker: a saturation and brightness square, a hue bar, an opacity bar for the colours Morphe stores with
+// opacity (#AARRGGBB), and the hex value. Cancel, Back or a tap beside it put the colour back.
+const isColor = k => PREF[k] && PREF[k].type === "string" && /color/.test(k) && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(PREF[k].default ?? ""));
+// #RRGGBB or #AARRGGBB (Android's order) as CSS
+const colCss = v => { const m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(v || "")); return m ? "#" + m[2] + (m[1] || "") : "#000"; };
+const hsv2rgb = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return [f(5), f(3), f(1)]; };
+function rgb2hsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  const h = d ? 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0;
+  return [h, mx ? d / mx : 0, mx];
+}
+const hex2 = n => n.toString(16).padStart(2, "0").toUpperCase();
+function colorPop(k) {
+  const before = state[k], alpha = String(PREF[k].default).length === 9, m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(V(k) || PREF[k].default));
+  const n = parseInt(m[2], 16), c = { a: m[1] ? parseInt(m[1], 16) : 255 }; [c.h, c.s, c.v] = rgb2hsv(n >> 16, (n >> 8) & 255, n & 255);
+  const hex = () => "#" + (alpha ? hex2(c.a) : "") + hsv2rgb(c.h, c.s, c.v).map(hex2).join("");
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="cpk">
+      <div class="cpsv" data-cp="sv" role="slider" aria-label="Saturation and brightness"><i class="cpknob"></i></div>
+      <div class="cpbar cphue" data-cp="h" role="slider" aria-label="Hue"><i class="cpknob"></i></div>
+      ${alpha ? `<div class="cpbar cpalpha" data-cp="a" role="slider" aria-label="Opacity"><i class="cpknob"></i></div>` : ""}
+      <div class="cprow"><span class="cpsw" title="Before" style="--c:${colCss(before ?? PREF[k].default)}"></span><span class="cpsw now"></span><input class="cphex" id="cpHex" spellcheck="false" autocomplete="off" maxlength="${alpha ? 9 : 7}" aria-label="Hex colour"></div>
+    </div>
+    <div class="acts cpacts"><button class="dbtn primary" id="cpOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn tonal" id="cpDef">Default</button></div>`, { low: true });
+  const box = $("dlgBox"), pk = box.querySelector(".cpk"), hx = $("cpHex");
+  const defHex = () => { const d = String(PREF[k].default).toLowerCase(); return alpha && d.length === 7 ? "#ff" + d.slice(1) : d; };
+  const defChk = resetGuard($("cpDef"), () => hex().toLowerCase() === defHex());
+  const draw = (typed) => {
+    const [r, g, b] = hsv2rgb(c.h, c.s, c.v), col = `rgb(${r},${g},${b})`;
+    pk.style.setProperty("--hue", `hsl(${c.h},100%,50%)`); pk.style.setProperty("--rgb", col); pk.style.setProperty("--now", `rgba(${r},${g},${b},${(c.a / 255).toFixed(3)})`);
+    pk.style.setProperty("--sx", c.s); pk.style.setProperty("--vy", 1 - c.v); pk.style.setProperty("--hx", c.h / 360); pk.style.setProperty("--ax", c.a / 255);
+    if (!typed) hx.value = hex();
+    defChk();
+  };
+  const apply = () => { draw(); colorLive(k, hex(), before); };
+  draw();
+  // knobs: a press anywhere on a square or bar puts its knob there, a drag moves it (the page never scrolls under it)
+  pk.addEventListener("pointerdown", e => {
+    const part = e.target.closest("[data-cp]"); if (!part) return;
+    e.preventDefault(); part.setPointerCapture(e.pointerId); tapFeel("tick");
+    const move = ev => {
+      const r = part.getBoundingClientRect(), x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)), w = part.dataset.cp;
+      if (w === "sv") { c.s = x; c.v = 1 - y; } else if (w === "h") c.h = Math.min(359.9, x * 360); else c.a = Math.round(x * 255);
+      // a colour that was fully see-through (Border color is by default) becomes visible once it is picked
+      if (w !== "a" && alpha && c.a === 0) c.a = 255;
+      apply();
+    };
+    move(e);
+    part.onpointermove = move; part.onpointerup = part.onpointercancel = () => { part.onpointermove = part.onpointerup = part.onpointercancel = null; };
+  });
+  hx.addEventListener("input", () => {
+    const t = hx.value.trim().replace(/^#?/, "#"), mm = alpha ? /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(t) : /^#()([0-9a-f]{6})$/i.exec(t); if (!mm) return;
+    const nn = parseInt(mm[2], 16); [c.h, c.s, c.v] = rgb2hsv(nn >> 16, (nn >> 8) & 255, nn & 255); if (alpha && mm[1]) c.a = parseInt(mm[1], 16);
+    draw(true); colorLive(k, hex(), before);
+  });
+  setDlgOnClose(() => { colorLive(k, before, before, true); });
+  $("dBack").onclick = closeDialog;
+  $("cpDef").onclick = () => { const d = String(PREF[k].default), nn = parseInt(d.slice(-6), 16); [c.h, c.s, c.v] = rgb2hsv(nn >> 16, (nn >> 8) & 255, nn & 255); c.a = d.length === 9 ? parseInt(d.slice(1, 3), 16) : 255; tapFeel("tick"); apply(); };
+  $("cpOk").onclick = () => { setDlgOnClose(null); closeDialog(); colorLive(k, hex(), before, true); };
+}
+function importExportDialog() {
+  openDialog(`<h2 id="dlgTitle">Import / Export</h2><textarea class="iex" id="iexText" spellcheck="false" autocomplete="off"></textarea>
+    <div class="iexrow"><button class="dbtn tonal" id="iexOut">Export to file</button><button class="dbtn tonal" id="iexIn">Import from file</button></div>
+    <div class="acts"><button class="dbtn primary" id="iexSave">Save</button><button class="dbtn tonal" id="iexCopy">Copy</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  const ta = $("iexText"); ta.value = exportText();
+  if (!ta.value) setTimeout(() => ta.focus(), 60); // nothing set yet: ready for pasting, as Morphe does
+  $("iexSave").onclick = () => { const v = ta.value; closeDialog(); importText(v); };
+  $("iexCopy").onclick = () => { try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } } snack("Copied to clipboard"); closeDialog(); };
+  $("dBack").onclick = closeDialog;
+  // in the app the files go through Morphe's own Import / Export (it holds the system's file pickers)
+  if (ext.morpheAction) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
+  $("iexOut").onclick = () => {
+    try {
+      const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");
+      a.href = URL.createObjectURL(new Blob([ta.value], { type: "text/plain" }));
+      a.download = `YouTube_Settings_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      snack("Settings exported successfully");
+    } catch { snack("Failed to export settings"); }
+  };
+  $("iexIn").onclick = () => {
+    const f = document.createElement("input"); f.type = "file"; f.accept = "text/plain,.txt,application/json";
+    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => { ta.value = t; snack("Settings imported successfully, tap Save to apply"); }, () => snack("Failed to import settings")); };
+    f.click();
+  };
+}
+// Series Tracker's Backup and restore (BackupPreference): Morphe's sheet, its explanation, Restore backup and Save backup.
+// Save writes the library as Morphe's backup file (Series_Tracker_<date>.txt; the preview has no series, so an empty
+// library); Restore reads a file and says what it would add, or that it is no series backup, in Morphe's words.
+const SERIES_KEYS = ["morphe_series_tracker_completion_percent", "morphe_series_tracker_completion_seconds"];
+const seriesSetting = (k, d) => { const v = Number(state[k]); return Number.isFinite(v) && state[k] !== "" && state[k] != null ? v : d; };
+function seriesBackupDialog() {
+  openDialog(`<h2 id="dlgTitle">Backup and restore</h2><p>Saves followed series, episode positions and watched choices. Recording and YouTube progress permissions are not included</p>
+    <div class="acts"><button class="dbtn primary" id="sbSave">Save backup</button><button class="dbtn tonal" id="sbRestore">Restore backup</button></div>`);
+  $("sbSave").onclick = () => {
+    closeDialog();
+    try {
+      const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, series: [] })], { type: "text/plain" }));
+      a.download = `Series_Tracker_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      snack("Series backup saved");
+    } catch { snack("Could not save the backup. Try another location"); }
+  };
+  $("sbRestore").onclick = () => {
+    closeDialog();
+    const f = document.createElement("input"); f.type = "file"; f.accept = "text/plain,.txt,application/json";
+    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => {
+      let n = -1; try { const j = JSON.parse(t); if (j && Array.isArray(j.series)) n = j.series.length; } catch { /* not a backup */ }
+      if (n < 0) { snack("This file is not a supported series backup, or is too large. Your library was not changed"); return; }
+      openDialog(`<h2 id="dlgTitle">Restore backup</h2><p>Add ${n} series. 0 series already in your library are kept. Existing video progress is kept</p>
+        <div class="acts">${n ? '<button class="dbtn primary" id="sbOk">Restore backup</button>' : ""}<button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+      if ($("sbOk")) $("sbOk").onclick = () => { closeDialog(); snack(`Restored ${n} series`); };
+      $("dBack").onclick = closeDialog;
+    }, () => snack("This file is not a supported series backup, or is too large. Your library was not changed")); };
+    f.click();
+  };
+}
+// Mark episodes watched (CompletionPreference): Morphe's sheet with its two numbers (percentage watched 1-100, seconds
+// remaining 0-300), Cancel and Save; a number out of range keeps the sheet open with Morphe's message.
+function seriesCompletionDialog() {
+  const [pk, sk] = SERIES_KEYS, pv = seriesSetting(pk, 92), sv = seriesSetting(sk, 30);
+  openDialog(`<h2 id="dlgTitle">Mark episodes watched</h2><p>Automatically mark an episode watched after either threshold. The percentage rule also requires no more than 90 seconds left, so the ending of long episodes is not skipped. The remaining-time rule applies to videos longer than one minute; set it to 0 to disable it. Changes apply to future progress updates. Manual watched/unwatched choices are kept</p>
+    <p id="scPctL">Percentage watched (1-100)</p><input type="text" class="dtext" id="scPct" inputmode="numeric" value="${pv}" autocomplete="off" aria-labelledby="scPctL">
+    <p id="scSecL">Seconds remaining (0-300; 0 disables)</p><input type="text" class="dtext" id="scSec" inputmode="numeric" value="${sv}" autocomplete="off" aria-labelledby="scSecL">
+    <div class="acts"><button class="dbtn primary" id="scOk">Save</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  const num = (id, lo, hi) => { const t = $(id).value.trim(); if (!/^[0-9]{1,3}$/.test(t) || +t < lo || +t > hi) { snack(`Enter a value from ${lo} to ${hi}`); return null; } return +t; };
+  $("scOk").onclick = () => {
+    const p = num("scPct", 1, 100); if (p == null) return; const q = num("scSec", 0, 300); if (q == null) return;
+    closeDialog(); ensureMod(); state[pk] = p; state[sk] = q; store.save(); renderList();
+  };
+  $("dBack").onclick = closeDialog;
+  typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (press.js)
+}
+function actionFor(k) {
+  const a = ACTION_ROWS[k]; if (!a) return "";
+  return `<button class="actpill" data-act="${k}">${I(a.icon)}${esc(a.btn)}</button>`;
+}
+function runActionRow(k) {
+  const a = ACTION_ROWS[k]; if (!a) return;
+  // In the app Morphe's own row runs instead (app-post.js); this is only reached on an app build that can't.
+  // The App view's stand-in has no Morphe behind it (MorpheApp.preview): it gets the web's copy of Morphe's
+  // dialog, as the preview does (Import / Export only said "Update the visual editor patch").
+  const realApp = INAPP && !(window.MorpheApp && MorpheApp.preview);
+  if (a.run && (!realApp || a.own)) return a.run();
+  if (realApp) { snack("Update the visual editor patch to use this"); return; }
+  openDialog(`<div class="di">${I(a.icon)}</div><h2 id="dlgTitle">${esc(a.ask)}</h2><p>${esc(a.msg)}</p>
+    <div class="acts"><button class="dbtn primary neg" id="dAct">${esc(a.ok)}</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  $("dAct").onclick = () => { closeDialog(); snack(a.done); };
+  $("dBack").onclick = closeDialog;
+}
+// An info row Morphe opens a website from ("Tap here to open OpenRouter.ai"): the same link as a button
+// An info row whose page Morphe opens in code ("Tap here to download PotHelper"): the page it opens
+// (PotHelper's line was not a link). PotHelper: the releases page of MorpheApp/PotHelper, where Morphe's PoToken
+// provider change (#2618) sends you to install it.
+const LINK_PAGES = { morphe_external_potoken_provider_about: "github.com/MorpheApp/PotHelper/releases/latest" };
+const TAP_LINK = /\s*Tap here to (open|download) (\S+?)\.?\s*$/;
+function linkFor(k) {
+  const t = String(PREF[k].summary || ""), m = /Tap here to open ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/.exec(t);
+  if (m) return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(m[1])}" target="_blank" rel="noopener noreferrer">${I("link")}Open ${esc(m[1])}</a></div>`;
+  const d = LINK_PAGES[k] && TAP_LINK.exec(t); if (!d) return "";
+  return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(LINK_PAGES[k])}" target="_blank" rel="noopener noreferrer">${I("link")}${d[1] === "download" ? "Download" : "Open"} ${esc(d[2])}</a></div>`;
+}
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, textDialog, orderDialog, isColor, colCss, colorPop,
+  SERIES_KEYS, seriesSetting, actionFor, runActionRow, LINK_PAGES, TAP_LINK, linkFor };
+expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
+  seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
+  actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
+  linkFor: () => linkFor },
+  { exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
+  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
+  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
+  importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),
+  seriesCompletionDialog: v => (seriesCompletionDialog = v), actionFor: v => (actionFor = v),
+  runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });

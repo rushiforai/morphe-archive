@@ -14,9 +14,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.zaxor.patches.instagram.shared.InstagramConstants.APPEARANCE_CLASS
 import app.zaxor.patches.instagram.shared.InstagramConstants.CATEGORY_SETUP
 import app.zaxor.patches.instagram.shared.InstagramConstants.COMPATIBILITY_INSTAGRAM
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
@@ -27,6 +29,8 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.PACKAGE_NAME
 import app.zaxor.patches.instagram.shared.InstagramConstants.SIGNATURE_CLASS
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
 import app.zaxor.patches.instagram.shared.ensureInstagramLifecycleHooked
+import app.zaxor.patches.instagram.shared.igAddInstructionsAtControlFlowLabel
+import app.zaxor.patches.instagram.shared.igArgRegs
 import app.zaxor.patches.instagram.shared.igEnsureMetaData
 import app.zaxor.patches.instagram.shared.igFieldRef
 import app.zaxor.patches.instagram.shared.igLoadsString
@@ -38,6 +42,7 @@ import app.zaxor.patches.instagram.shared.igParamVReg
 import app.zaxor.patches.instagram.shared.igReturnVoidIf
 import app.zaxor.patches.instagram.shared.igStringRef
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
+import app.zaxor.patches.threads.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -135,6 +140,7 @@ val restoreTrustPatch = bytecodePatch(
     execute {
         ensureInstagramLifecycleHooked()
         markInstagramFeatureApplied(InstagramFeatureId.RESTORE_TRUST)
+        ensureWaitingForStringsLabelSafe()
 
         val keyHashClassFp = Fingerprint(
             name = "<init>",
@@ -382,18 +388,115 @@ private val clonePackageOption = stringOption(
     required = true,
 ) { it != null && it.matches(Regex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$")) && it != PACKAGE_NAME }
 
+private fun igIsValidAppName(name: String?): Boolean {
+    val t = name?.trim() ?: return false
+    return t.isNotEmpty() && t.length <= 60 && t[0] != '@' && t[0] != '?'
+}
+
+private fun igEscapeAndroidXmlString(raw: String): String {
+    val sb = StringBuilder(raw.length + 8)
+    for (i in raw.indices) {
+        when (val ch = raw[i]) {
+            '\\' -> sb.append("\\\\")
+            '"' -> sb.append("\\\"")
+            '\'' -> sb.append("\\'")
+            '\n' -> sb.append("\\n")
+            '\t' -> sb.append("\\t")
+            '@', '?' -> {
+                if (i == 0) sb.append('\\')
+                sb.append(ch)
+            }
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
 private val cloneAppNameOption = stringOption(
     key = "cloneAppName",
     default = "Instagram X0R",
     title = "Clone app label",
     description = "Launcher display name for the cloned Instagram app.",
     required = true,
-) { !it.isNullOrBlank() }
+) { igIsValidAppName(it) }
+
+private const val X0R_APP_NAME_RES = "@string/x0r_app_name"
+
+/**
+ * Writes or updates {@code <string name="x0r_app_name" formatted="false">} in {@code res/values/strings.xml} so
+ * {@code android:label="@string/x0r_app_name"} keeps {@code ApplicationInfo.labelRes != 0}.
+ * Fixes GitHub Issue #15 ({@code Resources$NotFoundException} in {@code WaitingForStringsActivity.onCreate}
+ * when a literal string label zeroes {@code labelRes}).
+ */
+private fun igUpsertAppNameString(label: String) {
+    val escaped = igEscapeAndroidXmlString(label.trim())
+    document("res/values/strings.xml").use { strings ->
+        val resources = strings.getElementsByTagName("resources").item(0) as? Element ?: return@use
+        val existing = strings.getElementsByTagName("string")
+        for (i in 0 until existing.length) {
+            val el = existing.item(i) as? Element ?: continue
+            if (el.getAttribute("name") == "x0r_app_name") {
+                el.setAttribute("formatted", "false")
+                el.textContent = escaped
+                return@use
+            }
+        }
+        val el = strings.createElement("string")
+        el.setAttribute("name", "x0r_app_name")
+        el.setAttribute("formatted", "false")
+        el.textContent = escaped
+        resources.appendChild(el)
+    }
+}
+
+/**
+ * Belt-and-suspenders bytecode guard for {@code WaitingForStringsActivity.onCreate}:
+ * redirects {@code getBaseContext().getString(appInfo.labelRes)} to {@code safeGetAppLabel(Context, int)}
+ * so a zero or missing {@code labelRes} can never throw {@code Resources$NotFoundException} on non-English devices.
+ */
+private fun ensureWaitingForStringsLabelSafe() {
+    val waitingCls = mutableClassDefByOrNull(
+        "Lcom/instagram/common/resources/downloadable/impl/WaitingForStringsActivity;",
+    ) ?: return
+    val onCreate = waitingCls.methods.firstOrNull {
+        it.name == "onCreate" && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf("Landroid/os/Bundle;") &&
+            it.implementation != null
+    } ?: return
+    val code = onCreate.instructions.toList()
+    for (i in code.indices) {
+        val f = code[i].igFieldRef()
+        if (code[i].opcode == Opcode.IGET && f?.name == "labelRes" && f.type == "I") {
+            val resReg = (code[i] as TwoRegisterInstruction).registerA
+            val callIdx = (i + 1 until minOf(code.size, i + 5)).firstOrNull { j ->
+                val mr = code[j].igMethodRef()
+                (code[j].opcode == Opcode.INVOKE_VIRTUAL || code[j].opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    mr?.definingClass == "Landroid/content/Context;" &&
+                    mr.name == "getString" &&
+                    mr.parameterTypes.map(Any::toString) == listOf("I") &&
+                    mr.returnType == "Ljava/lang/String;" &&
+                    code[j].igArgRegs().let { args -> args.size == 2 && args[1] == resReg }
+            }
+            if (callIdx != null) {
+                val args = code[callIdx].igArgRegs()
+                val ctxReg = args[0]
+                if (ctxReg < 16 && resReg < 16) {
+                    onCreate.replaceInstruction(
+                        callIdx,
+                        "invoke-static { v$ctxReg, v$resReg }, $APPEARANCE_CLASS->safeGetAppLabel(Landroid/content/Context;I)Ljava/lang/String;",
+                    )
+                }
+                break
+            }
+        }
+    }
+}
 
 private val cloneManifestResourcePatch = resourcePatch {
     execute {
         val newPkg = clonePackageOption.value ?: "com.instagram.x0r"
         val newLabel = cloneAppNameOption.value ?: "Instagram X0R"
+        igUpsertAppNameString(newLabel)
         fun remapPerm(name: String): String {
             val base = META_SIG_PERMS[name] ?: name
             return when {
@@ -441,7 +544,7 @@ private val cloneManifestResourcePatch = resourcePatch {
                     }
                 }
             }
-            app.setAttribute("android:label", newLabel)
+            app.setAttribute("android:label", X0R_APP_NAME_RES)
             val providers = app.getElementsByTagName("provider")
             for (i in 0 until providers.length) {
                 val el = providers.item(i) as? Element ?: continue
@@ -588,14 +691,15 @@ private val customAppNameOption = stringOption(
     title = "Custom app name",
     description = "Launcher display name for Instagram.",
     required = true,
-) { !it.isNullOrBlank() }
+) { igIsValidAppName(it) }
 
 private val customAppNameResourcePatch = resourcePatch {
     finalize {
         val label = customAppNameOption.value ?: "Instagram X0R"
+        igUpsertAppNameString(label)
         document("AndroidManifest.xml").use { doc ->
             val app = doc.igManifestApplication()
-            app.setAttribute("android:label", label)
+            app.setAttribute("android:label", X0R_APP_NAME_RES)
             for (tag in listOf("activity", "activity-alias")) {
                 val nodes = app.getElementsByTagName(tag)
                 for (i in 0 until nodes.length) {
@@ -613,7 +717,7 @@ private val customAppNameResourcePatch = resourcePatch {
                         }
                     }
                     if (isLauncher && el.hasAttribute("android:label")) {
-                        el.setAttribute("android:label", label)
+                        el.setAttribute("android:label", X0R_APP_NAME_RES)
                     }
                 }
             }
@@ -635,5 +739,94 @@ val customAppNamePatch = bytecodePatch(
 
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.CUSTOM_APP_NAME)
+    }
+}
+
+// ── 8. Start on x86 Devices (Wave 4 — Translated ARM-on-x86 mprotectExecCode Guard) ──
+
+private const val IG_MPROTECT_EXEC_CODE = "Lcom/facebook/common/dextricks/RuntimeInternals;->mprotectExecCode()V"
+
+@Suppress("unused")
+val translatedStartX86Patch = bytecodePatch(
+    name = "Start on x86 devices",
+    description = "Skips RuntimeInternals.mprotectExecCode() when ARM64 Instagram runs translated on x86 hosts (Chromebooks, emulators) while leaving native ARM phones and native x86 builds untouched.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_INSTAGRAM)
+    category(CATEGORY_SETUP)
+    dependsOn(restoreTrustPatch)
+    extendWith(EXTENSION_FILE)
+
+    execute {
+        markInstagramFeatureApplied(InstagramFeatureId.TRANSLATED_START_X86)
+        val targets = mutableListOf<com.android.tools.smali.dexlib2.iface.Method>()
+        classDefForEach { cls ->
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
+                val hasCall = m.implementation?.instructions?.any { ins ->
+                    (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                        ins.igMethodRef()?.toString() == IG_MPROTECT_EXEC_CODE
+                } == true
+                if (hasCall) targets += m
+            }
+        }
+        if (targets.isEmpty()) {
+            throw PatchException("Start on x86 devices: No callers of $IG_MPROTECT_EXEC_CODE found.")
+        }
+
+        var totalSites = 0
+        var guarded = 0
+        for (stock in targets) {
+            val sig = stock.parameterTypes.map(Any::toString)
+            val mut = mutableClassDefBy(stock.definingClass).methods.single {
+                it.name == stock.name && it.returnType == stock.returnType && it.parameterTypes.map(Any::toString) == sig
+            }
+            val code = mut.instructions.toList()
+            val callSites = code.indices.filter { idx ->
+                val ins = code[idx]
+                (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                    ins.igMethodRef()?.toString() == IG_MPROTECT_EXEC_CODE
+            }.reversed()
+            totalSites += callSites.size
+            for (callIdx in callSites) {
+                val afterIdx = callIdx + 1
+                if (afterIdx >= mut.instructions.size) {
+                    throw PatchException("Start on x86 devices: ${mut.definingClass}->${mut.name} ends directly on mprotectExecCode.")
+                }
+                val liveness = try {
+                    RegisterLiveness.of(mut)
+                } catch (t: Throwable) {
+                    throw PatchException("Start on x86 devices: RegisterLiveness failed on ${mut.definingClass}->${mut.name}: ${t.message}")
+                }
+                val live = liveness.liveInto(callIdx) + liveness.liveInto(afterIdx)
+                val freeLocal = (0 until minOf(256, mut.igLocalCount())).firstOrNull { it !in live }
+                val answerReg = freeLocal ?: run {
+                    if (mut.name == "<init>") return@run null
+                    var reg = mut.igLocalCount()
+                    val narrowParams = mutableListOf<Int>()
+                    if (!AccessFlags.STATIC.isSet(mut.accessFlags)) narrowParams += reg++
+                    for (t in mut.parameterTypes.map(Any::toString)) {
+                        val wide = t == "J" || t == "D"
+                        if (!wide) narrowParams += reg
+                        reg += if (wide) 2 else 1
+                    }
+                    narrowParams.firstOrNull { it !in live && it <= 255 }
+                } ?: throw PatchException("Start on x86 devices: No free register at ${mut.definingClass}->${mut.name}@$callIdx.")
+
+                mut.igAddInstructionsAtControlFlowLabel(
+                    callIdx,
+                    """
+                        invoke-static { }, $APPEARANCE_CLASS->shouldProtectCode()I
+                        move-result v$answerReg
+                        if-eqz v$answerReg, :ig_x86_skip_mprotect
+                    """.trimIndent(),
+                    ExternalLabel("ig_x86_skip_mprotect", mut.getInstruction(afterIdx)),
+                )
+                guarded++
+            }
+        }
+        if (totalSites == 0 || guarded != totalSites) {
+            throw PatchException("Start on x86 devices: Guarded $guarded/$totalSites mprotectExecCode site(s).")
+        }
     }
 }

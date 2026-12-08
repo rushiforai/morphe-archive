@@ -1,0 +1,108 @@
+{
+  "decisions": [],
+  "documentType": "observations",
+  "observations": [
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "analytics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/navigate360/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 33,
+            "start": 33
+          },
+          "note": "Native Cordova Gainsight plugin.",
+          "path": "docs/navigate360/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 62,
+            "start": 59
+          },
+          "note": "Gainsight PX version, plugin and SDK classes.",
+          "path": "docs/navigate360/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-eab-se-26.23.8-001",
+      "implementationId": "gainsight-px",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "8eb4d0284df938a1b53d33d9cfb6c48eb07266576ee783ea06d0ba97b5447905",
+      "supersedes": [],
+      "toolRevision": null
+    },
+    {
+      "analysisScope": "Pinned documentation at commit 745419f9034896164bd2bea6a17004feeac70c0e; no artifact was inspected for this record.",
+      "artifact": null,
+      "author": "AI research assistant",
+      "catalogRevision": null,
+      "category": "diagnostics",
+      "confidenceRationale": "The cited documentation names the exact app version and this component; the claim is documentary and does not establish artifact presence, behavior, or mitigation.",
+      "evidence": [
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 10,
+            "start": 9
+          },
+          "note": "Documented package, version and analyzed version code.",
+          "path": "docs/navigate360/architecture.md",
+          "type": "docs-path"
+        },
+        {
+          "asOf": "2026-12-07",
+          "commit": "745419f9034896164bd2bea6a17004feeac70c0e",
+          "kind": "documented-source",
+          "lines": {
+            "end": 74,
+            "start": 71
+          },
+          "note": "Sentry Browser loaded and initialized in the embedded web bundle.",
+          "path": "docs/navigate360/architecture.md",
+          "type": "docs-path"
+        }
+      ],
+      "id": "obs-com-eab-se-26.23.8-002",
+      "implementationId": "sentry",
+      "observedAt": null,
+      "party": "third-party",
+      "presence": "documented",
+      "recordedAt": "2026-12-07T12:00:00Z",
+      "scopeFingerprint": "06b5500ec59ff58022f7fc2506e924d192780d88196ea07233a771c9b821b5b9",
+      "supersedes": [],
+      "toolRevision": null
+    }
+  ],
+  "packageName": "com.eab.se",
+  "schemaVersion": 1,
+  "versionCode": 26230080,
+  "versionName": "26.23.8"
+}

@@ -16,6 +16,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import dev.materialtidal.patches.shared.COMPATIBILITY_TIDAL
@@ -146,7 +148,15 @@ val waveformSeekbarPatch = patch(
             """,
         )
 
-        // 4. Resolve DI component (Ljl0;) + OAuth Credentials + Session country code for TIDAL stream lookup.
+        // 4. Resolve DI component + OAuth Credentials + Session country code for TIDAL stream lookup.
+        val appGetDiMethod = mutableClassDefBy("Lcom/aspiro/wamp/App;").methods.singleOrNull { m ->
+            m.parameterTypes.isEmpty() &&
+                m.implementation?.instructions?.any { insn ->
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "applicationComponent"
+                } == true
+        } ?: throw PatchException("Could not resolve App.applicationComponent getter for waveform auth")
+        val appDiInterfaceType = appGetDiMethod.returnType
+
         val castCredsMethod = WaveformCastCredentialsHelperFingerprint.matchSingle().method
         val hh4Type = castCredsMethod.parameterTypes[0].toString()
         val s81Type = castCredsMethod.returnType
@@ -157,14 +167,14 @@ val waveformSeekbarPatch = patch(
                 it.returnType == "Ljava/lang/Object;"
         }
         val hbaClass = classDefByOrNull { cd ->
-            cd.interfaces.contains("Ljl0;") &&
+            cd.interfaces.contains(appDiInterfaceType) &&
                 cd.methods.any { m -> m.parameterTypes.isEmpty() && m.returnType == hh4Type } &&
                 cd.methods.any { m ->
                     m.parameterTypes.isEmpty() &&
                         m.returnType.startsWith("L") &&
                         mutableClassDefByOrNull(m.returnType)?.methods?.any { it.name == "getSessionFromToken" } == true
                 }
-        } ?: throw PatchException("Could not resolve TIDAL DI component implementing Ljl0; for waveform auth")
+        } ?: throw PatchException("Could not resolve TIDAL DI component implementing $appDiInterfaceType for waveform auth")
         val hbaType = hbaClass.type
         val hbaGetCredsMethod = hbaClass.methods.single {
             it.parameterTypes.isEmpty() && it.returnType == hh4Type
@@ -181,12 +191,12 @@ val waveformSeekbarPatch = patch(
         replaceBridgeMethod(
             bridgeClass,
             "nativeGetAccessToken",
-            buildCredentialFieldGetterSmali(hbaType, hbaGetCredsMethod, castCredsMethod, s81UnwrapMethod, "g"),
+            buildCredentialFieldGetterSmali(appGetDiMethod, hbaType, hbaGetCredsMethod, castCredsMethod, s81UnwrapMethod, "g"),
         )
         replaceBridgeMethod(
             bridgeClass,
             "nativeGetClientToken",
-            buildCredentialFieldGetterSmali(hbaType, hbaGetCredsMethod, castCredsMethod, s81UnwrapMethod, "a"),
+            buildCredentialFieldGetterSmali(appGetDiMethod, hbaType, hbaGetCredsMethod, castCredsMethod, s81UnwrapMethod, "a"),
         )
         replaceBridgeMethod(
             bridgeClass,
@@ -194,7 +204,7 @@ val waveformSeekbarPatch = patch(
             """
                 invoke-static {}, Lcom/aspiro/wamp/App${'$'}a;->a()Lcom/aspiro/wamp/App;
                 move-result-object v0
-                invoke-virtual { v0 }, Lcom/aspiro/wamp/App;->e()Ljl0;
+                invoke-virtual { v0 }, $appGetDiMethod
                 move-result-object v0
                 check-cast v0, $hbaType
                 invoke-virtual { v0 }, $hbaGetUserMgrMethod
@@ -216,6 +226,7 @@ val waveformSeekbarPatch = patch(
 }
 
 private fun buildCredentialFieldGetterSmali(
+    appGetDiMethod: Any,
     hbaType: String,
     hbaGetCredsMethod: Any,
     castCredsMethod: Any,
@@ -224,7 +235,7 @@ private fun buildCredentialFieldGetterSmali(
 ): String = """
     invoke-static {}, Lcom/aspiro/wamp/App${'$'}a;->a()Lcom/aspiro/wamp/App;
     move-result-object v0
-    invoke-virtual { v0 }, Lcom/aspiro/wamp/App;->e()Ljl0;
+    invoke-virtual { v0 }, $appGetDiMethod
     move-result-object v0
     check-cast v0, $hbaType
     invoke-virtual { v0 }, $hbaGetCredsMethod

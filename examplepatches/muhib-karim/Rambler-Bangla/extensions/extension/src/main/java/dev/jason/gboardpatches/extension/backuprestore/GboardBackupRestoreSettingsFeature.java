@@ -100,9 +100,9 @@ public final class GboardBackupRestoreSettingsFeature
                 () -> importPatches(host)));
 
         List<GboardPatchesSettingsContract.Row> flagRows = Collections.singletonList(
-                new GboardPatchesSettingsContract.CommandRow(
+                new GboardPatchesSettingsContract.NavigationRow(
                         text(context, R.string.gboard_flag_store_replacement_title),
-                        null,
+                        text(context, R.string.gboard_flag_store_replacement_summary),
                         true,
                         () -> GboardPatchesSettingsContract.openFeature(host,
                                 new GboardFlagStoreSettingsFeature(context))));
@@ -128,7 +128,7 @@ public final class GboardBackupRestoreSettingsFeature
                 flagRows));
         return new GboardPatchesSettingsContract.Screen(
                 entryTitle,
-                "Gboard",
+                text(context, R.string.gboard_patches_header_badge),
                 entryTitle,
                 null,
                 Collections.emptyList(),

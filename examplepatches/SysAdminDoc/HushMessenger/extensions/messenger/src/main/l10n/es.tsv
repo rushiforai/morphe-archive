@@ -337,7 +337,7 @@ see_through_tab_bar_standard	Estándar
 see_through_tab_bar_light	Más transparente
 see_through_tab_bar_clear	La más transparente
 see_through_tab_bar_picked	%1$s se verá cuando Messenger se reinicie
-see_through_tab_bar_help	Esmerilada deja ver lo menos de tus chats y La más transparente, lo más.
+see_through_tab_bar_help	Esmerilada difumina tus chats detrás de la barra en Android 12 o posterior, y La más transparente deja ver la mayor parte.
 story_row_size_picked	La fila de historias se ve al %1$s
 story_row_size_help	%1$s es lo más parecido al tamaño de Messenger y %2$s, lo más pequeño.
 thin_story_rings_picked	Los anillos de historias se ven al %1$s
@@ -489,6 +489,9 @@ follow_phone_theme	Seguir el modo oscuro del teléfono
 follow_phone_theme_help	Usa un fondo oscuro en estos ajustes cuando el teléfono está en modo oscuro y uno claro cuando no lo está. Messenger no cambia.
 light_follows_phone	Seguir el modo oscuro del teléfono está activado, así que el teléfono elige el aspecto. Tu elección queda guardada.
 theme_help	Oscuro de forma predeterminada. Tu elección queda guardada.
+settings_language	Idioma de los ajustes
+settings_language_follow	Igual que Messenger
+settings_language_help	El idioma de estos ajustes y de los mensajes propios de HushMessenger. Messenger mantiene el suyo.
 theme_status_wallpaper	Material You toma sus colores de tu fondo de pantalla. Elige un color de acento o pega un tema para usar los tuyos.
 theme_status_saved	Tu tema %s está guardado. Material You lo usa mientras esté activado.
 theme_status_unnamed	Tu tema está guardado. Material You lo usa mientras esté activado.
@@ -742,6 +745,7 @@ message_log_by_date	Más recientes primero
 message_log_all_chats	Todos los chats
 message_log_chat_count	Mensajes: %s
 message_log_no_match	Ningún mensaje guardado coincide.
+message_log_no_unsent	No se ha anulado ningún mensaje desde que empezó el registro.
 message_log_save_text	Guardar como texto
 message_log_save_csv	Guardar como CSV
 message_log_save_help	Guarda lo que se muestra. El archivo no está cifrado.
@@ -779,6 +783,14 @@ message_log_keep_voice_help	Descarga un mensaje de voz al guardarlo en el regist
 message_log_clip_play	Reproducir mensaje de voz
 message_log_clip_stop	Detener
 message_log_clip_missing	No se pudo reproducir este mensaje de voz.
+message_log_seek	Posición en el clip
+message_log_media_save	Guardar
+message_log_media_saved	Guardado.
+message_log_media_save_failed	No se pudo guardar. Inténtalo de nuevo.
+message_log_media_delete	Eliminar
+message_log_media_deleted	Eliminado del registro.
+message_log_media_delete_failed	No se pudo eliminar. Inténtalo de nuevo.
+message_log_media_restore_failed	No se pudo recuperar.
 message_log_button	Botón en la parte superior de Chats
 message_log_button_help	Pone un reloj junto al botón de mensaje nuevo. Tócalo para abrir el registro.
 message_log_menu_row	Fila en la pestaña Menú

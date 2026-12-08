@@ -493,16 +493,18 @@ final class LocketRingLightDialog extends Dialog {
         Window fw = flashOverlay.getWindow();
         if (fw != null) {
             fw.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                WindowManager.LayoutParams lp = fw.getAttributes();
-                lp.layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            WindowManager.LayoutParams lp = fw.getAttributes();
+            if (lp != null) {
                 lp.screenBrightness = LocketScreenFlash.resolvePeakBrightnessFraction(selectedBrightnessPct);
-                fw.setAttributes(lp);
-            } else {
-                WindowManager.LayoutParams lp = fw.getAttributes();
-                lp.screenBrightness = LocketScreenFlash.resolvePeakBrightnessFraction(selectedBrightnessPct);
-                fw.setAttributes(lp);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    // Android 15-18 (API 35-38) enforced edge-to-edge rejects SHORT_EDGES on non-floating windows.
+                    lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                            ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                            : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                }
+                try {
+                    fw.setAttributes(lp);
+                } catch (Throwable ignored) { }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 fw.getDecorView();

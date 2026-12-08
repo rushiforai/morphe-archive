@@ -591,6 +591,7 @@ internal val locketZoomButtonPatch = resourcePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    dependsOn(locketCameraZoomClampPatch)
 
     finalize {
         val bundle = get(HERMES_BUNDLE_PATH)

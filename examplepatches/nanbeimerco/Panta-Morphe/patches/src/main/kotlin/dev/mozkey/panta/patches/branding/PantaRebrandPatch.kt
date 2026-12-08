@@ -131,11 +131,16 @@ private fun rebrandStringResources() = with(context) {
         }
 }
 
+internal const val GLIDE_NOTE_JA = "文字から文字へ指を滑らせる（日本語キーボードでは適用されません）"
+internal const val GLIDE_SUMMARY_JA = "文字から文字へ指を滑らせる"
+
 internal fun rebrandLabelText(text: String?): String? {
     if (text == null) return null
     val replaced = text
         .replace("PixelBoard Mozkey", BRAND_NAME)
         .replace("PixelBoard-Mozkey", BRAND_NAME)
         .replace("PixelBoard", BRAND_NAME)
+        // Mozkey glides on the Japanese QWERTY keys (Glide.java): drop Gboard's note.
+        .replace(GLIDE_NOTE_JA, GLIDE_SUMMARY_JA)
     return if (replaced == text) null else replaced
 }

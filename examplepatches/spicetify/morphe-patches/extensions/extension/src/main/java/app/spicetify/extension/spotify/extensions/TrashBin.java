@@ -218,7 +218,7 @@ public final class TrashBin {
             return;
         }
         blockedNotified = false;
-        skip(state.trackUri);
+        skip(state);
     }
 
     private static void notifyBlocked() {
@@ -235,8 +235,9 @@ public final class TrashBin {
         });
     }
 
-    private static void skip(String trackUri) {
-        PlayerBridge.call(Esperanto.CONTEXT_PLAYER, "SkipNext", Esperanto.skipNext(), new PlayerBridge.Result() {
+    private static void skip(Esperanto.PlayerState state) {
+        String trackUri = state.trackUri;
+        Plays.skipNext(state, new PlayerBridge.Result() {
             @Override
             public void done(byte[] body) {
                 try {

@@ -32,24 +32,24 @@ internal object GboardCalculatorTargets {
 
 private val GBOARD_CALCULATOR_18_8 = GboardCalculatorTargetSet(
     inputView = GboardFieldTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "k",
         type = "Lcom/google/android/libraries/inputmethod/inputview/InputView;",
     ),
     onStartInputView = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "onStartInputView",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
         returnType = "V",
     ),
     onUpdateSelection = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "onUpdateSelection",
         parameterTypes = listOf("I", "I", "I", "I", "I", "I"),
         returnType = "V",
     ),
     onWindowHidden = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = "onWindowHidden",
         parameterTypes = emptyList(),
         returnType = "V",

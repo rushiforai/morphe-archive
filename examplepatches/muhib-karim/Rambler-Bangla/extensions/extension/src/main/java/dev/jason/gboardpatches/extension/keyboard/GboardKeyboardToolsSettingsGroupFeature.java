@@ -28,7 +28,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
     private final GboardFeatureGroup delegate;
 
     public GboardKeyboardToolsSettingsGroupFeature(Context context) {
-        delegate = new GboardFeatureGroup(
+        delegate = GboardFeatureGroup.withSubSections(
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_tools_title),
                 GboardSettingsText.get(context,
@@ -41,19 +41,37 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
-                        new GboardTopRowSwipeSettingsFeature(context),
-                        new GboardRowSwipeUndoSettingsFeature(context),
-                        new GboardManualIncognitoSettingsFeature(context),
-                        new GboardLongPressQuickActionsSettingsFeature(context),
-                        new GboardEditingAccessPointsSettingsFeature(context),
-                        new GboardCursorTrackpadSettingsFeature(context),
-                        new GboardOcrSettingsFeature(context),
-                        new GboardQuickInsertSettingsFeature(context),
-                        new GboardFloatingWebSearchSettingsFeature(context),
-                        new GboardCalculatorSettingsFeature(context),
-                        new GboardSwipeDismissSettingsFeature(context),
-                        new GboardKeypressHapticsSettingsFeature(context),
-                        new GboardShiftDeleteSettingsFeature(context)));
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_snippets_gestures),
+                                Arrays.asList(
+                                        new GboardTopRowSwipeSettingsFeature(context),
+                                        new GboardRowSwipeUndoSettingsFeature(context),
+                                        new GboardCursorTrackpadSettingsFeature(context),
+                                        new GboardSwipeDismissSettingsFeature(context))),
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_editing_shortcuts),
+                                Arrays.asList(
+                                        new GboardLongPressQuickActionsSettingsFeature(context),
+                                        new GboardEditingAccessPointsSettingsFeature(context),
+                                        new GboardShiftDeleteSettingsFeature(context),
+                                        new GboardTranslateAndSpellCheckSettingsFeature(context))),
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_utilities_feedback),
+                                Arrays.asList(
+                                        new GboardManualIncognitoSettingsFeature(context),
+                                        new GboardOcrSettingsFeature(context),
+                                        new GboardQuickInsertSettingsFeature(context),
+                                        new GboardFloatingWebSearchSettingsFeature(context),
+                                        new GboardCalculatorSettingsFeature(context),
+                                        new GboardKeypressHapticsSettingsFeature(context)))));
+    }
+
+    @Override
+    public String getEntryBadge(Context context) {
+        return delegate.getEntryBadge(context);
     }
 
     @Override

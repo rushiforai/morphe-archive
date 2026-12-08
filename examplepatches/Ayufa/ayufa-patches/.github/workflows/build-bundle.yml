@@ -1,0 +1,38 @@
+name: Build bundle (build only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/kakaotalk-migration
+
+jobs:
+  build:
+    name: Build bundle
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build patches bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid :patches:generatePatchesList --no-daemon
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayufa-patches-bundle
+          path: |
+            patches/build/libs/*.mpp
+            patches-list.json
+          if-no-files-found: error

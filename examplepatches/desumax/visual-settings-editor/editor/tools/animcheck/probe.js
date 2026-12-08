@@ -111,7 +111,7 @@
           r.h = r.b - r.t;
         }
         const m = getComputedStyle(dev).transform.match(/^matrix\(([^,]+), ([^,]+)/);
-        s.devs.push({ id: idOf(dev), r, raw, side, clip: clipOf(dev, stick), turning: !!m && Math.abs(parseFloat(m[2])) > .02 });
+        s.devs.push({ id: idOf(dev), r, raw, side, clip: clipOf(dev, stick), turning: !!m && Math.abs(parseFloat(m[2])) > .02, trembling: dev.getAnimations().some(x => /^buzz/.test(x.animationName || "") && x.playState === "running") });
         artOf(dev, r, s.art);
       });
       // a red "mark" outline drawn outside a part that fills its phone: the phone cuts all but one side,
@@ -119,7 +119,12 @@
       s.markCut = q(".tgt7.mark7:not(.in7)", canvas).some(e => { const d = e.closest(".dev"); if (!d) return false; const r = e.getBoundingClientRect(), o = d.getBoundingClientRect(), k = o.width / (d.offsetWidth || 1), c = d.clientLeft * k, b = { left: o.left + c, right: o.right - c, top: o.top + c, bottom: o.bottom - c }; return [r.left - b.left < 2.5, b.right - r.right < 2.5, r.top - b.top < 2.5, b.bottom - r.bottom < 2.5].filter(Boolean).length >= 2; });
       const pg = canvas.querySelector(".prog"); if (pg) s.prog = { r: rect(pg), op: opacityOf(pg, stick) };
       const sides = q(".duo7.gen > .dl7 > .side", canvas);
-      if (sides.length === 2) s.sides = sides.map(x => x.innerHTML.replace(/ id="[^"]*"/g, ""));
+      // the markup, and how each part an animation moves stands now: a story that shows its difference by animating
+      // (a status bar sliding away on one side) keeps the same markup on both sides; only finished motions count, so two
+      // sides playing the same motion a moment apart are not told apart
+      const moved = x => x.getAnimations({ subtree: true }).filter(a => a.playState === "finished").map(a => a.effect && a.effect.target).filter(Boolean)
+        .map(el => { const c = getComputedStyle(el); return `${el.className}:${c.opacity}|${c.transform}|${c.clipPath}|${c.translate}|${c.scale}`; }).join(";");
+      if (sides.length === 2) s.sides = sides.map(x => x.innerHTML.replace(/ id="[^"]*"/g, "") + "#" + moved(x));
       s.ask = !!canvas.querySelector(".ask7");
     } else {
       const root = stage.firstElementChild;
@@ -303,8 +308,9 @@
       }
       // phones cut by the preview box, or drawn over the progress line
       if (s.shown && s.t > 500) {
-        // (a phone that is turning: its corners sweep a few px past the box for a moment, which is the turn)
-        for (const d of s.devs) { const c = d.clip, cut = Math.max(c.l - d.r.l, d.r.r - c.r, c.t - d.r.t, d.r.b - c.b); if (cut > (d.turning ? 8 : 2.5)) add("phone-clipped", s.t, `a phone is cut by ${Math.round(cut)}px (${c.by})`, "fail", "phone"); }
+        // (a phone that is turning, or trembling for a haptic buzz (.buzz, 120 ms): its corners sweep a few px past
+        // the box for a moment, which is the motion)
+        for (const d of s.devs) { const c = d.clip, cut = Math.max(c.l - d.r.l, d.r.r - c.r, c.t - d.r.t, d.r.b - c.b); if (cut > (d.turning || d.trembling ? 8 : 2.5)) add("phone-clipped", s.t, `a phone is cut by ${Math.round(cut)}px (${c.by})`, "fail", "phone"); }
         if (s.prog && s.prog.r.w > 2) for (const d of s.devs) if (!d.turning && inter(d.r, { ...s.prog.r, t: s.prog.r.t - 1 }) > 2) add("progress-covered", s.t, "a phone is drawn over the progress line");
       }
       // a jump cut: something that sat still, moved in one step, and sits still again
@@ -348,7 +354,12 @@
       // the two sides must differ at some point, and the story must start promptly
       const duo = cmp.filter(s => s.sides && !s.ask);
       if (duo.length > 4) {
-        if (!duo.some(s => s.sides[0] !== s.sides[1])) add("sides-same", 0, "the two phones never differ");
+        // values that look like the default in every story situation, so both phones are right to match:
+        //   Force animations Always on: Default leaves it to YouTube's server, which plays them on most phones (the story's)
+        //   Notification icon Original: Match app icon (the default) shows the original glyph while the app icon is the original
+        const SAME_BY_DESIGN = new Set(["force_animations=ALWAYS_ON", "custom_branding_notification_icon=ORIGINAL"]);
+        if (SAME_BY_DESIGN.has(job.key.replace(/^morphe_/, "") + "=" + job.value)) { /* both phones are meant to match */ }
+        else if (!duo.some(s => s.sides[0] !== s.sides[1])) add("sides-same", 0, "the two phones never differ");
         else {
           // comparisons loop now (Max, Nov 20): the end is the last frame before the next round starts
           const roundEnd = ss[0].t + SC_FADE + SC_TOTAL - 20, inRound = duo.filter(s => s.t < roundEnd), last = (inRound.length ? inRound : duo)[(inRound.length ? inRound : duo).length - 1];

@@ -1,6 +1,6 @@
-# Fifix Patches (`v0.1.11`)
+# Fifix Patches (`v0.1.17`)
 
-Total patches: **191** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **195** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; pre-ticked in Morphe, and gated by an in-app confirmation).
 
@@ -16,6 +16,7 @@ Total patches: **191** — target app: `com.discord` (Discord Android `355.10`).
 | `Always open links externally` | Client-Only | On | Client-only: Opens all web links directly in your default browser instead of Discord's in-app browser. |
 | `Always trust links and files` | Safe | On | Opens links and files without Discord's "Are you sure?" warnings. Based on AlwaysTrust by zt and Trwy. |
 | `Anonymous file names` | Safe | On | Files you send get a random name instead of the one on your phone. Based on Anonymous File Names by k1ng_op. |
+| `Auto-close server folders` | Safe | On | Automatically closes other server folders when you open one, or collapses all folders on startup. |
 | `Auto-mute / deafen on voice join` | Safe | On | Automatically mute your mic or deafen when joining a voice channel without fighting manual unmuting. |
 | `Auto-mute new servers` | Safe | On | Automatically mutes and suppresses @everyone/@here/role pings on newly joined servers without touching existing ones. |
 | `Auto-spoiler media uploads` | Safe | On | Automatically marks outgoing photos, videos, or all file uploads as spoilers across all chats, servers, or NSFW channels. |
@@ -107,12 +108,15 @@ Total patches: **191** — target app: `com.discord` (Discord Android `355.10`).
 | `Live voice call timer` | Safe | On | Shows an always-visible live elapsed call duration timer in voice channels and call headers. |
 | `Load full-quality images` | Safe | On | Pictures in chat and full screen load as uploaded, not as Discord's smaller, compressed copy, and profile pictures stay sharp. Based on Uncompressed Discord Images by Knewest and HighResProfileImages by Kawtious. |
 | `Local keyword highlights` | Safe | On | Highlights messages matching custom keywords or phrases locally in chat and notifies you without needing an @mention. |
+| `Local last seen tracker` | Client-Only | On | Client-only: Passively records locally when users were last seen sending messages, typing, in voice, or online. |
 | `Local message bookmarks` | Client-Only | On | Client-only: Save unlimited messages on this phone from any message menu, search them and jump back later with no Nitro required. |
+| `Local user nicknames` | Client-Only | On | Client-only: Give any user your own nickname in chat and replies. Stored offline and visible only on this phone. |
 | `Long message guard` | Safe | On | Asks before you send a message over 1200 characters. |
 | `Material You colors` | Client-Only | On | Client-only: Colors Discord to match your wallpaper, in light and dark. Wallpaper colors need Android 12 or newer. |
 | `Mention guard` | Safe | On | Asks before a message that pings @everyone or @here is sent. |
 | `Message highlights` | Safe | On | Pick bar width (or none) and colors for replies, mentions and deleted messages. |
 | `Message links list` | Safe | On | Adds an option to a message's menu that lists every link in it so you can open or copy them. |
+| `Mute keywords & long messages` | Client-Only | On | Client-only: Collapse or hide chat messages matching your words, regex patterns, or a length limit on this phone. |
 | `Muted join reminder` | Safe | On | Shows a reminder when you join a voice call with your mic muted. |
 | `Mutual group DMs` | Safe | On | Profiles show the group DMs you share with that person. |
 | `Open Spotify links in app` | Safe | On | Routes open.spotify.com links directly into the native Spotify Android app via spotify: URIs. |

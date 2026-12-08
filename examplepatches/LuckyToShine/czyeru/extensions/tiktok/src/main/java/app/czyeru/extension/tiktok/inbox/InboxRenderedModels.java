@@ -8,6 +8,7 @@
  */
 package app.czyeru.extension.tiktok.inbox;
 
+import app.czyeru.extension.shared.BuildNames;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -42,11 +43,14 @@ public final class InboxRenderedModels {
         if (adapter == null) throw invalid("adapter missing");
         // The probe has a different loader. Resolve all native owners from the captured adapter.
         ClassLoader loader = adapter.getClass().getClassLoader();
+        // 48.1.3's owners (from Hushfeed 86bd6623e) on that build, else 48.0.2's.
+        boolean on4813 = "48.1.3".equals(BuildNames.runningBuild());
         return read(adapter, new Schema(type("com.bytedance.ies.powerlist.PowerAdapter", loader),
-                type("X.08gY", loader), type("X.08hd", loader),
-                type("com.bytedance.ies.powerlist.PowerStub", loader), type("X.08gz", loader),
-                type("X.08gt", loader), type("X.08h0", loader), type("X.08gK", loader),
-                type("X.0Ia7", loader), type("X.08hD", loader)));
+                type(on4813 ? "X.07Dr" : "X.08gY", loader), type(on4813 ? "X.07Dq" : "X.08hd", loader),
+                type("com.bytedance.ies.powerlist.PowerStub", loader), type(on4813 ? "X.07Cl" : "X.08gz", loader),
+                type(on4813 ? "X.07Cp" : "X.08gt", loader), type(on4813 ? "X.07D1" : "X.08h0", loader),
+                type(on4813 ? "X.07DK" : "X.08gK", loader),
+                type(on4813 ? "X.0LkX" : "X.0Ia7", loader), type(on4813 ? "X.07DF" : "X.08hD", loader)));
     }
 
     static Result read(Object adapter, Schema schema) throws ReflectiveOperationException {
@@ -102,15 +106,17 @@ public final class InboxRenderedModels {
                 throw invalid("loading type hierarchy changed");
             }
             this.adapter = adapter; this.stub = stub; refreshState = refresh; emptyState = empty;
-            this.diff = field(adapter, "LLLII", diff, false);
-            cached = field(diff, "LJIIJJI", List.class, false);
-            this.config = field(adapter, "LLLIIIIL", config, false);
+            // 48.1.3's field names (from Hushfeed 86bd6623e) on that build, else 48.0.2's.
+            boolean on4813 = "48.1.3".equals(BuildNames.runningBuild());
+            this.diff = field(adapter, on4813 ? "LLJZIJLIL" : "LLLII", diff, false);
+            cached = field(diff, on4813 ? "LJII" : "LJIIJJI", List.class, false);
+            this.config = field(adapter, on4813 ? "LLLF" : "LLLIIIIL", config, false);
             useCache = field(config, "LJ", boolean.class, false);
-            primary = field(adapter, "LLJJJJLIIL", stub, false);
-            extras = field(adapter, "LLJJL", List.class, false);
-            stubModels = field(stub, "LLL", List.class, false);
-            loadingClass = field(adapter, "LLLIIL", Class.class, false);
-            this.loading = field(adapter, "LLJLLL", loading, false);
+            primary = field(adapter, on4813 ? "LLJJIJI" : "LLJJJJLIIL", stub, false);
+            extras = field(adapter, on4813 ? "LLJJIJIIJIL" : "LLJJL", List.class, false);
+            stubModels = field(stub, on4813 ? "LLJZ" : "LLL", List.class, false);
+            loadingClass = field(adapter, on4813 ? "LLLFFI" : "LLLIIL", Class.class, false);
+            this.loading = field(adapter, on4813 ? "LLJJL" : "LLJLLL", loading, false);
             loadingModel = field(loading, "LLJJIJIIJIL", model, false);
             loadingState = field(model, "LIZIZ", state, false);
             this.phase = field(state, "LIZIZ", phase, false);

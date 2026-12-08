@@ -181,10 +181,8 @@ Pause Hushfacebook	暂停 Hushfacebook
 Hides posts Facebook labels as promotions rather than ads.	隐藏 Facebook 标记为推广而非广告的帖子。
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	隐藏 Facebook 从你没有关注的人和公共主页、以及你没有加入的小组中添加的帖子。
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	隐藏 Facebook 自己的检测认定为 AI 制作的帖子。仅由创作者自行标注的帖子会保留。默认关闭，因为尚未在真实动态上试过。
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	在已修补的 Facebook 上，个人主页、照片、帖子和部分设置页面曾无法打开。这项修补可解决该问题。
-Profiles, photos and posts won't open	个人主页、照片和帖子无法打开
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	请在选中 %1$s 的情况下重新修补。已修补的 Facebook 需要它才能打开个人主页、照片、帖子以及 Facebook 的部分设置页面。
-Profiles and posts work again	个人主页和帖子已恢复正常
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	在同一个 Morphe Manager 中修补的 Messenger 或 Facebook Lite 可以通过此 Facebook 登录，Instagram 和 Threads 链接会在已修补的 Instagram 或 Threads 中打开.
+Patched Meta apps work with this one	已修补的 Meta 应用可与此应用配合使用
 Reading the settings file	正在读取设置文件
 Reels and Watch	Reels 和 Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -872,6 +870,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	facebook.com 和 m.me 链接现在会在这里打开。
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	facebook.com 链接现在会在这里打开。
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s 把 Facebook 的部分网址据为己有，这会让此应用对应的链接开关再次关闭。点按后，在那里关闭“打开支持的链接”（较新的 Android 请选择“在浏览器中”），然后重新检查上面的“受支持的链接”。
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	%1$s 之前占用的网址现在会在这里打开。
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s 的设置没有打开。请从它的图标打开“应用信息”，然后进入“默认打开”。
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	正在保存…… 要取消，请打开 Hushfacebook 设置中的“下载”。
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -2805,6 +2809,8 @@ Type a six-digit color code, like #2ECC71.	请输入六位颜色代码，例如 
 Pick Custom color again to change it.	再次选择“自定义颜色”即可更改。
 Switches that are on	已开启的开关
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	你开启的所有开关，集中在一个列表里。在这里关掉一个，它在所有地方都会关闭。
+Switches Meta can see	Meta 能看到的开关
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	所有带红色 ! 标记的开关，以及它们所在的页面。在这里开启或关闭一个，所有地方都会跟着改变.
 No switches are on yet.	还没有开启任何开关。
 Turned off lately	最近关闭
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -3382,12 +3388,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	Reels 中的方形头像
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	把 Reels 底部的头像画成圆角方形，也就是 Facebook 给公共主页头像用的形状，快拍或直播的圆环也随之改变。更改会从下一个 Reels 开始显示。
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	隐藏帖子下方的查看翻译
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	去掉其他语言帖子下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	隐藏帖子和评论下方的查看翻译
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	去掉其他语言帖子和评论下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接。翻译每条评论仍会在评论加载时翻译。
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	跳过 Forum 应用推荐
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	进入小组时，像点关闭按钮一样关掉 Facebook 安装 Forum 应用的推荐。小组照常使用.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	进入小组时，像点关闭按钮一样关掉 Facebook 安装 Forum 应用的推荐，并隐藏小组标签页和小组顶部的 Forum 卡片。小组照常使用.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	帖子文字用普通格式
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	帖子以普通字体和字号显示文字，去掉部分帖子使用的粗体、较大的标题和代码字体。斜体保留。
@@ -3557,3 +3563,27 @@ Opens each section on a page of its own. Off, a section opens under its row.	在
 Shows the sections as tiles in two columns instead of rows.	将各部分显示为两列磁贴，而不是逐行显示.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	每个开关只显示名称。点一下名称旁的 ? 即可查看它的作用.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	隐藏 Reels 上的“表达支持”标签
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	去掉 Reels 和 Watch 视频说明下方的“表达支持”标签。其他标签保留。更改会从下一个 Reels 开始显示。
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	已复制设置名称
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	评论仅供阅读
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	评论仅供阅读。每条评论下方那一行的赞、回复和踩按钮都会去掉，评论框也会消失，长按评论时不再提供心情和回复。复制和分享保留.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	最近使用的应用中显示应用图标
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	最近使用的应用界面会在 Facebook 的卡片上显示你的主屏幕图标，代替 Facebook 的灰色标志。从 Facebook 打开的下一个界面开始生效.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	隐藏心情数少的 Reels
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	Reels 标签会从 Facebook 加载的下一批开始，跳过心情数少于下方数字的短视频。没有心情数的短视频会保留。默认关闭.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	最少心情数
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	开启“隐藏心情数少的 Reels”时，心情数少于此数字的短视频会离开 Reels 标签，范围 %1$s 到 %2$s。留空则为 %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	心情数少于 %1$s 的短视频会离开 Reels 标签.

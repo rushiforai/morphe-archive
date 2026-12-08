@@ -91,4 +91,30 @@ internal object AppCompatibilities {
             ),
         ),
     )
+
+    const val YOUTUBE_MUSIC_NAME = "YouTube Music"
+    const val YOUTUBE_MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
+    const val YOUTUBE_MUSIC_COLOR = 0xFF0034
+    // Official Google YouTube Music v3.1 (API 33+) and v3 (API 24-32) certificate SHA-256 digests
+    const val YOUTUBE_MUSIC_SIGNER_SHA256 = "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1"
+    const val YOUTUBE_MUSIC_SIGNER_SHA256_LEGACY = "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+    const val YOUTUBE_MUSIC_9_47_53_VERSION_CODE = 94753240
+    const val YOUTUBE_MUSIC_9_47_53_MIN_SDK = 32
+
+    fun youtubeMusic(): Array<Compatibility> = arrayOf(
+        Compatibility(
+            name = YOUTUBE_MUSIC_NAME,
+            packageName = YOUTUBE_MUSIC_PACKAGE,
+            apkFileType = ApkFileType.APK_REQUIRED,
+            appIconColor = YOUTUBE_MUSIC_COLOR,
+            signatures = setOf(YOUTUBE_MUSIC_SIGNER_SHA256, YOUTUBE_MUSIC_SIGNER_SHA256_LEGACY),
+            targets = listOf(
+                AppTarget(
+                    version = "9.47.53",
+                    versionCode = YOUTUBE_MUSIC_9_47_53_VERSION_CODE,
+                    minSdk = YOUTUBE_MUSIC_9_47_53_MIN_SDK,
+                ),
+            ),
+        ),
+    )
 }

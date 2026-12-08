@@ -47,6 +47,17 @@ private object AccountSheetActionDismissFingerprint2647 : Fingerprint(
     custom = { method, _ -> method.definingClass == "Lbqow;" },
 )
 
+/** 26.49: the same tap lives in the shared switch lambda `bpqq.a`, policy enum `cncx`. */
+private object AccountSheetActionDismissFingerprint2649 : Fingerprint(
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lcmyo;", name = "e"),
+        methodCall(opcode = Opcode.INVOKE_INTERFACE, definingClass = "Lcupl;", name = "a", location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = "Lcncx;", name = "a", location = MatchAfterImmediately()),
+        opcode(Opcode.RETURN_OBJECT, MatchAfterImmediately()),
+    ),
+    custom = { method, _ -> method.definingClass == "Lbpqq;" },
+)
+
 /**
  * Lets something of ours opened from the account sheet (the Customization
  * screen, the profile toast) leave the sheet open behind it: when
@@ -60,8 +71,17 @@ internal val accountSheetNoDismissPatch = bytecodePatch(
 
     execute {
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
-        val noDismiss = if (is2647) "Lcmzt;->b:Lcmzt;" else "Lcmnr;->b:Lcmnr;"
-        val dismissFingerprint = if (is2647) AccountSheetActionDismissFingerprint2647 else AccountSheetActionDismissFingerprint
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
+        val noDismiss = when {
+            is2649 -> "Lcncx;->b:Lcncx;"
+            is2647 -> "Lcmzt;->b:Lcmzt;"
+            else -> "Lcmnr;->b:Lcmnr;"
+        }
+        val dismissFingerprint = when {
+            is2649 -> AccountSheetActionDismissFingerprint2649
+            is2647 -> AccountSheetActionDismissFingerprint2647
+            else -> AccountSheetActionDismissFingerprint
+        }
         dismissFingerprint.let { fp ->
             val dismiss = fp.instructionMatches[2].index
             val register = (fp.method.implementation!!.instructions[dismiss] as OneRegisterInstruction).registerA
@@ -149,6 +169,20 @@ private object SettingsRowClickFingerprint2647 : Fingerprint(
     ),
 )
 
+/** 26.49's Settings case: same dispatcher shape (`Lopi;`), row holder `opj`. */
+private object SettingsRowClickFingerprint2649 : Fingerprint(
+    name = "onClick",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", name = "a"),
+        opcode(Opcode.MOVE_OBJECT, MatchAfterImmediately()),
+        checkCast("Lopj;", location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lopj;", location = MatchAfterImmediately()),
+        string("SettingsActionSpecClicked", location = MatchAfterImmediately()),
+    ),
+)
+
 internal val keepAccountSheetOpenPatch = bytecodePatch(
     description = "Returning from Settings or Customization, or tapping \"Your profile\", " +
         "leaves the account sheet open instead of dropping back to the map.",
@@ -158,11 +192,12 @@ internal val keepAccountSheetOpenPatch = bytecodePatch(
 
     execute {
         val is2647 = packageMetadata.versionName == "26.47.00.1022347503"
+        val is2649 = packageMetadata.versionName == "26.49.00.1032234246"
         // Remember the sheet's shower every time it opens, so it can be re-shown.
         AccountMenuShowerFingerprint.method.addInstructions(0, "sput-object p0, $SHAPES->MENU:Ljava/lang/Object;")
 
         // Report every fragment destroy; Shapes re-shows the sheet when the Settings page goes away.
-        val fragmentDestroy = if (is2647) FragmentOnDestroyFingerprint2647 else FragmentOnDestroyFingerprint
+        val fragmentDestroy = if (is2647 || is2649) FragmentOnDestroyFingerprint2647 else FragmentOnDestroyFingerprint
         fragmentDestroy.method.addInstructions(0, "invoke-static { p0 }, $SHAPES->fragmentDestroyed(Ljava/lang/Object;)V")
 
         // Dynamically discover Settings fragment class names for this Maps build (no stale 26.36 avrz/avrw hardcoding!)
@@ -197,7 +232,11 @@ internal val keepAccountSheetOpenPatch = bytecodePatch(
         }
 
         // The Settings row asks for the sheet back. At the case's own label, so the switch reaches it.
-        val settingsRow = if (is2647) SettingsRowClickFingerprint2647 else SettingsRowClickFingerprint
+        val settingsRow = when {
+            is2649 -> SettingsRowClickFingerprint2649
+            is2647 -> SettingsRowClickFingerprint2647
+            else -> SettingsRowClickFingerprint
+        }
         settingsRow.let { fp ->
             val caseEntry = fp.instructionMatches.first().index
             // v0 carries the shared dispatcher's receiver in 26.43. The following
@@ -216,7 +255,11 @@ internal val keepAccountSheetOpenPatch = bytecodePatch(
                 """,
             )
         }
-        val dispatcher = if (is2647) "Look;" else "Lome;"
+        val dispatcher = when {
+            is2649 -> "Lopi;"
+            is2647 -> "Look;"
+            else -> "Lome;"
+        }
         if (settingsRow.method.definingClass != dispatcher) throw PatchException("Settings row is no longer in the shared dispatcher")
     }
 }

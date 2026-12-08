@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.spicetify.extension.spotify.extensions.Extensions;
 import app.spicetify.extension.spotify.theme.ThemeException;
 import app.spicetify.extension.spotify.theme.ThemeState;
 
@@ -153,6 +154,25 @@ public class MarketplaceTest {
         assertEquals("Both", items.get(2).title);
         assertEquals("spicetify/cli/both.js", items.get(2).extension);
         assertEquals(items.get(1).order, items.get(2).order);
+    }
+
+    @Test
+    public void knowsAnExtensionByItsRepositoryAndPath_howeverItsManifestWritesMain() throws Exception {
+        Marketplace.Repo podcasts = new Marketplace.Repo("theRealPadster", "spicetify-hide-podcasts", "main",
+                "https://github.com/theRealPadster/spicetify-hide-podcasts", 257);
+        String raw = "https://raw.githubusercontent.com/";
+        List<Marketplace.Theme> items = Marketplace.parseManifest("["
+                + "{\"name\":\"a\",\"description\":\"d\",\"main\":\"./dist/x.js\"},"
+                + "{\"name\":\"b\",\"description\":\"d\",\"main\":\"" + raw
+                + "theRealPadster/spicetify-hide-podcasts/main/hidePodcasts.js\"},"
+                + "{\"name\":\"c\",\"description\":\"d\",\"main\":\"" + raw + "o/r/refs/heads/dev/dist/x.js\"},"
+                + "{\"name\":\"e\",\"description\":\"d\",\"main\":\"https://cdn.example.net/x.js\"}]", podcasts, 0);
+
+        assertEquals("theRealPadster/spicetify-hide-podcasts/dist/x.js", items.get(0).extension);
+        assertEquals("theRealPadster/spicetify-hide-podcasts/hidePodcasts.js", items.get(1).extension);
+        assertEquals(Extensions.HIDE_PODCASTS, Extensions.port(items.get(1).extension));
+        assertEquals("o/r/dist/x.js", items.get(2).extension);
+        assertNull("no repository and path to know it by", Extensions.port(items.get(3).extension));
     }
 
     @Test

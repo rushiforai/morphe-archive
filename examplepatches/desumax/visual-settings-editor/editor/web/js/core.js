@@ -19,7 +19,7 @@ import { lifetime } from "./motion.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, addYtApp, availOk, OFF_LIST } from "./stories/version.js";
 import { DEMOS } from "./demos/gestures.js";
-import { isNote } from "./list.js";
+import { isNote } from "./list-dialogs.js";
 "use strict";
 // Data, state and shared helpers: icons, screens, adapters, list designs, the component helper and the animation clock.
 // The editor is split into plain scripts loaded in order (see index.html); they share one global scope.
@@ -209,12 +209,12 @@ const A = {};
 const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't know
 // Settings and list values Morphe added since the previews were last reviewed (catalogue "newSince", written by
 // tools/extract_catalogue.py): each carries a green "New" tag, and until it gets a preview a press says "Preview
-// unsupported yet" over the preview (Max, Dec 2: "so I know what's new when checking")
+// unsupported yet" over the preview ("so I know what's new when checking")
 let newOf = null;
 const newSince = () => newOf && newOf.cat === CAT ? newOf
   : (newOf = { cat: CAT, keys: new Set(CAT?.newSince?.keys || []), vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v)])) });
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
-// note with the settings it explains, never listed or tagged on its own; Max, Dec 3)
+// note with the settings it explains, never listed or tagged on its own)
 const isNewKey = k => newSince().keys.has(k) && !isNote(k);
 const isNewVal = (k, v) => !!newSince().vals[k]?.has(String(v));
 const NEW_TAG = '<span class="tag new">New</span>';
@@ -325,7 +325,7 @@ function setPref(k, v) { if (prefValues[k] === v && k in prefValues) return; pre
 function setPrefs(values) { for (const k in values) setPref(k, values[k]); }
 // A value Morphe keeps beside a setting, with no row of its own: the items it found on the screen the setting acts
 // on (Settings menu filter: YouTube's settings items; Navigation and Toolbar buttons order: the bar's buttons). The
-// app hands it over with the values and the setting's own dialog lists them (Max, Dec 2: Settings menu filter asked
+// app hands it over with the values and the setting's own dialog lists them (Settings menu filter asked
 // to open YouTube's settings screen once, as the page dropped what Morphe had found because it has no row).
 const isCompanion = k => /_discovered$/.test(k);
 function loadPrefs(values) { for (const k in values) prefValues[k] = values[k]; }
@@ -383,7 +383,7 @@ const V = k => (mode === "orig" ? stockOf(k) : prefValues[k]); // the hot read: 
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // Settings Morphe gives no parent although the part one hides sits inside the part another hides, so
 // with that one hidden the other can never show (read from Morphe's filters). The editor locks them under
-// it like a sub-setting (Max, Nov 28: Subscribe button did nothing while Channel and Subscribe button was
+// it like a sub-setting (Subscribe button did nothing while Channel and Subscribe button was
 // hidden). Only pairs where the outer setting removes every place the inner part can appear:
 //   Subscribe button (|compact_channel_bar_animated_buttons.e) sits in the channel element that Channel
 //   and Subscribe button removes (|compact_channel_bar.e), and that element is a compact_channel_bar,
@@ -405,7 +405,7 @@ function addCoveredParents(prefs) {
 // line names the setting to change and "Take me there" leads to it; in the app too, after Morphe's own answer).
 //   Swipe overlay text size: the minimal circle draws no text (SwipeControlsOverlayLayout, CircularProgressView
 //   draws displayText only when !isMinimalStyle); the replay swipe preview still uses the size (showReplayFeedback).
-//   (Max, Dec 2: "should be omitted if Swipe overlay style without text is selected, no?")
+//   ("should be omitted if Swipe overlay style without text is selected, no?")
 // Each has the rule, the lock's line and the setting it leads to.
 const SHOWS_NOTHING_UNLESS = {
   morphe_swipe_text_overlay_size: { rule: 'S("morphe_swipe_overlay_style") !== "CIRCULAR_MINIMAL" || (S("morphe_replay_video_button") && S("morphe_replay_video_swipe"))',
@@ -413,8 +413,8 @@ const SHOWS_NOTHING_UNLESS = {
 };
 // A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
 // off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its
-// default, with the lock's line naming YouTube's setting; unlike other locked cards it stays shown (keepShown: Max,
-// Dec 4), as nothing in Morphe can unlock it. Like a device lock it has no button (Max, Dec 5: an "It's off" button
+// default, with the lock's line naming YouTube's setting; unlike other locked cards it stays shown (keepShown),
+// as nothing in Morphe can unlock it. Like a device lock it has no button (an "It's off" button
 // that told the editor YouTube's setting was changed "is not standard"); the line's tooltip says where to change it.
 const YT_NEED = /only works if ([^.\n]+?) is turned (on|off)\b[\s\S]*?change it in YouTube:\s*([^\n]+)/i;
 function ytAppRules(prefs) {
@@ -447,9 +447,9 @@ function classicParentsOk(k) {
 hook("classicParentsOk", f => { classicParentsOk = f; }); // set from another file
 // Morphe leaves a few titles blank because the row is a drawing of its own
 const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Press for Swipe zone preview", morphe_hide_aislist_attribution: "About AiSList",
-  morphe_settings_menu_filter_strings: "Settings menu filter" }; // (a value with no row of its own: list.js menuFilterDialog)
+  morphe_settings_menu_filter_strings: "Settings menu filter" }; // (a value with no row of its own: list-dialogs.js menuFilterDialog)
 // Morphe draws a few notes without a title (the AI channel and keyword filters' "about" texts); the row takes
-// "About" and its sub-screen's name, not its raw key ("hide aislist about": Max, Nov 29)
+// "About" and its sub-screen's name, not its raw key ("hide aislist about")
 const title = k => {
   const p = PREF[k]; if (!p) return TITLE_FALLBACK[k] || k;
   const t = (p.title && p.title.trim()) || TITLE_FALLBACK[k] || (p.widget === "NonInteractivePreference" && !p.type ? "About " + (p.subScreenTitle || "this screen") : k.replace(/^morphe_/, "").replace(/_/g, " "));
@@ -476,7 +476,7 @@ function setDesign(v) { return (design = v); } // set from another file
 const CLEAN_RE = /^(hide|show|enable|disable)\s+(.+)$/i;
 const CLEAN_MODE = new Set(["morphe_native_snackbar"]);
 // The engine's clean-design words (text-plan.js, written by engine/textcheck.js): a title or toggle words rewritten
-// where Morphe's read wrong under the clean toggle (Max, Dec 3, engine+: redundancies, contradictions, an Off / On
+// where Morphe's read wrong under the clean toggle (engine+: redundancies, contradictions, an Off / On
 // tag shown in both states, unclear descriptions). The story's Off / On labels and "Needs ..." lines follow.
 function cleanOf(k) {
   const c = cleanOf0(k), t = c && textOf(k);
@@ -508,13 +508,13 @@ const cleanBroken = k => design === "clean" && PREF[k] && PREF[k].type === "bool
 // Hide / Off always sit on the left and Show / On on the right; a thumb slides to the current one
 const NEG_WORD = new Set(["Hide", "Off"]);
 // a choice that turns the thing off (SponsorBlock's Disable): grey when chosen, like a default, never the green
-// of a choice that does something (Max, Nov 24), and it stays at the end of its row (controlFor)
+// of a choice that does something, and it stays at the end of its row (controlFor)
 const OFF_CHOICE = /^(disable|disabled|none|never|nothing)$/i;
 // Rows whose toggle the editor works out from another setting's value (Match whole words: every keyword in quotes,
 // list.js); select.js toggle() asks them first. { on(), flip() } by key.
 const ROW_TOGGLES = {};
 // Settings whose value no picture can show (Max refresh rate only caps how often Morphe redraws the comments):
-// turning their wheel redraws nothing and flashes nothing (Max, Dec 1: each step stuttered the preview)
+// turning their wheel redraws nothing and flashes nothing (each step stuttered the preview)
 const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
   const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
@@ -565,7 +565,7 @@ const clock = (() => {
 })();
 
 // ------------------------------------------------------------------ haptics (iOS-like)
-// Max, Nov 24 (every design): light taps under the finger. tapFeel(kind):
+// (every design): light taps under the finger. tapFeel(kind):
 //   "toggle" a setting switched (afterChange)   "tick" a slider moved a step
 //   "snap"   a dragged tab or card took a new place   "lock" a locked setting was tried
 //   "lift"   a hold picked up a tab or card to move

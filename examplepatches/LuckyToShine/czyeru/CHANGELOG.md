@@ -1,3 +1,107 @@
+## [1.15.0](https://github.com/LuckyToShine/czyeru/compare/v1.14.0...v1.15.0) (2026-12-08)
+
+### ✨ New Features
+
+* **simpletimetracker:** extend Material You to dialogs, notifications, widgets and sheets ([221cf6f](https://github.com/LuckyToShine/czyeru/commit/221cf6f15e24feed783460c8fe8c3e222379b412))
+* **tiktok:** restyle settings to match TikTok ([0a667a0](https://github.com/LuckyToShine/czyeru/commit/0a667a0f7a8ae5af8ab87ea4656f7060b89e922b))
+* **tiktok:** support TikTok 48.1.3 ([36e3217](https://github.com/LuckyToShine/czyeru/commit/36e321737758424e69806dc9e328fe2d95254b94))
+
+## [1.15.0-dev.1](https://github.com/LuckyToShine/czyeru/compare/v1.14.0...v1.15.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **simpletimetracker:** extend Material You to dialogs, notifications, widgets and sheets ([221cf6f](https://github.com/LuckyToShine/czyeru/commit/221cf6f15e24feed783460c8fe8c3e222379b412))
+* **tiktok:** restyle settings to match TikTok ([0a667a0](https://github.com/LuckyToShine/czyeru/commit/0a667a0f7a8ae5af8ab87ea4656f7060b89e922b))
+* **tiktok:** support TikTok 48.1.3 ([36e3217](https://github.com/LuckyToShine/czyeru/commit/36e321737758424e69806dc9e328fe2d95254b94))
+
+## [1.14.0](https://github.com/LuckyToShine/czyeru/compare/v1.13.0...v1.14.0) (2026-12-08)
+
+### ✨ New Features
+
+* **simpletimetracker:** add Material You theme and Morphe settings patches ([a836c0b](https://github.com/LuckyToShine/czyeru/commit/a836c0b668c80d0561d311ca310b9c499d476e06))
+* **simpletimetracker:** add true colors, readable card text and custom font patches ([6dba67d](https://github.com/LuckyToShine/czyeru/commit/6dba67d32de36d455fb70ada5c1567f48e38bb30))
+
+## [1.14.0-dev.3](https://github.com/LuckyToShine/czyeru/compare/v1.14.0-dev.2...v1.14.0-dev.3) (2026-12-08)
+
+### ✨ New Features
+
+* **simpletimetracker:** add Material You theme and Morphe settings patches ([a836c0b](https://github.com/LuckyToShine/czyeru/commit/a836c0b668c80d0561d311ca310b9c499d476e06))
+
+## [1.14.0-dev.2](https://github.com/LuckyToShine/czyeru/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-07)
+
+## [1.14.0-dev.1](https://github.com/LuckyToShine/czyeru/compare/v1.13.0...v1.14.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **simpletimetracker:** add true colors, readable card text and custom font patches ([6dba67d](https://github.com/LuckyToShine/czyeru/commit/6dba67d32de36d455fb70ada5c1567f48e38bb30))
+
+## [1.13.0](https://github.com/LuckyToShine/czyeru/compare/v1.12.0...v1.13.0) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **battlecats:** match the Officers' Club sheet outside the club screen ([11fd5e4](https://github.com/LuckyToShine/czyeru/commit/11fd5e4917c8b5832a21e2d2ddbd3960b5d51cd0))
+* **battlecats:** show custom Officers' Club card background and avatar ([9e87cd4](https://github.com/LuckyToShine/czyeru/commit/9e87cd4e59d1ccd0f8ec5c3b09ce817e42170582))
+
+### ✨ New Features
+
+* **battlecats:** add patches for The Battle Cats EN 15.7.0 ([a30a6c6](https://github.com/LuckyToShine/czyeru/commit/a30a6c67b4f79daea826b0b538305124fd32537f))
+* **simpletimetracker:** add AMOLED theme, system emojis, palette and Rate Us patches ([6f9cd7b](https://github.com/LuckyToShine/czyeru/commit/6f9cd7bd8ea436d59b445c7473615d432a5c5286))
+* **simpletimetracker:** add SVG, PNG, WebP and search to custom icons ([b9e8636](https://github.com/LuckyToShine/czyeru/commit/b9e8636029c2763df609ce9879bc45edc2eb9ffe))
+* **tiktok:** export a single collection from its card menu ([1ba0deb](https://github.com/LuckyToShine/czyeru/commit/1ba0deb32a8ed27eeacae57a7eb35ffa2c422596))
+* **uvm:** add screen transition and splash patches ([a710ccd](https://github.com/LuckyToShine/czyeru/commit/a710ccd5890fbec3058b03920aec9955df9baf27))
+
+### 🚀 Updated App Support
+
+* **simpletimetracker:** support Simple Time Tracker 1.62 ([cd336e1](https://github.com/LuckyToShine/czyeru/commit/cd336e14a19f4b035fe828d113b3a880c80c3c99))
+* **stickerly:** support Sticker.ly 3.43.0 ([084ccfa](https://github.com/LuckyToShine/czyeru/commit/084ccfac6d4733ecd552bb7e7b99612a02beba6c))
+
+## [1.13.0-dev.7](https://github.com/LuckyToShine/czyeru/compare/v1.13.0-dev.6...v1.13.0-dev.7) (2026-12-07)
+
+### ✨ New Features
+
+* **simpletimetracker:** add AMOLED theme, system emojis, palette and Rate Us patches ([6f9cd7b](https://github.com/LuckyToShine/czyeru/commit/6f9cd7bd8ea436d59b445c7473615d432a5c5286))
+* **simpletimetracker:** add SVG, PNG, WebP and search to custom icons ([b9e8636](https://github.com/LuckyToShine/czyeru/commit/b9e8636029c2763df609ce9879bc45edc2eb9ffe))
+
+### 🚀 Updated App Support
+
+* **simpletimetracker:** support Simple Time Tracker 1.62 ([cd336e1](https://github.com/LuckyToShine/czyeru/commit/cd336e14a19f4b035fe828d113b3a880c80c3c99))
+
+## [1.13.0-dev.6](https://github.com/LuckyToShine/czyeru/compare/v1.13.0-dev.5...v1.13.0-dev.6) (2026-12-07)
+
+### ✨ New Features
+
+* **tiktok:** export a single collection from its card menu ([1ba0deb](https://github.com/LuckyToShine/czyeru/commit/1ba0deb32a8ed27eeacae57a7eb35ffa2c422596))
+
+## [1.13.0-dev.5](https://github.com/LuckyToShine/czyeru/compare/v1.13.0-dev.4...v1.13.0-dev.5) (2026-12-07)
+
+### ✨ New Features
+
+* **uvm:** add screen transition and splash patches ([a710ccd](https://github.com/LuckyToShine/czyeru/commit/a710ccd5890fbec3058b03920aec9955df9baf27))
+
+## [1.13.0-dev.4](https://github.com/LuckyToShine/czyeru/compare/v1.13.0-dev.3...v1.13.0-dev.4) (2026-12-04)
+
+### 🚀 Updated App Support
+
+* **stickerly:** support Sticker.ly 3.43.0 ([084ccfa](https://github.com/LuckyToShine/czyeru/commit/084ccfac6d4733ecd552bb7e7b99612a02beba6c))
+
+## [1.13.0-dev.3](https://github.com/LuckyToShine/czyeru/compare/v1.13.0-dev.2...v1.13.0-dev.3) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **battlecats:** match the Officers' Club sheet outside the club screen ([11fd5e4](https://github.com/LuckyToShine/czyeru/commit/11fd5e4917c8b5832a21e2d2ddbd3960b5d51cd0))
+
+## [1.13.0-dev.2](https://github.com/LuckyToShine/czyeru/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **battlecats:** show custom Officers' Club card background and avatar ([9e87cd4](https://github.com/LuckyToShine/czyeru/commit/9e87cd4e59d1ccd0f8ec5c3b09ce817e42170582))
+
+## [1.13.0-dev.1](https://github.com/LuckyToShine/czyeru/compare/v1.12.0...v1.13.0-dev.1) (2026-12-03)
+
+### ✨ New Features
+
+* **battlecats:** add patches for The Battle Cats EN 15.7.0 ([a30a6c6](https://github.com/LuckyToShine/czyeru/commit/a30a6c67b4f79daea826b0b538305124fd32537f))
+
 ## [1.12.0](https://github.com/LuckyToShine/czyeru/compare/v1.11.0...v1.12.0) (2026-12-03)
 
 ### ✨ New Features

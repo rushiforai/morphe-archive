@@ -48,6 +48,22 @@ private object NavCameraUpdateFingerprint2647 : Fingerprint(
     custom = { method, _ -> method.definingClass == "Lbmtc;" },
 )
 
+/** 26.49+ version-agnostic structural controller & retarget call (matches Lbmvk;->l on 26.49 and future builds). */
+private object NavCameraUpdateFingerprintModern : Fingerprint(
+    filters = listOf(
+        string("NavigationCameraControllerImpl.updateSharedCameraMode"),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf("L", "L", "Z")),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+    ),
+)
+
+private object NavCameraTeardownFingerprintModern : Fingerprint(
+    classFingerprint = NavCameraUpdateFingerprintModern,
+    name = "g",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
 private object NavCameraTeardownFingerprint2647 : Fingerprint(
     classFingerprint = NavCameraUpdateFingerprint2647,
     name = "g",
@@ -83,15 +99,14 @@ internal val navigationCameraHookPatch = bytecodePatch(
     dependsOn(sharedExtensionPatch)
 
     execute {
-        val update = when (packageMetadata.versionName) {
-            "26.44.06.1006895251" -> NavCameraUpdateFingerprint2644
-            "26.47.00.1022347503" -> NavCameraUpdateFingerprint2647
-            else -> NavCameraUpdateFingerprint
-        }
-        val teardown = when (packageMetadata.versionName) {
-            "26.44.06.1006895251" -> NavCameraTeardownFingerprint2644
-            "26.47.00.1022347503" -> NavCameraTeardownFingerprint2647
-            else -> NavCameraTeardownFingerprint
+        val (update, teardown) = when (packageMetadata.versionName) {
+            "26.44.06.1006895251" -> NavCameraUpdateFingerprint2644 to NavCameraTeardownFingerprint2644
+            "26.47.00.1022347503" -> NavCameraUpdateFingerprint2647 to NavCameraTeardownFingerprint2647
+            else -> if (NavCameraUpdateFingerprint.matchOrNull() != null) {
+                NavCameraUpdateFingerprint to NavCameraTeardownFingerprint
+            } else {
+                NavCameraUpdateFingerprintModern to NavCameraTeardownFingerprintModern
+            }
         }
         update.let { fp ->
             // Capture before editing: the entry hook below shifts every index by one.

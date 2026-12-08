@@ -37,6 +37,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapeViews;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit.ExpressivePalette;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
@@ -46,7 +47,7 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
  * Shared Material 3 Expressive styling helpers for TIDAL's Search Landing Page,
  * Search Bar widget, horizontal filter chips, suggestions, and explore cards.
  */
-final class ExpressiveSearchStyler {
+public final class ExpressiveSearchStyler {
 
     static final class SearchViewIds {
         final int searchSrcText;
@@ -66,24 +67,24 @@ final class ExpressiveSearchStyler {
         }
     }
 
-    static final class SearchPageIds {
-        final int idTitle;
-        final int idGenreLabel;
-        final int idIcon;
-        final int idArtwork;
-        final int idCover;
-        final int idImage;
-        final int idOptions;
-        final int idArtistName;
-        final int idChevron;
-        final int idDelete;
-        final int idName;
-        final int idSearchIcon;
-        final int idErrorText;
-        final int idNoSearchResultsText;
-        final int idEmptySearchResultsQuery;
+    public static final class SearchPageIds {
+        public final int idTitle;
+        public final int idGenreLabel;
+        public final int idIcon;
+        public final int idArtwork;
+        public final int idCover;
+        public final int idImage;
+        public final int idOptions;
+        public final int idArtistName;
+        public final int idChevron;
+        public final int idDelete;
+        public final int idName;
+        public final int idSearchIcon;
+        public final int idErrorText;
+        public final int idNoSearchResultsText;
+        public final int idEmptySearchResultsQuery;
 
-        SearchPageIds(Context ctx) {
+        public SearchPageIds(Context ctx) {
             idTitle = ExpressiveMediaStyleKit.getId(ctx, "title");
             idGenreLabel = ExpressiveMediaStyleKit.getId(ctx, "genreLabel");
             idIcon = ExpressiveMediaStyleKit.getId(ctx, "icon");
@@ -125,7 +126,7 @@ final class ExpressiveSearchStyler {
      * Transforms TIDAL's white rectangular {@code TidalSearchView} into an M3 Expressive
      * Monet stadium pill (or 18dp squircle) with animated focus ring and Monet cursor/icons.
      */
-    static void styleTidalSearchView(View searchView, boolean interactiveFocus) {
+    public static void styleTidalSearchView(View searchView, boolean interactiveFocus) {
         if (searchView == null) {
             return;
         }
@@ -252,7 +253,7 @@ final class ExpressiveSearchStyler {
      * Styles {@code @id/backIcon} in {@code UnifiedSearchView} into a circular 48dp tonal Expressive pill
      * vertically aligned to {@code searchAnchor}.
      */
-    static void styleBackButton(View backIcon, View searchAnchor) {
+    public static void styleBackButton(View backIcon, View searchAnchor) {
         if (!(backIcon instanceof ImageView)) {
             return;
         }
@@ -486,7 +487,7 @@ final class ExpressiveSearchStyler {
      * Styles {@code InitialEmptyView} and {@code EmptyResultView} with a 76dp circular
      * tonal icon badge and crisp Monet typography hierarchy.
      */
-    static void styleEmptyView(View container, SearchPageIds ids) {
+    public static void styleEmptyView(View container, SearchPageIds ids) {
         if (container == null || ids == null) {
             return;
         }
@@ -710,7 +711,7 @@ final class ExpressiveSearchStyler {
      * Styles result/suggestion/header rows attached inside {@code UnifiedSearchView}'s {@code RecyclerView}
      * without altering adapters or disturbing track swipe gestures.
      */
-    static void styleUnifiedSearchResultChild(View child, SearchPageIds ids) {
+    public static void styleUnifiedSearchResultChild(View child, SearchPageIds ids) {
         if (child == null || ids == null) {
             return;
         }
@@ -862,14 +863,18 @@ final class ExpressiveSearchStyler {
     }
 
     private static void roundAllSquareArtwork(View root, SearchPageIds ids, float radiusPx, float density) {
-        roundIfSquare(ExpressiveMediaStyleKit.findView(root, ids.idArtwork), radiusPx, density);
-        roundIfSquare(ExpressiveMediaStyleKit.findView(root, ids.idCover), radiusPx, density);
-        roundIfSquare(ExpressiveMediaStyleKit.findView(root, ids.idImage), radiusPx, density);
+        roundIfSquare(root, ExpressiveMediaStyleKit.findView(root, ids.idArtwork), ids.idTitle, radiusPx, density);
+        roundIfSquare(root, ExpressiveMediaStyleKit.findView(root, ids.idCover), ids.idTitle, radiusPx, density);
+        roundIfSquare(root, ExpressiveMediaStyleKit.findView(root, ids.idImage), ids.idTitle, radiusPx, density);
     }
 
-    private static void roundIfSquare(View art, float radiusPx, float density) {
+    private static void roundIfSquare(View root, View art, int idTitle, float radiusPx, float density) {
         if (art != null) {
-            ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(art, radiusPx, density);
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                ExpressiveCoverShapeViews.attachCollectionCover(art, root, idTitle, density);
+            } else {
+                ExpressiveMediaStyleKit.setShapeableImageCornerRadiusIfSquare(art, radiusPx, density);
+            }
         }
     }
 

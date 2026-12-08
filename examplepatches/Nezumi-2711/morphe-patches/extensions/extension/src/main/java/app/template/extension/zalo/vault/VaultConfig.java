@@ -57,6 +57,15 @@ public final class VaultConfig {
     static final String FAILURE_NOTIFIED = "failure_notified";
     /** The salt object exists under its current name (see VaultKeys.migrateSalt). */
     static final String SALT_MIGRATED = "salt_migrated";
+    /** First time a ZVault hook failed to link since the last completed backfill; 0 while hooks work. */
+    static final String HOOK_FAILING_SINCE = "hook_failing_since";
+    /** The one-time catch-up after updating to a version with backfill has run (or was not needed). */
+    static final String BACKFILL_UPGRADE_DONE = "backfill_upgrade_done";
+    /** Start of the backfill scan running now or interrupted; 0 when none ran since. */
+    static final String BACKFILL_RUNNING_SINCE = "backfill_running_since";
+    /** When the last backfill scan completed, and how many files it added to the queue. */
+    static final String BACKFILL_DONE_AT = "backfill_done_at";
+    static final String BACKFILL_ADDED = "backfill_added";
 
     public static final String DEFAULT_ENDPOINT = "";
     public static final String DEFAULT_REGION = "auto";

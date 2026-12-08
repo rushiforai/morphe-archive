@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Canonical 94-feature catalog for Instagram X0R, synced 1:1 with Kotlin {@code InstagramFeatureId}
+ * Canonical 96-feature catalog for Instagram X0R, synced 1:1 with Kotlin {@code InstagramFeatureId}
  * (strictly enforced by {@code InstagramExtensionSyncTest}).
  *
  * Every single feature listed here is backed by a verified bytecode hook or real runtime engine
@@ -60,6 +60,13 @@ public enum InstagramPatchFeature {
             "Custom launcher app name",
             "Đặt tên hiển thị tùy chỉnh cho ứng dụng trên màn hình chính khi vá.",
             "Applies a custom launcher display label in resources during patching."
+    ),
+    TRANSLATED_START_X86(
+            "translated_start_x86", null, true, Section.SETUP, false,
+            "Khởi chạy ổn định trên thiết bị x86",
+            "Start cleanly on x86 devices",
+            "Tự động bỏ qua bước bảo vệ trang mã ARM khi chạy qua trình dịch trên Chromebook hoặc giả lập x86, giữ nguyên trên điện thoại ARM.",
+            "Skips ARM code-page mprotect on x86 binary-translated hosts while leaving native ARM phones untouched."
     ),
 
     // ── 2. Power Tools & Diagnostics (4) ───────────────────────────────────────
@@ -219,6 +226,20 @@ public enum InstagramPatchFeature {
             "Ngăn ứng dụng lưu từ khóa và tài khoản vừa tìm vào bộ nhớ đệm cục bộ cũng như máy chủ.",
             "Stops Instagram from saving searched queries and profiles locally or registering them remotely."
     ),
+    HIDE_GALLERY_LOCATIONS(
+            "hide_gallery_locations", "ig_hide_gallery_locations", false, Section.PRIVACY, false,
+            "Giấu vị trí ảnh và video thư viện",
+            "Keep photo locations from Instagram",
+            "Ngăn Instagram đọc tọa độ GPS từ ảnh và video trong thư viện qua MediaStore và siêu dữ liệu EXIF.",
+            "Blocks Instagram from reading gallery GPS locations via MediaStore setRequireOriginal, gallery items, and EXIF tags."
+    ),
+    GHOST_BLEND_VISITS(
+            "ghost_blend_visits", "ig_ghost_blend_visits", false, Section.PRIVACY, false,
+            "Ẩn lượt ghé thăm Blend trong đoạn chat",
+            "Do not report Blend visits",
+            "Ngăn gửi thông báo bạn vừa mở Blend và chặn cập nhật thời gian ghé thăm Blend gần nhất.",
+            "Omits Blend visit chat notices and skips UpdateBlendLastVisitedTime beacons when opening a Blend."
+    ),
 
     // ── 4. Ads, Sponsorships & Meta AI (10) ────────────────────────────────────
     HIDE_FEED_ADS(
@@ -363,6 +384,34 @@ public enum InstagramPatchFeature {
             "Hiện hộp thoại xác nhận trước khi thích bài viết, Thước phim hoặc bình luận để tránh bấm nhầm.",
             "Shows a quick confirmation dialog before liking posts, Reels, or comments to prevent mis-taps."
     ),
+    STOP_SWIPE_TO_CREATE(
+            "stop_swipe_to_create", "ig_stop_swipe_to_create", false, Section.FEED, false,
+            "Chặn vuốt ngang mở máy ảnh từ màn hình chính",
+            "Stop swipe to create",
+            "Ngăn thao tác vuốt sang phải ngoài ý muốn ở trang chủ mở máy ảnh trong khi nút đăng mới vẫn hoạt động bình thường.",
+            "Stops sideways swipes on Home from opening the camera while keeping the create button working."
+    ),
+    HIDE_PROFILE_SUGGESTED_ACCOUNTS(
+            "hide_profile_suggested_accounts", "ig_hide_profile_suggested", false, Section.FEED, false,
+            "Ẩn tài khoản gợi ý trên trang cá nhân",
+            "Hide suggested accounts on profiles",
+            "Loại bỏ dãy gợi ý tài khoản tương tự trên trang cá nhân người khác mà không ảnh hưởng mục Khám phá.",
+            "Hides the Suggested for you account chaining carousel on user profiles without disabling Explore."
+    ),
+    SKIP_COLLECTIONS_TRAY(
+            "skip_collections_tray", "ig_skip_collections_tray", false, Section.FEED, false,
+            "Bỏ qua khay bộ sưu tập khi lưu bài",
+            "Skip collections tray on Save",
+            "Lưu bài viết và thước phim trực tiếp với thông báo Đã lưu thay vì bật khay gợi ý tạo bộ sưu tập.",
+            "Saves posts and Reels directly with the Saved toast instead of popping up the collections creation tray."
+    ),
+    KEEP_HOME_SCROLL_PLACE(
+            "keep_home_scroll_place", "ig_keep_home_scroll_place", false, Section.FEED, false,
+            "Giữ nguyên vị trí cuộn trên Trang chủ",
+            "Keep your place in Home",
+            "Ngăn Instagram tự tải lại bảng tin và nhảy về đầu trang sau khi chuyển ứng dụng hoặc quay lại từ nền.",
+            "Prevents background alarms, warm-start timers, and app resets from reloading Home and jumping back to the top."
+    ),
 
     // ── 6. Reels Controls (4) ──────────────────────────────────────────────────
     DISABLE_REELS_COMPLETELY(
@@ -443,6 +492,13 @@ public enum InstagramPatchFeature {
             "Stop Story auto-advance",
             "Giữ nguyên Tin hiện tại khi thanh thời gian chạy hết để bạn đọc kỹ hơn trước khi chạm chuyển.",
             "Holds the current Story when its timer finishes instead of automatically advancing to the next item."
+    ),
+    KEEP_STORIES_PLAYING_ON_ZOOM(
+            "keep_stories_playing_on_zoom", "ig_keep_story_zoom_play", false, Section.STORIES, false,
+            "Giữ Tin tiếp tục phát khi phóng to",
+            "Keep stories playing while zooming",
+            "Ngăn việc chụm hai ngón phóng to làm tạm dừng Tin video, nhưng vẫn giữ nguyên tạm dừng khi bạn nhấn giữ trước đó.",
+            "Keeps video Stories playing while pinching to zoom while preserving manual long-press pauses."
     ),
 
     // ── 8. Direct Messages & Chat (6) ──────────────────────────────────────────
@@ -560,6 +616,13 @@ public enum InstagramPatchFeature {
             "Tự động gỡ toàn bộ thông tin máy ảnh, thời gian và tọa độ vị trí khỏi ảnh JPEG trước khi đăng.",
             "Losslessly scrubs camera EXIF, GPS coordinates, IPTC, and comments from uploaded JPEG photos."
     ),
+    PREFER_VP9_OVER_AV1(
+            "prefer_vp9_over_av1", "ig_prefer_vp9_over_av1", false, Section.MEDIA, true,
+            "Ưu tiên luồng video VP9 thay cho AV1",
+            "Ask for VP9 instead of AV1",
+            "Báo không hỗ trợ giải mã phần cứng AV1 trong trạng thái thiết bị để máy chủ ưu tiên cấp luồng VP9 dễ tương thích hơn.",
+            "Reports no hardware AV1 decoder in device status so video requests prefer widely compatible VP9 streams."
+    ),
 
     // ── 10. Navigation, Appearance & Display (9) ───────────────────────────────
     AMOLED_PURE_BLACK(
@@ -639,6 +702,27 @@ public enum InstagramPatchFeature {
             "Gỡ khóa hướng dọc cứng nhắc để dùng Instagram ở chế độ xoay ngang hoặc đa cửa sổ linh hoạt.",
             "Removes forced portrait orientation locks and enables multi-window split-screen resizing."
     ),
+    SHOW_FOLLOWS_YOU_BADGE(
+            "show_follows_you_badge", "ig_show_follows_you_badge", true, Section.APPEARANCE, false,
+            "Hiện nhãn đang theo dõi bạn trên hồ sơ",
+            "Show if a profile follows you",
+            "Hiển thị trực tiếp trạng thái Theo dõi bạn, Theo dõi lẫn nhau hoặc Không theo dõi bạn ngay cạnh tên hồ sơ.",
+            "Displays Follows you, Mutual, or Doesn't follow you directly beside the profile header name."
+    ),
+    VIDEO_TEXTURE_GLASS(
+            "video_texture_glass", "ig_video_texture_glass", false, Section.APPEARANCE, false,
+            "Kính mờ trong suốt trên video (TextureView)",
+            "Glass over videos via TextureView",
+            "Phát video bằng TextureView thay cho SurfaceView để thanh kính mờ khúc xạ video mượt mà và giảm chói HDR.",
+            "Plays video on TextureView instead of SurfaceView so Liquid Glass bars refract live video cleanly."
+    ),
+    REMOVE_BOTTOM_SPACE(
+            "remove_bottom_space", "ig_remove_bottom_space", false, Section.APPEARANCE, true,
+            "Xóa khoảng trống thừa dưới thanh điều hướng",
+            "Remove empty space under bottom bar",
+            "Loại bỏ khoảng đệm đoán chiều cao thanh điều hướng bị thừa trên máy ẩn thanh cử chỉ hoặc cửa sổ nổi.",
+            "Removes the guessed navigation bar gap under the tab bar when the gesture hint is hidden or in pop-up view."
+    ),
 
     // ── 11. Telemetry, Notifications & System (5) ──────────────────────────────
     BLOCK_TELEMETRY_TRACKERS(
@@ -689,6 +773,155 @@ public enum InstagramPatchFeature {
             "Double-back press to exit",
             "Yêu cầu nhấn nút Quay lại hai lần trong hai giây tại màn hình chính để tránh thoát ứng dụng nhầm.",
             "Requires pressing Back twice within two seconds on Home to prevent accidental app exits."
+    ),
+    FIX_NOTIFICATION_REGISTRATION_CRASH(
+            "fix_notification_registration_crash", null, true, Section.SYSTEM, false,
+            "Sửa lỗi văng khi đăng ký thông báo đẩy (Android 12+)",
+            "Fix push notification registration crash (Android 12+)",
+            "Bổ sung cờ PendingIntent.FLAG_IMMUTABLE khi đăng ký mã thông báo để tránh văng ứng dụng lúc mở trên Android 12 trở lên.",
+            "Ensures PendingIntent.FLAG_IMMUTABLE on IID token registration broadcasts to prevent Android 12+ startup crashes."
+    ),
+
+    // ── 12. Wave M Superset Expansion (+20 verified zero-stub features) ─────────
+    HIDE_INSTANTS(
+            "hide_instants", "ig_hide_instants", false, Section.DM, false,
+            "Ẩn mục Ảnh nhanh Instants trong tin nhắn",
+            "Hide Instants",
+            "Gỡ chồng thẻ Ảnh nhanh Instants ra khỏi màn hình hộp thư trực tiếp.",
+            "Hides the Instants quick-photo stack from Direct Messages."
+    ),
+    INBOX_TABS(
+            "inbox_tabs", "ig_inbox_tabs", false, Section.DM, true,
+            "Bật thẻ Chính và Chung trong hộp thư",
+            "Primary and General tabs",
+            "Kích hoạt phân loại hộp thư Chính và Chung giống tài khoản chuyên nghiệp cho mọi tài khoản.",
+            "Enables the Primary and General inbox tabs for personal accounts after restart."
+    ),
+    SPLIT_NOTES_ROW(
+            "split_notes_row", "ig_split_notes_row", false, Section.DM, true,
+            "Tách hàng Ghi chú thành ba nhóm riêng",
+            "Split the notes row",
+            "Chia thanh Ghi chú đầu hộp thư thành các ngăn riêng cho Ảnh nhanh, Ghi chú và Tin.",
+            "Splits the top inbox notes row into separate stacks after restart."
+    ),
+    HIDE_KINDNESS_REMINDER(
+            "hide_kindness_reminder", "ig_hide_kindness_reminder", true, Section.DM, false,
+            "Ẩn biểu ngữ nhắc nhở Tiêu chuẩn cộng đồng",
+            "Hide the Community Standards reminder",
+            "Loại bỏ thanh nhắc giữ thái độ tôn trọng ở cuối cuộc trò chuyện cá nhân và phòng chat công khai.",
+            "Removes the respectful-community reminder banner from the bottom of direct and public chats."
+    ),
+    HIDE_PLUS_UPSELL(
+            "hide_plus_upsell", "ig_hide_plus_upsell", true, Section.ADS_AI, false,
+            "Ẩn lời mời dùng thử Instagram Plus",
+            "Hide Instagram Plus prompts",
+            "Chặn các biểu ngữ và hộp thoại mời đăng ký Instagram Plus trong tin nhắn, Tin và trình đơn.",
+            "Suppresses Instagram Plus subscription upsell offers across chats, stories, and menus."
+    ),
+    SKIP_SETUP_POPUPS(
+            "skip_setup_popups", "ig_skip_setup_popups", true, Section.PRIVACY, false,
+            "Bỏ qua hộp thoại xin danh bạ và vị trí",
+            "Skip the contacts and location popups",
+            "Tự động bỏ qua các màn hình nhắc đồng bộ danh bạ và bật dịch vụ vị trí khi mới mở ứng dụng.",
+            "Automatically skips cold-start Bloks setup prompts asking to sync contacts or enable location services."
+    ),
+    LOOP_STORY(
+            "loop_story", "ig_loop_story", false, Section.STORIES, false,
+            "Phát lặp lại Tin đang xem",
+            "Loop a story",
+            "Phát lại Tin hiện tại từ đầu khi kết thúc thay vì tự động chuyển sang Tin tiếp theo.",
+            "Replays the current story from the beginning when it finishes instead of advancing automatically."
+    ),
+    SMOOTH_STORY_OPEN(
+            "smooth_story_open", "ig_smooth_story_open", false, Section.STORIES, false,
+            "Hiệu ứng mở Tin mượt và dịu hơn",
+            "Smooth story opening",
+            "Giảm độ cứng lò xo hoạt ảnh mở Tin xuống mức êm dịu, không giật nảy khi phóng to từ vòng tròn Tin.",
+            "Softens the story reveal spring stiffness and critically damps bounce for a smoother opening animation."
+    ),
+    SHOW_STORY_EXACT_TIME(
+            "show_story_exact_time", "ig_show_story_exact_time", false, Section.STORIES, false,
+            "Hiển thị ngày giờ đăng Tin chính xác",
+            "Show a story's exact time",
+            "Thay nhãn thời gian tương đối trên Tin bằng ngày và giờ đăng chính xác theo múi giờ máy.",
+            "Replaces relative story timestamps with the exact localized posting date and time."
+    ),
+    PINCH_ZOOM_REELS(
+            "pinch_zoom_reels", "ig_pinch_zoom_reels", false, Section.REELS, true,
+            "Chụm hai ngón để phóng to Thước phim",
+            "Pinch to zoom on Reels",
+            "Cho phép dùng hai ngón tay phóng to trực tiếp khi đang xem Thước phim giống như xem ảnh.",
+            "Enables two-finger pinch-to-zoom gestures on playing Reels after restart."
+    ),
+    KEEP_REELS_TOP_BAR(
+            "keep_reels_top_bar", "ig_keep_reels_top_bar", false, Section.REELS, false,
+            "Giữ thanh tiêu đề phía trên Thước phim",
+            "Keep the Reels top bar",
+            "Cố định thanh tiêu đề Reels và các nút phía trên không bị ẩn đi khi cuộn qua các video.",
+            "Keeps the Reels header title and action buttons anchored at the top while swiping through videos."
+    ),
+    HIDE_REEL_FAST_PLAY_LABEL(
+            "hide_reel_fast_play_label", "ig_hide_reel_fast_play_label", false, Section.REELS, false,
+            "Ẩn nhãn 2x nổi khi giữ tua nhanh Reels",
+            "Hide the 2x popup on Reels",
+            "Ẩn biểu tượng 2x và thông báo khóa tốc độ nổi đè lên video trong khi vẫn giữ thao tác tua nhanh.",
+            "Hides the floating 2x speed overlay and speed-lock toast messages while keeping 2x playback active."
+    ),
+    HIDE_ACTIVITY_BUBBLES(
+            "hide_activity_bubbles", "ig_hide_activity_bubbles", false, Section.FEED, false,
+            "Ẩn bong bóng hoạt động bạn bè trên bài viết",
+            "Hide activity bubbles",
+            "Gỡ các vòng tròn ảnh đại diện nhỏ báo bạn bè đã thích hoặc bình luận trên bài đăng và Reels.",
+            "Hides friend activity avatar bubbles overlaid on feed posts and Reels."
+    ),
+    HIDE_PROFILE_NOTES(
+            "hide_profile_notes", "ig_hide_profile_notes", false, Section.FEED, false,
+            "Ẩn bong bóng Ghi chú trên ảnh đại diện trang cá nhân",
+            "Hide Notes on profile pictures",
+            "Gỡ bong bóng Ghi chú nổi trên ảnh đại diện ở trang cá nhân mà vẫn giữ nguyên Ghi chú trong hộp thư.",
+            "Removes floating Notes bubbles from profile avatars while keeping Notes in Messages untouched."
+    ),
+    STOP_TAB_SWIPING(
+            "stop_tab_swiping", "ig_stop_tab_swiping", false, Section.FEED, false,
+            "Chặn vuốt ngang chuyển giữa các thẻ chính",
+            "Stop swiping between tabs",
+            "Ngăn thao tác vuốt ngang vô tình chuyển giữa Trang chủ và Reels nhưng vẫn bấm thanh điều hướng bình thường.",
+            "Disables accidental horizontal swipes between main tabs while keeping tab bar taps and carousels working."
+    ),
+    OPEN_COMMENTS_NO_KEYBOARD(
+            "open_comments_no_keyboard", "ig_open_comments_no_keyboard", false, Section.FEED, false,
+            "Mở bình luận không tự bật bàn phím",
+            "Open comments without the keyboard",
+            "Giữ bàn phím đóng gọn khi mở mục bình luận và chỉ hiện lên khi bạn tự chạm vào ô nhập.",
+            "Opens comment sheets with the keyboard collapsed until you explicitly tap the input field or Reply."
+    ),
+    KEEP_HOME_TOP_BAR(
+            "keep_home_top_bar", "ig_keep_home_top_bar", false, Section.FEED, false,
+            "Cố định thanh tiêu đề Trang chủ khi cuộn",
+            "Keep Home's top bar",
+            "Giữ nguyên logo và các nút góc trên của Trang chủ luôn hiển thị rõ khi cuộn bảng tin.",
+            "Keeps the Home header logo and buttons pinned at the top while scrolling the feed."
+    ),
+    BACK_LEAVES_HOME(
+            "back_leaves_home", "ig_back_leaves_home", false, Section.FEED, false,
+            "Nhấn Quay lại trên Trang chủ để thoát ngay",
+            "Back leaves Home",
+            "Cho phép phím Quay lại trên Trang chủ thoát ứng dụng ngay thay vì cuộn lên đầu và tải lại bảng tin.",
+            "Lets pressing Back on Home exit immediately instead of scrolling to the top and refreshing the feed."
+    ),
+    HIDE_FEED_AUDIO_ICON(
+            "hide_feed_audio_icon", "ig_hide_feed_audio_icon", false, Section.FEED, false,
+            "Ẩn biểu tượng loa và gắn thẻ góc bài viết",
+            "Hide the audio icon on posts",
+            "Gỡ nút loa và biểu tượng người được gắn thẻ ở góc video bảng tin trong khi chạm video vẫn bật tắt tiếng.",
+            "Hides the corner speaker and tagged-people badges on feed posts while tapping videos still toggles sound."
+    ),
+    HIDE_COMMENT_EMOJI_ROW(
+            "hide_comment_emoji_row", "ig_hide_comment_emoji_row", false, Section.FEED, false,
+            "Ẩn hàng biểu tượng cảm xúc nhanh trong bình luận",
+            "Hide the comment emoji row",
+            "Loại bỏ dải biểu tượng cảm xúc nhanh phía trên ô viết bình luận cho gọn không gian đọc.",
+            "Removes the quick-reaction emoji strip above the comment composer box."
     );
 
     public enum Section {

@@ -19,10 +19,10 @@ import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.COMPATIBILITY_SOU
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.SC_ROOT
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.SMOOTH_UI_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudFeatureId
-import app.zaxor.patches.soundcloud.shared.ensureIdleDiscoverAnimationsStopped
 import app.zaxor.patches.soundcloud.shared.exactMethodOrNull
 import app.zaxor.patches.soundcloud.shared.indexOfFirstOrThrow
 import app.zaxor.patches.soundcloud.shared.insertGuard
+import app.zaxor.patches.soundcloud.shared.localRegisterCount
 import app.zaxor.patches.soundcloud.shared.markSoundCloudFeatureApplied
 import app.zaxor.patches.soundcloud.shared.methodRefOrNull
 import app.zaxor.patches.soundcloud.shared.stringConstants
@@ -151,12 +151,12 @@ val performanceSmoothUiPatch = patch(
         exactMethodOrNull("${SC_ROOT}features/feed/ui/components/FeedPlayProgressButtonKt;", "a", "V")
             ?.let { runCatching { it.zeroFirstTweenDuration() } }
 
-        // 4. Stop idle Feed marquee redraws
+        // 4. Stop idle Feed marquee redraws (use 16-bit const/16 for parameter registers > 15)
         exactMethodOrNull("Landroidx/compose/foundation/BasicMarqueeKt;", name = "basicMarquee-1Mj1MLw")
-            ?.addInstruction(0, "const/4 p1, 0x0")
+            ?.addInstruction(0, "const/16 p1, 0x0")
 
-        // 5. Stop idle Feed Discover mute fill animation & hidden spinner (idempotent shared helper)
-        ensureIdleDiscoverAnimationsStopped()
+        // 5. Idle Discover animations are owned solely by stopIdleDiscoverAnimationsPatch
+        //    so disabling that patch is respected cleanly.
 
         // 6. Polish Read More link pill (transparent container instead of grey ghost pill)
         exactMethodOrNull("${SC_ROOT}ui/components/compose/text/DescriptionWithLinkKt;", "a", "V")?.let { method ->
@@ -183,21 +183,29 @@ val performanceSmoothUiPatch = patch(
             }
         }
 
-        // 7. Restore Top Fans leaderboard visibility
+        // 7. Restore Top Fans leaderboard visibility (only when local register v0 exists)
         val topFansType = "${SC_ROOT}properties/Features\$TopFans;"
-        exactMethodOrNull(topFansType, name = "e", returnType = "Z")?.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """.trimIndent(),
-        )
-        exactMethodOrNull(topFansType, name = "a", returnType = "Ljava/lang/Object;")?.addInstructions(
-            0,
-            """
-                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                return-object v0
-            """.trimIndent(),
-        )
+        exactMethodOrNull(topFansType, name = "e", returnType = "Z")?.let { m ->
+            if (m.localRegisterCount() >= 1) {
+                m.addInstructions(
+                    0,
+                    """
+                        const/4 v0, 0x0
+                        return v0
+                    """.trimIndent(),
+                )
+            }
+        }
+        exactMethodOrNull(topFansType, name = "a", returnType = "Ljava/lang/Object;")?.let { m ->
+            if (m.localRegisterCount() >= 1) {
+                m.addInstructions(
+                    0,
+                    """
+                        sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                        return-object v0
+                    """.trimIndent(),
+                )
+            }
+        }
     }
 }

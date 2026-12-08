@@ -18,6 +18,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
+
 /**
  * Composable Android View factories styled after Locket's {@code AccountManagementSheet}.
  */
@@ -186,10 +191,10 @@ final class LocketSheetComponents {
         wrapper.setPadding(0, theme.dp(10), 0, theme.dp(4));
         View pill = new View(theme.context);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(LocketTheme.COLOR_WHITE_20);
+        bg.setColor(AuroraTokens.withAlpha(theme.aurora.textMuted, 110));
         bg.setCornerRadius(theme.dp(3));
         pill.setBackground(bg);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(theme.dp(38), theme.dp(5));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(theme.dp(42), theme.dp(5));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         pill.setLayoutParams(lp);
         wrapper.addView(pill);
@@ -206,8 +211,8 @@ final class LocketSheetComponents {
     TextView addSection(LinearLayout parent, String titleText, LinearLayout card) {
         TextView label = new TextView(theme.context);
         label.setText(titleText);
-        label.setTextColor(LocketTheme.COLOR_WHITE_50);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        label.setTextColor(theme.aurora.accentInk);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         label.setTypeface(theme.fontBold);
         label.setLetterSpacing(0.06f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -364,7 +369,7 @@ final class LocketSheetComponents {
 
         TextView title = new TextView(theme.context);
         title.setText(titleText);
-        title.setTextColor(listener == null ? LocketTheme.COLOR_WHITE_60 : LocketTheme.COLOR_WHITE);
+        title.setTextColor(listener == null ? theme.aurora.textSecondary : theme.aurora.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
         title.setLayoutParams(new LinearLayout.LayoutParams(
@@ -381,7 +386,7 @@ final class LocketSheetComponents {
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setText(subtitleText);
-        subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
+        subtitle.setTextColor(theme.aurora.textSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
         subtitle.setPadding(0, theme.dp(3), 0, 0);
@@ -439,14 +444,14 @@ final class LocketSheetComponents {
 
         TextView title = new TextView(theme.context);
         title.setText(titleText);
-        title.setTextColor(titleColor);
+        title.setTextColor(titleColor == LocketTheme.COLOR_WHITE ? theme.aurora.textPrimary : titleColor);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
         textCol.addView(title);
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setText(subtitleText);
-        subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
+        subtitle.setTextColor(theme.aurora.textSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
         subtitle.setPadding(0, theme.dp(2), 0, 0);
@@ -499,14 +504,14 @@ final class LocketSheetComponents {
 
         TextView title = new TextView(theme.context);
         title.setText(titleText);
-        title.setTextColor(LocketTheme.COLOR_WHITE);
+        title.setTextColor(theme.aurora.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
         textCol.addView(title);
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setText(subtitleText);
-        subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
+        subtitle.setTextColor(theme.aurora.textSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
         subtitle.setPadding(0, theme.dp(2), 0, 0);
@@ -515,7 +520,7 @@ final class LocketSheetComponents {
         row.addView(textCol);
 
         if (trailingIconName != null && !trailingIconName.isEmpty()) {
-            ImageView trailing = buildTintedIcon(trailingIconName, LocketTheme.COLOR_WHITE_50, theme.dp(16));
+            ImageView trailing = buildTintedIcon(trailingIconName, theme.aurora.textMuted, theme.dp(16));
             if (trailing != null) {
                 row.addView(trailing);
             }
@@ -569,7 +574,7 @@ final class LocketSheetComponents {
 
         TextView title = new TextView(theme.context);
         title.setText(titleText);
-        title.setTextColor(LocketTheme.COLOR_WHITE);
+        title.setTextColor(theme.aurora.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
         title.setLayoutParams(new LinearLayout.LayoutParams(
@@ -586,7 +591,7 @@ final class LocketSheetComponents {
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setText(subtitleText);
-        subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
+        subtitle.setTextColor(theme.aurora.textSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
         subtitle.setPadding(0, theme.dp(3), 0, 0);
@@ -596,15 +601,11 @@ final class LocketSheetComponents {
 
         TextView valueChip = new TextView(theme.context);
         valueChip.setText(initialValueText);
-        valueChip.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
+        valueChip.setTextColor(theme.aurora.accentInk);
         valueChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         valueChip.setTypeface(theme.fontBold);
         valueChip.setPadding(theme.dp(10), theme.dp(5), theme.dp(10), theme.dp(5));
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setColor(LocketTheme.COLOR_GOLD_TINT);
-        chipBg.setCornerRadius(theme.dp(10));
-        chipBg.setStroke(theme.dp(1), LocketTheme.COLOR_GOLD_STROKE);
-        valueChip.setBackground(chipBg);
+        valueChip.setBackground(theme.buildValueChipBackground());
         row.addView(valueChip);
 
         card.addView(row);
@@ -634,7 +635,7 @@ final class LocketSheetComponents {
 
         TextView summaryLabel = new TextView(theme.context);
         summaryLabel.setText(initialSummaryText);
-        summaryLabel.setTextColor(LocketTheme.COLOR_WHITE_60);
+        summaryLabel.setTextColor(theme.aurora.textSecondary);
         summaryLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summaryLabel.setTypeface(theme.fontMedium);
         summaryLabel.setSingleLine(true);
@@ -643,7 +644,7 @@ final class LocketSheetComponents {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         trigger.addView(summaryLabel);
 
-        ImageView chevron = buildTintedIcon("ic_expand_more_22px", LocketTheme.COLOR_WHITE_50, theme.dp(16));
+        ImageView chevron = buildTintedIcon("ic_expand_more_22px", theme.aurora.textMuted, theme.dp(16));
         if (chevron != null) {
             LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(theme.dp(16), theme.dp(16));
             chevLp.leftMargin = theme.dp(6);
@@ -696,7 +697,7 @@ final class LocketSheetComponents {
 
             TextView title = new TextView(theme.context);
             title.setText(titleText);
-            title.setTextColor(LocketTheme.COLOR_WHITE);
+            title.setTextColor(theme.aurora.textPrimary);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             title.setTypeface(theme.fontSemibold);
             title.setLayoutParams(new LinearLayout.LayoutParams(
@@ -705,12 +706,12 @@ final class LocketSheetComponents {
 
             TextView editHint = new TextView(theme.context);
             editHint.setText(LocketI18n.tr("Sửa", "Edit"));
-            editHint.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
+            editHint.setTextColor(theme.aurora.accentInk);
             editHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             editHint.setTypeface(theme.fontSemibold);
             header.addView(editHint);
 
-            ImageView chevron = buildTintedIcon("ic_chevron_right", LocketTheme.COLOR_WHITE_50, theme.dp(14));
+            ImageView chevron = buildTintedIcon("ic_chevron_right", theme.aurora.textMuted, theme.dp(14));
             if (chevron != null) {
                 LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(theme.dp(14), theme.dp(14));
                 chevLp.leftMargin = theme.dp(4);
@@ -721,7 +722,7 @@ final class LocketSheetComponents {
 
             TextView preview = new TextView(theme.context);
             preview.setText(initialValueText);
-            preview.setTextColor(LocketTheme.COLOR_WHITE);
+            preview.setTextColor(theme.aurora.textPrimary);
             preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             preview.setSingleLine(true);
             preview.setEllipsize(TextUtils.TruncateAt.END);
@@ -746,7 +747,7 @@ final class LocketSheetComponents {
 
         TextView title = new TextView(theme.context);
         title.setText(titleText);
-        title.setTextColor(LocketTheme.COLOR_WHITE);
+        title.setTextColor(theme.aurora.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         title.setTypeface(theme.fontSemibold);
         title.setSingleLine(true);
@@ -758,14 +759,14 @@ final class LocketSheetComponents {
 
         TextView valueChip = new TextView(theme.context);
         valueChip.setText(initialValueText);
-        valueChip.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
+        valueChip.setTextColor(theme.aurora.accentInk);
         valueChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         valueChip.setTypeface(theme.fontBold);
         valueChip.setPadding(theme.dp(9), theme.dp(4), theme.dp(9), theme.dp(4));
         valueChip.setBackground(theme.buildValueChipBackground());
         row.addView(valueChip);
 
-        ImageView chevron = buildTintedIcon("ic_chevron_right", LocketTheme.COLOR_WHITE_50, theme.dp(14));
+        ImageView chevron = buildTintedIcon("ic_chevron_right", theme.aurora.textMuted, theme.dp(14));
         if (chevron != null) {
             LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(theme.dp(14), theme.dp(14));
             chevLp.leftMargin = theme.dp(5);
@@ -802,7 +803,7 @@ final class LocketSheetComponents {
 
         TextView title = new TextView(theme.context);
         title.setText(titleText);
-        title.setTextColor(LocketTheme.COLOR_WHITE);
+        title.setTextColor(theme.aurora.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         title.setTypeface(theme.fontSemibold);
         textCol.addView(title);
@@ -810,7 +811,7 @@ final class LocketSheetComponents {
         if (subtitleText != null && !subtitleText.isEmpty()) {
             TextView subtitle = new TextView(theme.context);
             subtitle.setText(subtitleText);
-            subtitle.setTextColor(LocketTheme.COLOR_WHITE_50);
+            subtitle.setTextColor(theme.aurora.textSecondary);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             subtitle.setTypeface(theme.fontMedium);
             subtitle.setPadding(0, theme.dp(2), 0, 0);
@@ -852,7 +853,7 @@ final class LocketSheetComponents {
             return;
         }
         View divider = new View(theme.context);
-        divider.setBackgroundColor(LocketTheme.COLOR_WHITE_06);
+        divider.setBackgroundColor(theme.aurora.divider);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1);
         lp.leftMargin = theme.dp(14);
@@ -880,18 +881,44 @@ final class LocketSheetComponents {
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        // Mirror FLAG_SECURE from owner Activity (or Recents Privacy Shield on API < 33) onto Dialog windows.
+        boolean shouldSecure = LocketAppLock.isLocked() || LocketPanicShield.isShieldActive();
+        if (!shouldSecure
+                && android.os.Build.VERSION.SDK_INT < 33
+                && LocketPatchesSettings.isApplied(LocketPatchFeature.RECENTS_PRIVACY_SHIELD)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.RECENTS_PRIVACY_SHIELD)) {
+            shouldSecure = true;
+        }
+        if (!shouldSecure) {
+            android.app.Activity owner = dialog.getOwnerActivity();
+            if (owner == null) {
+                owner = LocketPatchesEntry.getCurrentActivity();
+            }
+            if (owner != null && owner.getWindow() != null
+                    && (owner.getWindow().getAttributes().flags
+                            & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+                shouldSecure = true;
+            }
+        }
+        if (shouldSecure) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        }
         window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
         window.setNavigationBarColor(LocketTheme.COLOR_SHEET_BG);
         if (hasTextInput) {
             window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            android.view.WindowManager.LayoutParams lp = window.getAttributes();
-            if (lp != null) {
-                lp.layoutInDisplayCutoutMode =
-                        android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                window.setAttributes(lp);
-            }
+            try {
+                android.view.WindowManager.LayoutParams lp = window.getAttributes();
+                if (lp != null) {
+                    // Android 15-18 (API 35-38) enforced edge-to-edge rejects SHORT_EDGES on non-floating windows.
+                    lp.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
+                            ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                            : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    window.setAttributes(lp);
+                }
+            } catch (Throwable ignored) { }
         }
         // Ensure DecorView is instantiated before querying WindowInsetsController (Android 15 safety).
         window.getDecorView();
@@ -969,23 +996,19 @@ final class LocketSheetComponents {
         LinearLayout card = new LinearLayout(hostActivity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setClickable(true);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(0xFF1C1C1E);
-        cardBg.setCornerRadius(theme.dp(22));
-        cardBg.setStroke(theme.dp(1), 0xFF2E2E32);
-        card.setBackground(cardBg);
+        card.setBackground(AuroraGraphics.makeGlassCard(hostActivity, theme.aurora, true, false, 0));
         card.setPadding(theme.dp(22), theme.dp(22), theme.dp(22), theme.dp(18));
 
         TextView titleView = new TextView(hostActivity);
         titleView.setText(title);
-        titleView.setTextColor(0xFFFFFFFF);
+        titleView.setTextColor(theme.aurora.textPrimary);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         titleView.setTypeface(theme.fontBold);
         card.addView(titleView);
 
         TextView msgView = new TextView(hostActivity);
         msgView.setText(message);
-        msgView.setTextColor(0xCCFFFFFF);
+        msgView.setTextColor(theme.aurora.textSecondary);
         msgView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         msgView.setTypeface(theme.fontMedium);
         LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
@@ -997,34 +1020,12 @@ final class LocketSheetComponents {
         LinearLayout btnRow = new LinearLayout(hostActivity);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView cancelBtn = new TextView(hostActivity);
-        cancelBtn.setText(cancelLabel);
-        cancelBtn.setTextColor(0xFFFFFFFF);
-        cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        cancelBtn.setTypeface(theme.fontBold);
-        cancelBtn.setGravity(Gravity.CENTER);
-        cancelBtn.setPadding(theme.dp(12), theme.dp(12), theme.dp(12), theme.dp(12));
-        GradientDrawable cancelBg = new GradientDrawable();
-        cancelBg.setColor(0xFF2C2C30);
-        cancelBg.setCornerRadius(theme.dp(14));
-        cancelBtn.setBackground(cancelBg);
-        cancelBtn.setOnClickListener(v -> dlg.dismiss());
+        TextView cancelBtn = AuroraComponents.makeButton(hostActivity, theme.aurora, cancelLabel, 1, v -> dlg.dismiss());
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         cancelLp.rightMargin = theme.dp(10);
         btnRow.addView(cancelBtn, cancelLp);
 
-        TextView okBtn = new TextView(hostActivity);
-        okBtn.setText(confirmLabel);
-        okBtn.setTextColor(destructive ? 0xFFFFFFFF : 0xFF0B0B0D);
-        okBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        okBtn.setTypeface(theme.fontBold);
-        okBtn.setGravity(Gravity.CENTER);
-        okBtn.setPadding(theme.dp(12), theme.dp(12), theme.dp(12), theme.dp(12));
-        GradientDrawable okBg = new GradientDrawable();
-        okBg.setColor(destructive ? LocketTheme.COLOR_DANGER : LocketAccentColorEngine.getActiveAccentArgb());
-        okBg.setCornerRadius(theme.dp(14));
-        okBtn.setBackground(okBg);
-        okBtn.setOnClickListener(v -> {
+        TextView okBtn = AuroraComponents.makeButton(hostActivity, theme.aurora, confirmLabel, destructive ? 2 : 0, v -> {
             dlg.dismiss();
             if (onConfirm != null) {
                 onConfirm.run();
@@ -1032,6 +1033,7 @@ final class LocketSheetComponents {
         });
         btnRow.addView(okBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(btnRow);
+        AuroraMotion.animateEntrance(card, 0, theme.aurora);
 
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
@@ -1052,7 +1054,7 @@ final class LocketSheetComponents {
         }
         View divider = new View(theme.context);
         divider.setTag(TAG_CARD_DIVIDER);
-        divider.setBackgroundColor(LocketTheme.COLOR_WHITE_08);
+        divider.setBackgroundColor(theme.aurora.divider);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1);
         lp.leftMargin = theme.dp(64);

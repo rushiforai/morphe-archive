@@ -57,6 +57,13 @@ public final class GboardAmoledDarkKeyboardSettingsFeature
     }
 
     @Override
+    public Boolean isEntryActive(Context context) {
+        return context == null
+                ? null
+                : GboardRamblerKeyboardPrefs.readAmoledDarkKeyboardEnabled(context);
+    }
+
+    @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
         Context ctx = host == null ? textContext : host.getContext();

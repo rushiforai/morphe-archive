@@ -2,34 +2,46 @@
   "app": "Netflix",
   "package_name": "com.netflix.mediaclient",
   "status": "COMPLETED",
-  "patch_count": 60,
-  "feature_id_count": 59,
+  "patch_count": 65,
+  "default_on_count": 10,
+  "opt_in_count": 55,
+  "feature_id_count": 64,
   "baseline_apk": {
     "version": "9.95.0 build 3 74918",
     "file": "netflix-9.95.0-74918.apks",
     "sha256": "CFF08A3063AE3D018F3E393B7EE6A8D44F0BA38B5960C6BFCE6B8FFA9023B362"
   },
   "patched_apk": {
-    "file": "netflix-9.95.0-74918-x0r-all60.apk",
-    "size_bytes": 65980169,
-    "sha256": "4178A092005B3551A9CA7591532AFF830BC63B0CE7D7B73172F57793FC1CCBEE",
-    "applied_patches": 60,
+    "file": "netflix-9.95.0-74918-waveB-all65.apk",
+    "size_bytes": 66012937,
+    "sha256": "6F3108CD9EE30EC084BFEDB6D7647E819A8FAC4A099A5E74D076B71AFF59217A",
+    "default10_sha256": "33B7510C11063685F1C0A25D9D4727F676CB29A33105A5CFE709D17E481C6835",
+    "applied_patches": 65,
     "apksigner_ok": true,
     "dexdump_ok": "8/8"
+  },
+  "audits": {
+    "code_reviewer": "APPROVE",
+    "security_auditor": "SECURITY AUDIT PASS"
   },
   "devices_verified": [
     {
       "serial": "49d8c506",
-      "profile": "Rooted Android 15 arm64-v8a",
+      "profile": "Physical Xiaomi 12T Pro Android 15 arm64-v8a",
+      "install_sec": 12.45,
+      "art_verify_sec": 1.64,
       "fatals": 0,
-      "pss_kb": 222026
+      "pss_kb": 226331
     },
     {
       "serial": "127.0.0.1:16544",
-      "profile": "Clean Non-Root Android 12",
-      "checks_passed": "7/7",
+      "profile": "Clean Non-Root Android 12 (SU=NO_SU)",
+      "install_sec": 5.36,
+      "art_verify_sec": 5.22,
+      "waveB_rows": "5/5",
+      "modals_passed": "2/2",
       "fatals": 0,
-      "pss_kb": 229118
+      "pss_kb": 225771
     }
   ],
   "tasks": [
@@ -43,6 +55,7 @@
     { "id": "NF-08", "title": "Toolbox visibility, OLED Blackout gesture/brightness guards", "status": "DONE" },
     { "id": "NF-09", "title": "HiddenCategories persistent Favorites, Popular chips & insets", "status": "DONE" },
     { "id": "NF-10", "title": "Settings Hub category filters, styled Switches, AMOLED & 100% i18n", "status": "DONE" },
-    { "id": "NF-11", "title": "Add HorizontalSwipeSeekPatch, PlayerTouchLockPatch, WatchTimeGuardPatch, NetflixAppLockPatch", "status": "DONE" }
+    { "id": "NF-11", "title": "Add HorizontalSwipeSeekPatch, PlayerTouchLockPatch, WatchTimeGuardPatch, NetflixAppLockPatch", "status": "DONE" },
+    { "id": "NF-12", "title": "Add 5 Wave B Widevine/DRM-safe non-root patches (DoubleBackExit, EarHealthGuard, PerDeviceAudioProfiles, AutoPauseNoisy, VolumeKeySeek) + Round 2 APPROVE & SECURITY AUDIT PASS", "status": "DONE" }
   ]
 }

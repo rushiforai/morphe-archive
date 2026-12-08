@@ -56,8 +56,10 @@ final class NativeGuidance implements AutoCloseable {
     private boolean closed;
 
     NativeGuidance(Context context,Handler main,Consumer<Snapshot> callback,Consumer<Throwable> failure)throws Exception{
-        this(acquire(context.getApplicationContext()),type(context.getClassLoader(),"blxx","blra"),type(context.getClassLoader(),"blxy","blrb"),
-                command->main.post(command),callback,failure,acquireDistanceUtil(context.getApplicationContext()));
+        this(acquire(context.getApplicationContext()),context.getClassLoader(),command->main.post(command),callback,failure,acquireDistanceUtil(context.getApplicationContext()));
+    }
+    private NativeGuidance(Object source,ClassLoader loader,Executor executor,Consumer<Snapshot> callback,Consumer<Throwable> failure,Object distanceUtil)throws Exception{
+        this(source,resolveListenerType(loader,resolveMarkerType(source)),resolveMarkerType(source),executor,callback,failure,distanceUtil);
     }
     NativeGuidance(Object source,Class<?> listenerType,Class<?> marker,Executor executor,Consumer<Snapshot> callback,Consumer<Throwable> failure)throws Exception{
         this(source,listenerType,marker,executor,callback,failure,null);
@@ -70,7 +72,7 @@ final class NativeGuidance implements AutoCloseable {
                 if("equals".equals(method.getName()))return proxy==args[0];
                 return "Maps CAL guidance listener";
             }
-            if(("se".equals(method.getName())||"qk".equals(method.getName()))&&!closed){
+            if(("pF".equals(method.getName())||"se".equals(method.getName())||"qk".equals(method.getName()))&&!closed){
                 try{callback.accept(snapshot(args[0],this.distanceUtil));}catch(Exception error){failure.accept(error);}
             }
             return null;
@@ -79,18 +81,36 @@ final class NativeGuidance implements AutoCloseable {
         try{callback.accept(snapshot(field(source,"b"),distanceUtil));}
         catch(Exception error){close();throw error;}
     }
-    /** Maps renames obfuscated types every release; take the first name this build has. */
-    static Class<?> type(ClassLoader loader,String... names)throws ClassNotFoundException{
-        for(String name:names)try{return Class.forName(name,false,loader);}catch(ClassNotFoundException ignored){}
-        throw new ClassNotFoundException(java.util.Arrays.toString(names));
+    /** Derive the marker interface directly from source's 2-arg a(marker, Executor) method to avoid R8 name collisions. */
+    static Class<?> resolveMarkerType(Object source)throws NoSuchMethodException{
+        for(Class<?> owner=source.getClass();owner!=null;owner=owner.getSuperclass())
+            for(Method candidate:owner.getDeclaredMethods())
+                if("a".equals(candidate.getName())&&candidate.getParameterCount()==2&&candidate.getParameterTypes()[1]==Executor.class)
+                    return candidate.getParameterTypes()[0];
+        throw new NoSuchMethodException("Maps guidance source has no a(marker, Executor)");
+    }
+    /** Pick the listener interface assignable to the derived marker type across 26.44/26.47/26.49. */
+    static Class<?> resolveListenerType(ClassLoader loader,Class<?> marker)throws ClassNotFoundException{
+        for(String name:new String[]{"blzl","blxx","blra"}){
+            try{
+                Class<?> c=Class.forName(name,false,loader);
+                if(c.isInterface()&&marker.isAssignableFrom(c))return c;
+            }catch(ClassNotFoundException ignored){}
+        }
+        throw new ClassNotFoundException("Maps guidance listener assignable to "+marker.getName());
     }
     /**
      * The cached application component. 26.44 inherits it as rS() from nsm; 26.47 inherits pY()
-     * from nup. Never the protected factory e(), which creates another application manager.
+     * from nup; 26.49 inherits ps() from crlq. Never the protected factory e(), which creates
+     * another application manager.
      */
     static Object component(Object app)throws Exception{
-        try{return method(app,"rS").invoke(app);}
-        catch(NoSuchMethodException older){return method(app,"pY").invoke(app);}
+        NoSuchMethodException last=null;
+        for(String name:new String[]{"rS","pY","ps"}){
+            try{return method(app,name).invoke(app);}
+            catch(NoSuchMethodException absent){last=absent;}
+        }
+        throw last!=null?last:new NoSuchMethodException("component");
     }
     /** A shape test for a provider's value. Maps renumbers its dependency slots every release. */
     interface Shape{boolean matches(Object value)throws Exception;}

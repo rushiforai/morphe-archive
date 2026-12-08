@@ -1,3 +1,59 @@
+## [1.7.0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-07)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: CLEO script support ([5bc3795](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/5bc3795d64754ed2c0114417b2de0ff7def72a67))
+* GTA: SA classic 2.11: limit adjuster, distant lights, PS2 graphics and timecyc, map props ([946e7e0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/946e7e038db9d23700595d6c3515e30bf80c1fbd))
+* GTA: SA classic 2.11: mod loader and performance patches ([15d9c28](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/15d9c28978ce7c5f006b2244ba1dde091c070f4f))
+
+### 🔧 Improvements
+
+* GTA: SA classic 2.11: lock-free render queue and no redundant eglMakeCurrent (benchmark 41.7 to 68.8 FPS); frame rate tweaks split into PerfBoost; mods take setting changes while the game runs ([6d929c2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/6d929c20f123eaf15a673a9e3b2c9d8fcea62ef4))
+
+### 🐛 Bug Fixes
+
+* GTA: CTW: patched split installs no longer fail with "Failed to extract native libraries" ([d07de6e](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/d07de6ef16184891adb3dd83695b811328e05589))
+* GTA: SA classic 2.11: no more stutter when turning the camera with map mods (Raise game limits raises the loaded-model list from 1500 to 20000); benchmark no longer stops at the start ([46bb31d](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/46bb31db4cb08b1ed47d6437bee68c30a2547a00))
+* GTA: SA: Add extra map props: downloads work on Morphe Manager 2.10+ ([788b759](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/788b759d26fc48d10983e9f175a3607a0bd50807))
+
+## [1.7.0-dev.5](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-06)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: CLEO script support ([5bc3795](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/5bc3795d64754ed2c0114417b2de0ff7def72a67))
+
+### 🔧 Improvements
+
+* GTA: SA classic 2.11: lock-free render queue and no redundant eglMakeCurrent (benchmark 41.7 to 68.8 FPS); frame rate tweaks split into PerfBoost; mods take setting changes while the game runs ([6d929c2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/6d929c20f123eaf15a673a9e3b2c9d8fcea62ef4))
+
+### 🐛 Bug Fixes
+
+* GTA: SA classic 2.11: no more stutter when turning the camera with map mods (Raise game limits raises the loaded-model list from 1500 to 20000); benchmark no longer stops at the start ([46bb31d](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/46bb31db4cb08b1ed47d6437bee68c30a2547a00))
+
+## [1.7.0-dev.4](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* GTA: CTW: patched split installs no longer fail with "Failed to extract native libraries" ([d07de6e](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/d07de6ef16184891adb3dd83695b811328e05589))
+
+## [1.7.0-dev.3](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* GTA: SA: Add extra map props: downloads work on Morphe Manager 2.10+ ([788b759](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/788b759d26fc48d10983e9f175a3607a0bd50807))
+
+## [1.7.0-dev.2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-05)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: limit adjuster, distant lights, PS2 graphics and timecyc, map props ([946e7e0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/946e7e038db9d23700595d6c3515e30bf80c1fbd))
+
+## [1.7.0-dev.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.6.1...v1.7.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* GTA: SA classic 2.11: mod loader and performance patches ([15d9c28](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/15d9c28978ce7c5f006b2244ba1dde091c070f4f))
+
 ## [1.6.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.6.0...v1.6.1) (2026-11-28)
 
 ### 🐛 Bug Fixes

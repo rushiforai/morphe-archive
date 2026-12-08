@@ -20,10 +20,10 @@ public final class GboardRamblerSegmentLock {
     static final java.util.regex.Pattern TIME_SUFFIX = java.util.regex.Pattern.compile("(?i)(?<=\\d)(?::\\d{2})?\\s*[ap]m\\b");
     private static int sPin = 0;
     private static long sPinAt = 0;
-    private static final java.util.HashSet<java.lang.String> GARBLE_ALLOWLIST = new java.util.HashSet<>(java.util.Arrays.asList("hwen", "ting", "autputted", "drambler", "swoitcher", "anglisa"));
-    private static final java.util.HashSet<java.lang.String> PROTECT_BN = new java.util.HashSet<>(java.util.Arrays.asList("abong", "albot", "ananda", "anmone", "aslen", "asman", "asmani", "astam", "avast", "bazar", "bhabchilam", "bhabte", "bhalo", "bhang", "bhenge", "bikel", "birat", "bolbo", "bolchi", "bolle", "bolte", "botol", "bujhlam", "bujho", "bujhtese", "cakri", "caple", "caplo", "capte", "capti", "chabi", "chaibo", "chailam", "chaile", "chand", "chara", "chilo", "chole", "choto", "cinte", "colbe", "colbi", "colbo", "colle", "collen", "colli", "collo", "cupse", "daray", "dekhbo", "dekhi", "dekho", "dorkar", "dupur", "fellen", "fitna", "fusle", "gamla", "giyechilam", "gobre", "gotokal", "hamla", "haque", "hoilo", "hoise", "hoitase", "jabod", "jachchi", "jachhe", "jante", "kajer", "kalrate", "kamra", "kamrate", "khabar", "khabo", "kharap", "khushi", "kichu", "kinte", "kinten", "konta", "korba", "korbo", "korchi", "lagbe", "lagche", "likhte", "mamla", "mamlay", "mante", "manto", "markin", "naxal", "nicchi", "pagla", "palta", "palte", "palti", "parba", "parbo", "porbo", "pubali", "rohman", "ronger", "sakkale", "samla", "samna", "samne", "sanjana", "shunbo", "sokal", "somak", "sonar", "sondha", "suman", "tahole", "taratari", "thakbe", "thakbo", "thaki", "thame", "thamo", "tinta", "toiri", "tomar", "tomrato", "tumpa", "utser"));
+    static final java.util.HashSet<java.lang.String> GARBLE_ALLOWLIST = new java.util.HashSet<>(java.util.Arrays.asList("hwen", "ting", "autputted", "drambler", "swoitcher", "anglisa"));
+    static final java.util.HashSet<java.lang.String> PROTECT_BN = new java.util.HashSet<>(java.util.Arrays.asList("abong", "albot", "ananda", "anmone", "aslen", "asman", "asmani", "astam", "avast", "bazar", "bhabchilam", "bhabte", "bhalo", "bhang", "bhenge", "bikel", "birat", "bolbo", "bolchi", "bolle", "bolte", "botol", "bujhlam", "bujho", "bujhtese", "cakri", "caple", "caplo", "capte", "capti", "chabi", "chaibo", "chailam", "chaile", "chand", "chara", "chilo", "chole", "choto", "cinte", "colbe", "colbi", "colbo", "colle", "collen", "colli", "collo", "cupse", "daray", "dekhbo", "dekhi", "dekho", "dorkar", "dupur", "fellen", "fitna", "fusle", "gamla", "giyechilam", "gobre", "gotokal", "hamla", "haque", "hoilo", "hoise", "hoitase", "jabod", "jachchi", "jachhe", "jante", "kajer", "kalrate", "kamra", "kamrate", "khabar", "khabo", "kharap", "khushi", "kichu", "kinte", "kinten", "konta", "korba", "korbo", "korchi", "lagbe", "lagche", "likhte", "mamla", "mamlay", "mante", "manto", "markin", "naxal", "nicchi", "pagla", "palta", "palte", "palti", "parba", "parbo", "porbo", "pubali", "rohman", "ronger", "sakkale", "samla", "samna", "samne", "sanjana", "shunbo", "sokal", "somak", "sonar", "sondha", "suman", "tahole", "taratari", "thakbe", "thakbo", "thaki", "thame", "thamo", "tinta", "toiri", "tomar", "tomrato", "tumpa", "utser"));
     private static final java.lang.String[] MARKERS = {"but", "and", "so", "because", "though", "however"};
-    private static final java.util.HashSet<java.lang.String> BANGLA_FUNC = new java.util.HashSet<>(java.util.Arrays.asList("ami", "ta", "ki", "er", "to", "na", "se", "je"));
+    static final java.util.HashSet<java.lang.String> BANGLA_FUNC = new java.util.HashSet<>(java.util.Arrays.asList("ami", "ta", "ki", "er", "to", "na", "se", "je"));
     private static final java.util.HashSet<java.lang.String> BANGLA_FRAME = new java.util.HashSet<>(java.util.Arrays.asList("ami", "ta", "ki", "na", "se", "je"));
 
     public static synchronized void setPin(int i) {
@@ -132,7 +132,7 @@ public final class GboardRamblerSegmentLock {
         return true;
     }
 
-    private static boolean nearEnglishED1(java.lang.String str) {
+    static boolean nearEnglishED1(java.lang.String str) {
         if (str.length() >= K_PUNCT && str.length() <= 13 && isAsciiAlpha(str)) {
             java.util.HashMap<java.lang.String, java.util.ArrayList<java.lang.String>> edIndex = edIndex();
             char charAt = str.charAt(0);
@@ -165,7 +165,7 @@ public final class GboardRamblerSegmentLock {
         return false;
     }
 
-    private static java.lang.String convertLoan(java.lang.String str, java.lang.String str2) {
+    static java.lang.String convertLoan(java.lang.String str, java.lang.String str2) {
         java.lang.String convertTokenLoan = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.convertTokenLoan(str2, str2);
         if (convertTokenLoan == null) {
             java.lang.String replace = str2.replace("c", "k");
@@ -178,7 +178,7 @@ public final class GboardRamblerSegmentLock {
         return com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.convertTokenLoan(replace2, replace2);
     }
 
-    private static java.lang.String singleVowel(java.lang.String str) {
+    static java.lang.String singleVowel(java.lang.String str) {
         return singleVowel(str, false);
     }
 
@@ -198,7 +198,7 @@ public final class GboardRamblerSegmentLock {
         return null;
     }
 
-    private static boolean englishByInflection(String word) {
+    static boolean englishByInflection(String word) {
         if (word == null || word.length() < 5) {
             return false;
         }
@@ -210,6 +210,17 @@ public final class GboardRamblerSegmentLock {
             String suf = pair[0];
             if (word.endsWith(suf) && word.length() - suf.length() >= 3) {
                 String stem = word.substring(0, word.length() - suf.length()) + pair[1];
+                if (GboardRamblerScriptFix.ENGLISH.contains(stem)) {
+                    return true;
+                }
+            }
+        }
+        // English -y -> -i inflections (prettier -> pretty, livelier -> lively, happier -> happy, studied -> study).
+        // Require stem length >= 4 before suffix to avoid short Banglish stems.
+        String[] yToISuffixes = {"ier", "iest", "ied", "ies", "ily", "iness"};
+        for (String suf : yToISuffixes) {
+            if (word.endsWith(suf) && word.length() - suf.length() >= 4) {
+                String stem = word.substring(0, word.length() - suf.length()) + "y";
                 if (GboardRamblerScriptFix.ENGLISH.contains(stem)) {
                     return true;
                 }

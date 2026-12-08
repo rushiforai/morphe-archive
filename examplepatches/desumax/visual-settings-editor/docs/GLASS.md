@@ -71,7 +71,7 @@ buttons.
     draw the two ends of the map at their real size over a neutral middle.
   - The lit rim is drawn with CSS: a gradient border masked to 2 px.
 - Code: `editor/web/js/liquid.js`, with its styles in `editor/web/css/glass.css` (`.lqbub`). `glideRun` in
-  `list.js` hands these controls to it whenever the Glass design is on.
+  `list-glide.js` hands these controls to it whenever the Glass design is on.
 
 What was learned along the way, from [kube.io](https://kube.io) and from Aave's "Building Glass for the Web":
 

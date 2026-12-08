@@ -5,15 +5,18 @@ import android.app.Dialog;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.Rect;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
 import app.spicetify.extension.spotify.extensions.Extensions;
+import app.spicetify.extension.spotify.extensions.ExtensionsTest;
 import app.spicetify.extension.spotify.extensions.HidePodcasts;
 import app.spicetify.extension.spotify.extensions.PlayerBridgeTest;
 import app.spicetify.extension.spotify.extensions.TrashBin;
@@ -41,7 +44,7 @@ import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowToast;
 import static org.junit.Assert.*;
 
-/** The extensions patch without Theme colors: the root page's extensions, their sheets, and the Marketplace. */
+/** The extensions patch without Theme colors: the Extensions page, its sheets, and the Marketplace. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, manifest = Config.NONE, shadows = ExtensionSettingsTest.ExtensionsOnly.class)
 public class ExtensionSettingsTest {
@@ -114,11 +117,15 @@ public class ExtensionSettingsTest {
         try (var controller = root()) {
             Dialog rootPage = ShadowDialog.getLatestDialog();
             View root = rootPage.getWindow().getDecorView();
-            assertTrue(visibleTexts(root).contains("Extensions"));
-            assertNull(row(root, "Trash Bin"));
+            assertTrue(visibleTexts(row(root, "Extensions")).contains("Turn them on in the Marketplace"));
+            assertNull(row(root, "Spicetify Marketplace"));
             assertFalse(visibleTexts(root).contains("No configurable Spicetify patches are installed."));
 
-            row(root, "Spicetify Marketplace").performClick();
+            row(root, "Extensions").performClick();
+            idle();
+            View installed = decor();
+            assertNull(row(installed, "Trash Bin"));
+            row(installed, "Spicetify Marketplace").performClick();
             idle();
             Dialog marketplace = ShadowDialog.getLatestDialog();
             View screen = marketplace.getWindow().getDecorView();
@@ -133,15 +140,16 @@ public class ExtensionSettingsTest {
 
             marketplace.onBackPressed();
             idle();
-            // Back on the root page, Trash Bin is listed with its latest status.
-            View listed = row(root, "Trash Bin");
+            // Back on the Extensions page, Trash Bin is listed with its latest status.
+            View listed = row(installed, "Trash Bin");
             assertNotNull(listed);
             assertEquals(Arrays.asList("Trash Bin", Extensions.latestStatus(Extensions.TRASH_BIN)), visibleTexts(listed));
+            assertTrue("the root counts it", visibleTexts(row(root, "Extensions")).contains("1 on"));
         }
     }
 
     @Test public void themeCardsSayTheyNeedThemeColors_andDontOpen() {
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Spicetify Marketplace").performClick();
             idle();
             View screen = decor();
@@ -160,7 +168,7 @@ public class ExtensionSettingsTest {
 
     @Test @Config(sdk = 29) public void belowAndroid11TheRootsMarketplaceListsNoGalaxyV2_andDownloadsNothing() {
         ExtensionsOnly.themeColors = true; // installed, but Android 10 can't apply a theme
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Spicetify Marketplace").performClick();
             idle();
             View screen = decor();
@@ -177,7 +185,7 @@ public class ExtensionSettingsTest {
 
     @Test public void aDeeplyNestedPasteIsNotAList_andNothingCrashes() throws Exception {
         Extensions.setOn(context, Extensions.TRASH_BIN, true);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Trash Bin").performClick();
             row(decor(), "Import").performClick();
             Dialog importing = ShadowDialog.getLatestDialog();
@@ -193,7 +201,7 @@ public class ExtensionSettingsTest {
 
     @Test public void theSheetTurnsTheExtensionOff_andTheRootFollowsWhenItCloses() {
         Extensions.setOn(context, Extensions.TRASH_BIN, true);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             View root = decor();
             row(root, "Trash Bin").performClick();
             Dialog sheet = ShadowDialog.getLatestDialog();
@@ -213,7 +221,7 @@ public class ExtensionSettingsTest {
     @Test public void trashBinsSheetExportsImportsAndClearsTheList() throws Exception {
         TrashBin.importJson(context, "{\"songs\":{\"spotify:track:a\":true}}");
         Extensions.setOn(context, Extensions.TRASH_BIN, true);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Trash Bin").performClick();
             View sheet = decor();
             assertNotNull(row(sheet, "Export"));
@@ -252,7 +260,7 @@ public class ExtensionSettingsTest {
     }
 
     @Test public void theExtensionsTabListsPlayARandomSongFirst_andItsSwitchTurnsItOn() {
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Spicetify Marketplace").performClick();
             idle();
             ListView list = first(decor(), ListView.class);
@@ -270,7 +278,7 @@ public class ExtensionSettingsTest {
         MarketplaceSettings.fetcher = url -> {
             throw new FileNotFoundException(url);
         };
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Spicetify Marketplace").performClick();
             idle();
             ListView list = first(decor(), ListView.class);
@@ -282,7 +290,7 @@ public class ExtensionSettingsTest {
     @Test public void randomsSheetPlaysASongFromSpotifyOrFromYourLibrary() throws Exception {
         Extensions.setOn(context, Extensions.RANDOM_SONG, true);
         List<String> sent = PlayerBridgeTest.attachRecordingRouter();
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Play a random song").performClick();
             View sheet = decor();
             assertTrue(visibleTexts(sheet).contains("Tap Random on Home, next to All, to play one random song from all of Spotify or from your library."));
@@ -308,7 +316,7 @@ public class ExtensionSettingsTest {
                 ? "[{\"name\":\"Shuffle+\",\"description\":\"d\",\"main\":\"Extensions/shuffle+.js\"},"
                         + "{\"name\":\"Trash Bin\",\"description\":\"d\",\"main\":\"Extensions/trashbin.js\"}]"
                 : others.get(url);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Spicetify Marketplace").performClick();
             idle();
             ListView list = first(decor(), ListView.class);
@@ -323,8 +331,46 @@ public class ExtensionSettingsTest {
         }
     }
 
+    @Test public void aPortsOwnRowsAreInItsSheet_theWhileOnOnesOnlyWhileItsOn() {
+        Runnable remove = ExtensionsTest.addPortWithRows();
+        try (var controller = extensionsPage()) {
+            ExtensionSettings.open(screen(), "test_rows");
+            View sheet = decor();
+            assertTrue(row(sheet, "A row of its own").isShown());
+            View whileOn = row(sheet, "A row while on");
+            assertFalse(whileOn.isShown());
+            first(sheet, Switch.class).performClick();
+            assertTrue(whileOn.isShown());
+        } finally {
+            Extensions.setOn(context, "test_rows", false);
+            remove.run();
+        }
+    }
+
+    @Test public void aSheetTallerThanTheScreenScrollsItsRowsAndKeepsItsButtonOnIt() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        LinearLayout rows = SpotifyStyle.column(activity);
+        for (int i = 0; i < 50; i++) SpotifyStyle.actionRow(rows, "Row " + i, null, view -> {});
+        SpotifySheet sheet = new SpotifySheet(activity, "Tall", null).scrolling(rows).secondary("Close");
+        sheet.show();
+
+        View window = sheet.getWindow().getDecorView();
+        window.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1500, View.MeasureSpec.AT_MOST));
+        window.layout(0, 0, window.getMeasuredWidth(), window.getMeasuredHeight());
+
+        View scroll = (View) rows.getParent();
+        assertTrue("the rows don't all fit", scroll.getHeight() > 0 && rows.getHeight() > scroll.getHeight());
+        Button close = first(window, Button.class);
+        assertTrue("the button has its own height", close.getHeight() > 0);
+        Rect where = new Rect();
+        close.getDrawingRect(where);
+        ((ViewGroup) window).offsetDescendantRectToMyCoords(close, where);
+        assertTrue("and it's on screen: " + where, where.bottom <= 1500);
+    }
+
     @Test public void shufflePlussRowShowsOnlyWhileItsSwitchIsOn() {
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             // The root lists only the extensions that are on, so the sheet of one that's off opens directly.
             ExtensionSettings.open(screen(), Extensions.SHUFFLE_PLUS);
             View sheet = decor();
@@ -345,7 +391,7 @@ public class ExtensionSettingsTest {
     @Test public void shufflePlussSheetShufflesWhatsPlaying() throws Exception {
         List<String> sent = PlayerBridgeTest.attachRecordingRouter();
         Extensions.setOn(context, Extensions.SHUFFLE_PLUS, true); // opens the player state stream, which says nothing here
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Shuffle+").performClick();
             View sheet = decor();
             assertTrue(visibleTexts(sheet).contains(Extensions.description(Extensions.SHUFFLE_PLUS)));
@@ -368,7 +414,7 @@ public class ExtensionSettingsTest {
 
     @Test public void hidePodcastsSheetHasAnAudiobookSwitch_onUntilTurnedOff() {
         Extensions.setOn(context, Extensions.HIDE_PODCASTS, true);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             View root = decor();
             row(root, "Hide podcasts").performClick();
             View sheet = decor();
@@ -393,7 +439,7 @@ public class ExtensionSettingsTest {
 
     @Test public void onlyHidePodcastsSheetHasTheAudiobookSwitch() {
         Extensions.setOn(context, Extensions.TRASH_BIN, true);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             row(decor(), "Trash Bin").performClick();
             assertNotNull(row(decor(), "Export"));
             assertNull(row(decor(), "Also hide audiobooks"));
@@ -402,11 +448,19 @@ public class ExtensionSettingsTest {
 
     @Test public void theRootShowsWhileTheBridgeWaitsForSpotify() {
         PlayerBridgeTest.attachRouter(true);
-        try (var controller = root()) {
+        try (var controller = extensionsPage()) {
             assertTrue(visibleTexts(decor()).contains("Player bridge: waiting for Spotify"));
         } finally {
             PlayerBridgeTest.attachRouter(false);
         }
+    }
+
+    /** The root page, then its Extensions entry, which decor() then reads. */
+    private ActivityController<Activity> extensionsPage() {
+        ActivityController<Activity> controller = root();
+        row(decor(), "Extensions").performClick();
+        idle();
+        return controller;
     }
 
     private ActivityController<Activity> root() {

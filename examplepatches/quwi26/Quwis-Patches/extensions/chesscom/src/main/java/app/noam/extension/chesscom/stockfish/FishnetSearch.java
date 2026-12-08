@@ -126,11 +126,11 @@ public final class FishnetSearch {
         boolean whiteToMove = fen == null || !fen.contains(" b ");
         if (San.checkmate(fen)) {
             float score = whiteToMove ? -Engine.MATE_SCORE : Engine.MATE_SCORE;
-            return new Engine.Result(new ArrayList<>(), score, 0, 0, true, new ArrayList<>(), new float[]{score});
+            return new Engine.Result(new ArrayList<>(), score, 0, 0, true, new ArrayList<>(), new ArrayList<>(), new float[]{score});
         }
         boolean stalemate = San.stalemate(fen);
         if (stalemate || San.insufficientMaterial(fen)) {
-            return new Engine.Result(new ArrayList<>(), 0f, 0, 0, stalemate, new ArrayList<>(), new float[]{0f});
+            return new Engine.Result(new ArrayList<>(), 0f, 0, 0, stalemate, new ArrayList<>(), new ArrayList<>(), new float[]{0f});
         }
         return null;
     }

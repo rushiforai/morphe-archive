@@ -60,8 +60,11 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             case ACTIVATE:
             case PREWARM:
             case SOURCE:
-                if (selectionOn()) RebuildController.activate(
-                        c, value, action == Action.SOURCE, action != Action.PREWARM);
+                if (selectionOn()) {
+                    boolean show = action != Action.PREWARM;
+                    if (!RebuildController.activate(c, value, action == Action.SOURCE, show) && show)
+                        RebuildController.stop();
+                }
                 break;
             case DEACTIVATE:
                 CaptionSession.retire();
@@ -94,9 +97,21 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
         }
     }
 
+    static boolean sessionOwnsDisplay() {
+        return RebuildController.ownsCaptionDisplay();
+    }
+
+    @Override
+    protected void sessionDisplayChanged() {
+        AiCaptionHook.dispatchGlobal("caption session display", () -> {
+            if (RebuildController.visible() && !sessionOwnsDisplay()) CaptionOverlay.clear(null);
+            NativeCaptionBridge.syncDrawOwnership();
+        });
+    }
+
     @Override
     public boolean active() {
-        return RebuildController.visible();
+        return sessionOwnsDisplay();
     }
 
     @Override
@@ -325,11 +340,17 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
 
     /** A display fault must never take the host app down: the next tick draws the caption again. */
     private static void display(Runnable draw) {
-        try {
-            draw.run();
-        } catch (RuntimeException fault) {
-            Log.w("AiCaptions", "caption display fault: " + fault);
-        }
+        AiCaptionHook.dispatch("caption display", () -> {
+            if (!sessionOwnsDisplay()) return;
+            try {
+                if (!NativeCaptionBridge.suppressNativeDraw()) NativeCaptionBridge.syncDrawOwnership();
+                draw.run();
+            } catch (RuntimeException fault) {
+                CaptionOverlay.clear(null);
+                NativeCaptionBridge.setOverlayOwnsDraw(false);
+                Log.w("AiCaptions", "caption display fault: " + fault);
+            }
+        });
     }
 
     @Override

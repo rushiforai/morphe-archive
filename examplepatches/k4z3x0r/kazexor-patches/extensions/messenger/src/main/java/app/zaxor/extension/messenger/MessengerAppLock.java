@@ -44,6 +44,8 @@ public final class MessengerAppLock {
 
     private static final Map<View, Integer> SAVED_A11Y = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Window, Boolean> APPLOCK_SECURE_WINDOWS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Activity, Object> BACK_INVOKED_CALLBACKS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Activity, Boolean> OWNED_RECENTS_GUARD = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static volatile boolean locked = true;
     private static volatile boolean promptInFlight = false;
@@ -122,19 +124,27 @@ public final class MessengerAppLock {
             }
             if (Build.VERSION.SDK_INT >= 33) {
                 activity.setRecentsScreenshotEnabled(false);
+                OWNED_RECENTS_GUARD.put(activity, Boolean.TRUE);
             }
         } catch (Throwable ignored) {}
     }
 
-    public static synchronized void onActivityStarted(Activity activity) {
-        if (startedActivities == 0 && backgroundSinceElapsedMs > 0L) {
-            if (shouldRequireUnlock(isLockEnabled(), locked, backgroundSinceElapsedMs,
-                    SystemClock.elapsedRealtime(), DEFAULT_TIMEOUT_MS)) {
-                locked = true;
+    public static void onActivityStarted(Activity activity) {
+        boolean shouldAttach;
+        synchronized (MessengerAppLock.class) {
+            if (startedActivities == 0 && backgroundSinceElapsedMs > 0L) {
+                if (shouldRequireUnlock(isLockEnabled(), locked, backgroundSinceElapsedMs,
+                        SystemClock.elapsedRealtime(), DEFAULT_TIMEOUT_MS)) {
+                    locked = true;
+                }
+                backgroundSinceElapsedMs = 0L;
             }
-            backgroundSinceElapsedMs = 0L;
+            startedActivities++;
+            shouldAttach = isLocked();
         }
-        startedActivities++;
+        if (shouldAttach && activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+            attachShield(activity);
+        }
     }
 
     /** Protects Recents thumbnail snapshots BEFORE onActivityStopped fires. */
@@ -150,6 +160,7 @@ public final class MessengerAppLock {
             }
             if (Build.VERSION.SDK_INT >= 33) {
                 activity.setRecentsScreenshotEnabled(false);
+                OWNED_RECENTS_GUARD.put(activity, Boolean.TRUE);
             }
         } catch (Throwable ignored) {}
     }
@@ -165,9 +176,15 @@ public final class MessengerAppLock {
         }
     }
 
-    public static synchronized void onActivityDestroyed(Activity activity) {
-        if (activity != null && activity == promptHost.get()) {
-            cancelPendingPrompt();
+    public static void onActivityDestroyed(Activity activity) {
+        if (activity != null) {
+            unregisterPredictiveBackGuard(activity);
+            OWNED_RECENTS_GUARD.remove(activity);
+            synchronized (MessengerAppLock.class) {
+                if (activity == promptHost.get()) {
+                    cancelPendingPrompt();
+                }
+            }
         }
     }
 
@@ -217,13 +234,43 @@ public final class MessengerAppLock {
             return;
         }
         if (Build.VERSION.SDK_INT >= 29) {
+            if (BiometricApi29.confirmSensitiveChange(activity, onConfirmed, onCancelled)) {
+                return;
+            }
+        }
+        if (onCancelled != null) onCancelled.run();
+    }
+
+    /**
+     * Isolated API 29+ {@link BiometricPrompt} bridge so API 26–28 ART never resolves
+     * {@code android.hardware.biometrics.*} during class verification of {@link MessengerAppLock}.
+     */
+    private static final class BiometricApi29 {
+        private BiometricApi29() {}
+
+        @SuppressWarnings("deprecation")
+        private static void configureAuthenticators(BiometricPrompt.Builder builder) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                builder.setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            } else {
+                builder.setDeviceCredentialAllowed(true);
+            }
+        }
+
+        static boolean confirmSensitiveChange(
+                final Activity activity,
+                final Runnable onConfirmed,
+                final Runnable onCancelled
+        ) {
             try {
                 BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                         .setTitle(MessengerI18n.t("Xác nhận thay đổi bảo mật", "Confirm security change"))
                         .setSubtitle(MessengerI18n.t(
                                 "Xác thực vân tay, khuôn mặt hoặc mã PIN để tiếp tục",
                                 "Authenticate with biometrics or device PIN to continue"));
-                configureAllowedAuthenticators(builder);
+                configureAuthenticators(builder);
                 CancellationSignal cs = new CancellationSignal();
                 builder.build().authenticate(cs, activity.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
                     @Override
@@ -236,23 +283,50 @@ public final class MessengerAppLock {
                         if (onCancelled != null) onCancelled.run();
                     }
                 });
-                return;
+                return true;
             } catch (Throwable t) {
                 MessengerLogger.w("confirmSensitiveChange failed: " + t.getMessage());
+                return false;
             }
         }
-        if (onCancelled != null) onCancelled.run();
-    }
 
-    @SuppressWarnings("deprecation")
-    private static void configureAllowedAuthenticators(BiometricPrompt.Builder builder) {
-        if (Build.VERSION.SDK_INT >= 30) {
-            builder.setAllowedAuthenticators(
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG
-                            | BiometricManager.Authenticators.BIOMETRIC_WEAK
-                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
-        } else {
-            builder.setDeviceCredentialAllowed(true);
+        static void authenticateUnlock(final Activity activity, final CancellationSignal cs) {
+            BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
+                    .setTitle(MessengerI18n.t("Mở khóa Messenger X0R", "Unlock Messenger X0R"))
+                    .setSubtitle(MessengerI18n.t("Xác thực sinh trắc học hoặc mã PIN", "Use biometrics or device PIN"));
+            configureAuthenticators(builder);
+            builder.build().authenticate(cs, activity.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    synchronized (MessengerAppLock.class) {
+                        if (activeCancellation != cs) return;
+                        promptInFlight = false;
+                        promptStartedElapsedMs = 0L;
+                        activeCancellation = null;
+                        promptHost = new WeakReference<>(null);
+                    }
+                    locked = false;
+                    removeShield(activity);
+                    MessengerRuntime.applyActivityPolicies(activity);
+                    MessengerSettingsActivity.onAppLockUnlocked(activity);
+                }
+
+                @Override
+                public void onAuthenticationError(int errorCode, CharSequence errString) {
+                    synchronized (MessengerAppLock.class) {
+                        if (activeCancellation != cs) return;
+                        promptInFlight = false;
+                        promptStartedElapsedMs = 0L;
+                        activeCancellation = null;
+                        promptHost = new WeakReference<>(null);
+                    }
+                }
+
+                @Override
+                public void onAuthenticationFailed() {
+                    // Keep shield locked until valid credential succeeds.
+                }
+            });
         }
     }
 
@@ -293,11 +367,23 @@ public final class MessengerAppLock {
             if (existing != null) {
                 existing.bringToFront();
                 existing.requestFocus();
+                registerPredictiveBackGuard(activity);
                 return;
             }
 
             float d = activity.getResources().getDisplayMetrics().density;
-            LinearLayout shield = new LinearLayout(activity);
+            LinearLayout shield = new LinearLayout(activity) {
+                @Override
+                public boolean dispatchKeyEvent(KeyEvent event) {
+                    if (event != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                        if (event.getAction() == KeyEvent.ACTION_UP && !activity.isFinishing() && !activity.isDestroyed()) {
+                            activity.moveTaskToBack(true);
+                        }
+                        return true;
+                    }
+                    return super.dispatchKeyEvent(event);
+                }
+            };
             shield.setTag(TAG_LOCK_SHIELD);
             shield.setOrientation(LinearLayout.VERTICAL);
             shield.setGravity(Gravity.CENTER);
@@ -316,7 +402,7 @@ public final class MessengerAppLock {
             });
 
             TextView badge = new TextView(activity);
-            badge.setText("LOCKED");
+            badge.setText(MessengerI18n.t("ĐÃ KHÓA", "LOCKED"));
             badge.setTextColor(0xFF60A5FA);
             badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
@@ -364,12 +450,61 @@ public final class MessengerAppLock {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             shield.bringToFront();
             shield.requestFocus();
+            registerPredictiveBackGuard(activity);
         } catch (Throwable t) {
             MessengerLogger.w("attachShield error: " + t.getMessage());
         }
     }
 
+    static java.lang.reflect.InvocationHandler createBackGuardHandler(final WeakReference<Activity> hostRef) {
+        return (proxy, method, args) -> {
+            String name = method.getName();
+            if ("onBackInvoked".equals(name)) {
+                Activity a = hostRef != null ? hostRef.get() : null;
+                if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                    try { a.moveTaskToBack(true); } catch (Throwable ignored) {}
+                }
+                return null;
+            }
+            if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+            if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+            if ("toString".equals(name)) return "MessengerPredictiveBackGuard";
+            return null;
+        };
+    }
+
+    private static void registerPredictiveBackGuard(final Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || activity == null) return;
+        if (BACK_INVOKED_CALLBACKS.containsKey(activity)) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher == null) return;
+            Object cb = java.lang.reflect.Proxy.newProxyInstance(
+                    cbClass.getClassLoader(),
+                    new Class<?>[]{cbClass},
+                    createBackGuardHandler(new WeakReference<>(activity)));
+            dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass)
+                    .invoke(dispatcher, 1000000, cb);
+            BACK_INVOKED_CALLBACKS.put(activity, cb);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void unregisterPredictiveBackGuard(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) return;
+        Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
+        if (cb == null) return;
+        try {
+            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher != null) {
+                dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass).invoke(dispatcher, cb);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static void removeShield(Activity activity) {
+        unregisterPredictiveBackGuard(activity);
         try {
             Window w = activity.getWindow();
             if (w == null) return;
@@ -377,7 +512,8 @@ public final class MessengerAppLock {
             if (hadLockFlag && !MessengerSettings.isActive(MessengerPatchFeature.SECURE_CHAT)) {
                 w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             }
-            if (Build.VERSION.SDK_INT >= 33 && !isLockEnabled() && !MessengerSettings.isActive(MessengerPatchFeature.SECURE_CHAT)) {
+            if (Build.VERSION.SDK_INT >= 33 && !isLockEnabled() && !MessengerSettings.isActive(MessengerPatchFeature.SECURE_CHAT)
+                    && Boolean.TRUE.equals(OWNED_RECENTS_GUARD.remove(activity))) {
                 activity.setRecentsScreenshotEnabled(true);
             }
             View decor = w.getDecorView();
@@ -407,6 +543,7 @@ public final class MessengerAppLock {
             locked = false;
             removeShield(activity);
             MessengerRuntime.applyActivityPolicies(activity);
+            MessengerSettingsActivity.onAppLockUnlocked(activity);
             Toast.makeText(activity, MessengerI18n.t(
                     "Thiết bị chưa đặt mật khẩu màn hình — đã mở khóa.",
                     "No device screen lock set — unlocked."), Toast.LENGTH_SHORT).show();
@@ -421,41 +558,7 @@ public final class MessengerAppLock {
                     activeCancellation = cs;
                     promptHost = new WeakReference<>(activity);
                 }
-                BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
-                        .setTitle(MessengerI18n.t("Mở khóa Messenger X0R", "Unlock Messenger X0R"))
-                        .setSubtitle(MessengerI18n.t("Xác thực sinh trắc học hoặc mã PIN", "Use biometrics or device PIN"));
-                configureAllowedAuthenticators(builder);
-                builder.build().authenticate(cs, activity.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
-                    @Override
-                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                        synchronized (MessengerAppLock.class) {
-                            if (activeCancellation != cs) return;
-                            promptInFlight = false;
-                            promptStartedElapsedMs = 0L;
-                            activeCancellation = null;
-                            promptHost = new WeakReference<>(null);
-                        }
-                        locked = false;
-                        removeShield(activity);
-                        MessengerRuntime.applyActivityPolicies(activity);
-                    }
-
-                    @Override
-                    public void onAuthenticationError(int errorCode, CharSequence errString) {
-                        synchronized (MessengerAppLock.class) {
-                            if (activeCancellation != cs) return;
-                            promptInFlight = false;
-                            promptStartedElapsedMs = 0L;
-                            activeCancellation = null;
-                            promptHost = new WeakReference<>(null);
-                        }
-                    }
-
-                    @Override
-                    public void onAuthenticationFailed() {
-                        // Keep shield locked until valid credential succeeds.
-                    }
-                });
+                BiometricApi29.authenticateUnlock(activity, cs);
             } catch (Throwable t) {
                 cancelPendingPrompt();
                 MessengerLogger.w("BiometricPrompt unavailable: " + t.getMessage());
@@ -473,5 +576,7 @@ public final class MessengerAppLock {
         startedActivities = 0;
         SAVED_A11Y.clear();
         APPLOCK_SECURE_WINDOWS.clear();
+        BACK_INVOKED_CALLBACKS.clear();
+        OWNED_RECENTS_GUARD.clear();
     }
 }

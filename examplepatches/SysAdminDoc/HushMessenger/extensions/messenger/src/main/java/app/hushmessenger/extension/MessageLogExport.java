@@ -73,6 +73,37 @@ final class MessageLogExport {
         return "Messenger log " + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now)) + (format == CSV ? ".csv" : ".txt");
     }
 
+    /** #289: what a kept file of [kind] is saved as: a voice message, a video, else a photo. */
+    static String mediaMime(String kind) {
+        if (MessageLogAttachment.AUDIO.equals(kind)) return "audio/mp4";
+        if (MessageLogAttachment.VIDEO.equals(kind)) return "video/mp4";
+        return "image/jpeg";
+    }
+
+    /** What the file picker offers to call a kept photo or clip from a message at [time]. */
+    static String mediaFileName(String kind, long time) {
+        String when = new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.US).format(new Date(time));
+        if (MessageLogAttachment.AUDIO.equals(kind)) return "Voice message " + when + ".m4a";
+        if (MessageLogAttachment.VIDEO.equals(kind)) return "Video " + when + ".mp4";
+        return "Photo " + when + ".jpg";
+    }
+
+    /** Writes the kept file [name], decrypted, to [document]. Runs off the main thread. Returns whether all of it went. */
+    static boolean saveMedia(Context context, Uri document, String name) {
+        try {
+            byte[] kept = MessageLogMedia.open(context, name);
+            if (kept == null || kept.length == 0) return false;
+            try (OutputStream out = context.getContentResolver().openOutputStream(document, "wt")) {
+                if (out == null) return false;
+                out.write(kept);
+            }
+            return true;
+        } catch (Exception failure) {
+            Settings.hookFailedPrivately(MessageLog.KEY, "Can't save a message's media from the log", failure);
+            return false;
+        }
+    }
+
     /** The month's file, so a long stretch of expiring messages doesn't fill Downloads with one file per check. */
     static String monthlyName(long now) {
         return "Messenger log " + new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date(now)) + ".txt";

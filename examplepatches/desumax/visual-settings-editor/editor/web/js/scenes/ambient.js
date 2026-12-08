@@ -5,12 +5,12 @@ import { expose } from "../env.js";
 import { esc, VIDEOS, av, slid, V, C } from "../core.js";
 import { SCENES } from "./shared.js";
 
-// Ambient mode (Max, Nov 23 PM: the old drawing read poorly): a watch page with a film in the player
+// Ambient mode (the old drawing read poorly): a watch page with a film in the player
 // (black bars above and below it). Ambient mode: a soft glow of the film's colours spills from under the
 // player onto the page. Disabled: a plain dark page. Enhanced: the whole page and the black bars are lit
 // with the film itself, as bright as Light strength, as soft as Light blur (0 keeps its shapes), with a
 // shade behind the text when Keep text readable is on. Light strength is the light's opacity, as in
-// AmbientLightController (paint alpha = strength): 10% leaves only a trace of it (Max, Nov 28: the
+// AmbientLightController (paint alpha = strength): 10% leaves only a trace of it (the
 // slider seemed to do nothing, it only moved the light between 40% and 85%).
 // The film's bottom edge has shapes (a row of dark trees), as a real film has: the light below the player is made
 // from that edge, so Light blur has something to keep or melt (AMB_TREES, also drawn in the light)
@@ -21,7 +21,7 @@ const AMB_ART = `${AMB_TREES} bottom/100% 16% no-repeat,radial-gradient(circle a
 // stretched down, its top edge up into the bar), turning into the column averages over one film height, or 0.3 of
 // one with all the blur (BLURRED_FAR_DISTANCE). Next to the film it is blurred by W/32 (x4 with all the blur,
 // BLURRED_SHARP_BLUR); from 0.9 film heights below (0.15 with all the blur) only the soft light is left, blurred by
-// W/10 (SOFT_DISTANCE, SOFT_BLUR_WIDTH_DIVISOR). b is Light blur from 0 to 1. (Max, Nov 30: check Light blur
+// W/10 (SOFT_DISTANCE, SOFT_BLUR_WIDTH_DIVISOR). b is Light blur from 0 to 1. (check Light blur
 // against the code; before, the whole picture was blurred by 6 to 66 px, top to bottom.)
 const AMB_W = 360, ambMix = (a, z, b) => a + (z - a) * b;
 function ambLight(b, VT, VB) {

@@ -45,7 +45,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val unlockPremiumPatch = patch(
     name = "Unlock premium",
-    description = "Grants the local premium/ad-free entitlement state the app reads (VIP banner locked until payment).",
+    description = "Unlocks premium features, hides the VIP banner, and removes banner ads.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VIDEODOWNLOADER)

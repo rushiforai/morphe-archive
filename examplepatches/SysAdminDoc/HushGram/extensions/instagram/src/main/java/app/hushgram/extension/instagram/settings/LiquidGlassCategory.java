@@ -83,7 +83,10 @@ final class LiquidGlassCategory {
         if (build.contains(PatchFamily.GLASS_TAB_BAR)) screens(glass, context);
         if (build.contains(PatchFamily.HOME_TOP_BAR)) {
             glass.addPreference(toggle(context, Settings.SEE_THROUGH_HOME_TOP_BAR, L10n.t("See-through top bar"),
-                    L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
+                    build.contains(PatchFamily.GLASS_TAB_BAR)
+                            ? L10n.t("Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore "
+                                    + "and profiles blur softly just under their top bars too.")
+                            : L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
         }
         if (build.contains(PatchFamily.HOME_TOP_BAR) || build.contains(PatchFamily.GLASS_CHAT)) {
             glass.addPreference(toggle(context, Settings.GLASS_SOFT_FADE, L10n.t("Soft fade under glass top bars"),
@@ -201,6 +204,11 @@ final class LiquidGlassCategory {
         glass.addPreference(toggle(context, Settings.GLASS_MENUS, L10n.t("Glass menus"),
                 L10n.t("HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. "
                         + "Needs Android 12 or newer for the blur.")));
+        glass.addPreference(toggle(context, Settings.GLASS_MENU_RIM, L10n.t("Brighter rim on glass menus"),
+                L10n.t("Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.")));
+        glass.addPreference(toggle(context, Settings.GLASS_DIALOGS, L10n.t("Glass dialogs"),
+                L10n.t("HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, "
+                        + "open on the same rounded glass as the menus.")));
     }
 
     /** Glass in chats, and on the reply box of stories, which Glass in chats' patch draws. */
@@ -222,6 +230,9 @@ final class LiquidGlassCategory {
         glass.addPreference(toggle(context, Settings.GLASS_CHAT_NAME_SHADOW, L10n.t("Shadow behind a chat's name"),
                 L10n.t("Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay "
                         + "easy to read over messages passing under the glass.")));
+        glass.addPreference(toggle(context, Settings.GLASS_CHAT_BOX_RIM, L10n.t("Rim around the message bar"),
+                L10n.t("Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a "
+                        + "bright photo.")));
         glass.addPreference(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
                 L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
                         + "over any story. Needs Android 12 or newer for the blur.")));

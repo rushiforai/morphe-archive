@@ -29,6 +29,7 @@ val videoUploadPatch = patch(
     dependsOn(
         spoofFirebaseCertPatch,
         unlockGoldPatch,
+        app.zaxor.patches.locket.settings.locketSettingsMenuPatch,
     )
 
     val maxVideoSizeMiB by intOption(

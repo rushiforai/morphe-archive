@@ -26,13 +26,18 @@ public final class GboardAiVoiceSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_header_summary),
                 GboardSettingsText.get(context,
-                        R.string.gboard_patches_group_keyboard_empty_title),
+                        R.string.gboard_patches_group_ai_voice_empty_title),
                 GboardSettingsText.get(context,
-                        R.string.gboard_patches_group_keyboard_empty_summary),
+                        R.string.gboard_patches_group_ai_voice_empty_summary),
                 Arrays.asList(
                         new GboardAiWritingToolsSettingsFeature(context),
                         new GboardAdvancedVoiceSettingsFeature(context),
                         new GboardBluetoothMicrophoneSettingsFeature(context)));
+    }
+
+    @Override
+    public String getEntryBadge(Context context) {
+        return delegate.getEntryBadge(context);
     }
 
     @Override

@@ -322,7 +322,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         }
     }
 
-    private void repaintVisibleRows() {
+    void repaintVisibleRows() {
         ListView list = listView();
         if (list != null) list.invalidateViews();
     }
@@ -782,7 +782,8 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         if (build.contains(PatchFamily.HIGH_REFRESH_RATE) || build.contains(PatchFamily.DISABLE_HDR_BOOST)
                 || build.contains(PatchFamily.OLED_NIGHT_DIMMER) || build.contains(PatchFamily.KEEP_SCREEN_AWAKE)
                 || build.contains(PatchFamily.ALLOW_LANDSCAPE_SPLIT_SCREEN)
-                || build.contains(PatchFamily.CONSCIOUS_USAGE_GATE)) {
+                || build.contains(PatchFamily.CONSCIOUS_USAGE_GATE)
+                || build.contains(PatchFamily.GRAYSCALE_READING_MODE)) {
             PreferenceCategory display = category(screen, L10n.t("Display"));
             if (build.contains(PatchFamily.HIGH_REFRESH_RATE)) {
                 display.addPreference(toggle(context, Settings.HIGH_REFRESH_RATE,
@@ -828,6 +829,14 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 display.addPreference(statusRow);
                 limitRow.setDependency(Settings.CONSCIOUS_USAGE_GATE.key);
             }
+            if (build.contains(PatchFamily.GRAYSCALE_READING_MODE)) {
+                display.addPreference(toggle(context, Settings.GRAYSCALE_READING_MODE,
+                        L10n.t("Grayscale monochrome reading mode"),
+                        L10n.t("Applies a hardware-accelerated monochrome or low-saturation filter across Threads windows for calmer reading.")));
+                ListPreference grayRow = ThreadsX0rRows.grayscaleStrengthRow(context, getActivity(), this::refreshDialogWindowEffects);
+                display.addPreference(grayRow);
+                grayRow.setDependency(Settings.GRAYSCALE_READING_MODE.key);
+            }
         }
 
         // In every build: the settings patch carries Copy text's hooks (#9).
@@ -861,6 +870,14 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             posts.addPreference(toggle(context, Settings.CONFIRM_REPOST,
                     L10n.t("Confirm before reposting"),
                     L10n.t("Asks for confirmation before reposting a thread to prevent accidental reposts.")));
+        }
+        if (build.contains(PatchFamily.LOCAL_NOTES_VAULT)) {
+            posts.addPreference(toggle(context, Settings.LOCAL_NOTES_VAULT,
+                    L10n.t("Local draft & thread notes vault"),
+                    L10n.t("Stores up to 64 offline thread drafts and quotes with a 500-character counter, search, and 1-tap copy.")));
+            Preference vaultRow = ThreadsX0rRows.localNotesVaultRow(context);
+            posts.addPreference(vaultRow);
+            vaultRow.setDependency(Settings.LOCAL_NOTES_VAULT.key);
         }
 
         if (build.contains(PatchFamily.HIDE_POST_BUTTONS)) {
@@ -1228,7 +1245,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
     }
 
     @Nullable
-    private ListView listView() {
+    ListView listView() {
         View view = getView();
         return view == null ? null : view.findViewById(android.R.id.list);
     }

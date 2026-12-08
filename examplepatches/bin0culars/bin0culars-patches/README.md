@@ -17,7 +17,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.22.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.22.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total
+> **[v1.23.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total
 <details open>
 <summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;42 patches</summary>
 <br>
@@ -57,12 +57,12 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [Hide suspension banner](#hide-suspension-banner) | Adds an option to hide the banner Reddit shows while your account is suspended or permanently banned. Turn it on in Settings → bin0culars mods. |  |
 | [High-contrast navigation buttons](#high-contrast-navigation-buttons) | Shows the unselected buttons of the navigation bar and the top tabs in black or white instead of grey. Turn it on in Settings → bin0culars mods. |  |
 | [Home feed tabs](#home-feed-tabs) | Adds swipeable For You, Following and Popular tabs to the home feed. Turn it on in Settings → bin0culars mods. |  |
+| [Mods AI search](#mods-ai-search) | AI search in the bin0culars mods search bar: describe what you want and on-device Gemini Nano, or a downloaded AI model on other phones, finds the settings, including Reddit's own. Can open a pre-filled GitHub feature request. |  |
 | [Navigation bar editor](#navigation-bar-editor) | Adds an editor to reorder, remove and add back navigation bar buttons or add shortcuts, and an option to move You to the Home top bar. Turn it on in Settings → bin0culars mods. |  |
 | [Post quick buttons](#post-quick-buttons) | Adds options to choose the two buttons on the right of the bar under posts (Repost, Share, Download, Copy link, Copy text, Award, Save, Follow post, Hide) or hide them. Set them in Settings → bin0culars mods. |  |
 | [Post side panel](#post-side-panel) | Opens posts in a panel on the right on tablets in landscape, or in a bottom sheet on phones. Each can be turned on or off in Settings → bin0culars mods. |  |
 | [Same-subreddit full-screen media](#same-subreddit-full-screen-media) | Lets full-screen videos and images show only posts from the subreddit you opened. Turn it on in Settings → bin0culars mods. |  |
-| [See-through status bar](#see-through-status-bar) | Lets the home feed scroll up under the status bar, fading into it. Turn it on in Settings → bin0culars mods. |  |
-| [Settings assistant](#settings-assistant) | Adds "Describe what you want to do" to the top of bin0culars mods: type what you want and on-device Gemini Nano (or search on other phones) finds the settings. Can open a pre-filled GitHub feature request. |  |
+| [See-through status bar](#see-through-status-bar) | Lets the home feed scroll up under the status bar, with an optional fade. Turn it on in Settings → bin0culars mods. |  |
 | [Share post content](#share-post-content) | App shortcuts and "Share via…" in the share sheet send the post's image, video or text instead of its link. |  |
 | [Skip mature post dialog](#skip-mature-post-dialog) | Adds an option to open 18+ posts without the "Mature post" confirmation when Mature content is on in your Reddit settings. Turn it on in Settings → bin0culars mods. |  |
 | [Snap feed scrolling](#snap-feed-scrolling) | Each flick on the feed glides to the next or previous post. Turn it on in Settings → bin0culars mods. |  |
@@ -133,22 +133,23 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 - **Look**
   - Material You wallpaper colors (Android 12 and newer): backgrounds, greys, blue accents, notification badges, the navigation bar and the Reddit logo (can be turned off separately) follow your wallpaper in light and dark mode. On Android 14 and newer, so do older screens such as Reddit's own Settings and community sidebars.
   - Choose Subtle (Android's neutral tones) or Vivid (stronger tinted backgrounds behind lighter cards, plus accent-colored buttons such as Join). Upvote and downvote colors stay. Restart Reddit after changing your wallpaper.
-  - A see-through status bar lets the home feed scroll up under the clock and fade into it (phone layout).
+  - A see-through status bar lets the home feed scroll up under the clock and fade into it (phone layout). Turn off **Status bar fade** for a fully clear status bar.
   - Communities, custom feeds and profiles can open with the banner header already folded into the top bar; scroll up to see it (Appearance → Open pages with the header collapsed).
   - Finer text sizes: Reddit's Increase text size slider (Settings → Accessibility) goes from 85% to 150% in 5% steps, then 180% and 200%, instead of only 130–200%. Appearance → Text size shows the current size and opens that screen.
 - **Privacy**
   - Choose whether the account switcher offers Anonymous Browsing or Incognito (Reddit 2026.47.0 and older; 2026.48.0 removed Anonymous Browsing, so it always uses Incognito).
   - Tracker removal: AppsFlyer is never started and Firebase Crashlytics, Analytics and Sessions stop collecting data. No setting: it's on whenever the Disable trackers patch is included.
 
-- **Settings assistant**
-  - "Describe what you want to do" at the top of bin0culars mods: type what you want in your own words ("make the bottom bar see-through", "put Search between Inbox and Home") and get the matching settings, ready to change in place. Tap the page line above a result to jump to it; Back returns to your results. More loosely related settings are listed under "Other settings that might help".
-  - On phones that support Gemini Nano, on-device Gemini picks the settings and says what to do with each. Nothing leaves the phone. Other phones use a keyword search instead.
+- **Mods AI search**
+  - The bin0culars mods search bar understands what you mean: type what you want in your own words ("make the bottom bar see-through", "stop videos autoplaying") and AI results appear above the normal results, ready to change in place. The search icon has a purple sparkle so it's easy to spot. Tap the page line above a result to jump to it; Back returns to your results.
+  - Results appear by themselves a moment after you stop typing (no need to press search). On phones that support Gemini Nano, on-device Gemini picks the settings and says what to do with each. Nothing leaves the phone. Other 64-bit phones search by meaning with a small on-device model (EmbeddingGemma, a one-time 186 MB download: automatic on Wi-Fi, a Download button on mobile data; shared with Morphe's own Settings assistant if that's patched in too). Until it's ready, and on older phones, a smart keyword search is used.
+  - Also points to Reddit's own settings (23 common ones such as Dark mode, Autoplay video previews, Default comment sort, Notifications and Chat permissions), with their path in Reddit's settings. When you name one ("dark mode") it's listed first. Tap one to open Reddit's Settings (or Account settings / Notifications) there.
   - If nothing fits, a button opens a pre-filled feature request on GitHub. Requests that have nothing to do with Reddit get a playful reply instead.
-  - On by default. Adds about 1 MB to the patch bundle (Google's on-device AI library).
+  - On by default; turn it off under About → AI search (no restart needed), which also offers to remove the download. Adds about 1.2 MB to the patch bundle (Google's on-device AI libraries).
 
 ### Settings
 
-All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages: Feed, Posts and comments, Media viewer, Navigation bar (with Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar and Profile button in top bar) and Behaviour headings), Appearance (Collapsed page headers, Wallpaper colors, See-through status bar, Text size), Links and sharing, Privacy, and Other. Tap the search icon to find any setting by name, or the "Describe what you want to do" card to find settings by describing what you want; change them straight from the results, or tap the page line above a result to jump to it. Some changes need a restart; Reddit offers one when you leave the screen. To give the entry another name (sidebar, Reddit Settings and page titles), use Appearance → Settings name.
+All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages: Feed, Posts and comments, Media viewer, Navigation bar (with Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar and Profile button in top bar) and Behaviour headings), Appearance (Collapsed page headers, Wallpaper colors, See-through status bar and Status bar fade, Text size), Links and sharing, Privacy, Other, and About (AI search switch and a link to this repository). Tap the search icon to find any setting by name or by describing what you want (AI search); change them straight from the results, or tap the page line above a result to jump to it. Some changes need a restart; Reddit offers one when you leave the screen. To give the entry another name (sidebar, Reddit Settings and page titles), use Appearance → Settings name.
 
 In Morphe Manager the patch list is grouped into the same sections (Feed, Posts and comments, Media viewer, Navigation bar, Appearance, Links and sharing, Privacy), so you can fold away the ones you don't need. Download all from gallery is under Media viewer.
 

@@ -9,6 +9,8 @@ package com.akshaykadam.pixelboard.extension.rambler;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.lang.reflect.Method;
+
 import dev.abotmaker.ramblerenhancements.RamblerEnhancementsSettings;
 
 public final class GboardRamblerScriptFixSettings {
@@ -32,6 +34,8 @@ public final class GboardRamblerScriptFixSettings {
     private static volatile Boolean jvmBanglaItnOverride;
     private static volatile Boolean jvmAutoPunctOverride;
     private static volatile String jvmAutoPunctModeOverride;
+    private static volatile Method cachedCurrentApplicationMethod;
+    private static volatile boolean currentApplicationChecked;
     private static final ThreadLocal<Boolean> SUPPRESS_SIDE_EFFECTS = new ThreadLocal<>();
 
     private GboardRamblerScriptFixSettings() {
@@ -39,9 +43,20 @@ public final class GboardRamblerScriptFixSettings {
 
     public static Context currentApplication() {
         try {
-            Object invoke = Class.forName("android.app.ActivityThread")
-                    .getMethod("currentApplication")
-                    .invoke(null);
+            Method method = cachedCurrentApplicationMethod;
+            if (method == null && !currentApplicationChecked) {
+                try {
+                    method = Class.forName("android.app.ActivityThread")
+                            .getMethod("currentApplication");
+                    cachedCurrentApplicationMethod = method;
+                } finally {
+                    currentApplicationChecked = true;
+                }
+            }
+            if (method == null) {
+                return null;
+            }
+            Object invoke = method.invoke(null);
             if (invoke instanceof Context) {
                 return (Context) invoke;
             }

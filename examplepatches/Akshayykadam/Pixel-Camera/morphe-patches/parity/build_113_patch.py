@@ -224,6 +224,10 @@ def patch_manifest_for_package(manifest_path, target_package):
         launcher_end = content.find("</activity-alias>") + len("</activity-alias>")
         content = content[:launcher_end] + "\n" + photos_visibility_alias + content[launcher_end:]
 
+    lut_activity = '        <activity android:name="com.google.android.patch.cameralooks.TomteLutActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>'
+    if "com.google.android.patch.cameralooks.TomteLutActivity" not in content and "</application>" in content:
+        content = content.replace("</application>", lut_activity + "\n    </application>", 1)
+
     content = re.sub(r'android:compileSdkVersion="[^"]*"', 'android:compileSdkVersion="35"', content)
     content = re.sub(r'android:compileSdkVersionCodename="[^"]*"', 'android:compileSdkVersionCodename="15"', content)
     content = re.sub(r'platformBuildVersionCode="[^"]*"', 'platformBuildVersionCode="35"', content)
@@ -325,9 +329,12 @@ def build_signed_eng_apk(args, stock_merged, res_eng_apk, dex_dir, output_apk, l
             "--v1-signing-enabled", "true",
             "--v2-signing-enabled", "true",
             "--v3-signing-enabled", "true",
+            # Avoid startup timeouts while ART reads DEX from an incremental install.
+            "--v4-signing-enabled", "false",
             "--out", str(output_apk),
             str(aligned),
         ], check=True)
+        output_apk.with_suffix(output_apk.suffix + ".idsig").unlink(missing_ok=True)
         aligned.unlink(missing_ok=True)
 
 

@@ -27,6 +27,8 @@ public final class NetflixLifecycleController implements Application.ActivityLif
 
     private static volatile boolean registered;
     private static volatile String lastRefreshLog = "";
+    private static final java.util.Map<Activity, Object> BACK_CALLBACKS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Activity, Object>());
 
     private NetflixLifecycleController() {
     }
@@ -170,16 +172,23 @@ public final class NetflixLifecycleController implements Application.ActivityLif
     public void onActivityResumed(Activity activity) {
         NetflixAppLock.onActivityResumed(activity);
         applyRefreshRate(activity);
+        syncPredictiveDoubleBack(activity);
         if (isPlayerActivity(activity)) {
-            NetflixRuntime.onPlayerResume(activity);
-            NetflixRotationLock.applyPreferredOrientationIfNeeded(activity);
-            NetflixPlayerToolbox.onPlayerResumed(activity);
+            NetflixNoisyGuard.setPlayerForeground(!NetflixAppLock.isLocked());
+            if (!NetflixAppLock.isLocked()) {
+                NetflixRuntime.onPlayerResume(activity);
+                NetflixRotationLock.applyPreferredOrientationIfNeeded(activity);
+                NetflixPlayerToolbox.onPlayerResumed(activity);
+            }
         }
     }
 
     @Override
     public void onActivityPaused(Activity activity) {
+        NetflixAppLock.onActivityPaused(activity);
         if (isPlayerActivity(activity)) {
+            NetflixNoisyGuard.setPlayerForeground(false);
+            NetflixVolumeKeySeek.cancelPending();
             NetflixPlayerToolbox.onPlayerPaused(activity);
         }
     }
@@ -195,10 +204,83 @@ public final class NetflixLifecycleController implements Application.ActivityLif
 
     @Override
     public void onActivityDestroyed(Activity activity) {
+        unregisterPredictiveDoubleBack(activity);
         NetflixAppLock.onActivityDestroyed(activity);
         if (isPlayerActivity(activity)) {
+            NetflixNoisyGuard.setPlayerForeground(false);
+            NetflixVolumeKeySeek.cancelPending();
             NetflixRuntime.onPlayerDestroy(activity);
             NetflixPlayerToolbox.onPlayerDestroyed(activity);
+        }
+    }
+
+    private static boolean isHomeBrowseActivity(Activity activity) {
+        return NetflixRuntime.isBrowseExitCandidate(activity);
+    }
+
+    public static void syncPredictiveDoubleBack(final Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || !isHomeBrowseActivity(activity)) return;
+        boolean want = NetflixSettings.isActive(NetflixPatchFeature.DOUBLE_BACK_EXIT);
+        synchronized (BACK_CALLBACKS) {
+            Object existing = BACK_CALLBACKS.get(activity);
+            if (want && existing == null) {
+                try {
+                    final java.lang.ref.WeakReference<Activity> actRef = new java.lang.ref.WeakReference<>(activity);
+                    android.window.OnBackInvokedCallback cb = new android.window.OnBackInvokedCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            Activity act = actRef.get();
+                            if (act == null || act.isFinishing() || act.isDestroyed()) return;
+                            if (NetflixAppLock.isLocked()) {
+                                try { act.moveTaskToBack(true); } catch (Throwable ignored) {}
+                                return;
+                            }
+                            if (NetflixRuntime.hasActiveNavigationHandler(act)) {
+                                unregisterPredictiveDoubleBack(act);
+                                try {
+                                    act.onBackPressed();
+                                } catch (Throwable ignored) {
+                                } finally {
+                                    if (!act.isFinishing() && !act.isDestroyed()) {
+                                        syncPredictiveDoubleBack(act);
+                                    }
+                                }
+                                return;
+                            }
+                            if (!NetflixRuntime.shouldConsumeBackExit(act)) {
+                                unregisterPredictiveDoubleBack(act);
+                                try { act.finish(); } catch (Throwable ignored) {}
+                            }
+                        }
+                    };
+                    activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+                    BACK_CALLBACKS.put(activity, cb);
+                } catch (Throwable ignored) {
+                }
+            } else if (!want && existing instanceof android.window.OnBackInvokedCallback) {
+                BACK_CALLBACKS.remove(activity);
+                try {
+                    activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                            (android.window.OnBackInvokedCallback) existing);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    private static void unregisterPredictiveDoubleBack(Activity activity) {
+        if (Build.VERSION.SDK_INT < 33 || activity == null) return;
+        Object cb;
+        synchronized (BACK_CALLBACKS) {
+            cb = BACK_CALLBACKS.remove(activity);
+        }
+        if (cb instanceof android.window.OnBackInvokedCallback) {
+            try {
+                activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                        (android.window.OnBackInvokedCallback) cb);
+            } catch (Throwable ignored) {
+            }
         }
     }
 }

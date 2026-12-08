@@ -79,12 +79,8 @@ public final class LocketCelebFinder {
     private static Result fetch(String username) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://locket.cam/" + username);
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(12000);
-            connection.setReadTimeout(12000);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+            connection = LocketVipStore.openSafeHttpsGet(
+                    "https://locket.cam/" + username, "Mozilla/5.0", null, 12000, 12000, 3);
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
                 return Result.error(username, status == 404

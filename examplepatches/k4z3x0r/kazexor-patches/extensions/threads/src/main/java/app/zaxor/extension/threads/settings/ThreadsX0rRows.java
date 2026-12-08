@@ -33,6 +33,7 @@ import app.zaxor.extension.threads.shared.Utils;
 import app.zaxor.extension.threads.shared.diagnostics.HookStatus;
 import app.zaxor.extension.threads.shared.settings.StringSetting;
 import app.zaxor.extension.threads.system.ConsciousUsageGate;
+import app.zaxor.extension.threads.system.LocalNotesVault;
 import app.zaxor.extension.threads.system.MediaCacheCleaner;
 import app.zaxor.extension.threads.system.ThreadsAppLock;
 import app.zaxor.extension.threads.system.ThreadsProxy;
@@ -141,6 +142,39 @@ final class ThreadsX0rRows {
     private static String formatUsageSummary() {
         return L10n.f("Used %1$d min today (limit: %2$d min). Tap to reset today's timer.",
                 ConsciousUsageGate.todayMinutes(), ConsciousUsageGate.limitMinutes());
+    }
+
+    static ListPreference grayscaleStrengthRow(Context context, Activity activity, Runnable onApplied) {
+        String[] values = {"100", "70", "40"};
+        CharSequence[] entries = {
+                L10n.t("100% Full monochrome (E-ink)"),
+                L10n.t("70% Soft muted"),
+                L10n.t("40% Subtle desaturation")
+        };
+        return listRow(context, ThreadsX0rSettings.GRAYSCALE_STRENGTH, SettingsIcons.MOON,
+                L10n.t("Grayscale intensity"), entries, values, () -> {
+                    ThreadsWindowController.applyAll(activity);
+                    if (onApplied != null) onApplied.run();
+                });
+    }
+
+    static Preference localNotesVaultRow(Context context) {
+        ActionRow row = new ActionRow(context);
+        row.setKey("zaxor_threads_action_notes_vault");
+        row.setIcon(SettingsIcons.icon(context, SettingsIcons.BOOKMARK, ScreenColors.DEFAULT.activeHeading()));
+        row.setTitle(L10n.t("Open draft & notes vault"));
+        row.setSummary(formatNotesSummary());
+        row.setOnPreferenceClickListener(p -> {
+            AlertDialog dlg = LocalNotesVault.showDialog(context, ScreenColors.THEME, () -> row.setSummary(formatNotesSummary()));
+            if (dlg != null) ScreenColors.dialog(dlg);
+            return true;
+        });
+        return row;
+    }
+
+    private static String formatNotesSummary() {
+        int count = LocalNotesVault.list().size();
+        return L10n.f("%1$d saved offline notes (max 64). Tap to view, compose, or export.", count);
     }
 
     static Preference quickProfilesRow(Context context, HushThreadsPreferenceFragment page) {
@@ -432,6 +466,11 @@ final class ThreadsX0rRows {
         };
         return listRow(context, ThreadsX0rSettings.LANGUAGE_OVERRIDE, SettingsIcons.SETTINGS,
                 L10n.t("Settings language"), entries, values, () -> {
+                    String saved = ThreadsX0rSettings.LANGUAGE_OVERRIDE.savedValue();
+                    String normalized = (saved == null || saved.trim().isEmpty() || "auto".equalsIgnoreCase(saved.trim()))
+                            ? app.zaxor.aurora.AuroraI18n.LANG_AUTO
+                            : app.zaxor.aurora.AuroraI18n.normalizeMode(saved.trim().replace("-r", "-"));
+                    app.zaxor.aurora.AuroraConfig.setLanguageMode(context, normalized);
                     L10n.clearCache();
                     Toast.makeText(context, L10n.t(context, "Language updated. Reopen settings to apply."), Toast.LENGTH_SHORT).show();
                 });

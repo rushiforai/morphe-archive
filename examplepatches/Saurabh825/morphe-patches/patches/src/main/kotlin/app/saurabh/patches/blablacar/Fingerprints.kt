@@ -25,9 +25,9 @@ object AdMobInterstitialLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lql3;",
-        "Lql3;",
-        "Lql3;"
+        "Lot4;",
+        "Lot4;",
+        "Lot4;"
     )
 )
 
@@ -37,8 +37,8 @@ object AdMobAppOpenLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lql3;",
-        "Lql3;"
+        "Lot4;",
+        "Lot4;"
     )
 )
 
@@ -88,16 +88,16 @@ object AdMobNativeViewLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lql3;",
-        "Lem3;",
-        "Lem3;",
-        "Lem3;",
-        "Lem3;",
-        "Ltl3;",
-        "Ltl3;",
-        "Lql3;",
-        "Lql3;",
-        "Lql3;"
+        "Lot4;",
+        "Lcu4;",
+        "Lcu4;",
+        "Lcu4;",
+        "Lcu4;",
+        "Lrt4;",
+        "Lrt4;",
+        "Lot4;",
+        "Lot4;",
+        "Lot4;"
     )
 )
 
@@ -108,17 +108,17 @@ object AdMobAnchorBannerViewLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lql3;",
-        "Lql3;"
+        "Lot4;",
+        "Lot4;"
     )
 )
 
 object MetaRtbAppOpenAdLoadAdFingerprint : Fingerprint(
-    definingClass =
-        "Lcom/google/ads/mediation/facebook/rtb/MetaRtbAppOpenAd;",
-    name = "loadAd",
+    definingClass = "Lcom/google/ads/mediation/facebook/FacebookMediationAdapter;",
+    name = "loadRtbAppOpenAd",
     returnType = "V",
     parameters = listOf(
-        "Lcom/google/android/gms/ads/mediation/MediationAppOpenAdConfiguration;"
+        "Lcom/google/android/gms/ads/mediation/MediationAppOpenAdConfiguration;",
+        "Lcom/google/android/gms/ads/mediation/MediationAdLoadCallback;"
     )
 )

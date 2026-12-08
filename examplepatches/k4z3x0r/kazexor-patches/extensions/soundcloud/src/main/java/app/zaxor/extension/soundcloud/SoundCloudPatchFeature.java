@@ -691,6 +691,138 @@ public enum SoundCloudPatchFeature {
             "Khóa ứng dụng bằng Sinh trắc học / PIN",
             "Protects SoundCloud behind Android BiometricPrompt (fingerprint, face, or device PIN) with configurable lock timeout (100% non-root)",
             "Bảo vệ SoundCloud bằng vân tay, khuôn mặt hoặc mã PIN thiết bị qua Android BiometricPrompt với thời gian tự khóa tùy chỉnh (100% không cần Root)"
+    ),
+    EAR_HEALTH_GUARD(
+            "ear_health_guard",
+            "sc_ear_health_guard",
+            false,
+            Section.WIDGETS_PRIVACY_SYSTEM,
+            ToggleMode.LIVE,
+            "Ear Health & Safe Listening Guard",
+            "Bảo vệ thính giác & Cảnh báo âm lượng cao",
+            "Monitors continuous high-volume (>= 80%) headphone/Bluetooth playback and alerts or gently lowers volume (-15%) after your configured safe limit",
+            "Theo dõi thời gian đeo tai nghe ở mức âm lượng cao (>= 80%), tự động nhắc nhở hoặc giảm nhẹ âm lượng (-15%) sau ngưỡng an toàn"
+    ),
+    HD_COVER_ART_SAVER(
+            "hd_cover_art_saver",
+            "sc_hd_cover_art_saver",
+            true,
+            Section.INTERFACE_THEMES,
+            ToggleMode.LIVE,
+            "HD Cover Art Viewer & Saver",
+            "Xem & Lưu ảnh bìa bài hát HD",
+            "Preview and save high-resolution track cover artwork directly to Pictures/SoundCloud X0R via zero-permission Android MediaStore",
+            "Xem phóng to và lưu ảnh bìa bài hát độ phân giải cao trực tiếp vào Pictures/SoundCloud X0R qua MediaStore không cần quyền lưu trữ"
+    ),
+    TRACK_BOOKMARKS(
+            "track_bookmarks",
+            "sc_track_bookmarks",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Multi-timestamp track bookmarks",
+            "Đánh dấu nhiều mốc thời gian trong bài / DJ mix",
+            "Save up to 64 labeled timestamp checkpoints inside long DJ mixes, live sets, and podcasts and jump back in 1 tap from Quick Studio",
+            "Lưu tối đa 64 mốc thời gian có nhãn trong DJ mix, live set hoặc podcast dài và nhảy tới ngay bằng 1 chạm trong Phòng thu nhanh"
+    ),
+    TRASH_BIN(
+            "trash_bin",
+            "sc_trash_bin",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Trash Bin (Auto-skip tracks & artists)",
+            "Thùng rác (Tự bỏ qua bài & nghệ sĩ bị chặn)",
+            "Local track and artist blocklist that automatically skips unwanted tracks with 5-skip loop-breaker protection and 1-tap Skip & Trash",
+            "Danh sách chặn bài hát và nghệ sĩ cục bộ tự động bỏ qua bài không thích với bảo vệ chống lặp 5 lần và nút Bỏ qua & Chặn 1 chạm"
+    ),
+    DOUBLE_BACK_EXIT(
+            "double_back_exit",
+            "sc_double_back_exit",
+            true,
+            Section.WIDGETS_PRIVACY_SYSTEM,
+            ToggleMode.LIVE,
+            "Double-back to exit SoundCloud",
+            "Nhấn Quay lại 2 lần để thoát SoundCloud",
+            "Prevents accidental exits by requiring two Back presses within 2 seconds on the root home screen while preserving in-app back navigation and Android 13+ Predictive Back",
+            "Chống bấm nhầm thoát ứng dụng bằng cách yêu cầu nhấn Quay lại 2 lần trong 2 giây tại màn hình chính mà vẫn giữ nút quay lại trong app và Predictive Back Android 13+"
+    ),
+    VOLUME_KEY_TRACK_SKIP(
+            "volume_key_track_skip",
+            "sc_volume_key_track_skip",
+            false,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Long-press volume keys to skip tracks",
+            "Nhấn giữ phím âm lượng để chuyển bài",
+            "Long-press Volume Up for Next Track or Volume Down for Previous Track while SoundCloud is open; short taps adjust volume normally",
+            "Nhấn giữ Tăng âm lượng để chuyển bài tiếp theo hoặc Giảm âm lượng để lùi bài trước khi đang mở SoundCloud; bấm nhanh vẫn chỉnh âm lượng bình thường"
+    ),
+    ARTIST_TRACK_BLOCKLIST(
+            "artist_track_blocklist",
+            "sc_artist_track_blocklist",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Song & Artist Blocklist (Auto-Skip)",
+            "Danh sách chặn Bài hát & Nghệ sĩ (Tự bỏ qua)",
+            "Maintains an on-device blocklist of disliked songs and artists that are automatically skipped when played, protected by a 5-skip loop guard",
+            "Lưu danh sách bài hát và nghệ sĩ không thích ngay trên máy để tự động bỏ qua khi phát trúng, kèm chống lặp vô hạn sau 5 lần bỏ qua liên tiếp"
+    ),
+    DISPLAY_STUDIO(
+            "display_studio",
+            "sc_display_studio",
+            true,
+            Section.INTERFACE_THEMES,
+            ToggleMode.LIVE,
+            "Display Studio (120Hz · Orientation · Warm Tint)",
+            "Phòng thu hiển thị (120Hz · Khóa xoay · Lọc ánh sáng xanh)",
+            "Controls 60/90/120Hz display refresh rate, portrait/landscape lock, warm blue-light tint overlay, and dusk-to-dawn night schedule",
+            "Tùy chỉnh tần số quét 60/90/120Hz, khóa hướng xoay màn hình, bộ lọc ánh sáng xanh dịu mắt và lịch ban đêm tự động 21h–6h"
+    ),
+    CRASH_LOG_DIAGNOSTICS(
+            "crash_log_diagnostics",
+            "sc_crash_log_diagnostics",
+            true,
+            Section.WIDGETS_PRIVACY_SYSTEM,
+            ToggleMode.LIVE,
+            "Crash log & exit diagnostics",
+            "Nhật ký sự cố & chẩn đoán thoát ứng dụng",
+            "Persists PII-safe uncaught crash traces to a rolling 256 KB fsync log and includes Android 11+ process exit reasons (ANR, native crash, OOM) in X0R diagnostics",
+            "Lưu tự động dấu vết sự cố đã lọc thông tin riêng tư vào tệp xoay vòng 256 KB có fsync và hiển thị lý do thoát tiến trình Android 11+ (ANR, crash native, OOM)"
+    ),
+    FOCUS_POMODORO_TIMER(
+            "focus_pomodoro_timer",
+            "sc_focus_pomodoro",
+            true,
+            Section.PLAYBACK_AUDIO,
+            ToggleMode.LIVE,
+            "Focus Pomodoro listening timer",
+            "Đồng hồ Pomodoro tập trung nghe nhạc",
+            "Offline work/study Pomodoro timer (25/5, 50/10, 15/3) that cycles focus and break blocks, pauses music on break, and counts completed sessions",
+            "Đồng hồ Pomodoro học tập/làm việc ngoại tuyến (25/5, 50/10, 15/3) tự luân phiên phiên tập trung và nghỉ ngắn, tạm dừng nhạc khi tới giờ nghỉ và đếm chuỗi hoàn thành"
+    ),
+    FILTER_HOME_SECTIONS(
+            "filter_home_sections",
+            "sc_filter_home_sections",
+            false,
+            Section.INTERFACE_THEMES,
+            ToggleMode.LIVE,
+            "Filter home sections",
+            "Lọc các kệ đề xuất trên Trang chủ",
+            "Hides promotional, upsell, buzzing, trending, and noisy algorithmic carousels on the SoundCloud Home feed while keeping your personal shelves",
+            "Ẩn các kệ quảng bá, gói trả phí, xu hướng ồn ào và đề xuất thuật toán trên Trang chủ SoundCloud mà vẫn giữ các mục cá nhân"
+    ),
+    HIDE_UPLOAD_AND_BELL_ICONS(
+            "hide_upload_and_bell_icons",
+            "sc_hide_upload_bell",
+            false,
+            Section.INTERFACE_THEMES,
+            ToggleMode.LIVE,
+            "Hide Upload & Notification Bell icons",
+            "Ẩn nút Tải lên & Chuông thông báo",
+            "Hides the Upload and Notification Bell icons from the SoundCloud top navigation bar for a cleaner header",
+            "Ẩn biểu tượng Tải nhạc lên và Chuông thông báo trên thanh tiêu đề SoundCloud để giao diện gọn gàng hơn"
     );
 
     public enum Section {

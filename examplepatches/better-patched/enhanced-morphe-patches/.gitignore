@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+apply-tool-workspace/
+local.properties
+.idea/
+node_modules/
+*.apk
+*.apks
+*.jks
+*.keystore

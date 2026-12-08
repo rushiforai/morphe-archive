@@ -12,7 +12,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardExpressionCorpusPatch
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationPlan
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationState
 import dev.jason.gboardpatches.patches.gboard.shared.applyVerified
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.isInvoke
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
@@ -28,7 +28,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 internal val gboardSymbolFooterOrderBytecodePatch = bytecodePatch(
     description = "依使用者設定重排 expression footer corpus list。"
 ) {
-    compatibleWith(gboardCompatibility18_8())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
@@ -248,3 +248,4 @@ private const val LEGACY_P2_REGISTER = 13
 private const val PATCHED_P0_REGISTER = 14
 private const val PATCHED_P1_REGISTER = 15
 private const val PATCHED_P2_REGISTER = 16
+

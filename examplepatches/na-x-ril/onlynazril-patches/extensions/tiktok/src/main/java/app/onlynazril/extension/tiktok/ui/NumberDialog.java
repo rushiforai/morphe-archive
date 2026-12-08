@@ -58,8 +58,9 @@ public final class NumberDialog {
             attributes.dimAmount = 0.6f;
             window.setAttributes(attributes);
             int width = Math.min(
-                    Tokens.dp(activity, 320),
-                    (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.86f));
+                    Tokens.dp(activity, Tokens.PANEL_WIDTH_DP),
+                    (int) (activity.getResources().getDisplayMetrics().widthPixels
+                            * Tokens.PANEL_WIDTH_FRACTION));
             window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
@@ -76,10 +77,10 @@ public final class NumberDialog {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setBackground(panelBackground(activity));
         column.setPadding(
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4),
-                Tokens.dp(activity, Tokens.SPACE_4));
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8),
+                Tokens.dp(activity, Tokens.SPACE_8));
 
         TextView heading = new TextView(activity);
         heading.setText(title);
@@ -97,15 +98,15 @@ public final class NumberDialog {
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_2);
-        hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_4);
+        hintParams.topMargin = Tokens.dp(activity, Tokens.SPACE_8);
+        hintParams.bottomMargin = Tokens.dp(activity, Tokens.SPACE_8);
         hint.setLayoutParams(hintParams);
         column.addView(hint);
 
         LinearLayout fieldRow = new LinearLayout(activity);
         fieldRow.setOrientation(LinearLayout.HORIZONTAL);
         fieldRow.setGravity(Gravity.CENTER);
-        fieldRow.setPadding(0, Tokens.dp(activity, Tokens.SPACE_4), 0, Tokens.dp(activity, Tokens.SPACE_2));
+        fieldRow.setPadding(0, Tokens.dp(activity, Tokens.SPACE_8), 0, Tokens.dp(activity, Tokens.SPACE_4));
         fieldRow.addView(field);
         column.addView(fieldRow);
 
@@ -113,7 +114,7 @@ public final class NumberDialog {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, Tokens.dp(activity, Tokens.SPACE_8), 0, 0);
 
-        float fullRadius = Tokens.dp(activity, 999);
+        float fullRadius = Tokens.dp(activity, Tokens.ACTION_RADIUS_DP);
         int borderWidth = Tokens.dp(activity, 1);
 
         ActionView cancelButton = new ActionView(
@@ -161,7 +162,7 @@ public final class NumberDialog {
     private static Drawable panelBackground(Context context) {
         GradientDrawable panel = new GradientDrawable();
         panel.setShape(GradientDrawable.RECTANGLE);
-        panel.setCornerRadius(Tokens.dp(context, 14));
+        panel.setCornerRadius(Tokens.dp(context, Tokens.PANEL_RADIUS_DP));
         panel.setColor(Tokens.PANEL);
         panel.setStroke(Tokens.dp(context, 1), Tokens.HAIRLINE);
         return panel;

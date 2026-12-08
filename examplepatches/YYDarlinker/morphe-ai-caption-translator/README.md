@@ -17,18 +17,18 @@ You need a video with an available subtitle track and an OpenAI-compatible chat-
 
 ## Supported versions
 
-Use **Morphe Manager 2.8.0+** or **Morphe Desktop 2.4.0+** alongside [official Morphe Patches 2.4.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0). Choose an original, unpatched YouTube APK for **21.30.216 (stable)** or **21.47.483 (experimental)**. See the [compatibility guide](docs/COMPATIBILITY.md) for APK requirements and tested combinations.
+For **v2.0.2**, use **Morphe Manager 2.10.2+** or **Morphe Desktop 2.6.3+** (Morphe Patcher **2.8.2** or newer). Official Morphe Patches **2.5.0** was verified with YouTube **21.35.448** (stable) and **21.47.483** (experimental). Official **2.6.0-dev.2** was verified with **21.35.448** and **21.49.124** (experimental). See the [compatibility guide](docs/COMPATIBILITY.md) for the full matrix.
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.8.0) or [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.4.0). In Manager, enable **Expert mode**.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.10.2) or [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.6.3). In Manager, enable **Expert mode**.
 2. In Manager, use **Add to Morphe** above or paste `https://github.com/YYDarlinker/morphe-ai-caption-translator` under **Patch sources → Add → Remote**. In Desktop, download the add-on `.mpp` from **Releases** and load it alongside the official Morphe patch bundle.
 3. Select a matching original YouTube APK. Keep the official **Captions** patch selected and add **AI caption translator** from this source. Avoid other caption add-ons that overlap with it.
 4. Follow Morphe’s instructions to patch, sign and install the app. Set up GmsCore if your official patch selection requires it.
 
 ## Configure and translate
 
-1. Open **YouTube → Settings → Morphe → Video → AI caption translation**.
+1. Open **YouTube → Settings → Morphe → Playback → Captions → AI caption translation**. In v2.0.1, look under **Morphe → Video**.
 2. Enter your API endpoint, key and model, then select **Test API**. Save separate named profiles if you use more than one provider.
 3. Enable AI captions. In the video’s subtitle menu, choose **Auto-translate → your target language**.
 4. Adjust the caption size and background opacity in the preview. Long-press the caption box on the video to reposition it.
@@ -53,15 +53,15 @@ Turn off AI captions to return to YouTube’s native subtitle display.
 The table below is generated from the latest published patch metadata.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.1](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patch total
+> **[v2.0.2](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patch total
 <details open>
 <summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;21.47.483 | 🧪&nbsp;21.45.82 | 🧪&nbsp;21.44.528 | 🧪&nbsp;21.43.523 | 🧪&nbsp;21.42.241 | 🧪&nbsp;21.41.525 | 21.30.216 | 21.28.208 | 21.23.492 | 21.20.405 | 21.16.256 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🧪&nbsp;21.49.124 | 🧪&nbsp;21.47.483 | 21.35.448 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -73,6 +73,6 @@ The table below is generated from the latest published patch metadata.
 
 ## Development and license
 
-See the [development guide](docs/DEVELOPMENT.md) and the [release process](docs/RELEASING.md).
+See the [documentation index](docs/README.md), the [development guide](docs/DEVELOPMENT.md) and the [release process](docs/RELEASING.md).
 
 Anchored AI Captions is independently maintained by YYDarlinker and licensed under GPLv3.

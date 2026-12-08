@@ -7,10 +7,10 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 
 /**
- * Fingerprints para New Star Soccer 4.34 / versionCode 142 (com.newstargames.newstarsoccer).
+ * Fingerprints para New Star Soccer 4.35 / versionCode 143 (com.newstargames.newstarsoccer).
  *
  * Todas as âncoras foram confirmadas nos quatro DEX do base.apk analisado (SHA-256 do bundle
- * bc76b635a3ac82967e6973273485abb27796b67975653ad7827691211bb796c3). Nenhuma fingerprint usa
+ * 271972df9296ea2e10d810f3250be54fe50c423ee6780fc75224196a3e0d1778). Nenhuma fingerprint usa
  * ordinal puro ou offset: todas combinam classe, assinatura e uma String ou chamada de SDK vizinha.
  */
 

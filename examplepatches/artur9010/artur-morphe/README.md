@@ -7,12 +7,12 @@ A small, personal collection of [Morphe](https://morphe.software) patches for ap
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.4.0](https://github.com/artur9010/artur-morphe/releases/tag/v1.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.5.0](https://github.com/artur9010/artur-morphe/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Anker Make**](PATCHES.md#anker-make-comoceanwingfdmprint) | 3 | `v5.1.0_9454` | [`com.oceanwing.FDMPrint`](https://play.google.com/store/apps/details?id=com.oceanwing.FDMPrint) |
-| 2 | [**Glovo**](PATCHES.md#glovo-comglovo) | 4 | `2026.49.0` | [`com.glovo`](https://play.google.com/store/apps/details?id=com.glovo) |
+| 2 | [**Glovo**](PATCHES.md#glovo-comglovo) | 5 | `2026.49.0` | [`com.glovo`](https://play.google.com/store/apps/details?id=com.glovo) |
 <!-- PATCHES_END -->
 
 Supported app version: **2026.49.0** (`com.glovo`, version code `430120`), distributed as an

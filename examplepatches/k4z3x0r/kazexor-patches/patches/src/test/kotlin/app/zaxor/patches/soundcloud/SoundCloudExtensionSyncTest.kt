@@ -5,12 +5,14 @@ package app.zaxor.patches.soundcloud
 
 import app.zaxor.patches.soundcloud.playback.abLoopPatch
 import app.zaxor.patches.soundcloud.playback.androidAutoHomeQueuePatch
+import app.zaxor.patches.soundcloud.playback.artistTrackBlocklistPatch
 import app.zaxor.patches.soundcloud.playback.artworkDoubleTapSeekPatch
 import app.zaxor.patches.soundcloud.playback.autoPauseNoisyPatch
 import app.zaxor.patches.soundcloud.playback.autoSkipPreviewsPatch
 import app.zaxor.patches.soundcloud.playback.fixForegroundServicePatch
 import app.zaxor.patches.soundcloud.playback.fixNotificationArtworkPatch
 import app.zaxor.patches.soundcloud.playback.fixPlayNextOrderPatch
+import app.zaxor.patches.soundcloud.playback.focusPomodoroTimerPatch
 import app.zaxor.patches.soundcloud.playback.hidePopupCommentsPatch
 import app.zaxor.patches.soundcloud.playback.mixResumePositionPatch
 import app.zaxor.patches.soundcloud.playback.outputDeviceAudioProfilePatch
@@ -25,16 +27,22 @@ import app.zaxor.patches.soundcloud.playback.smoothCrossfadePatch
 import app.zaxor.patches.soundcloud.playback.softwareEqualizerPatch
 import app.zaxor.patches.soundcloud.playback.streamCacheControlPatch
 import app.zaxor.patches.soundcloud.playback.syncedLyricsPatch
+import app.zaxor.patches.soundcloud.playback.trackBookmarksPatch
+import app.zaxor.patches.soundcloud.playback.trashBinPatch
+import app.zaxor.patches.soundcloud.playback.volumeKeyTrackSkipPatch
 import app.zaxor.patches.soundcloud.settings.soundCloudSettingsMenuPatch
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants
 import app.zaxor.patches.soundcloud.shared.SoundCloudFeatureId
 import app.zaxor.patches.soundcloud.system.batteryOptimizationPatch
 import app.zaxor.patches.soundcloud.system.changePackageNamePatch
 import app.zaxor.patches.soundcloud.system.cleanTrackingUrlsPatch
+import app.zaxor.patches.soundcloud.system.crashLogDiagnosticsPatch
 import app.zaxor.patches.soundcloud.system.customSoundCloudAppNamePatch
 import app.zaxor.patches.soundcloud.system.disableConsentPopupPatch
 import app.zaxor.patches.soundcloud.system.disableScreenshotSharePatch
 import app.zaxor.patches.soundcloud.system.disableTelemetryPatch
+import app.zaxor.patches.soundcloud.system.doubleBackExitPatch
+import app.zaxor.patches.soundcloud.system.earHealthGuardPatch
 import app.zaxor.patches.soundcloud.system.fixLikesWidgetPatch
 import app.zaxor.patches.soundcloud.system.listeningStatsPatch
 import app.zaxor.patches.soundcloud.system.lowerMinSdkPatch
@@ -52,12 +60,16 @@ import app.zaxor.patches.soundcloud.ui.blockInAppPromoPopupsPatch
 import app.zaxor.patches.soundcloud.ui.curatedThemePalettePatch
 import app.zaxor.patches.soundcloud.ui.customWaveformColorPatch
 import app.zaxor.patches.soundcloud.ui.customizeBottomBarPatch
+import app.zaxor.patches.soundcloud.ui.displayStudioPatch
+import app.zaxor.patches.soundcloud.ui.filterHomeSectionsPatch
+import app.zaxor.patches.soundcloud.ui.hdCoverArtSaverPatch
 import app.zaxor.patches.soundcloud.ui.hideCastIconPatch
 import app.zaxor.patches.soundcloud.ui.hideDuplicateRecommendationsPatch
 import app.zaxor.patches.soundcloud.ui.hideFeedPromotedPatch
 import app.zaxor.patches.soundcloud.ui.hideFeedRepostsPatch
 import app.zaxor.patches.soundcloud.ui.hideImportBannerPatch
 import app.zaxor.patches.soundcloud.ui.hideMessageIconPatch
+import app.zaxor.patches.soundcloud.ui.hideUploadAndBellIconsPatch
 import app.zaxor.patches.soundcloud.ui.legacyEdgeToEdgeFixPatch
 import app.zaxor.patches.soundcloud.ui.liquidGlassTabBarPatch
 import app.zaxor.patches.soundcloud.ui.materialYouThemePatch
@@ -139,6 +151,18 @@ class SoundCloudExtensionSyncTest {
         playerQuickDockPatch,
         artworkDoubleTapSeekPatch,
         soundCloudAppLockPatch,
+        earHealthGuardPatch,
+        hdCoverArtSaverPatch,
+        doubleBackExitPatch,
+        volumeKeyTrackSkipPatch,
+        artistTrackBlocklistPatch,
+        trackBookmarksPatch,
+        trashBinPatch,
+        displayStudioPatch,
+        crashLogDiagnosticsPatch,
+        focusPomodoroTimerPatch,
+        filterHomeSectionsPatch,
+        hideUploadAndBellIconsPatch,
     )
 
     private val optInPatches = setOf(
@@ -146,6 +170,8 @@ class SoundCloudExtensionSyncTest {
         materialYouThemePatch,
         hideCastIconPatch,
         hideMessageIconPatch,
+        filterHomeSectionsPatch,
+        hideUploadAndBellIconsPatch,
         customSoundCloudAppNamePatch,
         lowerMinSdkPatch,
         autoSkipPreviewsPatch,
@@ -154,6 +180,8 @@ class SoundCloudExtensionSyncTest {
         changePackageNamePatch,
         curatedThemePalettePatch,
         soundCloudAppLockPatch,
+        earHealthGuardPatch,
+        volumeKeyTrackSkipPatch,
     )
 
     @Test
@@ -164,9 +192,9 @@ class SoundCloudExtensionSyncTest {
             SoundCloudConstants.CATEGORY_INTERFACE,
             SoundCloudConstants.CATEGORY_SYSTEM,
         )
-        assertEquals(62, allPatches.size, "Expected 62 SoundCloud patches (1 base + 61 features).")
+        assertEquals(74, allPatches.size, "Expected 74 SoundCloud patches (1 base + 73 features).")
         val names = allPatches.mapNotNull { it.name }
-        assertEquals(62, names.toSet().size, "All SoundCloud patch names must be unique.")
+        assertEquals(74, names.toSet().size, "All SoundCloud patch names must be unique.")
 
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
@@ -207,14 +235,14 @@ class SoundCloudExtensionSyncTest {
             }
             .map { it.name to it.readText() }
             .toList()
-        assertEquals(62, patchSources.size, "Expected 62 Kotlin SoundCloud patch files.")
+        assertEquals(74, patchSources.size, "Expected 74 Kotlin SoundCloud patch files.")
 
         val enumEntryRegex = Regex(
             """[A-Z0-9_]+\(\s*"([^"]+)",\s*(?:"([^"]+)"|null),\s*(true|false),\s*Section\.""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureIds = enumEntryRegex.findAll(featureJava).map { it.groupValues[1] }.toSet()
-        assertEquals(61, javaFeatureIds.size, "Expected 61 enum entries in SoundCloudPatchFeature.java.")
+        assertEquals(73, javaFeatureIds.size, "Expected 73 enum entries in SoundCloudPatchFeature.java.")
 
         val kotlinFeatureIds = setOf(
             SoundCloudFeatureId.SOFTWARE_EQUALIZER,
@@ -278,13 +306,25 @@ class SoundCloudExtensionSyncTest {
             SoundCloudFeatureId.PLAYER_QUICK_DOCK,
             SoundCloudFeatureId.ARTWORK_DOUBLE_TAP_SEEK,
             SoundCloudFeatureId.APP_LOCK,
+            SoundCloudFeatureId.EAR_HEALTH_GUARD,
+            SoundCloudFeatureId.HD_COVER_ART_SAVER,
+            SoundCloudFeatureId.DOUBLE_BACK_EXIT,
+            SoundCloudFeatureId.VOLUME_KEY_TRACK_SKIP,
+            SoundCloudFeatureId.ARTIST_TRACK_BLOCKLIST,
+            SoundCloudFeatureId.TRACK_BOOKMARKS,
+            SoundCloudFeatureId.TRASH_BIN,
+            SoundCloudFeatureId.DISPLAY_STUDIO,
+            SoundCloudFeatureId.CRASH_LOG_DIAGNOSTICS,
+            SoundCloudFeatureId.FOCUS_POMODORO_TIMER,
+            SoundCloudFeatureId.FILTER_HOME_SECTIONS,
+            SoundCloudFeatureId.HIDE_UPLOAD_AND_BELL_ICONS,
         )
         assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin SoundCloudFeatureId must match Java enum 1:1.")
 
         val combinedKotlin = patchSources.joinToString("\n") { it.second }
         val markRegex = Regex("""markSoundCloudFeatureApplied\(SoundCloudFeatureId\.([A-Z0-9_]+)\)""")
         val markedConsts = markRegex.findAll(combinedKotlin).map { it.groupValues[1] }.toSet()
-        assertEquals(61, markedConsts.size, "All 61 feature patches must call markSoundCloudFeatureApplied(...).")
+        assertEquals(73, markedConsts.size, "All 73 feature patches must call markSoundCloudFeatureApplied(...).")
     }
 
     @Test
@@ -346,6 +386,12 @@ class SoundCloudExtensionSyncTest {
                 "cleanShareIntent(Intent",
                 "shouldSuppressPlayServicesDialog()",
                 "shouldUseRealConsent(boolean",
+                "shouldBlockFirstBackPress(Activity",
+                "shouldConsumeBackExit(Activity",
+                "onDispatchKeyEvent(Activity",
+                "filterUploadAndBellMenuVisible(boolean",
+                "setUploadOrBellMenuVisible(android.view.MenuItem",
+                "filterHomeSections(java.util.List",
             ),
             "SoundCloudSettings.java" to listOf("markApplied(String", "applyPatchDefault(String"),
             "SoundCloudTelemetry.java" to listOf("shouldTrackEvent(Object", "shouldTrackTelemetry()"),
@@ -381,7 +427,7 @@ class SoundCloudExtensionSyncTest {
                 "shouldBlockAppRestart()",
             ),
             "audio/SoundCloudAudioStudio.java" to listOf("withProcessor(AudioProcessor[]"),
-            "audio/SoundCloudPlaybackSpeed.java" to listOf("onPlay(Object", "onProgress(long"),
+            "audio/SoundCloudPlaybackSpeed.java" to listOf("onPlay(Object", "onProgress(long", "skipToPrevious()"),
             "audio/SoundCloudMixAudio.java" to listOf("skipAudioFocus(Object"),
             "audio/SoundCloudStreamCache.java" to listOf(
                 "hasCustomSize()",
@@ -426,8 +472,15 @@ class SoundCloudExtensionSyncTest {
             "ui/SoundCloudPlayerExtras.java" to listOf("onBindPlayerPage(Object", "showQuickStudioSheet()"),
             "ui/SoundCloudWaveformColor.java" to listOf("recolour(View"),
             "ui/SoundCloudWidgetHeart.java" to listOf("begin(Object", "tint(RemoteViews"),
-            "audio/SoundCloudMixResume.java" to listOf("onNewTrack(String", "onProgress(String"),
-            "audio/SoundCloudDeviceAudioProfile.java" to listOf("register(Context", "classifyRoute(boolean"),
+            "audio/SoundCloudMixResume.java" to listOf("onNewTrack(String", "onProgress(String", "listSavedMixes()"),
+            "audio/SoundCloudBookmarks.java" to listOf("add(String", "listForTrack(String", "remove(long"),
+            "audio/SoundCloudTrashBin.java" to listOf("onPlay(String", "blockTrack(String", "blockArtist(String"),
+            "audio/SoundCloudDeviceAudioProfile.java" to listOf("register(Context", "classifyRoute(boolean", "isPersonalHeadphoneRoute(Context"),
+            "audio/SoundCloudEarHealthGuard.java" to listOf("onPlaybackStateChanged(boolean", "onProgressTick()", "recordExposureTick(boolean"),
+            "audio/SoundCloudVolumeKeySkip.java" to listOf("onDispatchKeyEvent(Activity", "cancelPending()"),
+            "audio/SoundCloudTrackBlocklist.java" to listOf("onTrackStarted(String", "onTrackMetadata(String", "evaluateAutoSkipAt(String"),
+            "ui/SoundCloudCoverArtStudio.java" to listOf("onMetadataUpdate(String", "isAllowedCoverArtUrl(String", "upgradeToHdUrl(String"),
+            "ui/SoundCloudDoubleBackExit.java" to listOf("consumeBackPress(Activity", "shouldBlockAt(long"),
             "SoundCloudAppLock.java" to listOf("onActivityResumed(Activity", "onAppBackgrounded()"),
             "auto/HomeSections.java" to listOf("setServiceProvider(Object", "load(Object"),
             "auto/QueueExport.java" to listOf("attach(Object", "detach(Object", "stateChanged(Object", "select(Object"),
@@ -452,5 +505,31 @@ class SoundCloudExtensionSyncTest {
             dir = dir.parentFile
         }
         return null
+    }
+
+    @Test
+    fun `all feature ID string literals checked in SoundCloud extension match canonical feature IDs`() {
+        val repoRoot = locateRepoRoot() ?: return
+        val extSrc = File(repoRoot, "extensions/soundcloud/src/main/java")
+        assertTrue(extSrc.isDirectory)
+        val validIds = SoundCloudFeatureId::class.java.declaredFields
+            .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+            .mapNotNull { it.get(null) as? String }
+            .toSet()
+        val callRe = Regex("""is(?:Any)?(?:Applied|Active)\s*\(([^)]*)\)""")
+        val strRe = Regex(""""([a-z0-9_]+)"""")
+        val bad = mutableListOf<String>()
+        extSrc.walkTopDown().filter { it.isFile && it.extension == "java" }.forEach { f ->
+            val txt = f.readText()
+            callRe.findAll(txt).forEach { m ->
+                strRe.findAll(m.groupValues[1]).forEach { s ->
+                    val id = s.groupValues[1]
+                    if (id !in validIds) {
+                        bad.add("${f.name}: unknown feature id '$id'")
+                    }
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "Found invalid SoundCloud feature IDs:\n${bad.joinToString("\n")}")
     }
 }

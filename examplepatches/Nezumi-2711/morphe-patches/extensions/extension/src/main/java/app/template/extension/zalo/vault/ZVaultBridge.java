@@ -172,4 +172,46 @@ public final class ZVaultBridge {
     public static String groupName(String ownerId) {
         return null;
     }
+
+    // ==================== chat database (backfill) ====================
+
+    /**
+     * True when Zalo's chat database is open for the logged-in account ({@code wv6.b().S()}); opens it
+     * first when logged in but not opened yet. Native I/O: never on the main thread.
+     */
+    public static boolean chatReady() {
+        return false;
+    }
+
+    /** The logged-in account's uid ({@code CoreUtility.i}); empty when logged out. */
+    public static String currentUid() {
+        return null;
+    }
+
+    /**
+     * Every conversation of the logged-in account ({@code yv6.r()}) as Zalo pairs; read them with
+     * {@link #threadId} and {@link #threadGroupFlag}. Empty when the chat database is not open.
+     */
+    public static java.util.List<?> listThreads() {
+        return null;
+    }
+
+    /** Conversation id (an Integer) of a {@link #listThreads} pair. */
+    public static Object threadId(Object pair) {
+        return null;
+    }
+
+    /** Group flag (an Integer, 1 for groups) of a {@link #listThreads} pair. */
+    public static Object threadGroupFlag(Object pair) {
+        return null;
+    }
+
+    /**
+     * Messages of {@code owner} ({@code <uid>} or {@code group_<id>}, never null) of the given types
+     * with a database timestamp (millis) above {@code sinceTs}, oldest rowid first, {@code limit} rows
+     * from row {@code offset} ({@code yv6.D}). Empty when nothing matches or the database is not open.
+     */
+    public static java.util.List<?> messagesSince(String owner, int offset, int limit, long[] types, long sinceTs) {
+        return null;
+    }
 }

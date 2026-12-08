@@ -180,6 +180,7 @@ val postSidePanelPatch = patch(
                 section = BinocularsModsSection.POSTS,
                 title = "Post side panel",
                 summary = "On wide screens, posts open in a panel on the right and the feed stays visible behind it. Tap the dimmed feed or press Back to close the panel.",
+                aiHint = "Open threads in a split-screen drawer beside the feed on tablets",
                 default = true,
             ),
         )
@@ -189,6 +190,7 @@ val postSidePanelPatch = patch(
                 section = BinocularsModsSection.POSTS,
                 title = "Panel width",
                 summary = "Starting width of the panel, in grid columns. Drag the panel's edge to resize it.",
+                aiHint = "How wide the split-screen post drawer starts before you drag it",
                 parentKey = "post_side_panel",
                 choices = listOf(
                     BinocularsModsChoice("one", "One column"),
@@ -203,6 +205,7 @@ val postSidePanelPatch = patch(
                 section = BinocularsModsSection.POSTS,
                 title = "Remember dragged width",
                 summary = "Open the next post at the width you last dragged the panel to. Turn off to always start at the Panel width above.",
+                aiHint = "Keep your custom resized drawer size between threads instead of resetting",
                 parentKey = "post_side_panel",
                 default = true,
             ),
@@ -213,6 +216,7 @@ val postSidePanelPatch = patch(
                 section = BinocularsModsSection.POSTS,
                 title = "Feed dimming",
                 summary = "How dark the feed behind the panel gets. Light is Reddit's own level.",
+                aiHint = "How strongly the background list darkens while reading a thread",
                 parentKey = "post_side_panel",
                 choices = listOf(
                     BinocularsModsChoice("off", "Off"),
@@ -229,6 +233,7 @@ val postSidePanelPatch = patch(
                 section = BinocularsModsSection.POSTS,
                 title = "Post bottom sheet",
                 summary = "On phones, posts open in a sheet over the feed. Swipe down at the top of a post, or tap the feed above it, to go back.",
+                aiHint = "Pop threads up in a draggable card over the phone feed",
                 default = false,
             ),
         )

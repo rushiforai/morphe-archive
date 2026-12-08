@@ -528,7 +528,8 @@ final class LocalAnalysisFlow {
                 ));
             }
 
-            // Tallies
+            // Tallies: pick the shortest all-int constructor (>=11 params) so Kotlin's synthetic
+            // default-arguments copy on 4.10.33+ is never selected ahead of the real constructor.
             Class<?> mtClass = types.agd("$Tallies$MovesTally");
             Constructor<?> mtConstructor = null;
             for (Constructor<?> candidate : mtClass.getConstructors()) {
@@ -536,7 +537,10 @@ final class LocalAnalysisFlow {
                 if (candidateTypes.length < 11) continue;
                 boolean allInts = true;
                 for (Class<?> type : candidateTypes) if (type != int.class) { allInts = false; break; }
-                if (allInts) { mtConstructor = candidate; break; }
+                if (!allInts) continue;
+                if (mtConstructor == null || candidateTypes.length < mtConstructor.getParameterTypes().length) {
+                    mtConstructor = candidate;
+                }
             }
             if (mtConstructor == null) throw new IllegalStateException("The review tally constructor was not found");
             int tallyWidth = mtConstructor.getParameterCount();

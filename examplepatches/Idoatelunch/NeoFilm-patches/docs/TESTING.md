@@ -18,7 +18,9 @@
 
 ---
 
-## Release target — FilmCraft v1.4.0 (NeoFilm 1.6.5 build 52 + 1.6.6 build 53 + 1.7.1 build 55)
+## Current release — FilmCraft v1.4.0 (NeoFilm 1.6.5 build 52 + 1.6.6 build 53 + 1.7.1 build 55)
+
+Released December 6, 2026: [v1.4.0 release](https://github.com/Idoatelunch/NeoFilm-patches/releases/tag/v1.4.0). The [CI build and Android API 26 check](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/47631088971) and [release workflow](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/47631155842) succeeded. The checklist below remains a regression checklist, not a record of individually completed device tests.
 
 ### Maintainer-reported device results
 
@@ -46,18 +48,18 @@ Run the regression checks below on `1.6.5` first, then run the full feature suit
 - [ ] Verify clean cold launch reaches the Camera viewfinder, then force-stop and reopen to confirm clean second launch without startup crash or unexpected license prompt.
 - [ ] Confirm **Settings → FilmCraft → Updates & Compatibility** displays accurate **Installed NeoFilm**, **FilmCraft version**, supported rows, and **Compatibility** status (`Supported` on `1.6.5 (52)`, `1.6.6 (53)`, and `1.7.1 (55)`).
 
-#### 2. Custom export filenames (`1.6.5` regression + `1.6.6` modular exporter)
+#### 2. Custom export filenames (`1.6.5` legacy exporter + `1.6.6`/`1.7.1` modular exporter)
 - [ ] Set a template using `{source}_{preset}_{date}_{time}_{seq}` (e.g., verify sequence counter increments once per export).
 - [ ] Capture standard Camera JPEG (`1.6.6`: `pa.a.E` / `galleryStem`), Pro/RAW DNG (`1.6.6`: `pa.a.k` / `rawStem`), Darkroom export, Studio export (`1.6.6`: `pa.a.l` / `studioStem`), and Collage export.
-- [ ] Verify MediaStore album (`Pictures/` vs `DCIM/`), single `.jpg`/`.dng` file extension (no double `.jpg.jpg` / `.dng.dng`), JPEG quality changes (compare size at 75% vs 100% on bitmap paths), and preserved EXIF/GPS metadata.
+- [ ] Verify MediaStore album on Android 10+ (`Pictures/` vs `DCIM/`), single `.jpg`/`.dng` file extension (no double `.jpg.jpg` / `.dng.dng`), JPEG quality changes (compare size at 75% vs 100% on bitmap paths), and preserved EXIF/GPS metadata.
 
 #### 3. Customize camera feedback (updated haptic replacement)
 - [ ] Adjust shutter volume (`0%`, `50%`, `100%`) and pitch (`50%`–`150%`); capture photos and verify audio changes on next shot.
 - [ ] Toggle film-roll reload sound mute on/off and test film switch.
-- [ ] Switch haptic style (`Default`, `Light`, `Heavy`, `Off`) and press shutter — confirm no `VerifyError` / crash from the replaced `MutableMethod` helper on both `1.6.5` and `1.6.6`.
+- [ ] Switch haptic style (`Default`, `Light`, `Heavy`, `Off`) and press shutter — confirm no `VerifyError` / crash from the replaced `MutableMethod` helper on all three supported versions.
 
 #### 4. Analog imperfections & Native FilmCraft Color Lab
-- [ ] Test all 3 Analog profiles (`Subtle`, `Authentic`, `Expired`), the `50%` default intensity, live sub-toggles, and small thumbnail skip behavior.
+- [ ] Test all 3 Analog profiles (`Subtle`, `Authentic`, `Expired`), the `50%` recommended default and reset intensity, independent effect levels/toggles, and small thumbnail skip behavior.
 - [ ] Capture through Camera fast matrix, OpenGL GPU shader, and CPU/Darkroom render paths; confirm Analog runs cleanly before borders without artifacts.
 - [ ] Enable Color Lab, browse the **FilmCraft** mood tab in both Camera and Darkroom selectors, verify all 5 looks (`Amber Dusk`, `Rain Glass`, `Soft Jade`, `Dune Print`, `Silver Salt`), adjust strength/warmth/fade, save/recall all 3 recipe slots, and verify darkroom/camera exports render the selected LUT.
 
@@ -70,5 +72,5 @@ Run the regression checks below on `1.6.5` first, then run the full feature suit
 #### 6. Free-only mode, Camera preferences, Hardware info & Entitlements
 - [ ] Toggle Free-only mode options and verify Pro/VIP clutter is hidden across Camera, Film Selector, Recipe Lab, Darkroom, Studio, and Settings while **Restore Purchases** remains accessible and real paid entitlements are never spoofed.
 - [ ] Test zoom + flash persistence across force-stop/relaunch and confirm NeoFilm's **Reset All Settings** clears remembered camera preferences.
-- [ ] Open **Camera hardware info** (from both **FilmCraft Settings** and **About → VERSION**), verify sensor/lens/RAW/ISO/Extensions readouts, and test **Copy report**.
+- [ ] Open **Camera hardware info** via **Settings → FilmCraft → Camera hardware** on all three targets. Also test the **Settings → About & Support → VERSION** shortcut on 1.6.5/1.6.6 and the **NEOFILM v1.7.1 · Camera Info** footer shortcut on 1.7.1. Verify available sensor/lens/RAW/ISO/Extensions readouts and test **Copy report**.
 - [ ] Test **Purchases / Restore Purchases** and same-key in-place upgrade over `v1.3.0` to ensure existing user settings and FilmCraft recipes are preserved.

@@ -186,7 +186,7 @@ jobs:
               body = res.stdout.strip()
 
           if not body:
-              body = f"Release {tag} of MaterialTidal Patches for TIDAL `v2.220.1`."
+              body = f"Release {tag} of MaterialTidal Patches for TIDAL `v2.222.0` / `v2.220.1`."
 
           sha_line = Path("dist/SHA256SUMS.txt").read_text(encoding="utf-8").strip()
           sha_hash = sha_line.split()[0] if sha_line else ""
@@ -194,7 +194,7 @@ jobs:
           footer = (
               "\n\n---\n\n"
               "### Compatibility & Installation\n"
-              "- **Target App:** TIDAL `v2.220.1` (`com.aspiro.tidal`)\n"
+              "- **Target App:** TIDAL `v2.222.0` (recommended) / `v2.220.1` (`com.aspiro.tidal`)\n"
               "- **Minimum Android:** Android 12L (API 32)+\n"
               f"- **Morphe Manager Auto-Update Source:** `https://github.com/{repo}` "
               f"([One-Click Add to Morphe](https://morphe.software/add-source?github={repo}))\n"

@@ -24,7 +24,7 @@ internal object NotificationChannelCreateFingerprint : Fingerprint(
 @Suppress("unused")
 val anhpanNotificationSoundFixPatch = bytecodePatch(
     name = "Fix notification sound reset",
-    description = "Fixes an inverted sound check in Zalo that resets notification channel sound to None.",
+    description = "Fixes Zalo resetting message notification sounds to None. Change the sound in Android Settings > Apps > Zalo > Notifications > Messages, or set to None to mute.",
     default = true,
 ) {
     compatibleWith(zaloCompatibility)

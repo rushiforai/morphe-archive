@@ -80,7 +80,7 @@ object PromotionalFabProviderConstructorFingerprint : Fingerprint(
 object PromotionalFabRenderFingerprint : Fingerprint(
     classFingerprint = PromotionalFabProviderConstructorFingerprint,
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    accessFlags = listOf(AccessFlags.PUBLIC),
     parameters = listOf("L", "L", "I"),
     filters = listOf(
         string("modifier"),

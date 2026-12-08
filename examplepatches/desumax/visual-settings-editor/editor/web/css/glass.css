@@ -1,6 +1,6 @@
 /* The Glass design: role lists (chrome, card, ctl, thumb, dlg, fill, lock, press) and tiers that only change --gx-* variables.
    Part of index.html's styles; files load in the order index.html lists them, and later files win. */
-/* ---------- Glass UI design (Max, Nov 23) ----------
+/* ---------- Glass UI design ----------
    Liquid Glass, design 1 of ten (glass-designs/glass-lab.html?d=liquid), drawn from that lab's recipe:
    clear glass over a colourful backdrop that bends what is behind it at its edges (the lens, layout.js
    liquidSync), no frost, a thin bright rim (a hairline plus a lit top edge), a dark tint on chrome so labels
@@ -11,11 +11,11 @@
      thumb  = what is chosen: a translucent tone (on, off, blue, white) with a bright rim and a soft shadow
      dlg    = dialogs and the screen menu (radius 30)
      fill   = the slider's fill; lock = the cover with the gold lock; press = what gives under the finger
-   Backdrop: the darker original (Max, Nov 23 evening: not the lab's busy art): four soft colour glows on
+   Backdrop: the darker original (not the lab's busy art): four soft colour glows on
    near black, drawn at the phone's size (--g-art-w/-h, layout.js glassArtPlace). What hides the list (the
    sticky preview area, the app's menu, the editor behind a back swipe) paints the same glows at the same
    place, so the two meet without a seam and nothing has to blur.
-   Cost (Max, Nov 23 evening: a Snapdragon 8 Gen 5 got the slow warning): nothing large samples what is
+   Cost (a Snapdragon 8 Gen 5 got the slow warning): nothing large samples what is
    behind it while the list scrolls; cards, tracks and locks are plain paint. Tiers only change what
    liquidSync bends and the --gx-* fallbacks:
      2 Full  = lens on the top bar, tabs, dialogs, menu and snackbar, and on up to LENS_CAP chosen thumbs;
@@ -24,27 +24,27 @@
    Locks and the search field stay near opaque in every tier. */
 .phone.theme-glass {
   /* how strong the glass reads: every rim, lit edge and light spot is multiplied by it, and the lens
-     (layout.js GLASS_K) bends and lifts colour by the same share (Max, Nov 24 evening: 30% less) */
+     (layout.js GLASS_K) bends and lifts colour by the same share (30% less) */
   --g-k: .7;
   --g-chrome: rgba(18,18,26,.38);
   --g-chrome-edge: inset 0 0 0 1px rgba(255,255,255,calc(.22 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.55 * var(--g-k))), inset 0 -1px 0 rgba(255,255,255,calc(.12 * var(--g-k))), 0 8px 24px rgba(0,0,0,.35);
-  /* cards carry a dark tint (Max, Dec 2: in long lists such as Miscellaneous the cards, words and toggles were hard
+  /* cards carry a dark tint (in long lists such as Miscellaneous the cards, words and toggles were hard
      to see over the glows): the glows show less through a card than in the hairline gaps between cards, so each card
      stands apart and its words sit on a calmer ground; the chosen thumbs are deeper for the same reason */
   --g-card: rgba(6,8,14,.34);
   --g-card-edge: inset 0 0 0 1px rgba(255,255,255,calc(.24 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.42 * var(--g-k)));
   --g-ctl: rgba(255,255,255,.09);
-  --g-lift: 0 1px 2px rgba(0,0,0,.28), 0 3px 8px rgba(0,0,0,.22); /* the permanent shading under every control, toggle, pill and button (Max, Dec 2) */
+  --g-lift: 0 1px 2px rgba(0,0,0,.28), 0 3px 8px rgba(0,0,0,.22); /* the permanent shading under every control, toggle, pill and button */
   --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k))), var(--g-lift);
   --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.3 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.6 * var(--g-k))), 0 4px 12px rgba(0,0,0,.3);
   --g-on: rgba(44,116,62,.88); --g-off: rgba(128,46,46,.88); --g-blue: rgba(30,90,168,.86); --g-white: rgba(255,255,255,.82); --g-def: rgba(78,80,94,.8);
   --g-fill: rgba(62,166,255,.8);
-  /* the slider knob: light bent by a clear pill (Max: "refract more light"): a hot spot under the top edge,
+  /* the slider knob: light bent by a clear pill ("refract more light"): a hot spot under the top edge,
      the bright lens band at both ends, light gathered along the bottom edge, a blue glow from the fill,
      a crisp rim; painted, so it costs the same in every tier */
   --g-knob-paint-top: radial-gradient(70% 38% at 50% 10%, rgba(255,255,255,calc(.85 * var(--g-k))), rgba(255,255,255,calc(0 * var(--g-k))) 72%), radial-gradient(80% 50% at 50% 104%, rgba(205,232,255,calc(.6 * var(--g-k))), rgba(205,232,255,calc(0 * var(--g-k))) 70%), linear-gradient(90deg, rgba(255,255,255,calc(.4 * var(--g-k))), rgba(255,255,255,calc(0 * var(--g-k))) 26%, rgba(255,255,255,calc(0 * var(--g-k))) 74%, rgba(255,255,255,calc(.4 * var(--g-k))));
   --g-knob-tint: rgba(190,220,255,.16);
-  /* What the clear knob shows of the track under it (Max, Nov 24: the blue looked flat behind the pill
+  /* What the clear knob shows of the track under it (the blue looked flat behind the pill
      instead of bending into it): the 8px track is magnified to a bulge in the middle of the lens, the
      blue running into it with a curved front, and the rim on the blue side picks up the blue. The fill
      always ends under the knob's middle (--pf), so the left half of the lens is blue at every value. */
@@ -88,7 +88,7 @@
   translate: 0 calc(-1 * var(--abh, 56px)); transition: translate 260ms var(--ease); }
 .theme-glass .app.barhidden .stick::before { translate: 0 0; }
 html.inapp .phone.theme-glass #picker, html.inapp:is(.peekback, .cardgrow) .phone.theme-glass .editor { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
-/* the screen menu is 15% darker than the editor, so its cards and words stand out (Max, Nov 24 evening):
+/* the screen menu is 15% darker than the editor, so its cards and words stand out:
    a black veil over its backdrop (in the app) or its glass (on the web) */
 html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--g-menu-veil), var(--g-menu-veil)), var(--g-bg-img); background-size: 100% 100%, var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 0, 0 calc(-1 * var(--g-art-y, 0px)); }
 .theme-glass .status, .theme-glass .appbar { background: transparent; }
@@ -104,8 +104,8 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .snack code { color: #b9c0d0; }
 
 /* role: card */
-.theme-glass .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards (Max, Dec 1) */
-.theme-glass .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart (Max, Nov 23 evening) */
+.theme-glass .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards */
+.theme-glass .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart */
 .theme-glass .group > .row { box-shadow: var(--g-card-edge); }
 .theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; } /* isolate: the rim stays under the sticky preview and the menus */
 .theme-glass .group > :is(.unit, .zgrid, .shared)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; } /* the rim over the rows inside */
@@ -141,14 +141,14 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .ctl .opt[aria-pressed="true"]:is(.def, .offw) { background-color: var(--g-def); }
 .theme-glass .tab7[aria-selected="true"], .theme-glass .tut .ttabs span.on { background-color: var(--g-white); color: #111; }
 .theme-glass .dbtn.primary { background-color: var(--g-blue); color: #fff; }
-/* the Switches settings design in Glass (Max, Dec 1: it had no glass version, only Morphe's switch with its
+/* the Switches settings design in Glass (it had no glass version, only Morphe's switch with its
    icons on a clear track): a clear glass pill thumb lit like the slider knob, no icons, faint when off and
    bright on the green track when on. Same box as Morphe's switch, so rows keep their size and the glide
    (thumbBox reads the ::after) carries the glass paint */
-/* Round 3 (Max, Dec 1: "effect insufficient, you can't see any effect happening"): the thumb is a lens. At rest it
+/* Round 3 ("effect insufficient, you can't see any effect happening"): the thumb is a lens. At rest it
    shows the track under it magnified (a bright green bulge when on, a dark one when off) inside bright glass rims,
    and lifts the colour under it as the slider knob does (--gx-knob-fx). As it travels it swells past the track into
-   a clear lens and settles back (glassSwitchGlide, list.js). */
+   a clear lens and settles back (glassSwitchGlide, list-glide.js). */
 .theme-glass .sw { overflow: visible; --g-sw-edge: inset 0 0 0 1px rgba(255,255,255,calc(.75 * var(--g-k))), inset 0 1px 1px rgba(255,255,255,calc(1 * var(--g-k))), inset 0 -2px 3px rgba(255,255,255,calc(.4 * var(--g-k))), 0 3px 10px rgba(0,0,0,.35); }
 .theme-glass .sw::after { left: 3px; top: 4px; width: 26px; height: 20px; border-radius: 10px; box-shadow: var(--g-sw-edge);
   background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(10,12,20,.5), rgba(10,12,20,0) 100%), rgba(255,255,255,.26);
@@ -156,12 +156,12 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px;
   background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(120,240,150,.95), rgba(60,200,100,.55) 72%, rgba(60,200,100,0) 100%), rgba(255,255,255,.34); }
 .theme-glass .row:is(.sel, .selout) .kind { background-color: rgba(150,195,255,calc(.3 * var(--sel))); }
-.theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); } /* (its shading fades in with the glide, list.js glideShade) */
+.theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); } /* (its shading fades in with the glide, list-glide.js glideShade) */
 
 /* role: dlg */
 .theme-glass .dlg { background: var(--gx-dlg); border-radius: 30px; box-shadow: var(--g-dlg-edge); -webkit-backdrop-filter: var(--gx-dlg-fx); backdrop-filter: var(--gx-dlg-fx); }
 html .phone.theme-glass #picker { background: linear-gradient(var(--g-menu-veil), var(--g-menu-veil)) var(--gx-menu); border-radius: 30px; box-shadow: var(--g-dlg-edge); -webkit-backdrop-filter: var(--gx-dlg-fx); backdrop-filter: var(--gx-dlg-fx); }
-html.inapp .phone.theme-glass #picker { border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } /* no rim line under the top bar (Max, Nov 30: it lingered over a top card opening, and the page needs no line there) */
+html.inapp .phone.theme-glass #picker { border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } /* no rim line under the top bar (it lingered over a top card opening, and the page needs no line there) */
 .theme-glass .dlg ul { background: var(--g-card); box-shadow: var(--g-card-edge); }
 .theme-glass .scrimfull { background: rgba(0,0,0,.28); }
 .theme-glass .dlgscrim { --scrim: rgba(0,0,0,.4); }
@@ -179,16 +179,16 @@ html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-webkit-slider-
 .theme-glass .ctl input[type=range]::-moz-range-thumb { width: 34px; height: 24px; border-radius: 12px; border: 0; background: var(--g-knob-paint-top), var(--g-knob-lens), var(--g-knob-tint); box-shadow: var(--g-knob-edge); transition: transform .18s var(--ease); }
 html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thumb { transform: scale(1.22); }
 
-/* role: lock (plain paint: a cover never samples what is behind it). Glass, not grey (Max, Dec 1: "in glass mode,
+/* role: lock (plain paint: a cover never samples what is behind it). Glass, not grey ("in glass mode,
    the glass effect must be applied to the unlocking animation, instead of the grey colour"): the cover and the two
    doors that slide apart are tinted glass with a lit top edge and a bright rim, the control faintly seen through
    them, and each door carries its own rim as it opens */
 .theme-glass { --lk-glass: rgba(46,50,74,.4); --lk-glass-light: radial-gradient(90% 70% at 50% 0%, rgba(255,255,255,calc(.24 * var(--g-k))), rgba(255,255,255,0) 70%), linear-gradient(rgba(255,255,255,calc(.1 * var(--g-k))), rgba(255,255,255,0) 50%, rgba(190,215,255,calc(.08 * var(--g-k)))); }
 .theme-glass .lk7:not(.go), .theme-glass .lk7.go .lkh { background-color: var(--lk-glass); background-image: var(--lk-glass-light); box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.32 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.65 * var(--g-k))), inset 0 -1px 0 rgba(255,255,255,calc(.14 * var(--g-k))); }
-/* the doors' rim splits red (up and left) and blue (down and right) as strongly as they bend (list.js ulkLensFrame
+/* the doors' rim splits red (up and left) and blue (down and right) as strongly as they bend (list-lock.js ulkLensFrame
    draws it on .lkab: the door's own shadow is its opening animation's) */
 .lk7.go .lkab { display: none; }
-.theme-glass .lk7.go .lkab { display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
+.theme-glass .lk7.go .lkab.lkrim { display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
 .theme-glass .lk7.go .lkshade { background: rgba(0,0,0,.18); box-shadow: inset 0 0 9px 3px rgba(0,0,0,.3); } /* (the gap between the doors: the control deep behind the glass) */
 .theme-glass .ctl > .lk7:not(.go), .theme-glass .ctl > .lk7.go .lkh { background-color: var(--lk-glass); }
 .theme-glass .lki .lkk, .theme-glass .ctl > .lk7 .lkk { fill: #1b1d2b; }
@@ -213,7 +213,7 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .theme-glass .tut .tlist.sel { background-color: rgba(150,195,255,.18); }
 /* ---------- end of Glass ---------- */
 
-/* The glass motion lens (layout.js lensCopyOf / lensInstance, list.js glideRun, press.js wheelLens): a text-only
+/* The glass motion lens (layout.js lensCopyOf / lensInstance, list-glide.js glideRun, press.js wheelLens): a text-only
    copy of a control over it, bent by a filter whose strength follows the speed; the control's own words hide
    under it meanwhile (.lensing), so no word is ever drawn twice, and at rest there is no copy and no bend. */
 .lenscopy { -webkit-text-fill-color: currentColor !important; position: absolute !important; margin: 0 !important; z-index: 3; pointer-events: none; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -245,19 +245,21 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 html:not(.touchwait) .lt7.lqhold:active > i { width: calc(50% - 2px); }
 html:not(.touchwait) .lt7.lqhold[data-at="r"]:active > i { transform: translateX(100%); }
 /* only the items under the moving glass (lensOver marks them .lensin, layout.js) swap to the copy: the others,
-   in the control and in the copy, stay as they are (Max, Nov 30: the next and previous tabs changed too) */
+   in the control and in the copy, stay as they are (the next and previous tabs changed too) */
 .lensing > .lensin, .lensing > .lensin * { -webkit-text-fill-color: transparent !important; } /* hidden, while its colour still eases for the copy to follow */
 .lensing > .lensin svg, .lensing > .lensin img { opacity: 0 !important; }
 .lenscopy > :not(.lensin) { visibility: hidden !important; }
 /* a wheel: its own numbers hide while its copy (.wmag, the whole drum, painted by wheelPaint) bends */
 /* (laid out but unseen while it rests, not display: none: the lens's filter takes its size when the turn starts, and a
    copy with no size got a filter 40 px across that showed none of the numbers, so every wheel went blank while it
-   turned in the glass design; Max, Dec 2: Glass navigation bar bottom margin) */
+   turned in the glass design; Glass navigation bar bottom margin) */
 .wmag { display: block; visibility: hidden; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .theme-glass .wheel.wbend > .wmag { visibility: visible; }
 .theme-glass .wheel.wbend > .wtrack { visibility: hidden; }
-/* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list.js); it shows
+/* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list-lock.js); it shows
    as the doors start to part, under the lock's halves */
+/* (the copy reads nothing behind it: a knob's backdrop filter inside the door's SVG filter made one more surface per door, every frame) */
+.lkcopy, .lkcopy *, .lkcopy *::before, .lkcopy *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lk7.go .lkcopy { position: absolute !important; left: 0; top: 0; margin: 0 !important; transform-origin: 0 0; pointer-events: none; animation-name: lkA-copy; }
 @keyframes lkA-copy { 0%, 30% { opacity: 0; } 38%, 100% { opacity: 1; } }
 

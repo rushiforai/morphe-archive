@@ -172,6 +172,24 @@ jobs:
             if grep -A5 "FATAL EXCEPTION" smoke-artifacts/logcat-after-ime.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME after IME/ART check" >&2; exit 1; fi
             if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|Verification error|Hard fail|LinkageError|IllegalAccessError|AbstractMethodError|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat-after-ime.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|dex2oat|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error in $PACKAGE_NAME or patched class detected" >&2; exit 1; fi
             if grep -q "ANR in $PACKAGE_NAME" smoke-artifacts/logcat-after-ime.txt; then echo "ANR for $PACKAGE_NAME after IME check" >&2; exit 1; fi
+            # Launch RamblerEnhancementsActivity (exported=false, so elevate adbd on userdebug google_apis AVD) and verify stability + PSS memory ceiling.
+            adb root || true
+            sleep 2
+            adb wait-for-device
+            adb logcat -c
+            adb shell am start -W -n "$PACKAGE_NAME/dev.abotmaker.ramblerenhancements.RamblerEnhancementsActivity" > smoke-artifacts/settings-launch.txt 2>&1
+            cat smoke-artifacts/settings-launch.txt
+            if grep -qE "(Error type|SecurityException|Exception occurred|unable to resolve intent)" smoke-artifacts/settings-launch.txt; then echo "Failed to launch RamblerEnhancementsActivity" >&2; exit 1; fi
+            sleep 4
+            adb shell pidof "$PACKAGE_NAME" > smoke-artifacts/pid-after-settings.txt && cat smoke-artifacts/pid-after-settings.txt
+            test -s smoke-artifacts/pid-after-settings.txt
+            adb exec-out screencap -p > smoke-artifacts/after-settings.png || true
+            adb shell dumpsys meminfo "$PACKAGE_NAME" > smoke-artifacts/meminfo.txt
+            awk '/TOTAL PSS:/ { pss=$3+0; found=1 } !found && $1=="TOTAL" && $2 ~ /^[0-9]+$/ { pss=$2+0; found=1 } END { if (!found) { print "TOTAL PSS line missing in dumpsys meminfo" > "/dev/stderr"; exit 1 }; print "TOTAL PSS (KB):", pss; if (pss > 512000) { print "PSS exceeds 512000 KB ceiling: " pss > "/dev/stderr"; exit 1 } }' smoke-artifacts/meminfo.txt > smoke-artifacts/meminfo-check.txt && cat smoke-artifacts/meminfo-check.txt
+            adb logcat -d -v threadtime > smoke-artifacts/logcat-after-settings.txt
+            if grep -A5 "FATAL EXCEPTION" smoke-artifacts/logcat-after-settings.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME after RamblerEnhancementsActivity launch" >&2; exit 1; fi
+            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|Verification error|Hard fail|LinkageError|IllegalAccessError|AbstractMethodError|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat-after-settings.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|dex2oat|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error in RamblerEnhancementsActivity detected" >&2; exit 1; fi
+            if grep -q "ANR in $PACKAGE_NAME" smoke-artifacts/logcat-after-settings.txt; then echo "ANR for $PACKAGE_NAME after RamblerEnhancementsActivity launch" >&2; exit 1; fi
 
       - name: Upload smoke evidence
         if: always()

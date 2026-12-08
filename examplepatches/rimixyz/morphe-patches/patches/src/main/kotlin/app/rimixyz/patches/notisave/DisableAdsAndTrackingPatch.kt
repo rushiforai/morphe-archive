@@ -109,7 +109,7 @@ private fun Fingerprint.noOpSuspend() {
 @Suppress("unused")
 val disableAdsAndTrackingInNotisavePatch = patch(
     name = "Disable ads and tracking",
-    description = "Blocks ads, disables Blytics, Singular, Firebase Analytics and AppMetrica activation, and prevents Advertising ID lookups.",
+    description = "Blocks ads, disables analytics and tracking SDKs, and prevents advertising ID lookups.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_NOTISAVE)

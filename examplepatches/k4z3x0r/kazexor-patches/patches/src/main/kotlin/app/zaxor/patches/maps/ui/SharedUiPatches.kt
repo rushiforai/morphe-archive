@@ -352,11 +352,10 @@ private fun avatarPainter(classDef: ClassDef): AvatarPainter? {
         fun has(owner: String, name: String, parameters: String) = calls.any { it.isCall(owner, name, parameters) }
         val canvas = "Landroid/graphics/Canvas;"
         val paint = "Landroid/graphics/Paint;"
-        // 26.43 split the monogram's text and background painting. The background
-        // strategy receives an existing Canvas/Paint and draws either a fill or a
-        // circle; preserve those circles just like the former bitmap painter.
-        if ((classDef.interfaces.contains("Lbuhf;") || classDef.interfaces.contains("Lbunt;") ||
-                classDef.interfaces.contains("Lbuxr;")) &&
+        // 26.43+ split the monogram's text and background painting. The background
+        // strategy implements a single interface, receives an existing Canvas/Paint,
+        // and draws either a fill or a circle (verified unique across 26.44/26.47/26.49).
+        if (classDef.interfaces.size == 1 &&
             method.parameterTypes.map(CharSequence::toString) == listOf(canvas, paint) &&
             has(canvas, "drawPaint", paint) && has(canvas, "drawCircle", "FFF$paint")
         ) return AvatarPainter.MONOGRAM

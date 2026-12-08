@@ -15,7 +15,7 @@ public final class GboardEmojiSizeSettingsFeature
         super(
                 GboardPatchesFeatureAvailability.FEATURE_EMOJI_SIZE,
                 text(context, R.string.gboard_patches_emoji_size_title),
-                "",
+                text(context, R.string.gboard_patches_emoji_size_summary),
                 text(context, R.string.gboard_patches_emoji_size_title),
                 text(context, R.string.gboard_patches_header_badge),
                 text(context, R.string.gboard_patches_flag_patch_error_title),

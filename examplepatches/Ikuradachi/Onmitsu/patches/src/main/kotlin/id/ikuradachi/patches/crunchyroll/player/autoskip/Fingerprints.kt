@@ -64,7 +64,8 @@ object FloatingPlayerControllerConstructorFingerprint : Fingerprint(
     parameters = listOf("L", "L", "L", "L", "L", "L"),
     filters = listOf(
         string("xrPlayer"),
-        string("skipSegmentAnalytics"),
+        string("playbackStateFactory"),
+        string("settingsInteractor"),
     ),
 )
 

@@ -41,7 +41,6 @@ const CLOSED_MARKER_PATTERN = /^<!-- issue-triage:closed rechecks=(\d+) -->/;
 const TITLE_PREFIXES = { bug: 'bug', feature: 'feat', question: 'question' };
 
 const APP_SCOPES = {
-  kakaotalk: 'KakaoTalk (카카오톡)',
   dcinside: 'DCInside (디시인사이드)',
   soop: 'SOOP (숲, AfreecaTV)',
   navermap: 'NAVER Map (네이버 지도)',
@@ -84,7 +83,7 @@ type: decide from the content, not from the current title or the form that was u
 - question: clearly not a bug report or feature request, such as asking how to do something or asking for help
 
 title: "bug: <Summary>", "feat: <Summary>" or "question: <Summary>", matching the type.
-- If the issue is clearly about one of the patched apps, add its scope, such as "bug(kakaotalk): <Summary>".
+- If the issue is clearly about one of the patched apps, add its scope, such as "bug(dcinside): <Summary>".
   Use only the scopes listed above, and no scope for any other app.
 - Summary: one short and specific phrase that says what is broken, wanted or asked.
   Use sentence case and always start with a capital letter, such as "bug: Search button does nothing".

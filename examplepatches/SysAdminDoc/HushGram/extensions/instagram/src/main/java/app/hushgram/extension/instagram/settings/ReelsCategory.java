@@ -95,7 +95,8 @@ final class ReelsCategory {
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_AI_HEADER_LABELS, L10n.t("Hide AI labels under names"),
                     L10n.t("Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off "
-                            + "the line under the name on reels and posts. The song and the place stay.")));
+                            + "the line under the name on reels and posts, and the Translate with AI offer off captions. "
+                            + "The song and the place stay.")));
         }
         if (build.contains(PatchFamily.CAPTION_WORD_REELS)) {
             reels.add(toggle(context, Settings.HIDE_CAPTION_WORD_REELS, L10n.t("Hide reels by caption words"),
@@ -253,6 +254,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.PICK_FRIENDS_TAB, L10n.t("Hold the Friends tab to pick friends"),
                     L10n.t("Hold the Friends tab on Reels and pick from the friends it has shown you. It then keeps "
                             + "only reels they liked or shared.")));
+            reels.add(toggle(context, Settings.REELS_START_ON_FOLLOWING, L10n.t("Start Reels on Following"),
+                    L10n.t("The Reels tab opens on Following, the way Instagram does when it remembers you picked "
+                            + "it. Pick Following there once first. You can still switch back at the top.")));
             reels.add(toggle(context, Settings.HIDE_REEL_LIKE_BUTTON, L10n.t("Hide the Like button on reels"),
                     L10n.t("Takes the heart out of the column of buttons beside a reel, and the like count under it. "
                             + "Double tap still likes a reel.")));
@@ -382,6 +386,10 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_REEL_COVER, L10n.t("Hide the cover before a reel plays"),
                     L10n.t("A reel stays black until its video starts, instead of showing its cover picture first. "
                             + "Works without Full screen Reels.")));
+            reels.add(toggle(context, Settings.SEE_THROUGH_STATUS_BAR_REELS, L10n.t("See-through status bar on Reels"),
+                    L10n.t("A reel plays up behind the clock instead of under a black strip, with a soft shade at the "
+                            + "top so the clock stays easy to read. The Reels top bar sits below the clock. When Full "
+                            + "screen Reels hides the status bar, that comes first.")));
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),
@@ -406,7 +414,7 @@ final class ReelsCategory {
                             + "leaving no gap between them.")));
             reels.add(toggle(context, Settings.REEL_ABOVE_SHEETS, L10n.t("Keep the reel above other sheets"),
                     L10n.t("Likes and plays, Share and the More menu open part way up on a reel, like its comments, "
-                            + "with the reel still playing above them.")));
+                            + "with the reel above them. With Likes and plays or Share open, the reel keeps playing.")));
         }
         if (build.contains(PatchFamily.REEL_LINKS)) {
             reels.add(toggle(context, Settings.OPEN_REEL_LINKS_FIRST, L10n.t("Open reel links on that reel"),
@@ -560,6 +568,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_NOT_INTERESTED_BUTTON, L10n.t("Not interested button on reels"),
                     L10n.t("Puts a Not interested icon beside a reel, so one tap does what Not interested in its "
                             + "menu does.")));
+            reels.add(toggle(context, Settings.REEL_INTERESTED_BUTTON, L10n.t("Interested button on reels"),
+                    L10n.t("Puts an Interested icon above Not interested beside a reel, so one tap does what "
+                            + "Interested in its menu does.")));
             reels.add(toggle(context, Settings.REEL_BLOCK_BUTTON, L10n.t("Block button on reels"),
                     L10n.t("Puts a Block icon beside someone else's reel. A tap opens Instagram's own block "
                             + "screen for that account, so you still confirm it there.")));
@@ -610,6 +621,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.WHOLE_REEL_IN_REEL_MENU, L10n.t("Whole reel in the reel menu"),
                     L10n.t("Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside "
                             + "the screen until you swipe to the next one. Fill the screen there crops it again.")));
+            if (PatchFamily.reelDontSuggestInBuild()) {
+                reels.add(toggle(context, Settings.REEL_DONT_SUGGEST, L10n.t("Don't suggest in the reel menu"),
+                        L10n.t("Adds Don't suggest posts from this account above Not interested in the menu a reel's "
+                                + "three dots open. A tap does Not interested, then picks Instagram's own option to stop "
+                                + "suggesting that account in the questions that follow.")));
+            }
         }
         if (build.contains(PatchFamily.REEL_TAP_AND_VOLUME)) {
             reels.add(toggle(context, Settings.REEL_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),
@@ -618,9 +635,10 @@ final class ReelsCategory {
                             + "set to Mute, a tap mutes instead.")));
             reels.add(toggle(context, Settings.REEL_LONG_PRESS_BUTTONS, L10n.t("Floating buttons on a long press"),
                     L10n.t("A long press on a reel pauses it and shows round buttons around your finger instead of "
-                            + "Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. "
-                            + "When they close, the reel plays again, unless you'd paused it before. A menu with "
-                            + "more than the buttons can show opens as before.")));
+                            + "Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap "
+                            + "anywhere else or press Back to close them, or slide off them before you let go. When "
+                            + "they close, the reel plays again, unless you'd paused it before. A menu with more than "
+                            + "the buttons can show opens as before.")));
             reels.add(toggle(context, Settings.REEL_NO_LONG_PRESS_MENU, L10n.t("No menu on a long press"),
                     L10n.t("Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, "
                             + "and Floating buttons on a long press still shows its buttons when it's on.")));

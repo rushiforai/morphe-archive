@@ -124,6 +124,9 @@ public final class SavedOnMap {
     static boolean pinsPossible() {
         // Short-circuit: the pin classes' settings are read only where their patch is included.
         return (Shapes.speedCamerasPatched() && (SpeedCameras.MAP || SpeedCameras.FLOCK_MAP))
+            || (app.zaxor.extension.maps.ZaxorMapsPrefs.blitzerMobilePatched()
+                && !app.zaxor.extension.maps.ZaxorMapsPrefs.isMasterPaused()
+                && app.zaxor.extension.maps.ZaxorMapsPrefs.BLITZER_MOBILE)
             || (Shapes.wazeAlertsPatched() && WazeAlerts.MAP);
     }
 

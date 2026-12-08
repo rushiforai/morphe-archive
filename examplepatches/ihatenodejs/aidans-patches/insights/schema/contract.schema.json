@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:insights:contract:v1",
+  "title": "Insights wire contract v1",
+  "oneOf": [
+    { "$ref": "#/$defs/providerRegistry" },
+    { "$ref": "#/$defs/implementationRegistry" },
+    { "$ref": "#/$defs/taxonomy" },
+    { "$ref": "#/$defs/observationsDocument" },
+    { "$ref": "#/$defs/coverageDocument" },
+    { "$ref": "#/$defs/coverageCandidatesDocument" }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-z][a-z0-9-]*[a-z0-9](?![\\s\\S])" },
+    "sha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}(?![\\s\\S])" },
+    "commit": { "type": "string", "minLength": 40, "maxLength": 40, "pattern": "^[0-9a-f]{40}(?![\\s\\S])" },
+    "date": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])" },
+    "timestamp": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z(?![\\s\\S])" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+    "version": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+    "packageName": { "type": "string", "maxLength": 255, "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+(?![\\s\\S])" },
+    "path": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|(?![\\s\\S])))(?!.*//)[A-Za-z0-9_@+.,~ -]+(?:/[A-Za-z0-9_@+.,~ -]+)*(?![\\s\\S])" },
+    "category": { "enum": ["analytics", "diagnostics", "advertising", "attribution", "identifiers", "marketing", "consent", "integrity", "other"] },
+    "presence": { "enum": ["documented", "static-detected", "runtime-observed", "not-detected-in-scope", "unknown"] },
+    "coverageLevel": { "enum": ["targeted", "partial", "not-addressed", "unknown"] },
+    "verification": { "enum": ["documented", "application-tested", "scoped-behavior-tested", "unknown"] },
+    "evidenceKind": { "enum": ["documented-source", "git-history", "artifact-static", "artifact-dynamic", "device-observation", "patch-verification", "review-decision"] },
+    "channel": { "enum": ["stable", "dev"] },
+    "alias": {
+      "type": "object", "additionalProperties": false, "required": ["type", "value"],
+      "properties": { "type": { "enum": ["provider", "implementation"] }, "value": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^A-Z\\s](?:[^A-Z]*[^A-Z\\s])?(?![\\s\\S])" } }
+    },
+    "lineRange": { "type": "object", "additionalProperties": false, "required": ["start", "end"], "properties": { "start": { "type": "integer", "minimum": 1, "maximum": 10000000 }, "end": { "type": "integer", "minimum": 1, "maximum": 10000000 } } },
+    "gitCommitEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["type", "commit", "kind", "asOf", "note"],
+      "properties": { "type": { "const": "git-commit" }, "commit": { "$ref": "#/$defs/commit" }, "kind": { "$ref": "#/$defs/evidenceKind" }, "asOf": { "$ref": "#/$defs/date" }, "note": { "$ref": "#/$defs/text" } }
+    },
+    "gitBlobEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["type", "path", "commit", "lines", "kind", "asOf", "note"],
+      "properties": { "type": { "enum": ["git-blob", "docs-path"] }, "path": { "$ref": "#/$defs/path" }, "commit": { "$ref": "#/$defs/commit" }, "lines": { "oneOf": [{ "$ref": "#/$defs/lineRange" }, { "type": "null" }] }, "kind": { "$ref": "#/$defs/evidenceKind" }, "asOf": { "$ref": "#/$defs/date" }, "note": { "$ref": "#/$defs/text" } },
+      "allOf": [{ "if": { "properties": { "type": { "const": "docs-path" } } }, "then": { "properties": { "path": { "pattern": "^docs/" } } } }]
+    },
+    "retention": {
+      "type": "object", "additionalProperties": false, "required": ["custodian", "accessPolicyRef", "retentionPolicyRef", "retainedUntil"],
+      "properties": { "custodian": { "$ref": "#/$defs/name" }, "accessPolicyRef": { "$ref": "#/$defs/gitBlobEvidence" }, "retentionPolicyRef": { "$ref": "#/$defs/gitBlobEvidence" }, "retainedUntil": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] } }
+    },
+    "originalArtifactEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["type", "digest", "retention", "kind", "asOf", "note"],
+      "properties": { "type": { "const": "original-artifact-digest" }, "digest": { "$ref": "#/$defs/sha256" }, "retention": { "$ref": "#/$defs/retention" }, "kind": { "$ref": "#/$defs/evidenceKind" }, "asOf": { "$ref": "#/$defs/date" }, "note": { "$ref": "#/$defs/text" } }
+    },
+    "sanitizedReportEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["type", "digest", "inputArtifactDigest", "scope", "retention", "kind", "asOf", "note"],
+      "properties": { "type": { "const": "sanitized-report-digest" }, "digest": { "$ref": "#/$defs/sha256" }, "inputArtifactDigest": { "$ref": "#/$defs/sha256" }, "scope": { "$ref": "#/$defs/text" }, "retention": { "$ref": "#/$defs/retention" }, "kind": { "$ref": "#/$defs/evidenceKind" }, "asOf": { "$ref": "#/$defs/date" }, "note": { "$ref": "#/$defs/text" } }
+    },
+    "optionPredicate": { "oneOf": [{ "type": "null" }, { "type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true, "items": { "type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": { "key": { "$ref": "#/$defs/name" }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "string", "maxLength": 1000 }] } } } }] },
+    "patchVerificationEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["type", "digest", "inputArtifactDigest", "metadataSha256", "bundleAssetSha256", "packageName", "patchId", "optionPredicate", "outputArtifactDigest", "verification", "scope", "retention", "kind", "asOf", "note"],
+      "properties": { "type": { "const": "patch-verification-report-digest" }, "digest": { "$ref": "#/$defs/sha256" }, "inputArtifactDigest": { "$ref": "#/$defs/sha256" }, "metadataSha256": { "$ref": "#/$defs/sha256" }, "bundleAssetSha256": { "$ref": "#/$defs/sha256" }, "packageName": { "$ref": "#/$defs/packageName" }, "patchId": { "$ref": "#/$defs/name" }, "optionPredicate": { "$ref": "#/$defs/optionPredicate" }, "outputArtifactDigest": { "$ref": "#/$defs/sha256" }, "verification": { "enum": ["application-tested", "scoped-behavior-tested"] }, "scope": { "$ref": "#/$defs/text" }, "retention": { "$ref": "#/$defs/retention" }, "kind": { "const": "patch-verification" }, "asOf": { "$ref": "#/$defs/date" }, "note": { "$ref": "#/$defs/text" } }
+    },
+    "observationEvidence": { "oneOf": [{ "$ref": "#/$defs/gitCommitEvidence" }, { "$ref": "#/$defs/gitBlobEvidence" }, { "$ref": "#/$defs/originalArtifactEvidence" }, { "$ref": "#/$defs/sanitizedReportEvidence" }] },
+    "evidence": { "oneOf": [{ "$ref": "#/$defs/gitCommitEvidence" }, { "$ref": "#/$defs/gitBlobEvidence" }, { "$ref": "#/$defs/originalArtifactEvidence" }, { "$ref": "#/$defs/sanitizedReportEvidence" }, { "$ref": "#/$defs/patchVerificationEvidence" }] },
+    "evidenceList": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/evidence" } },
+    "split": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "name", "sha256"],
+      "properties": { "kind": { "enum": ["base", "split"] }, "name": { "oneOf": [{ "$ref": "#/$defs/name" }, { "type": "null" }] }, "sha256": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] } },
+      "allOf": [{ "if": { "properties": { "kind": { "const": "base" } } }, "then": { "properties": { "name": { "type": "null" } } } }]
+    },
+    "splitSet": { "oneOf": [{ "type": "null" }, { "type": "array", "minItems": 1, "maxItems": 1024, "items": { "$ref": "#/$defs/split" }, "contains": { "properties": { "kind": { "const": "base" } }, "required": ["kind"] }, "minContains": 1, "maxContains": 1 }] },
+    "artifactIdentity": {
+      "type": "object", "additionalProperties": false, "required": ["packageName", "versionName", "versionCode", "variant", "splitSet", "artifactDigest", "signerDigest", "unresolved"],
+      "properties": { "packageName": { "$ref": "#/$defs/packageName" }, "versionName": { "$ref": "#/$defs/version" }, "versionCode": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 }, "variant": { "oneOf": [{ "$ref": "#/$defs/name" }, { "type": "null" }] }, "splitSet": { "$ref": "#/$defs/splitSet" }, "artifactDigest": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] }, "signerDigest": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] }, "unresolved": { "type": "array", "maxItems": 2054, "uniqueItems": true, "items": { "type": "string", "pattern": "^/(versionCode|variant|splitSet|artifactDigest|signerDigest|splitSet/(0|[1-9][0-9]*)/(name|sha256))(?![\\s\\S])", "maxLength": 64 } } }
+    },
+    "reviewDecision": {
+      "type": "object", "additionalProperties": false, "required": ["id", "recordId", "scopeFingerprint", "disposition", "reviewer", "decidedAt", "previousDecision"],
+      "properties": { "id": { "$ref": "#/$defs/sha256" }, "recordId": { "oneOf": [{ "$ref": "#/$defs/observationId" }, { "$ref": "#/$defs/coverageId" }, { "type": "string", "minLength": 112, "maxLength": 112, "pattern": "^source:[0-9a-f]{40}:[0-9a-f]{64}(?![\\s\\S])" }, { "type": "string", "minLength": 70, "maxLength": 70, "pattern": "^carry:[0-9a-f]{64}(?![\\s\\S])" }] }, "scopeFingerprint": { "$ref": "#/$defs/sha256" }, "disposition": { "enum": ["accepted", "rejected"] }, "reviewer": { "$ref": "#/$defs/name" }, "decidedAt": { "$ref": "#/$defs/timestamp" }, "previousDecision": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] } }
+    },
+    "observationId": { "type": "string", "maxLength": 493, "pattern": "^obs-[a-z0-9-]+-[A-Za-z0-9._~-]+-[0-9]{3,32}(?![\\s\\S])" },
+    "coverageId": { "type": "string", "maxLength": 292, "pattern": "^cov-[a-z0-9-]+-[0-9]{3,32}(?![\\s\\S])" },
+    "observation": {
+      "type": "object", "additionalProperties": false, "required": ["id", "artifact", "implementationId", "category", "party", "presence", "analysisScope", "confidenceRationale", "toolRevision", "catalogRevision", "observedAt", "recordedAt", "author", "evidence", "supersedes", "scopeFingerprint"],
+      "properties": { "id": { "$ref": "#/$defs/observationId" }, "artifact": { "oneOf": [{ "$ref": "#/$defs/artifactIdentity" }, { "type": "null" }] }, "implementationId": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "category": { "$ref": "#/$defs/category" }, "party": { "enum": ["first-party", "third-party", "unknown"] }, "presence": { "$ref": "#/$defs/presence" }, "analysisScope": { "$ref": "#/$defs/text" }, "confidenceRationale": { "$ref": "#/$defs/text" }, "toolRevision": { "oneOf": [{ "$ref": "#/$defs/name" }, { "type": "null" }] }, "catalogRevision": { "oneOf": [{ "$ref": "#/$defs/commit" }, { "type": "null" }] }, "observedAt": { "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] }, "recordedAt": { "$ref": "#/$defs/timestamp" }, "author": { "$ref": "#/$defs/name" }, "evidence": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/observationEvidence" } }, "supersedes": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/observationId" } }, "scopeFingerprint": { "$ref": "#/$defs/sha256" } },
+      "allOf": [{ "if": { "properties": { "artifact": { "type": "null" } } }, "then": { "properties": { "presence": { "enum": ["documented", "unknown"] } } } }]
+    },
+    "manifestEntry": { "type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": { "path": { "$ref": "#/$defs/path" }, "sha256": { "$ref": "#/$defs/sha256" } } },
+    "sourceBinding": { "type": "object", "additionalProperties": false, "required": ["sourceRevision", "closureManifest", "closureFingerprint", "author"], "properties": { "sourceRevision": { "$ref": "#/$defs/commit" }, "closureManifest": { "type": "array", "minItems": 1, "maxItems": 100000, "uniqueItems": true, "items": { "$ref": "#/$defs/manifestEntry" } }, "closureFingerprint": { "$ref": "#/$defs/sha256" }, "author": { "$ref": "#/$defs/name" } } },
+    "releaseBinding": { "type": "object", "additionalProperties": false, "required": ["channel", "bundleVersion", "sourceRevision", "sourceTree", "generatedRevision", "metadataSha256", "assetName", "assetSha256", "releaseTag", "provenanceRef"], "properties": { "channel": { "$ref": "#/$defs/channel" }, "bundleVersion": { "$ref": "#/$defs/version" }, "sourceRevision": { "$ref": "#/$defs/commit" }, "sourceTree": { "$ref": "#/$defs/commit" }, "generatedRevision": { "$ref": "#/$defs/commit" }, "metadataSha256": { "$ref": "#/$defs/sha256" }, "assetName": { "$ref": "#/$defs/name" }, "assetSha256": { "$ref": "#/$defs/sha256" }, "releaseTag": { "$ref": "#/$defs/name" }, "provenanceRef": { "$ref": "#/$defs/evidence" } } },
+    "publicationBinding": { "type": "object", "additionalProperties": false, "required": ["datasetRevision", "release", "exportSha256"], "properties": { "datasetRevision": { "$ref": "#/$defs/commit" }, "release": { "$ref": "#/$defs/releaseBinding" }, "exportSha256": { "$ref": "#/$defs/sha256" } } },
+    "coverage": {
+      "type": "object", "additionalProperties": false, "required": ["id", "packageName", "patchId", "metadataSha256", "bundleVersion", "channel", "sourceRevision", "closureFingerprint", "optionPredicate", "appliesToVersions", "coverage", "targetedCategories", "verification", "scopeNote", "mitigationClaimScope", "evidence", "historicalAliases", "author", "scopeFingerprint", "predecessor", "supersededBy", "promotedFrom"],
+      "properties": { "id": { "$ref": "#/$defs/coverageId" }, "packageName": { "$ref": "#/$defs/packageName" }, "patchId": { "$ref": "#/$defs/name" }, "metadataSha256": { "$ref": "#/$defs/sha256" }, "bundleVersion": { "$ref": "#/$defs/version" }, "channel": { "$ref": "#/$defs/channel" }, "sourceRevision": { "$ref": "#/$defs/commit" }, "closureFingerprint": { "$ref": "#/$defs/sha256" }, "optionPredicate": { "$ref": "#/$defs/optionPredicate" }, "appliesToVersions": { "oneOf": [{ "const": "all-declared" }, { "type": "array", "minItems": 1, "maxItems": 10000, "uniqueItems": true, "items": { "$ref": "#/$defs/version" } }] }, "coverage": { "$ref": "#/$defs/coverageLevel" }, "targetedCategories": { "type": "array", "maxItems": 9, "uniqueItems": true, "items": { "$ref": "#/$defs/category" } }, "verification": { "$ref": "#/$defs/verification" }, "scopeNote": { "$ref": "#/$defs/text" }, "mitigationClaimScope": { "$ref": "#/$defs/text" }, "evidence": { "$ref": "#/$defs/evidenceList" }, "historicalAliases": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/name" } }, "author": { "$ref": "#/$defs/name" }, "scopeFingerprint": { "$ref": "#/$defs/sha256" }, "predecessor": { "oneOf": [{ "$ref": "#/$defs/coverageId" }, { "type": "null" }] }, "supersededBy": { "oneOf": [{ "$ref": "#/$defs/coverageId" }, { "type": "null" }] }, "promotedFrom": { "oneOf": [{ "$ref": "#/$defs/coverageId" }, { "type": "null" }] } }
+    },
+    "carryForward": { "type": "object", "additionalProperties": false, "required": ["id", "recordId", "targetMetadataSha256", "targetSourceRevision", "targetClosureFingerprint", "evidence", "rationale", "author"], "properties": { "id": { "$ref": "#/$defs/sha256" }, "recordId": { "$ref": "#/$defs/coverageId" }, "targetMetadataSha256": { "$ref": "#/$defs/sha256" }, "targetSourceRevision": { "$ref": "#/$defs/commit" }, "targetClosureFingerprint": { "$ref": "#/$defs/sha256" }, "evidence": { "$ref": "#/$defs/evidenceList" }, "rationale": { "$ref": "#/$defs/text" }, "author": { "$ref": "#/$defs/name" } } },
+    "provider": { "type": "object", "additionalProperties": false, "required": ["id", "name", "officialLinks", "aliases", "corporateRelationships"], "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "$ref": "#/$defs/name" }, "officialLinks": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "type": "string", "format": "uri", "maxLength": 2048, "pattern": "^https://" } }, "aliases": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/alias" } }, "corporateRelationships": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "type": "object", "additionalProperties": false, "required": ["with", "kind", "evidenceRef", "asOf"], "properties": { "with": { "$ref": "#/$defs/id" }, "kind": { "enum": ["parent", "subsidiary", "acquired-by", "acquired", "affiliate", "other"] }, "evidenceRef": { "$ref": "#/$defs/observationEvidence" }, "asOf": { "$ref": "#/$defs/date" } } } } } },
+    "implementation": { "type": "object", "additionalProperties": false, "required": ["id", "providerId", "ownership", "category", "description", "aliases", "signatureDigests"], "properties": { "id": { "$ref": "#/$defs/id" }, "providerId": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "ownership": { "enum": ["provider", "first-party"] }, "category": { "$ref": "#/$defs/category" }, "description": { "$ref": "#/$defs/text" }, "aliases": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/alias" } }, "signatureDigests": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/sha256" } } }, "oneOf": [{ "properties": { "providerId": { "$ref": "#/$defs/id" }, "ownership": { "const": "provider" } } }, { "properties": { "providerId": { "type": "null" }, "ownership": { "const": "first-party" } } }] },
+    "providerRegistry": { "type": "object", "additionalProperties": false, "required": ["documentType", "schemaVersion", "providers"], "properties": { "documentType": { "const": "provider-registry" }, "schemaVersion": { "const": 1 }, "providers": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/provider" } } } },
+    "implementationRegistry": { "type": "object", "additionalProperties": false, "required": ["documentType", "schemaVersion", "implementations"], "properties": { "documentType": { "const": "implementation-registry" }, "schemaVersion": { "const": 1 }, "implementations": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/implementation" } } } },
+    "taxonomyEntry": { "type": "object", "additionalProperties": false, "required": ["value", "description"], "properties": { "value": { "$ref": "#/$defs/name" }, "description": { "$ref": "#/$defs/text" } } },
+    "taxonomy": { "type": "object", "additionalProperties": false, "required": ["documentType", "schemaVersion", "categories", "presence", "coverage", "verification", "evidenceKinds"], "properties": { "documentType": { "const": "taxonomy" }, "schemaVersion": { "const": 1 }, "categories": { "$ref": "#/$defs/taxonomyEntries" }, "presence": { "$ref": "#/$defs/taxonomyEntries" }, "coverage": { "$ref": "#/$defs/taxonomyEntries" }, "verification": { "$ref": "#/$defs/taxonomyEntries" }, "evidenceKinds": { "$ref": "#/$defs/taxonomyEntries" } } },
+    "taxonomyEntries": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/taxonomyEntry" } },
+    "coverageCandidateId": { "type": "string", "maxLength": 293, "pattern": "^cand-[a-z0-9-]+-[0-9]{3,32}(?![\\s\\S])" },
+    "coverageCandidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "packageName", "targetVersion", "patchId", "optionPredicate", "category", "coverage", "verification", "scopeNote", "evidence", "author", "recordedAt", "bundleVersion", "channel", "metadataSha256", "sourceRevision", "closureFingerprint", "supersedes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/coverageCandidateId" },
+        "packageName": { "$ref": "#/$defs/packageName" },
+        "targetVersion": { "$ref": "#/$defs/version" },
+        "patchId": { "$ref": "#/$defs/name" },
+        "optionPredicate": { "$ref": "#/$defs/optionPredicate" },
+        "category": { "$ref": "#/$defs/category" },
+        "coverage": { "$ref": "#/$defs/coverageLevel" },
+        "verification": { "enum": ["documented", "unknown"] },
+        "scopeNote": { "$ref": "#/$defs/text" },
+        "evidence": { "type": "array", "minItems": 1, "maxItems": 256, "uniqueItems": true, "items": { "allOf": [{ "oneOf": [{ "$ref": "#/$defs/gitCommitEvidence" }, { "$ref": "#/$defs/gitBlobEvidence" }] }, { "properties": { "kind": { "enum": ["documented-source", "git-history"] } } }] } },
+        "author": { "$ref": "#/$defs/name" },
+        "recordedAt": { "$ref": "#/$defs/timestamp" },
+        "bundleVersion": { "oneOf": [{ "$ref": "#/$defs/version" }, { "type": "null" }] },
+        "channel": { "oneOf": [{ "$ref": "#/$defs/channel" }, { "type": "null" }] },
+        "metadataSha256": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+        "sourceRevision": { "oneOf": [{ "$ref": "#/$defs/commit" }, { "type": "null" }] },
+        "closureFingerprint": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+        "supersedes": { "type": "array", "maxItems": 256, "uniqueItems": true, "items": { "$ref": "#/$defs/coverageCandidateId" } }
+      }
+    },
+    "coverageCandidatesDocument": { "type": "object", "additionalProperties": false, "required": ["documentType", "schemaVersion", "packageName", "candidates"], "properties": { "documentType": { "const": "coverage-candidates" }, "schemaVersion": { "const": 1 }, "packageName": { "$ref": "#/$defs/packageName" }, "candidates": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/coverageCandidate" } } } },
+    "observationsDocument": { "type": "object", "additionalProperties": false, "required": ["documentType", "schemaVersion", "packageName", "versionName", "versionCode", "observations", "decisions"], "properties": { "documentType": { "const": "observations" }, "schemaVersion": { "const": 1 }, "packageName": { "$ref": "#/$defs/packageName" }, "versionName": { "$ref": "#/$defs/version" }, "versionCode": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 }, "observations": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/observation" } }, "decisions": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/reviewDecision" } } } },
+    "coverageDocument": { "type": "object", "additionalProperties": false, "required": ["documentType", "schemaVersion", "packageName", "sourceBindings", "sourceDecisions", "releaseBindings", "coverage", "carryForwards", "decisions"], "properties": { "documentType": { "const": "app-coverage" }, "schemaVersion": { "const": 1 }, "packageName": { "$ref": "#/$defs/packageName" }, "sourceBindings": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/sourceBinding" } }, "sourceDecisions": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/reviewDecision" } }, "releaseBindings": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/releaseBinding" } }, "coverage": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/coverage" } }, "carryForwards": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/carryForward" } }, "decisions": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/reviewDecision" } } } }
+  }
+}

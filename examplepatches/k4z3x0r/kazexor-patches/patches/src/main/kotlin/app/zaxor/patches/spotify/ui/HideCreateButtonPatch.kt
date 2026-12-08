@@ -27,7 +27,11 @@ val hideCreateButtonPatch = bytecodePatch(
 
     execute {
         markSpotifyFeatureApplied(SpotifyFeatureId.HIDE_CREATE_BUTTON)
-        val a = hookBooleanPrefRepositoryInitialValue("create_button_enabled", "shouldShowCreateButton")
+        val a = hookBooleanPrefRepositoryInitialValue(
+            "create_button_enabled",
+            "shouldShowCreateButton",
+            runtimeFlowWrapperMethod = "wrapCreateButtonFlow",
+        )
         val b = hookRemoteConfigBooleanFlag(
             "create_menu_entry_point_enabled",
             "shouldShowCreateButton",

@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - main
-      - Experimental
+      - dev
 jobs:
   release:
     name: Release

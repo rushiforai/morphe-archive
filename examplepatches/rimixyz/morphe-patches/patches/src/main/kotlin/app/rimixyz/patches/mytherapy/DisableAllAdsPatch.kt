@@ -25,7 +25,7 @@ private const val BOXING = "Lkotlin/coroutines/jvm/internal/Boxing;"
 @Suppress("unused")
 val disableAllAdsInMyTherapyPatch = patch(
     name = "Disable all ads",
-    description = "Blocks all ad formats (banner, native, interstitial and rewarded), stops Mobile Ads/mediation SDK initialization, and skips UMP ad consent prompts.",
+    description = "Blocks all ad formats (banner, native, interstitial, and rewarded), prevents ad SDK initialization, and skips ad consent prompts.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MYTHERAPY)

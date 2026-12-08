@@ -1,0 +1,20 @@
+# Template only. Disabled by default and never installed by this repository.
+#
+# This is degraded recovery, not a second concurrent event receiver. The
+# invoked recovery unit needs the same SQLite writer lock as the webhook
+# service, so enable this timer only while insights-promotion.service is
+# stopped. See docs/deploy-insights-promotion.md.
+
+[Unit]
+Description=Hourly insights promotion recovery (degraded mode; no inference)
+Documentation=file:///opt/aidans-patches-insights/current/docs/deploy-insights-promotion.md
+
+[Timer]
+OnCalendar=hourly
+AccuracySec=1min
+RandomizedDelaySec=5min
+Persistent=true
+Unit=insights-promotion-recovery.service
+
+[Install]
+WantedBy=timers.target

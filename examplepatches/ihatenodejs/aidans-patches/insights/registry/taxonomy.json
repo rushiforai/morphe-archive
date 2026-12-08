@@ -1,0 +1,130 @@
+{
+  "categories": [
+    {
+      "description": "Advertising-related mechanisms.",
+      "value": "advertising"
+    },
+    {
+      "description": "Measurement and analysis of usage or events.",
+      "value": "analytics"
+    },
+    {
+      "description": "Attribution of actions or acquisition sources.",
+      "value": "attribution"
+    },
+    {
+      "description": "Mechanisms for recording or managing consent.",
+      "value": "consent"
+    },
+    {
+      "description": "Diagnostics, crash reporting, or performance monitoring.",
+      "value": "diagnostics"
+    },
+    {
+      "description": "Mechanisms involving identifiers.",
+      "value": "identifiers"
+    },
+    {
+      "description": "Mechanisms for integrity or tamper assessment.",
+      "value": "integrity"
+    },
+    {
+      "description": "Marketing-related mechanisms.",
+      "value": "marketing"
+    },
+    {
+      "description": "Mechanisms not classified by another category.",
+      "value": "other"
+    }
+  ],
+  "coverage": [
+    {
+      "description": "The specified surface is not addressed.",
+      "value": "not-addressed"
+    },
+    {
+      "description": "Part of the specified surface is addressed.",
+      "value": "partial"
+    },
+    {
+      "description": "The specified surface is targeted.",
+      "value": "targeted"
+    },
+    {
+      "description": "The coverage is unknown.",
+      "value": "unknown"
+    }
+  ],
+  "documentType": "taxonomy",
+  "evidenceKinds": [
+    {
+      "description": "Evidence from analysis of an original artifact at runtime.",
+      "value": "artifact-dynamic"
+    },
+    {
+      "description": "Evidence from static analysis of an original artifact.",
+      "value": "artifact-static"
+    },
+    {
+      "description": "Evidence from a bounded device observation.",
+      "value": "device-observation"
+    },
+    {
+      "description": "Evidence from documented source material.",
+      "value": "documented-source"
+    },
+    {
+      "description": "Evidence from Git history.",
+      "value": "git-history"
+    },
+    {
+      "description": "Evidence from patch application or bounded behavior verification.",
+      "value": "patch-verification"
+    },
+    {
+      "description": "Evidence recording a review decision.",
+      "value": "review-decision"
+    }
+  ],
+  "presence": [
+    {
+      "description": "The mechanism is documented in the cited scope.",
+      "value": "documented"
+    },
+    {
+      "description": "The mechanism was not detected within the examined scope.",
+      "value": "not-detected-in-scope"
+    },
+    {
+      "description": "The mechanism was observed at runtime within the examined scope.",
+      "value": "runtime-observed"
+    },
+    {
+      "description": "The mechanism was detected by static analysis within the examined scope.",
+      "value": "static-detected"
+    },
+    {
+      "description": "Presence is unknown.",
+      "value": "unknown"
+    }
+  ],
+  "schemaVersion": 1,
+  "verification": [
+    {
+      "description": "Patch application was tested.",
+      "value": "application-tested"
+    },
+    {
+      "description": "The claim is documented but not established by a test.",
+      "value": "documented"
+    },
+    {
+      "description": "A bounded behavior was tested within the specified scope.",
+      "value": "scoped-behavior-tested"
+    },
+    {
+      "description": "The verification level is unknown.",
+      "value": "unknown"
+    }
+  ]
+}

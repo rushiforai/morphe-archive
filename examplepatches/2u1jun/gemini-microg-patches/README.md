@@ -4,7 +4,7 @@ Morphe patches for running an isolated Gemini + Google app clone (`com.google.an
 
 시스템 Google 앱 계정과 분리된 별도 계정을 microG 기반으로 사용하기 위한 Gemini / Google 앱 Morphe 패치 저장소입니다.
 
-> **Latest verified target (`v0.4.2`):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG (login, chatting with Location permission enabled, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, full Chat + Task-mode conversation history persistence, and generated GIF/video playback & sharing).
+> **Latest verified target (`v0.4.4`):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG RE `7.5.0` (multi-account switching, OAuth token issuance, login, chatting with Location permission enabled, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, Schedules, full Chat + Task-mode conversation history persistence, and generated GIF/video playback & sharing).
 
 ---
 
@@ -12,7 +12,7 @@ Morphe patches for running an isolated Gemini + Google app clone (`com.google.an
 
 - **One-click Remote Source:** [Add source to Morphe](https://morphe.software/add-source?github=2u1jun/gemini-microg-patches)
 - **Manual Remote URL:** `https://github.com/2u1jun/gemini-microg-patches` (metadata served via root `patches-bundle.json`)
-- **Local `.mpp` Bundle:** Download `gemini-microg-patches-0.4.2.mpp` from [Latest Release](https://github.com/2u1jun/gemini-microg-patches/releases/latest) and import under **Sources → Local**.
+- **Local `.mpp` Bundle:** Download `gemini-microg-patches-0.4.4.mpp` from [Latest Release](https://github.com/2u1jun/gemini-microg-patches/releases/latest) and import under **Sources → Local**.
 
 Keep the **default patch selection** (`Automatic Clone Setup`, `Restore Gemini UI Flags (microG)`, `Bypass Managed Profile Check (900009)`, `Unlock Update-Required Chats`, etc.). Official Clone app, Expert mode, and custom options are unnecessary for standard patching. Do **not** enable the three legacy disabled account experiments. See [docs/setup-en.md](docs/setup-en.md) for input APK variant guidelines.
 
@@ -20,8 +20,15 @@ Keep the **default patch selection** (`Automatic Clone Setup`, `Restore Gemini U
 
 ---
 
-## Highlights in `v0.4.2`
+## Highlights in `v0.4.4`
 
+- **Multi-Account Switching under microG (`MicroG Account Permissions`)**
+  - Syncs Android 8+ `AccountManager` visibility for all microG (`app.revanced`) accounts via microG's `IAuthManagerService.requestGoogleAccountsAccess(packageName)` on `MainActivity.onCreate` and activity resume across all supported Google versions (`17.54.18`–`17.76.14`).
+  - Fixes switching to secondary or newly added accounts only changing the UI header/avatar while keeping the original account's session, subscription tier, models, and identity active.
+
+- **MicroG RE `7.5.0+` OAuth Compatibility (`Google App Manifest Tweaks`)**
+  - Writes `app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE` as uppercase hex (`38918A45...`) across all supported Google versions to bypass MicroG RE `7.5.0`'s case-sensitive `GMS_PACKAGE_SIGNATURE_SHA1` check (which otherwise rewrites `app=com.google.android.gms` and breaks Gemini OAuth scopes with `RESTRICTED_CLIENT` / gRPC error `14`), while keeping hex byte parsing and lowercase `client_sig` auth requests identical.
+  - **Upgrade note for MicroG RE `7.5.0` users:** Because MicroG caches spoofed package signatures in process memory, force-stop microG RE once (or reboot) after updating the patched Google app so the updated manifest metadata takes effect immediately.
 - **GMS `LocationServices.API` Native Fallback (`GmsCore Signature and Availability Bypass`)**
   - Bundles `LocationFallback` in `extensions/location-fallback.bin` and hooks `FusedLocationProviderClient` (`Ldiur;`, `GMS_LOCATION_FALLBACK`) to fall back to Android's native `LocationManager.getLastKnownLocation` (or `null`), preventing `API_UNAVAILABLE (17)` from aborting Gemini message sending when Location permission is granted under microG RE.
 - **Task-Mode (Remy Agent) Thread List Persistence (`Restore Gemini UI Flags (microG)`)**

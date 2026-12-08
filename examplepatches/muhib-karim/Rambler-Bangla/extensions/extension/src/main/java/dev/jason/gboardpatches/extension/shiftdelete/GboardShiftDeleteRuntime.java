@@ -19,6 +19,7 @@ import dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime;
 public final class GboardShiftDeleteRuntime {
     private static final ShiftDeleteSession SESSION = new ShiftDeleteSession();
     private static final ShiftDeleteEnabledCache ENABLED = new ShiftDeleteEnabledCache();
+    private static final GboardShiftDeleteEventBinding.KeyMapper SESSION_MAPPER = SESSION::key;
 
     private static volatile GboardShiftDeleteEventBinding binding;
     private static volatile Throwable failure;
@@ -33,16 +34,22 @@ public final class GboardShiftDeleteRuntime {
     public static Object remapInput(Object service, Object event) {
         if (event == null || failure != null || !(service instanceof Context context)) return event;
         try {
+            boolean swiftKeyActive = GboardSwiftKeyRuntime.shouldObserveSoftKeys(service);
+            boolean shiftDeleteEnabled = isEnabled(context);
+            if (!swiftKeyActive && !shiftDeleteEnabled) return event;
             GboardShiftDeleteEventBinding resolved = bindingFor(event.getClass());
-            Object current = resolved.observeSoftKey(
-                    event,
-                    (action, code, payload) -> GboardSwiftKeyRuntime.onSoftKeyEvent(
-                            service, action, code, payload));
-            if (current == null || current.getClass() != event.getClass()) {
-                current = event;
+            Object current = event;
+            if (swiftKeyActive) {
+                current = resolved.observeSoftKey(
+                        event,
+                        (action, code, payload) -> GboardSwiftKeyRuntime.onSoftKeyEvent(
+                                service, action, code, payload));
+                if (current == null || current.getClass() != event.getClass()) {
+                    current = event;
+                }
             }
-            if (!isEnabled(context)) return current;
-            Object mapped = resolved.remap(current, SESSION::key);
+            if (!shiftDeleteEnabled) return current;
+            Object mapped = resolved.remap(current, SESSION_MAPPER);
             return mapped != null && mapped.getClass() == event.getClass() ? mapped : current;
         } catch (Throwable error) {
             disable(error);
@@ -69,6 +76,8 @@ public final class GboardShiftDeleteRuntime {
 
     /** True once the setting has been read as on; locked or unavailable storage reads as off. */
     public static boolean isEnabled(Context context) {
+        Boolean cached = ENABLED.cached();
+        if (cached != null) return cached;
         return ENABLED.get(SystemClock.elapsedRealtime(), () -> GboardPatchesSettings
                 .readRuntimeSetting(context, GboardShiftDeleteSettings::enabled, (Boolean) null));
     }

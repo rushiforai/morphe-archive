@@ -221,3 +221,17 @@ internal object ShortcutDeeplinkItemFingerprint : Fingerprint(
         string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutListDeeplinkContentItem.<anonymous> (ShortcutListModule.kt:395)"),
     ),
 )
+
+internal object SquareArtworkFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.SquareArtwork (SquareArtwork.kt:12)"),
+    ),
+)
+
+internal object ListItemCellFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.ListItemCell (ListItemCell.kt:106)"),
+    ),
+)

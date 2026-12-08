@@ -42,6 +42,8 @@ internal val AD_ID_JOBS = listOf(
 internal val AD_ID_SENDERS = listOf(
     "ReportAdvertiserIDMutation",
     "fb4a_launch_custom_data",
+    "Failed to schedule fb4a_launch_custom_data logging",
+    "Failed to log fb4a_launch_custom_data Falco event",
     "https://www.facebook.com/privacy_sandbox/mobile/register/source?tracking_data=",
     "app_new_install",
 )

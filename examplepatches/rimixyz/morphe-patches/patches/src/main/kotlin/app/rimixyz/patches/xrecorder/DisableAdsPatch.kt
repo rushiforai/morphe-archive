@@ -22,7 +22,7 @@ import app.rimixyz.patches.shared.verifyTarget
 @Suppress("unused")
 val disableAdsInXRecorderPatch = patch(
     name = "Disable ads",
-    description = "Blocks ads that appear when opening XRecorder.",
+    description = "Blocks app-open ads.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_XRECORDER)

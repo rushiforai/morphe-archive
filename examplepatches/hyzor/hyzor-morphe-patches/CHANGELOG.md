@@ -1,3 +1,49 @@
+## [1.22.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-08)
+
+### ✨ New Features
+
+* **duolingo:** add Disable tracking patch ([e7c38a5](https://github.com/hyzor/hyzor-morphe-patches/commit/e7c38a5a37c024445196a75e61747902af633863))
+
+### 🚀 Updated App Support
+
+* **duolingo:** support 6.107.4 and port the AMOLED dark theme patch ([589d932](https://github.com/hyzor/hyzor-morphe-patches/commit/589d93228574114437cb5e2e8718261d2d0d0f11))
+
+## [1.22.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.21.0...v1.22.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **duolingo:** add Disable tracking patch ([e7c38a5](https://github.com/hyzor/hyzor-morphe-patches/commit/e7c38a5a37c024445196a75e61747902af633863))
+
+### 🚀 Updated App Support
+
+* **duolingo:** support 6.107.4 and port the AMOLED dark theme patch ([589d932](https://github.com/hyzor/hyzor-morphe-patches/commit/589d93228574114437cb5e2e8718261d2d0d0f11))
+
+## [1.21.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-08)
+
+### ✨ New Features
+
+* **oneweather:** port the 1Weather patches to 13.2.0 ([e7f0c0a](https://github.com/hyzor/hyzor-morphe-patches/commit/e7f0c0a497619912783adc7283525ea6d8b62baa))
+* **oneweather:** strip all telemetry from the Disable tracking patch ([5043d17](https://github.com/hyzor/hyzor-morphe-patches/commit/5043d172bdac1c35a5ed54e89dfd9480ab696100))
+
+## [1.21.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.20.0...v1.21.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **oneweather:** port the 1Weather patches to 13.2.0 ([e7f0c0a](https://github.com/hyzor/hyzor-morphe-patches/commit/e7f0c0a497619912783adc7283525ea6d8b62baa))
+* **oneweather:** strip all telemetry from the Disable tracking patch ([5043d17](https://github.com/hyzor/hyzor-morphe-patches/commit/5043d172bdac1c35a5ed54e89dfd9480ab696100))
+
+## [1.20.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.19.1...v1.20.0) (2026-12-08)
+
+### ✨ New Features
+
+* **notesnook:** port the Notesnook patch set for 3.4.18 ([92de29e](https://github.com/hyzor/hyzor-morphe-patches/commit/92de29edb69e1406ae2075ef5462c19b12f51244))
+
+## [1.20.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.19.1...v1.20.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **notesnook:** port the Notesnook patch set for 3.4.18 ([92de29e](https://github.com/hyzor/hyzor-morphe-patches/commit/92de29edb69e1406ae2075ef5462c19b12f51244))
+
 ## [1.19.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.19.0...v1.19.1) (2026-12-07)
 
 ### 🐛 Bug Fixes

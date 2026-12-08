@@ -24,6 +24,7 @@ import app.zaxor.patches.locket.shared.indexAfterSuperCall
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.mainApplicationOnCreateFingerprint
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
+import app.zaxor.patches.locket.shared.replaceAndShiftPreservingLabels
 import app.zaxor.patches.locket.shared.rnfbConfigGetConstantsFingerprint
 import app.zaxor.patches.locket.shared.smaliRegisterName
 
@@ -155,20 +156,26 @@ val remoteConfigExplorerPatch = patch(
         if (returnIndices.isEmpty()) {
             throw PatchException("Expected return-object in $universalModuleType->${targetValuesMethod.name}.")
         }
+        val shiftedCaptureIndex = if (captureInstIndex >= 0) {
+            captureInstIndex + returnIndices.count { it < captureInstIndex }
+        } else {
+            -1
+        }
         for (retIdx in returnIndices) {
             val reg = (targetValuesMethod.instructions[retIdx] as? OneRegisterInstruction)?.registerA
                 ?: throw PatchException("Unable to inspect return register in ${targetValuesMethod.name}.")
             val regName = targetValuesMethod.smaliRegisterName(reg)
-            targetValuesMethod.addInstructions(
+            targetValuesMethod.replaceAndShiftPreservingLabels(
                 retIdx,
-                "invoke-static {$regName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->applyOverridesToRNFBValuesMap($MAP_TYPE)V",
+                "invoke-static/range {$regName .. $regName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->applyOverridesToRNFBValuesMap($MAP_TYPE)V",
+                "return-object $regName",
             )
         }
-        if (captureInstIndex >= 0 && captureInstRawReg >= 0) {
+        if (shiftedCaptureIndex >= 0 && captureInstRawReg >= 0) {
             val rcRegName = targetValuesMethod.smaliRegisterName(captureInstRawReg)
             targetValuesMethod.addInstructions(
-                captureInstIndex,
-                "invoke-static {$rcRegName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V",
+                shiftedCaptureIndex,
+                "invoke-static/range {$rcRegName .. $rcRegName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V",
             )
         }
 
@@ -190,7 +197,7 @@ val remoteConfigExplorerPatch = patch(
                     val regName = getInstanceMethod.smaliRegisterName(reg)
                     getInstanceMethod.addInstructions(
                         retIdx,
-                        "invoke-static {$regName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V",
+                        "invoke-static/range {$regName .. $regName}, $LOCKET_REMOTE_CONFIG_STORE_CLASS->captureInstance(Ljava/lang/Object;)V",
                     )
                 }
             }

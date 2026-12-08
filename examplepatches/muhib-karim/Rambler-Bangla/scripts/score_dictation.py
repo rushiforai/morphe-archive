@@ -277,6 +277,20 @@ def load_english_lexicon():
     words = set()
     try:
         text = Path(ENGLISH_WORDS_JAVA).read_text(encoding="utf-8")
+        # Support v40+ GZIP_BASE64_CHUNKS, v39 CHUNKS array, and legacy W0..W17 constants.
+        gz_match = re.search(
+            r"static\s+final\s+String\[\]\s+GZIP_BASE64_CHUNKS\s*=\s*new\s+String\[\]\s*\{(.*?)\};",
+            text,
+            re.S,
+        )
+        if gz_match:
+            b64 = "".join(re.findall(r'"([A-Za-z0-9+/=]+)"', gz_match.group(1)))
+            if b64:
+                words.update(gzip.decompress(base64.b64decode(b64)).decode("ascii").split())
+        chunks_match = re.search(r"static\s+final\s+String\[\]\s+CHUNKS\s*=\s*new\s+String\[\]\s*\{(.*?)\};", text, re.S)
+        if chunks_match:
+            for literal in re.findall(r'"([^"]*)"', chunks_match.group(1)):
+                words.update(literal.split())
         for literal in re.findall(r'final java\.lang\.String W\d+ = "([^"]*)"', text):
             words.update(literal.split())
     except OSError:

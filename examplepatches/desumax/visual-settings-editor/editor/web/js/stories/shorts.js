@@ -27,12 +27,12 @@ SCENES.shorts = (base => () => {
 // Shorts "more" menu: picking one of its settings opens the sheet, as on the phone. Drawn from FlyoutUtils
 // (addShortsPlayerFlyoutButtons): Morphe adds its items at the top of the menu, Playback speed then Download,
 // then a divider, above the app's own items. Download used to be a separate comparison with another menu
-// drawing (Max, Nov 25: "animated differently"); it is the same menu, so it opens the same sheet.
+// drawing ("animated differently"); it is the same menu, so it opens the same sheet.
 // The sheet slides up only when it opens: moving between its settings, or any redraw while it is open,
 // keeps it in place (it restarted the opening animation on every pick).
 const SHORTS_SHEET = new Set(["morphe_hide_shorts_flyout_audio_track", "morphe_hide_shorts_flyout_captions", "morphe_shorts_playback_speed_flyout_button", "morphe_shorts_download_flyout_button"]);
 SCENES.shorts = (base => () => {
-  // "Shorts icon style" (Max, Nov 25: it did nothing): the buttons on the right draw the real icons of the
+  // "Shorts icon style" (it did nothing): the buttons on the right draw the real icons of the
   // chosen set, from the patch's own drawables (shortsicons, iconstyles.js SHORTS_ICON_STYLES)
   const sty = V("morphe_shorts_icon_style") || "AUTO", set = typeof SHORTS_ICON_STYLES !== "undefined" && SHORTS_ICON_STYLES[sty];
   let html = base().replace('id="shortsStage"', `id="shortsStage" data-icons="${esc(sty)}"`);

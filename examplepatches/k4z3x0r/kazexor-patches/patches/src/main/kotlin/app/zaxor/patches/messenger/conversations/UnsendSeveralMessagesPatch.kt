@@ -185,6 +185,7 @@ val unsendSeveralMessagesPatch = bytecodePatch(
         )
 
         // Hook ConfirmActionDialogFragment neutral-button handler (non-static ()V checking DownloadAttachmentDialogFragment)
+        var neutralHooked = false
         classDefByOrNull(CONFIRM_DIALOG)?.let { confirmCls ->
             val neutralHandler = confirmCls.methods.firstOrNull { cm ->
                 !AccessFlags.STATIC.isSet(cm.accessFlags) &&
@@ -202,7 +203,11 @@ val unsendSeveralMessagesPatch = bytecodePatch(
                     0,
                     "invoke-static/range {p0 .. p0}, $INBOX_CHAT_CLASS->onConfirmActionNeutralClicked(Ljava/lang/Object;)V",
                 )
+                neutralHooked = true
             }
+        }
+        if (!neutralHooked) {
+            throw PatchException("Messenger unsendSeveralMessages: ConfirmActionDialogFragment neutral click handler not found")
         }
     }
 }

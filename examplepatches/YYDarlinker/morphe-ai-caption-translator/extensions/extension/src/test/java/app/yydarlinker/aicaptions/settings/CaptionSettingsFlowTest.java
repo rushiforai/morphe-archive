@@ -153,7 +153,7 @@ public class CaptionSettingsFlowTest {
     @Test
     public void settingsXmlInflatesEveryProductionRow() {
         PreferenceScreen screen = fragment.getPreferenceScreen();
-        assertEquals("morphe_vot_screen__ai_captions", screen.getKey());
+        assertEquals("ai_caption_settings_screen", screen.getKey());
         assertNull(fragment.findPreference(PREFIX + "position"));
         for (String key : Arrays.asList("enabled", "flyout_menu", "shorts_flyout_menu"))
             assertTrue(row(key) instanceof CaptionSettingsSwitch);

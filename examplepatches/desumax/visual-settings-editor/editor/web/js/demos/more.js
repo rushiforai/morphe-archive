@@ -23,7 +23,7 @@ Object.assign(DEMOS, {
   // The + button opens the segment editor and the like button the voting menu. Each panel opens once
   // (the finger taps its button) and stays while the setting is selected; the rounds only move the
   // highlight through its steps. It used to be drawn again every round, so it popped in, bounced and
-  // shifted every 1.5 s (Max, Nov 24, reported before).
+  // shifted every 1.5 s (reported before).
   morphe_sb_create_new_segment(on) { sbPanel("morphe_sb_create_new_segment", on); },
   morphe_sb_create_new_segment_step() { sbPanel("morphe_sb_create_new_segment_step", true); },
   morphe_sb_voting_button(on) { sbPanel("morphe_sb_voting_button", on); },
@@ -68,7 +68,7 @@ const pageRows = (rows) => `<div class="pg7" style="position:absolute;inset:0;ba
 const bar7 = (w = 100, c = "#2a2a2a", h = 6) => `<i style="display:block;height:${h}px;width:${w}%;border-radius:3px;background:${c}"></i>`;
 const cmt7 = (i, txt) => `<div class="cm7" style="display:flex;gap:4px;align-items:flex-start;padding:3px;border-radius:4px;transition:background .2s"><span style="width:12px;height:12px;border-radius:50%;background:${AV[i % AV.length]};flex:none"></span><span style="line-height:1.3">${txt}</span></div>`;
 // A message in a pair of landscape phones goes under its phone, in the empty room there, instead of over the video
-// (Max, Dec 2, Comments that would overlap: no reason to put the black pills inside the two displays when there is so
+// (Comments that would overlap: no reason to put the black pills inside the two displays when there is so
 // much empty space underneath). It stays linked to a hidden stand-in inside the phone, so a story that clears the
 // phone's messages (.t7) clears it too.
 const UNDER_MIN = 24; // px of room under the phone that a message needs
@@ -92,12 +92,12 @@ function toast7(dev, text, top = "78%") {
 // a sheet in a scenario phone dims what it opens over, like the player menu sheets in the preview
 function sheet7(dev, rows) { dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);animation:ghostin .25s var(--ease);z-index:5"></div><div class="sh7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;font-size:7.5px;animation:sheetup .25s var(--ease);z-index:5">${rows}</div>`); }
 // A dialog in a story phone: one box for all of them, sized so a title and three buttons fit a phone 92px wide
-// (Max, Nov 28: Search comments' dialog ran out of the phone's right side). One column that may not grow past
+// (Search comments' dialog ran out of the phone's right side). One column that may not grow past
 // the box, so nothing in it pushes the box wider than the phone.
 const DLG7_BOX = "position:absolute;left:5%;right:5%;box-sizing:border-box;background:#282828;border-radius:7px;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:6px;color:#ddd;z-index:6;animation:dlgin7 .25s var(--ease)";
 function holdAt(f, x, y) { fingerTo(f, x, y); f.classList.add("hold"); }
 // the middle of a part of a story phone, in the phone's own px: where the hand goes to press it (a spot typed in
-// by hand drifts off its part when the page above it changes; Max, Nov 28: Copy comments held the gap over the comment)
+// by hand drifts off its part when the page above it changes; Copy comments held the gap over the comment)
 function midOf(dev, el, fx = .5, fy = .5) { const r = el.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / dev.offsetWidth || 1; return [(r.left - d.left + r.width * fx) / z - dev.clientLeft, (r.top - d.top + r.height * fy) / z - dev.clientTop]; } // (the hand is placed from inside the phone's frame)
 
 scen("comments", "copy_comments", (box, on) => {
@@ -117,9 +117,9 @@ scen("comments", "comment_search", (box, on) => {
   const icon = fill => `<span class="srch7" style="width:11px;height:11px;display:grid;place-items:center;border-radius:50%;transition:background .2s;${fill ? "background:#f1f1f1" : ""}">${I("search", "ico", `style="width:8px;height:8px;${fill ? "fill:#0f0f0f" : ""}"`)}</span>`;
   box.innerHTML = device("port", pageRows(`<div style="display:flex;align-items:center;gap:5px"><b style="font-size:8px;flex:1">Comments</b>${on ? icon(false) : ""}${I("close", "ico", 'style="width:9px;height:9px"')}</div><div class="cl7" style="display:grid;gap:5px;transition:opacity .2s">${list.map((t, i) => cmt7([2, 5, 3, 1][i], t)).join("")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  // Off: the search button's place gets the blinking red X, no words (Max's review, Dec 2)
+  // Off: the search button's place gets the blinking red X, no words (the review, Dec 2)
   if (!on) { const slot = document.createElement("span"); slot.style.cssText = "width:11px;height:11px;flex:none"; dev.querySelector(".ico").before(slot); at(500, () => flashX7(x7(dev, slot))); return ""; }
-  const T = ms => Math.round(ms * .9); // Max, Nov 25: 10% faster
+  const T = ms => Math.round(ms * .9); // 10% faster
   const spot = q => { const e = dev.querySelector(q), r = e.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / W; return [(r.left - d.left + r.width / 2) / z, (r.top - d.top + r.height / 2) / z]; };
   at(T(150), () => fingerTo(f, ...spot(".srch7"))); at(T(450), () => tapF(f));
   at(T(650), () => {
@@ -147,11 +147,11 @@ const CH_SEARCH_ICO = sz => `<svg viewBox="0 0 24 24" style="width:${sz}px;heigh
 scen("channel", "channel_search", (box, on) => {
   const ico = () => I("search", "ico", 'style="width:10px;height:10px;display:block"');
   const btn = (inner, cls) => `<span class="${cls}" style="display:grid;place-items:center;width:14px;height:14px;border-radius:50%;color:#f1f1f1;transition:background .18s">${inner}</span>`;
-  box.innerHTML = device("port", pageRows(`<div class="top7" style="height:14px;display:flex;align-items:center;justify-content:flex-end;gap:2px;white-space:nowrap;overflow:hidden">${on ? btn(CH_SEARCH_ICO(10), "chb7") : ""}${btn(ico(), "ysb7")}</div><div style="height:22px;border-radius:4px;background:${ART[3]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:16px;height:16px;border-radius:50%;background:${AV[0]}"></span><b style="font-size:8px">Fjord &amp; Timber</b></div><div class="body7" style="display:grid;gap:5px">${bar7(80)}${bar7(60)}${[0, 1, 2].map(i => `<div style="display:flex;gap:4px;align-items:center"><div style="width:26px;height:15px;border-radius:2px;background:${ART[i + 1]}"></div>${bar7(50)}</div>`).join("")}</div>`));
+  box.innerHTML = device("port", pageRows(`<div class="top7" style="height:14px;display:flex;align-items:center;justify-content:flex-end;gap:2px;white-space:nowrap;overflow:hidden">${on ? btn(CH_SEARCH_ICO(10), "chb7") : ""}${btn(ico(), "ysb7")}</div><div style="height:22px;border-radius:4px;background:${ART[3]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:16px;height:16px;border-radius:50%;background:${AV[0]};flex:none"></span><b style="font-size:8px">Fjord &amp; Timber</b></div><div class="body7" style="display:grid;gap:5px">${bar7(80)}${bar7(60)}${[0, 1, 2].map(i => `<div style="display:flex;gap:4px;align-items:center"><div style="width:26px;height:15px;border-radius:2px;background:${ART[i + 1]}"></div>${bar7(50)}</div>`).join("")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth;
   const top = dev.querySelector(".top7"), body = dev.querySelector(".body7"), hit = dev.querySelector(on ? ".chb7" : ".ysb7");
   // the button's middle across, its lower edge down: the hand sits lower, under the button (pageRows pads 6px;
-  // Max, Dec 1: finger lower; Dec 2: a little lower again, and a little to the left)
+  // finger lower; Dec 2: a little lower again, and a little to the left)
   const tx = hit.offsetLeft + 7 + 6 - 2, ty = 6 + 13 + 3;
   at(150, () => fingerTo(f, tx, ty));
   at(500, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
@@ -167,7 +167,7 @@ scen("channel", "channel_search", (box, on) => {
   const rise = host => requestAnimationFrame(() => requestAnimationFrame(() => host.querySelectorAll(".rw7").forEach(r => { r.style.opacity = "1"; r.style.transform = "none"; })));
   at(1550, () => {
     if (!on) {
-      // YouTube's results page takes the whole screen: the channel page is left behind (Max, Nov 25: the
+      // YouTube's results page takes the whole screen: the channel page is left behind (the
       // results showed inside the channel page, under its banner), filter chips, then videos from all of
       // YouTube, other channels first
       const pg = dev.querySelector(".pg7"), rest = [...pg.children].filter(c => c !== top);
@@ -254,7 +254,7 @@ scen("description", "copy_select_text", (box, on) => {
   const spot = q => { const e = dev.querySelector(q), r = e.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / W; return [(r.left - d.left) / z, (r.top - d.top) / z, r.width / z, r.height / z]; };
   at(1300, () => { const [x, y, w, h] = spot(".dlg7 .w7"); holdAt(f, x + w * .5, y + h * .5); });
   at(1750, () => { sel(dev.querySelector(".dlg7 .w7"), true); f.classList.remove("hold"); });
-  // the end handle is dragged over " pine.": the selection grows with the finger, in its own time (Max's review,
+  // the end handle is dragged over " pine.": the selection grows with the finger, in its own time (the review,
   // Dec 2: the hand went over the word and nothing was selected)
   at(1950, () => { const [x, y, w, h] = spot(".dlg7 .w8"), e = dev.querySelector(".dlg7 .w8"); fingerTo(f, x + w, y + h * .5, 450);
     e.animate([{ backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%" }], { duration: 450 * scStretch, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }); });
@@ -270,7 +270,7 @@ scen("description", "copy_select_text", (box, on) => {
 });
 SCN_HOLD.morphe_copy_select_text = 4400;
 // The title is a row under the player (it used to lie over the placeholder lines there, which read as an
-// underline from the first frame; Max's review, Dec 2). On: the hold selects it (after the story starts) and it is
+// underline from the first frame; the review, Dec 2). On: the hold selects it (after the story starts) and it is
 // copied. Off: a hold is a tap, and the description panel slides up over the page.
 scen("watch", "copy_video_title", (box, on) => {
   situation("Holding the video title");
@@ -306,10 +306,10 @@ scen("watch", "open_system_share_sheet", (box, on) => {
   return "";
 });
 // The dialog sits high on the phone, over the player, so its "I understand" button is clear of the faded
-// cut at the bottom of the half phone (Max, Nov 28: the button was in the fade), and the hand presses
+// cut at the bottom of the half phone (the button was in the fade), and the hand presses
 // that button itself (it used to tap a fixed spot in the dialog's text).
 // the messages sit at the bottom of the part of the phone that is shown (above the crop's cut and fade),
-// under the dialog, on both phones (Max, Nov 28: move them to the bottom part)
+// under the dialog, on both phones (move them to the bottom part)
 function dlgPill(dev, text) { toast7(dev, text); const t = dev.querySelector(".t7"); if (t) { t.style.top = "auto"; t.style.bottom = (dev.clientHeight - devBand(dev)[1] + 3) + "px"; } }
 scen("watch", "remove_viewer_discretion_dialog", (box, on) => {
   situation("Opening an age-sensitive video");
@@ -352,7 +352,7 @@ SCENES.playback = () => {
   const speeds = speedList();
   // While Video delay's card is open, the player shows Morphe's Video delay button, whose text is the delay
   // itself (VideoDelayDialogButton: String.valueOf(VIDEO_DELAY)), in the bottom row where addPlayerBottomButton
-  // puts it (Max, Dec 3, engine+ round 2: approved)
+  // puts it (engine+ round 2: approved)
   return `<div class="inner-scroll" style="background:#0f0f0f;max-height:350px;overflow-y:auto">
     <div class="video" style="position:relative">${videoFrame(5)}<div class="scrim" style="opacity:.25"></div>
       <div style="position:absolute;left:8px;top:8px;display:flex;gap:5px;flex-wrap:wrap">
@@ -475,7 +475,7 @@ Object.assign(DEMOS, {
   },
 });
 def("fullscreen", "behaviour", "exit_fullscreen");
-// a plain row on the Fullscreen tab, in its "Entering and leaving fullscreen" group, with no animation (Max, Nov 20)
+// a plain row on the Fullscreen tab, in its "Entering and leaving fullscreen" group, with no animation
 def("fullscreen", "list", "open_videos_fullscreen");
 // Comments: context lines (pinned, creator heart), gift cards, and a scrollable panel
 { const base = SCENES.comments; SCENES.comments = () => base()
@@ -494,7 +494,7 @@ const styledIcons = (html, style) => {
   });
 };
 { const base = SCENES.player; SCENES.player = () => { const st = V("morphe_player_icon_style") || "AUTO"; return styledIcons(base(), st).replace(/^\s*<div/, `<div data-icons="${esc(st)}"`); }; }
-// Open Shorts with (Max, Nov 25: review these animations): the tapped Short grows out of its tile into
+// Open Shorts with (review these animations): the tapped Short grows out of its tile into
 // the player the option picks, so each side ends on a clearly different screen and no sentences are needed.
 // Shorts player: the Short fills the screen, the action column on the right, title and channel at the
 // bottom, the thin Shorts progress line. Regular player: a 16:9 player with the vertical video between black
@@ -510,10 +510,10 @@ scen("shorts", "shorts_player_type", (box, v) => {
   const tile = dev.querySelector(".sh7"), tx = tile.offsetLeft + 6, ty = tile.offsetTop + 6; // pageRows-like 6px padding is inside .dv-feed
   const vid = (css) => `<div style="position:absolute;${css};background:${ART[5]}"></div>`;
   const screen = v === "REGULAR_PLAYER"
-    ? `<div style="position:absolute;inset:0;background:#0f0f0f"><div style="position:absolute;left:0;right:0;top:0;height:${Math.round(W * 9 / 16)}px;background:#000">${vid("left:39%;right:39%;top:0;bottom:0")}<div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.25)"><div style="width:22%;height:2px;background:#ff0033"></div></div></div><div style="position:absolute;left:6px;right:6px;top:${Math.round(W * 9 / 16) + 5}px;display:grid;gap:4px"><i style="display:block;height:6px;width:85%;border-radius:3px;background:#eee"></i><div style="display:flex;gap:3px;align-items:center"><span style="width:10px;height:10px;border-radius:50%;background:${AV[2]}"></span><i style="height:5px;width:40%;border-radius:3px;background:#555"></i></div><i style="display:block;height:14px;border-radius:4px;background:#272727"></i><i style="display:block;height:14px;border-radius:4px;background:#1e1e1e"></i></div></div>`
+    ? `<div style="position:absolute;inset:0;background:#0f0f0f"><div style="position:absolute;left:0;right:0;top:0;height:${Math.round(W * 9 / 16)}px;background:#000">${vid("left:39%;right:39%;top:0;bottom:0")}<div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.25)"><div style="width:22%;height:2px;background:#ff0033"></div></div></div><div style="position:absolute;left:6px;right:6px;top:${Math.round(W * 9 / 16) + 5}px;display:grid;gap:4px"><i style="display:block;height:6px;width:85%;border-radius:3px;background:#eee"></i><div style="display:flex;gap:3px;align-items:center"><span style="width:10px;height:10px;border-radius:50%;background:${AV[2]};flex:none"></span><i style="height:5px;width:40%;border-radius:3px;background:#555"></i></div><i style="display:block;height:14px;border-radius:4px;background:#272727"></i><i style="display:block;height:14px;border-radius:4px;background:#1e1e1e"></i></div></div>`
     : v === "REGULAR_PLAYER_FULLSCREEN"
     ? `<div style="position:absolute;inset:0;background:#000">${vid("left:14%;right:14%;top:0;bottom:0")}<div style="position:absolute;left:8%;right:8%;bottom:9%;height:2px;background:rgba(255,255,255,.35)"><div style="width:22%;height:2px;background:#ff0033"></div><i style="position:absolute;left:22%;top:-2px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ff0033"></i></div><span style="position:absolute;left:8%;bottom:calc(9% + 5px);font-size:5.5px;color:#ddd">0:04 / 0:19</span>${ico7("full", 7, "#fff").replace('style="', 'style="position:absolute;right:8%;bottom:calc(9% + 4px);')}</div>`
-    : `<div style="position:absolute;inset:0">${vid("inset:0")}<div style="position:absolute;right:4px;bottom:20%;display:grid;gap:6px;justify-items:center">${["like", "dislike", "comment", "share"].map(n => ico7(n, 9, "#fff")).join("")}</div><div style="position:absolute;left:6px;bottom:7%;display:grid;gap:3px;width:62%"><div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[2]}"></span><i style="height:4px;width:50%;border-radius:2px;background:rgba(255,255,255,.75)"></i></div><i style="display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.55)"></i></div><div style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><div style="width:22%;height:1.5px;background:#fff"></div></div></div>`;
+    : `<div style="position:absolute;inset:0">${vid("inset:0")}<div style="position:absolute;right:4px;bottom:20%;display:grid;gap:6px;justify-items:center">${["like", "dislike", "comment", "share"].map(n => ico7(n, 9, "#fff")).join("")}</div><div style="position:absolute;left:6px;bottom:7%;display:grid;gap:3px;width:62%"><div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[2]};flex:none"></span><i style="height:4px;width:50%;border-radius:2px;background:rgba(255,255,255,.75)"></i></div><i style="display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.55)"></i></div><div style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><div style="width:22%;height:1.5px;background:#fff"></div></div></div>`;
   at(150, () => fingerTo(f, tx + tile.offsetWidth * .5, ty + tile.offsetHeight * .5));
   at(450, () => tapF(f));
   at(620, () => {
@@ -530,7 +530,7 @@ scen("shorts", "shorts_player_type", (box, v) => {
 
 Object.assign(DEMOS, {
   // every other loop, so the zones fade in, stay, fade out completely and the player shows clear before the
-  // next play (Max, Nov 29: back to back plays cross-faded and read as flashing)
+  // next play (back to back plays cross-faded and read as flashing)
   morphe_swipe_zone_preview() { zonePulse(); label("Swipe zones: left, right and top, with their gesture", false, 1400); },
   morphe_swipe_speed_zone_height() { swipeZones(1400, true); label(`Top zone: ${V("morphe_swipe_speed_zone_height")}% of the player height`, false, 1400); },
 
@@ -568,7 +568,7 @@ DEMOS.morphe_video_action_bar_layout = v => {
   // back at the start; parts whose pop origin was worked out at the clipped edge get it again
   if (!demoStep) onDemoStop(() => { row.__tw = (row.__tw || 0) + 1; row.scrollLeft = 0; row.querySelectorAll('[style*="--pop"]').forEach(popOrigin); });
   const fwd = demoStep % 2 === 0, [x0, y] = at(row, fwd ? .82 : .25);
-  // the sideways drag, 15% quicker than it was (650 ms, Max, Nov 25); where it goes is measured when it goes:
+  // the sideways drag, 15% quicker than it was (650 ms); where it goes is measured when it goes:
   // the page may still be scrolling to the row (selected from another setting), and a spot measured 120 ms
   // earlier sent the finger up to 76 px above the row
   place(f, x0, y); f.classList.add("hold");

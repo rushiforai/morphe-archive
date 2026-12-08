@@ -107,7 +107,7 @@ final class SwitchLabels {
         if (setting == Settings.SEE_WHO_SHARED) return L10n.t("See who shared");
         if (setting == Settings.PHOTO_CAROUSEL) return L10n.t("Photo carousel");
         if (setting == Settings.TURN_OFF_AUTO_TRANSLATION) return L10n.t("Turn off auto-translation");
-        if (setting == Settings.HIDE_SEE_TRANSLATION) return L10n.t("Hide See translation on posts");
+        if (setting == Settings.HIDE_SEE_TRANSLATION) return L10n.t("Hide See translation on posts and comments");
         if (setting == Settings.TRANSLATE_EVERY_COMMENT) return L10n.t("Translate every comment");
         if (setting == Settings.HIDE_FEEDS_HEADER) return L10n.t("Hide the Feeds header");
         if (setting == Settings.BLOCK_RETURN_REFRESH) return L10n.t("Keep feed position on return");
@@ -185,6 +185,7 @@ final class SwitchLabels {
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");
         if (setting == Settings.HIDE_META_AI_SUMMARIES) return L10n.t("Hide Meta AI comment summaries");
         if (setting == Settings.LIKE_ONLY) return L10n.t("Like only");
+        if (setting == Settings.VIEW_ONLY_COMMENTS) return L10n.t("View-only comments");
         if (setting == Settings.SKIP_HOLD_THAT_STOPS_SCROLL) return L10n.t("Ignore holds that stop a scroll");
         if (setting == Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS) return L10n.t("Hide GIF and sticker buttons");
         if (setting == Settings.PLAIN_COMMENT_EMOJI) return L10n.t("Plain emoji in comments");
@@ -236,6 +237,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_GROUPS_TAB_BADGE) return L10n.t("Hide the Groups tab badge");
         if (setting == Settings.HIDE_OTHER_TAB_BADGES) return L10n.t("Hide other tabs' badges");
         if (setting == Settings.HIDE_APP_ICON_COUNT) return L10n.t("Hide the app icon count");
+        if (setting == Settings.APP_ICON_IN_RECENTS) return L10n.t("App icon in recent apps");
         if (setting == Settings.HIDE_FEEDS_TAB) return L10n.t("Hide the Feeds tab");
         if (setting == Settings.HIDE_FRIENDS_TAB) return L10n.t("Hide the Friends tab");
         if (setting == Settings.HIDE_MARKETPLACE_TAB) return L10n.t("Hide the Marketplace tab");
@@ -259,6 +261,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_REEL_THREADS_CARDS) return L10n.t("Hide Threads cards between reels");
         if (setting == Settings.HIDE_REEL_POST_CARDS) return L10n.t("Hide post cards between reels");
         if (setting == Settings.FOLLOWED_REELS_ONLY) return L10n.t("Only reels from accounts I follow");
+        if (setting == Settings.HIDE_FEW_LIKE_REELS) return L10n.t("Hide reels with few likes");
         if (setting == Settings.REEL_CLEAN_MODE) return L10n.t("Always use Clean mode");
         if (setting == Settings.REEL_CLEAN_BUTTON) return L10n.t("Clean mode button on reels");
         if (setting == Settings.REEL_CLEAN_EXIT_FAINT) return L10n.t("Faint Clean mode button");
@@ -292,6 +295,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_VIDEO_SKIP_BUTTONS) return L10n.t("Hide the rewind and forward buttons");
         if (setting == Settings.HIDE_REEL_AUDIO_LINE) return L10n.t("Hide the audio line on reels");
         if (setting == Settings.HIDE_REEL_AI_LABEL) return L10n.t("Hide the AI content label on reels");
+        if (setting == Settings.HIDE_REEL_SUPPORT_LABEL) return L10n.t("Hide the \"Show your support\" label on reels");
         if (setting == Settings.HIDE_REEL_HASHTAGS) return L10n.t("Hide hashtags in reel captions");
         if (setting == Settings.HIDE_SLOW_CONNECTION_MESSAGE) return L10n.t("Hide the slow connection message");
         if (setting == Settings.HIDE_UP_NEXT) return L10n.t("Hide Up next on videos");

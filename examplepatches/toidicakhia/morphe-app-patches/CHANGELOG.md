@@ -1,3 +1,30 @@
+## [1.13.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.1...v1.13.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket:** stop the camera preview from going black ([37221a9](https://github.com/toidicakhia/morphe-app-patches/commit/37221a90929c30934f2bb77b86d466853ddd7287))
+
+## [1.13.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.0...v1.13.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket:** anchor camera zoom picker to the zoom button ([7bad08d](https://github.com/toidicakhia/morphe-app-patches/commit/7bad08df7f9e6d8c4b4866b55b650fb2e5861d53))
+* **locket:** clamp camera zoom at the native controller ([d58669c](https://github.com/toidicakhia/morphe-app-patches/commit/d58669c637be1313189dac1509bdf208f09bafce))
+* **locket:** clamp camera zoom picks to the device maximum ([9dd38ad](https://github.com/toidicakhia/morphe-app-patches/commit/9dd38ad12dcf14904ec4e62e3d05a97ae898d22a))
+* **locket:** keep camera-roll photos uploadable ([#70](https://github.com/toidicakhia/morphe-app-patches/issues/70)) ([9f1095f](https://github.com/toidicakhia/morphe-app-patches/commit/9f1095f1f6aeaa5210eec81d20b5d8270f95ba01))
+* **locket:** keep transcoded videos under the 10 MiB upload limit ([c09c147](https://github.com/toidicakhia/morphe-app-patches/commit/c09c147c2616df04056db4f92ffc694082410ca8))
+* **locket:** unmute only the active video ([cd8210c](https://github.com/toidicakhia/morphe-app-patches/commit/cd8210c575142b3432190c4c3c3cfae98f3735d4))
+
+### ✨ New Features
+
+* **locket:** add camera zoom picker ([#69](https://github.com/toidicakhia/morphe-app-patches/issues/69)) ([eede37e](https://github.com/toidicakhia/morphe-app-patches/commit/eede37e8c849ba5abd8f0ae8f6f59fb1dd624258))
+* **locket:** add camera, caption, chat and appearance patches ([79ee42d](https://github.com/toidicakhia/morphe-app-patches/commit/79ee42de15547c0aeaebfa08732c26a1ea57b6ed))
+* **locket:** add toggleable front camera mirror ([6132a5f](https://github.com/toidicakhia/morphe-app-patches/commit/6132a5fdd3e61121686b831c15c33051f1b60dd5))
+* **locket:** add widget refresh interval ([c9690d4](https://github.com/toidicakhia/morphe-app-patches/commit/c9690d46df58f994734ce020dddeac1d946920f8))
+* **locket:** animate the camera zoom picker open ([ed5c957](https://github.com/toidicakhia/morphe-app-patches/commit/ed5c95748415c66cf30459df44fb4e950bdc88c1))
+* **locket:** animate the zoom picker closed ([34947d4](https://github.com/toidicakhia/morphe-app-patches/commit/34947d4d85b15d13f3cd1cdd2aa3e5aae5251950))
+* **locket:** unmute video playback ([a730833](https://github.com/toidicakhia/morphe-app-patches/commit/a7308337aebbad53b70b13a27d61db529e434d58))
+
 ## [1.13.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.12.0...v1.13.0) (2026-12-06)
 
 ### 🐛 Bug Fixes

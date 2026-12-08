@@ -6,6 +6,9 @@ extension {
 
 android {
     namespace = "app.zaxor.extension.chess"
+    sourceSets {
+        getByName("main") { java.directories.add("../../shared-ui/src/main/java") }
+    }
     buildFeatures {
         buildConfig = true
     }

@@ -3,6 +3,7 @@ package dev.materialtidal.extension.tidal.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import dev.materialtidal.extension.tidal.cache.DynamicCacheConfig;
 import dev.materialtidal.extension.tidal.gestures.TrackSwipeConfig;
 import dev.materialtidal.extension.tidal.linn.LinnConfig;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
@@ -84,7 +85,21 @@ public final class PatchSettingsPrefs {
     public static final int OPT_HOME_AMBIENT_GLOW = 52;
     public static final int OPT_HOME_ARTIST_SHAPE = 53;
 
-    public static final int OPT_COUNT = 54;
+    public static final int OPT_WIDGET_COLOR_STYLE = 54;
+    public static final int OPT_WIDGET_CORNER_STYLE = 55;
+    public static final int OPT_WIDGET_SHOW_FAVORITE = 56;
+
+    public static final int OPT_CACHE_ENABLED = 57;
+    public static final int OPT_CACHE_PROFILE = 58;
+    public static final int OPT_CACHE_PAGES_PLAYLISTS = 59;
+    public static final int OPT_CACHE_TAB_PRESERVATION = 60;
+    public static final int OPT_CACHE_PALETTE = 61;
+    public static final int OPT_CACHE_IMAGE_TUNING = 62;
+    public static final int OPT_CACHE_LYRICS_DISK = 63;
+    public static final int OPT_EXPRESSIVE_COVER_SHAPES = 64;
+    public static final int OPT_EXPRESSIVE_COVER_SPIN = 65;
+
+    public static final int OPT_COUNT = 66;
 
     private static final int TYPE_NONE = 0;
     private static final int TYPE_BOOL = 1;
@@ -148,6 +163,18 @@ public final class PatchSettingsPrefs {
             "home_header_style",
             "home_ambient_glow",
             "home_artist_shape",
+            "widget_color_style",
+            "widget_corner_style",
+            "widget_show_favorite",
+            "cache_enabled",
+            "cache_profile",
+            "cache_pages_playlists",
+            "cache_tab_preservation",
+            "cache_palette",
+            "cache_image_tuning",
+            "cache_lyrics_disk",
+            "expressive_cover_shapes",
+            "expressive_cover_spin",
     };
 
     private static final int[] KEY_TYPES = new int[]{
@@ -205,6 +232,18 @@ public final class PatchSettingsPrefs {
             TYPE_INT,    // 51 home_header_style
             TYPE_INT,    // 52 home_ambient_glow
             TYPE_INT,    // 53 home_artist_shape
+            TYPE_INT,    // 54 widget_color_style
+            TYPE_INT,    // 55 widget_corner_style
+            TYPE_BOOL,   // 56 widget_show_favorite
+            TYPE_BOOL,   // 57 cache_enabled
+            TYPE_INT,    // 58 cache_profile
+            TYPE_BOOL,   // 59 cache_pages_playlists
+            TYPE_BOOL,   // 60 cache_tab_preservation
+            TYPE_BOOL,   // 61 cache_palette
+            TYPE_BOOL,   // 62 cache_image_tuning
+            TYPE_BOOL,   // 63 cache_lyrics_disk
+            TYPE_BOOL,   // 64 expressive_cover_shapes
+            TYPE_BOOL,   // 65 expressive_cover_spin
     };
 
     private static final class OverrideSnapshot {
@@ -403,6 +442,8 @@ public final class PatchSettingsPrefs {
             if (MaterialYouConfig.isAmoledPureBlack() != MaterialYouConfig.defaultAmoledPureBlack()) count++;
             if (MaterialYouConfig.getMonetPaletteStyle() != MaterialYouConfig.defaultMonetPaletteStyle()) count++;
             if (MaterialYouConfig.isExpressiveShapesEnabled() != MaterialYouConfig.defaultExpressiveShapesEnabled()) count++;
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled() != MaterialYouConfig.defaultExpressiveCoverShapesEnabled()) count++;
+            if (MaterialYouConfig.isExpressiveCoverSpinEnabled() != MaterialYouConfig.defaultExpressiveCoverSpinEnabled()) count++;
             if (MaterialYouConfig.isExpressiveBlurEnabled() != MaterialYouConfig.defaultExpressiveBlurEnabled()) count++;
             if (MaterialYouConfig.getBlurIntensity() != MaterialYouConfig.defaultBlurIntensity()) count++;
         }
@@ -479,6 +520,20 @@ public final class PatchSettingsPrefs {
             if (curIp == null) curIp = "";
             if (defIp == null) defIp = "";
             if (!curIp.equals(defIp)) count++;
+        }
+        if (DynamicCacheConfig.isDynamicCacheInstalled()) {
+            if (DynamicCacheConfig.isDynamicCacheEnabled() != DynamicCacheConfig.defaultDynamicCacheEnabled()) count++;
+            if (DynamicCacheConfig.getCacheProfile() != DynamicCacheConfig.defaultCacheProfile()) count++;
+            if (getBoolean(OPT_CACHE_PAGES_PLAYLISTS, DynamicCacheConfig.defaultPagesAndPlaylistsCacheEnabled())
+                    != DynamicCacheConfig.defaultPagesAndPlaylistsCacheEnabled()) count++;
+            if (getBoolean(OPT_CACHE_TAB_PRESERVATION, DynamicCacheConfig.defaultTabPreservationEnabled())
+                    != DynamicCacheConfig.defaultTabPreservationEnabled()) count++;
+            if (getBoolean(OPT_CACHE_PALETTE, DynamicCacheConfig.defaultPaletteCacheEnabled())
+                    != DynamicCacheConfig.defaultPaletteCacheEnabled()) count++;
+            if (getBoolean(OPT_CACHE_IMAGE_TUNING, DynamicCacheConfig.defaultImageCacheTuningEnabled())
+                    != DynamicCacheConfig.defaultImageCacheTuningEnabled()) count++;
+            if (getBoolean(OPT_CACHE_LYRICS_DISK, DynamicCacheConfig.defaultLyricsDiskCacheEnabled())
+                    != DynamicCacheConfig.defaultLyricsDiskCacheEnabled()) count++;
         }
         return count;
     }

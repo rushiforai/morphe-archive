@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HELPER_PACKAGE = "com/google/android/patch/cameralooks"
 HELPER = f"L{HELPER_PACKAGE}/TomteInitHelper;"
 PHOTO_VIEWER = f"L{HELPER_PACKAGE}/TomtePhotoViewer;"
+HDR_OPTION = f"L{HELPER_PACKAGE}/TomteVideoHdrOption;"
 GCAM = "Lcom/google/googlex/gcam/"
 METADATA = GCAM + "ShotMetadata;"
 
@@ -36,9 +37,10 @@ ENABLE_FLAGS = (
     "camera.enable_boba_jelly",
     "camera.boba_jelly_eligible",
     "camera.raw_mode",
-    "camera.enable_raw_setting",
     "camera.video_smooth_zoom_filter",
     "camera.video_smooth_zoom_spring",
+    "camcorder.jellybean_setting",
+    "camcorder_jellybean_feature",
     *(
         f"camera.enable_{feature}{suffix}"
         for feature in ("granite", "biotite", "basalt", "slate", "mica")
@@ -47,6 +49,9 @@ ENABLE_FLAGS = (
 )
 
 DISABLE_FLAGS = (
+    # RAW-capable sessions can show the native JPEG / RAW+JPEG selector
+    # directly. The capture format is stored in a separate preference.
+    "camera.enable_raw_setting",
     "camera.enable_twilight",
     "camera.lasagna",
     "camera.lasagna.use_darwinn",
@@ -209,6 +214,7 @@ def port_looks_helper(decoded):
         for line in source.splitlines()
         if line.startswith(".field ") and " = " not in line
     }
+    fields["captureLookByRequest"] = ".field private static final captureLookByRequest:Ljava/util/Map;"
     methods = {
         method.splitlines()[0].split()[-1]: method
         for method in re.findall(r"(?ms)^\.method .*?^\.end method", source)
@@ -237,6 +243,11 @@ def port_looks_helper(decoded):
     const/high16 v0, 0x3f800000
     sput v0, {HELPER}->sFineTuneSharpness:F
     sput v0, {HELPER}->sDefaultFineTuneSharpness:F
+    new-instance v0, Ljava/util/WeakHashMap;
+    invoke-direct {{v0}}, Ljava/util/WeakHashMap;-><init>()V
+    invoke-static {{v0}}, Ljava/util/Collections;->synchronizedMap(Ljava/util/Map;)Ljava/util/Map;
+    move-result-object v0
+    sput-object v0, {HELPER}->captureLookByRequest:Ljava/util/Map;
     return-void
 .end method"""
     # In 11.3 qze.c stores tone in aura, qze.a stores color in caps,
@@ -391,14 +402,27 @@ def port_looks_helper(decoded):
     :return_vector
     return-object p0""")
     methods["captureVectorForNative([FLuec;I)[F"] = vector
-    # Slot 15 records the noise reduction mode with the other shutter-time choices.
+    # Slot 15 records photo noise reduction alongside shutter-time sharpness.
     snapshot = "captureLookForPhoto(Lpcl;)[F"
-    methods[snapshot] = methods[snapshot].replace("    const/16 v0, 0xf", "    const/16 v0, 0x10", 1).replace(
-        "    :capture_mode\n",
-        "    :capture_mode\n"
+    methods[snapshot] = methods[snapshot].replace("    const/16 v0, 0xf", "    const/16 v0, 0x11", 1).replace(
+        "    aput v2, v0, v1\n    const/16 v1, 0xb\n",
+        "    aput v2, v0, v1\n"
+        "    float-to-int v2, v2\n"
+        f"    invoke-static {{v2}}, {HELPER}->isLookCaptureMode(I)Z\n"
+        "    move-result v2\n"
+        "    if-nez v2, :photo_noise_mode\n"
+        "    const/16 v1, 0x8\n"
+        "    const/high16 v2, 0x3f800000\n"
+        "    aput v2, v0, v1\n"
+        "    const/4 v2, 0x2\n"
+        "    goto :snapshot_noise_mode\n"
+        "    :photo_noise_mode\n"
         f"    invoke-static {{}}, {HELPER}->getNoiseReductionMode()I\n"
-        "    move-result v2\n    int-to-float v2, v2\n"
-        "    const/16 v1, 0xf\n    aput v2, v0, v1\n",
+        "    move-result v2\n"
+        "    :snapshot_noise_mode\n"
+        "    int-to-float v2, v2\n"
+        "    const/16 v1, 0xf\n    aput v2, v0, v1\n"
+        "    const/16 v1, 0xb\n",
         1,
     )
     jpeg = next(name for name in methods if name.startswith("encodeCaptureRgbJpeg("))
@@ -442,6 +466,12 @@ def port_looks_helper(decoded):
         f"    invoke-static {{p3}}, {HELPER}->hasLightPhotoDenoise([F)Z\n"
         "    move-result v8\n    if-nez v8, :process",
         1,
+    ).replace(
+        f"    invoke-virtual {{p0}}, {rgb}->e()I\n"
+        "    move-result v0\n    if-ne v0, v4, :done",
+        f"    invoke-static {{p0}}, {HELPER}->jpegRgbPixelStride({rgb})I\n"
+        "    move-result v4\n    if-eqz v4, :done",
+        1,
     ).replace(native_finish, native_finish_photo)
     finish_yuv = f"finishJpegYuv({GCAM}YuvReadView;{METADATA})V"
     methods[finish_yuv] = re.sub(r"\bv8\b", "v11", methods[finish_yuv]).replace(
@@ -478,8 +508,18 @@ def port_looks_helper(decoded):
     denoise = methods[f"applyShotParamsDenoiseAndSharpen({GCAM}ShotParams;)V"]
     start = denoise.index("    :cond_check_denoise")
     end = denoise.index("    :cond_done_shotparams\n", start)
-    reviewed = denoise[start:end]
-    methods[f"applyPhotoNoiseReduction({GCAM}ShotParams;)V"] = f""".method public static applyPhotoNoiseReduction({GCAM}ShotParams;)V
+    reviewed = denoise[start:end].replace(
+        f"    invoke-static {{}}, {HELPER}->getNoiseReductionMode()I\n\n"
+        "    move-result v2",
+        "    if-eqz p1, :cond_done_shotparams\n"
+        "    iget-object v2, p1, Luhf;->patchCaptureLook:[F\n"
+        "    if-eqz v2, :cond_done_shotparams\n"
+        "    const/16 v3, 0xf\n"
+        "    aget v2, v2, v3\n"
+        "    float-to-int v2, v2",
+        1,
+    )
+    methods[f"applyPhotoNoiseReduction({GCAM}ShotParams;Luhf;)V"] = f""".method public static applyPhotoNoiseReduction({GCAM}ShotParams;Luhf;)V
     .locals 4
     iget-wide v0, p0, {GCAM}ShotParams;->a:J
 
@@ -493,7 +533,7 @@ def port_looks_helper(decoded):
     iget-object v0, p0, {METADATA}->patchCaptureLook:[F
     if-nez v0, :done
     :neutral
-    const/16 v0, 0x10
+    const/16 v0, 0x11
     new-array v0, v0, [F
     const/high16 v1, 0x3f800000
     const/4 v2, 0x7
@@ -507,7 +547,8 @@ def port_looks_helper(decoded):
         "getPrefEntry",
         "<clinit>", "gradePreview", "setCurrentMode", "onLookObjectSelected", "setContext",
         "updateToneFineTuning", "updateColorFineTuning", "updateDetailFineTuning",
-        "captureLookForPhoto", "attachCaptureLook", "processJpegRgbCapture", "processJpegYuvCapture",
+        "captureLookForRequest", "setCaptureColorSpace", "attachCaptureLook", "restoreCaptureLook",
+        "processJpegRgbCapture", "processJpegYuvCapture",
         "encodeCaptureRgbJpeg",
         "getJpegQuality", "showCameraLooksHelp", "filterCompressDng",
         "isRawSeparateFolderEnabled", "applyPhotoNoiseReduction",
@@ -523,6 +564,13 @@ def port_looks_helper(decoded):
         "resolveFixed60FpsRange", "resolve60FpsPreviewRange", "setFacing", "shortenFrontPhotoBurst",
         "gradeCapturedYuv", "captureLookTypeForNative", "captureVectorForNative",
         "jpegSpecialType", "fillJpegSpecialType",
+        "registerLookManager", "getOrCreateCustomLook", "appendCustomLooksToList",
+        "appendCustomLooksToImmutableList", "appendCustomPreviewUris",
+        "getCustomLookDisplayName", "isCustomUserLut", "resolveLookDisplayName",
+        "applyLookSummary", "selectUserLut", "onUserLutDeleted",
+        "refreshLooksIfDirty", "launchLutManager", "addLutManagerPreference", "safeLookMapGet",
+        "resolveLookDisplayNameCtx", "pickCustomNameOrFallback", "isCustomLook",
+        "inflatePolishSliderContainers", "setLooksButtonText", "resolveControlTitle", "formatControlSliderDesc",
     }
     pending = [name for name in methods if name.split("(")[0] in entry_points]
     selected = {}
@@ -537,6 +585,8 @@ def port_looks_helper(decoded):
     selectors = (
         ("Lbf;->gm()Lby;", "Lbf;->gz()Lby;"),
         ("Lqtk;->g(I)Lqvj;", "Lqwn;->f(I)Lqym;"),
+        ("Lqtk;->h()Lyqc;", "Lqwn;->g()Lyuu;"),
+        ("Lyzu;->ap(Ljava/util/Collection;)Lyqc;", "Lzek;->ac(Ljava/util/Collection;)Lyuu;"),
         ("Lrfx;->B(Lqvj;)F", "Lqxj;->n(Lqym;)F"),
         ("Lrfx;->A(Lqvj;)F", "Lqxj;->m(Lqym;)F"),
     )
@@ -544,7 +594,7 @@ def port_looks_helper(decoded):
         body = body.replace(old, new)
     replacements = {
         "qvj": "qym", "qtk": "qwn", "qux": "qya", "urt": "uvs",
-        "pcl": "pfv", "yia": "ymt", "uec": "uhf",
+        "pcl": "pfv", "yia": "ymt", "uec": "uhf", "yqc": "yuu", "qxg": "raf",
         "zzo": "aaeb", "aaai": "aaev", "aaao": "aafb", "qvy": "qyz",
         "usv": "uws", "vhe": "vkn", "mqj": "mtm",
     }
@@ -561,6 +611,8 @@ def port_looks_helper(decoded):
     )
     for name in ("TomteProPatcherLoader", "TomtePhotoTimestamp"):
         copyfile(ROOT / f"smali_patches/{name}.smali", class_directory / f"{name}.smali")
+    for lut_smali in sorted((ROOT / "smali_patches").glob("TomteLut*.smali")):
+        copyfile(lut_smali, class_directory / lut_smali.name)
     zoom = (ROOT / "smali_patches/TomteVideoZoom.smali").read_text(encoding="utf-8")
     zoom = zoom.replace("Landroid/animation/TimeInterpolator;", "Landroid/view/animation/Interpolator;")
     zoom = zoom.replace("Lkmo;", "Lknd;").replace("Landroid/animation/ValueAnimator;", "")
@@ -686,6 +738,591 @@ def patch_looks(decoded, camera):
         "    goto :goto_3",
     )
 
+    patch_user_3d_luts_113(decoded)
+
+
+def patch_user_3d_luts_113(decoded):
+    # 1. Dynamic Look ID resolution (Lqwn.f; leave Lqwn.g Default look list stock)
+    lookup = decoded / "smali/qwn.smali"
+    replace_once(
+        lookup,
+        "    new-instance p0, Ljava/lang/IllegalArgumentException;\n\n"
+        "    invoke-direct {p0}, Ljava/lang/IllegalArgumentException;-><init>()V\n\n"
+        "    throw p0",
+        f"    invoke-static {{p0}}, {HELPER}->getOrCreateCustomLook(I)Lqym;\n\n"
+        "    move-result-object p0\n\n"
+        "    return-object p0",
+        ".method public static final f(I)Lqym;",
+    )
+
+    # 2. Register LookManager and expand quick-access / carousel preset list (Lraf)
+    manager = decoded / "smali_classes2/raf.smali"
+    replace_once(
+        manager,
+        "    return-void\n.end method\n\n.method private final e()Luwc;",
+        f"    invoke-static {{p0}}, {HELPER}->registerLookManager(Ljava/lang/Object;)V\n\n"
+        "    return-void\n.end method\n\n.method private final e()Luwc;",
+    )
+    replace_once(
+        manager,
+        "    :cond_1\n    iget-object p0, p0, Lraf;->h:Ljava/util/List;",
+        "    :cond_1\n    iget-object p0, p0, Lraf;->h:Ljava/util/List;\n\n"
+        f"    invoke-static {{p0}}, {HELPER}->appendCustomLooksToList(Ljava/util/List;)Ljava/util/List;\n\n"
+        "    move-result-object p0",
+        ".method public final d(Lqym;Lqym;Ltfc;)Lrax;",
+    )
+
+    # 3. Safe fallback string IDs in Lqzc.b (title) and Lqzc.c (description)
+    labels = decoded / "smali_classes2/qzc.smali"
+    replace_once(
+        labels,
+        "    :cond_c\n    new-instance p0, Ladtd;\n\n    invoke-direct {p0}, Ladtd;-><init>()V\n\n    throw p0",
+        "    :cond_c\n    const p0, 0x7f13084c\n\n    return p0",
+        ".method public final b(Lqym;)I",
+    )
+    replace_once(
+        labels,
+        "    :cond_9\n    new-instance p0, Ladtd;\n\n    invoke-direct {p0}, Ladtd;-><init>()V\n\n    throw p0",
+        "    :cond_9\n    const p0, 0x7f13084b\n\n    return p0",
+        ".method public final c(Lqym;)I",
+    )
+
+    # 4. Looks Preview URIs (Lqyp.a) + Settings "Custom 3D LUTs" entry (Lqyx.b) + display names
+    previews = decoded / "smali_classes2/qyp.smali"
+    replace_once(
+        previews,
+        "    :goto_0\n    return-object p0",
+        "    :goto_0\n"
+        f"    invoke-static {{p0}}, {HELPER}->appendCustomPreviewUris(Lyuu;)Lyuu;\n\n"
+        "    move-result-object p0\n\n"
+        "    return-object p0",
+        ".method public static final a(Ljava/lang/String;)Lyuu;",
+    )
+    pref_ctrl = decoded / "smali_classes4/qyx.smali"
+    anchor = "    invoke-virtual {v1, p1}, Landroidx/preference/PreferenceGroup;->ai(Landroidx/preference/Preference;)V"
+    replace_once(
+        pref_ctrl,
+        anchor,
+        anchor + f"\n\n    invoke-static {{v1}}, {HELPER}->addLutManagerPreference(Landroidx/preference/PreferenceCategory;)V",
+        ".method public final b(Landroidx/preference/PreferenceScreen;Lbc;)V",
+    )
+    pref_cb = decoded / "smali_classes2/qyu.smali"
+    replace_once(
+        pref_cb,
+        "    iget-object p0, p0, Lqyx;->b:Lqzd;\n\n"
+        "    invoke-interface {p0, p1}, Lqzd;->b(Lqym;)I\n\n"
+        "    move-result p0\n\n"
+        "    invoke-virtual {p2, p0}, Landroidx/preference/Preference;->M(I)V",
+        "    iget-object p0, p0, Lqyx;->b:Lqzd;\n\n"
+        "    invoke-interface {p0, p1}, Lqzd;->b(Lqym;)I\n\n"
+        "    move-result p0\n\n"
+        f"    invoke-static {{p2, p1, p0}}, {HELPER}->applyLookSummary(Landroidx/preference/Preference;Lqym;I)V",
+    )
+    slider_ctrl = decoded / "smali/qzv.smali"
+    replace_once(
+        slider_ctrl,
+        "    invoke-interface {p3, p1}, Lqzd;->b(Lqym;)I\n\n"
+        "    move-result p3\n\n"
+        "    invoke-virtual {p2, p3}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        "    invoke-interface {p3, p1}, Lqzd;->b(Lqym;)I\n\n"
+        "    move-result p3\n\n"
+        f"    invoke-static {{p2, p1, p3}}, {HELPER}->resolveLookDisplayName(Landroid/content/res/Resources;Lqym;I)Ljava/lang/String;",
+    )
+    # Compose & viewfinder Looks label sites (Default look dropdown, carousel pills, Looks previews cards)
+    replace_once(
+        decoded / "smali/rji.smali",
+        ".method public static final z(Lrbh;Lbza;)Ljava/lang/String;\n    .locals 0\n\n    iget p0, p0, Lrbh;->b:I\n\n    invoke-static {p0, p1}, Ldfb;->c(ILbza;)Ljava/lang/String;\n\n    move-result-object p0\n\n    return-object p0",
+        ".method public static final z(Lrbh;Lbza;)Ljava/lang/String;\n    .locals 1\n\n    iget-object v0, p0, Lrbh;->a:Lqym;\n\n"
+        f"    invoke-static {{v0}}, {HELPER}->getCustomLookDisplayName(Lqym;)Ljava/lang/String;\n\n"
+        "    move-result-object v0\n\n    if-eqz v0, :cond_stock\n\n    return-object v0\n\n    :cond_stock\n    iget p0, p0, Lrbh;->b:I\n\n    invoke-static {p0, p1}, Ldfb;->c(ILbza;)Ljava/lang/String;\n\n    move-result-object p0\n\n    return-object p0",
+        ".method public static final z(Lrbh;Lbza;)Ljava/lang/String;",
+    )
+    replace_once(
+        decoded / "smali_classes2/qys.smali",
+        "    invoke-interface {v0, v3}, Lqzd;->b(Lqym;)I\n\n    move-result v0\n\n    invoke-static {v0, v2}, Ldfb;->c(ILbza;)Ljava/lang/String;\n\n    move-result-object v0",
+        "    invoke-interface {v0, v3}, Lqzd;->b(Lqym;)I\n\n    move-result v0\n\n    invoke-static {v0, v2}, Ldfb;->c(ILbza;)Ljava/lang/String;\n\n    move-result-object v0\n\n"
+        f"    invoke-static {{v0, v3}}, {HELPER}->pickCustomNameOrFallback(Ljava/lang/String;Lqym;)Ljava/lang/String;\n\n"
+        "    move-result-object v0",
+    )
+    replace_once(
+        decoded / "smali_classes2/ang.smali",
+        "    invoke-interface {v0, v1}, Lqzd;->b(Lqym;)I\n\n    move-result v0\n\n    invoke-static {v0, v2}, Ldfb;->c(ILbza;)Ljava/lang/String;\n\n    move-result-object v10",
+        "    invoke-interface {v0, v1}, Lqzd;->b(Lqym;)I\n\n    move-result v0\n\n    invoke-static {v0, v2}, Ldfb;->c(ILbza;)Ljava/lang/String;\n\n    move-result-object v10\n\n"
+        f"    invoke-static {{v10, v1}}, {HELPER}->pickCustomNameOrFallback(Ljava/lang/String;Lqym;)Ljava/lang/String;\n\n"
+        "    move-result-object v10",
+    )
+    replace_once(
+        decoded / "smali/sjj.smali",
+        ".method private final o(Lqzd;Lqym;)Ljava/lang/String;\n    .locals 0\n\n    iget-object p0, p0, Lsjj;->K:Landroid/content/res/Resources;\n\n    invoke-interface {p1, p2}, Lqzd;->b(Lqym;)I\n\n    move-result p1\n\n    invoke-virtual {p0, p1}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        ".method private final o(Lqzd;Lqym;)Ljava/lang/String;\n    .locals 1\n\n    iget-object v0, p0, Lsjj;->K:Landroid/content/res/Resources;\n\n    invoke-interface {p1, p2}, Lqzd;->b(Lqym;)I\n\n    move-result p1\n\n"
+        f"    invoke-static {{v0, p2, p1}}, {HELPER}->resolveLookDisplayName(Landroid/content/res/Resources;Lqym;I)Ljava/lang/String;",
+        ".method private final o(Lqzd;Lqym;)Ljava/lang/String;",
+    )
+    qzm_path = decoded / "smali/qzm.smali"
+    replace_once(
+        qzm_path,
+        "    invoke-interface {v11, v10}, Lqzd;->b(Lqym;)I\n\n    move-result v10\n\n    invoke-virtual {v1, v10}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        "    move-object v12, v10\n\n    invoke-interface {v11, v10}, Lqzd;->b(Lqym;)I\n\n    move-result v10\n\n"
+        f"    invoke-static {{v1, v12, v10}}, {HELPER}->resolveLookDisplayName(Landroid/content/res/Resources;Lqym;I)Ljava/lang/String;",
+        ".method public A(Landroid/content/res/Resources;)Ltbi;",
+    )
+    replace_once(
+        qzm_path,
+        "    invoke-interface {v11, v9}, Lqzd;->b(Lqym;)I\n\n    move-result v9\n\n    invoke-virtual {v1, v9}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        "    move-object v10, v9\n\n    invoke-interface {v11, v9}, Lqzd;->b(Lqym;)I\n\n    move-result v9\n\n"
+        f"    invoke-static {{v1, v10, v9}}, {HELPER}->resolveLookDisplayName(Landroid/content/res/Resources;Lqym;I)Ljava/lang/String;",
+        ".method public A(Landroid/content/res/Resources;)Ltbi;",
+    )
+    replace_once(
+        qzm_path,
+        "    invoke-interface {v3, p1}, Lqzd;->b(Lqym;)I\n\n    move-result p1\n\n    invoke-virtual {v1, p1}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        "    move-object v4, p1\n\n    invoke-interface {v3, p1}, Lqzd;->b(Lqym;)I\n\n    move-result p1\n\n"
+        f"    invoke-static {{v1, v4, p1}}, {HELPER}->resolveLookDisplayName(Landroid/content/res/Resources;Lqym;I)Ljava/lang/String;",
+        ".method public final G(Lqym;)V",
+    )
+    replace_once(
+        qzm_path,
+        "    invoke-interface {v6, v1}, Lqzd;->b(Lqym;)I\n\n    move-result v1\n\n    invoke-virtual {v0, v1}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;",
+        "    move-object v7, v1\n\n    invoke-interface {v6, v1}, Lqzd;->b(Lqym;)I\n\n    move-result v1\n\n"
+        f"    invoke-static {{v0, v7, v1}}, {HELPER}->resolveLookDisplayName(Landroid/content/res/Resources;Lqym;I)Ljava/lang/String;",
+        ".method protected final j()Ltbl;",
+    )
+    oes_path = decoded / "smali/oes.smali"
+    replace_once(
+        oes_path,
+        "    invoke-interface {v3, v2}, Lqzd;->b(Lqym;)I\n\n    move-result v2\n\n    invoke-virtual {v0, v2}, Landroid/content/Context;->getString(I)Ljava/lang/String;",
+        "    move-object v4, v2\n\n    invoke-interface {v3, v2}, Lqzd;->b(Lqym;)I\n\n    move-result v2\n\n"
+        f"    invoke-static {{v0, v4, v2}}, {HELPER}->resolveLookDisplayNameCtx(Landroid/content/Context;Lqym;I)Ljava/lang/String;",
+        ".method private final I(Loer;ZZ)V",
+    )
+    replace_once(
+        oes_path,
+        "    iget-object v0, v0, Loes;->y:Lqzd;\n\n    invoke-interface {v0, v4}, Lqzd;->b(Lqym;)I\n\n    move-result v0\n\n    invoke-virtual {v3, v0}, Landroid/content/Context;->getString(I)Ljava/lang/String;",
+        "    iget-object v0, v0, Loes;->y:Lqzd;\n\n    invoke-interface {v0, v4}, Lqzd;->b(Lqym;)I\n\n    move-result v0\n\n"
+        f"    invoke-static {{v3, v4, v0}}, {HELPER}->resolveLookDisplayNameCtx(Landroid/content/Context;Lqym;I)Ljava/lang/String;",
+        ".method public final o(Lld;I)V",
+    )
+    replace_once(
+        oes_path,
+        "    iget-object v9, v0, Loes;->y:Lqzd;\n\n    invoke-interface {v9, v4}, Lqzd;->b(Lqym;)I\n\n    move-result v4\n\n    invoke-virtual {v8, v4}, Landroid/content/Context;->getString(I)Ljava/lang/String;",
+        "    iget-object v9, v0, Loes;->y:Lqzd;\n\n    move-object v10, v4\n\n    invoke-interface {v9, v4}, Lqzd;->b(Lqym;)I\n\n    move-result v4\n\n"
+        f"    invoke-static {{v8, v10, v4}}, {HELPER}->resolveLookDisplayNameCtx(Landroid/content/Context;Lqym;I)Ljava/lang/String;",
+        ".method public final o(Lld;I)V",
+    )
+
+    # 5. Safe fallback on Lqzg per-Look observable maps (a/b/c) for custom LUTs
+    for rel_map_file in ("smali_classes2/owm.smali", "smali_classes4/qzg.smali"):
+        map_path = decoded / rel_map_file
+        map_src = map_path.read_text()
+        if "->safeLookMapGet(" not in map_src:
+            patched_src, n_sub = re.subn(
+                r"invoke-interface \{([^}]+)\}, Ljava/util/Map;->get\(Ljava/lang/Object;\)Ljava/lang/Object;",
+                f"invoke-static {{\\1}}, {HELPER}->safeLookMapGet(Ljava/util/Map;Ljava/lang/Object;)Ljava/lang/Object;",
+                map_src,
+            )
+            if n_sub == 0:
+                raise RuntimeError(f"Expected Map;->get call sites in {map_path}")
+            map_path.write_text(patched_src)
+
+    # 6. Live UI refresh on resume when returning from TomteLutActivity
+    activity = decoded / "smali/com/google/android/apps/camera/activity/main/CameraActivity.smali"
+    resume_anchor = f"    invoke-static {{p0}}, {HELPER}->applyDisplayBrightness(Landroid/app/Activity;)V"
+    replace_once(
+        activity,
+        resume_anchor,
+        resume_anchor + f"\n\n    invoke-static {{}}, {HELPER}->refreshLooksIfDirty()V",
+        ".method protected final onResume()V",
+    )
+
+    # 7. A 0-10 intensity slider in Looks Controls for custom .cube LUTs.
+    qzm_path = decoded / "smali/qzm.smali"
+    qzm_src = qzm_path.read_text()
+    if ".field private final j:Luun;" in qzm_src:
+        qzm_src = (
+            qzm_src.replace(".field private final j:Luun;", ".field public final j:Luun;")
+            .replace(".field private final k:Lqzh;", ".field public final k:Lqzh;")
+            .replace(".field private final l:Lqzd;", ".field public final l:Lqzd;")
+        )
+        qzm_path.write_text(qzm_src)
+    replace_once(
+        qzm_path,
+        "    invoke-virtual {p0}, Lqzm;->I()I\n\n    move-result p0",
+        "    invoke-virtual {p0}, Lqzm;->I()I\n\n    move-result p0\n\n    const/16 v2, 0x1a\n\n    if-ge p0, v2, :cond_skip_lut_telemetry\n\n    goto :goto_telemetry\n\n    :cond_skip_lut_telemetry\n    return-void\n\n    :goto_telemetry",
+        ".method public final F()V",
+    )
+    for reg_ctrl, reg_res, reg_out in (("v0", "v1", "v12"), ("v0", "v1", "v10"), ("p0", "v1", "p0"), ("p0", "v0", "v6")):
+        replace_once(
+            qzm_path,
+            f"    invoke-virtual {{{reg_ctrl}}}, Lqzm;->y()I\n\n"
+            f"    move-result {reg_out}\n\n"
+            f"    invoke-virtual {{{reg_res}, {reg_out}}}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;\n\n"
+            f"    move-result-object {reg_out}",
+            f"    invoke-static {{{reg_ctrl}, {reg_res}}}, {HELPER}->resolveControlTitle(Lqzm;Landroid/content/res/Resources;)Ljava/lang/String;\n\n"
+            f"    move-result-object {reg_out}",
+        )
+    replace_once(
+        decoded / "smali/oes.smali",
+        "    iget v8, v2, Locy;->c:I\n\n    invoke-virtual {v5, v8}, Landroid/widget/TextView;->setText(I)V",
+        f"    iget v8, v2, Locy;->c:I\n\n    invoke-static {{v5, v2, v8}}, {HELPER}->setLooksButtonText(Landroid/widget/TextView;Locy;I)V",
+    )
+
+    # The shared accessibility formatter receives a normalized slider position.
+    replace_once(
+        decoded / "smali_classes2/qvb.smali",
+        "    :pswitch_c\n    check-cast p1, Ljava/lang/Float;\n\n"
+        "    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F\n\n"
+        "    move-result p1\n\n"
+        "    const/high16 v0, 0x42c80000    # 100.0f\n\n"
+        "    mul-float/2addr p1, v0\n\n"
+        "    invoke-static {p1}, Ladza;->r(F)I\n\n"
+        "    move-result p1\n\n"
+        "    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n\n"
+        "    move-result-object p1\n\n"
+        "    filled-new-array {p1}, [Ljava/lang/Object;\n\n"
+        "    move-result-object p1\n\n"
+        "    iget-object v0, p0, Lqvb;->b:Ljava/lang/Object;\n\n"
+        "    check-cast v0, Lqzm;\n\n"
+        "    invoke-virtual {v0}, Lqzm;->v()I\n\n"
+        "    move-result v0\n\n"
+        "    iget-object p0, p0, Lqvb;->a:Ljava/lang/Object;\n\n"
+        "    check-cast p0, Landroid/content/res/Resources;\n\n"
+        "    invoke-virtual {p0, v0, p1}, Landroid/content/res/Resources;->getString(I[Ljava/lang/Object;)Ljava/lang/String;",
+        "    :pswitch_c\n    check-cast p1, Ljava/lang/Float;\n\n"
+        "    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F\n\n"
+        "    move-result p1\n\n"
+        "    iget-object v0, p0, Lqvb;->b:Ljava/lang/Object;\n\n"
+        "    instance-of v1, v0, Lcom/google/android/patch/cameralooks/TomteLutIntensityControl;\n\n"
+        "    if-nez v1, :cond_lut_pct\n\n"
+        "    instance-of v0, v0, Lcom/google/android/patch/cameralooks/TomteLutPolishControl;\n\n"
+        "    if-eqz v0, :cond_stock_look_percent\n\n"
+        "    :cond_lut_pct\n"
+        "    const/high16 v0, 0x41200000    # 10.0f\n\n"
+        "    goto :goto_look_scale\n\n"
+        "    :cond_stock_look_percent\n"
+        "    const/high16 v0, 0x42c80000    # 100.0f\n\n"
+        "    :goto_look_scale\n"
+        "    mul-float/2addr p1, v0\n\n"
+        "    invoke-static {p1}, Ladza;->r(F)I\n\n"
+        "    move-result p1\n\n"
+        "    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n\n"
+        "    move-result-object p1\n\n"
+        "    filled-new-array {p1}, [Ljava/lang/Object;\n\n"
+        "    move-result-object p1\n\n"
+        "    iget-object v0, p0, Lqvb;->b:Ljava/lang/Object;\n\n"
+        "    check-cast v0, Lqzm;\n\n"
+        "    iget-object p0, p0, Lqvb;->a:Ljava/lang/Object;\n\n"
+        "    check-cast p0, Landroid/content/res/Resources;\n\n"
+        f"    invoke-static {{v0, p0, p1}}, {HELPER}->formatControlSliderDesc(Lqzm;Landroid/content/res/Resources;[Ljava/lang/Object;)Ljava/lang/String;",
+    )
+
+    ocw_path = decoded / "smali/ocw.smali"
+    replace_once(
+        ocw_path,
+        ".field public static final enum n:Locw;\n\n.field private static final synthetic o:[Locw;",
+        ".field public static final enum n:Locw;\n\n"
+        ".field private static final synthetic o:[Locw;\n\n"
+        ".field public static final enum p:Locw;\n\n"
+        ".field public static final enum q:Locw;\n\n"
+        ".field public static final enum r:Locw;\n\n"
+        ".field public static final enum s:Locw;",
+    )
+    replace_once(
+        ocw_path,
+        "    .locals 16\n\n    new-instance v0, Locw;",
+        "    .locals 17\n\n    new-instance v0, Locw;",
+        ".method static constructor <clinit>()V",
+    )
+    replace_once(
+        ocw_path,
+        "    sput-object v13, Locw;->n:Locw;\n\n"
+        "    filled-new-array/range {v0 .. v13}, [Locw;\n\n"
+        "    move-result-object v0\n\n"
+        "    sput-object v0, Locw;->o:[Locw;",
+        "    sput-object v13, Locw;->n:Locw;\n\n"
+        "    move-object/from16 v16, v0\n\n"
+        "    new-instance v14, Locw;\n\n"
+        "    const-string v15, \"TOMTE_LUT_INTENSITY\"\n\n"
+        "    const/16 v0, 0xe\n\n"
+        "    invoke-direct {v14, v15, v0}, Ljava/lang/Enum;-><init>(Ljava/lang/String;I)V\n\n"
+        "    sput-object v14, Locw;->p:Locw;\n\n"
+        "    move-object/from16 v0, v16\n\n"
+        "    filled-new-array/range {v0 .. v14}, [Locw;\n\n"
+        "    move-result-object v0\n\n"
+        "    const/16 v1, 0x12\n\n"
+        "    new-array v1, v1, [Locw;\n\n"
+        "    const/4 v2, 0x0\n\n"
+        "    const/16 v3, 0xf\n\n"
+        "    invoke-static {v0, v2, v1, v2, v3}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V\n\n"
+        "    new-instance v0, Locw;\n\n"
+        "    const-string v2, \"TOMTE_LUT_WARM_GLOW\"\n\n"
+        "    const/16 v3, 0xf\n\n"
+        "    invoke-direct {v0, v2, v3}, Ljava/lang/Enum;-><init>(Ljava/lang/String;I)V\n\n"
+        "    sput-object v0, Locw;->q:Locw;\n\n"
+        "    aput-object v0, v1, v3\n\n"
+        "    new-instance v0, Locw;\n\n"
+        "    const-string v2, \"TOMTE_LUT_SOFT_FADE\"\n\n"
+        "    const/16 v3, 0x10\n\n"
+        "    invoke-direct {v0, v2, v3}, Ljava/lang/Enum;-><init>(Ljava/lang/String;I)V\n\n"
+        "    sput-object v0, Locw;->r:Locw;\n\n"
+        "    aput-object v0, v1, v3\n\n"
+        "    new-instance v0, Locw;\n\n"
+        "    const-string v2, \"TOMTE_LUT_EDGE_SHADING\"\n\n"
+        "    const/16 v3, 0x11\n\n"
+        "    invoke-direct {v0, v2, v3}, Ljava/lang/Enum;-><init>(Ljava/lang/String;I)V\n\n"
+        "    sput-object v0, Locw;->s:Locw;\n\n"
+        "    aput-object v0, v1, v3\n\n"
+        "    sput-object v1, Locw;->o:[Locw;",
+        ".method static constructor <clinit>()V",
+    )
+
+    ocx_path = decoded / "smali/ocx.smali"
+    replace_once(
+        ocx_path,
+        ".field public static final enum A:Locx;\n\n.field private static final synthetic C:[Locx;",
+        ".field public static final enum A:Locx;\n\n"
+        ".field private static final synthetic C:[Locx;\n\n"
+        ".field public static final enum D:Locx;\n\n"
+        ".field public static final enum E:Locx;\n\n"
+        ".field public static final enum F:Locx;\n\n"
+        ".field public static final enum G:Locx;",
+    )
+    replace_once(
+        ocx_path,
+        "    .locals 29\n\n    new-instance v1, Locx;",
+        "    .locals 31\n\n    new-instance v1, Locx;",
+        ".method static constructor <clinit>()V",
+    )
+    replace_once(
+        ocx_path,
+        "    move-object/from16 v26, v28\n\n"
+        "    filled-new-array/range {v1 .. v27}, [Locx;\n\n"
+        "    move-result-object v0\n\n"
+        "    sput-object v0, Locx;->C:[Locx;",
+        "    move-object/from16 v26, v28\n\n"
+        "    move-object/from16 v29, v2\n\n"
+        "    move-object/from16 v30, v3\n\n"
+        "    new-instance v0, Locx;\n\n"
+        "    const-string v2, \"TOMTE_LUT_INTENSITY\"\n\n"
+        "    const/16 v3, 0x1b\n\n"
+        "    invoke-direct {v0, v2, v3, v3}, Locx;-><init>(Ljava/lang/String;II)V\n\n"
+        "    sput-object v0, Locx;->D:Locx;\n\n"
+        "    move-object/from16 v28, v0\n\n"
+        "    move-object/from16 v2, v29\n\n"
+        "    move-object/from16 v3, v30\n\n"
+        "    filled-new-array/range {v1 .. v28}, [Locx;\n\n"
+        "    move-result-object v0\n\n"
+        "    const/16 v1, 0x1f\n\n"
+        "    new-array v1, v1, [Locx;\n\n"
+        "    const/4 v2, 0x0\n\n"
+        "    const/16 v3, 0x1c\n\n"
+        "    invoke-static {v0, v2, v1, v2, v3}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V\n\n"
+        "    new-instance v0, Locx;\n\n"
+        "    const-string v2, \"TOMTE_LUT_WARM_GLOW\"\n\n"
+        "    const/16 v3, 0x1c\n\n"
+        "    invoke-direct {v0, v2, v3, v3}, Locx;-><init>(Ljava/lang/String;II)V\n\n"
+        "    sput-object v0, Locx;->E:Locx;\n\n"
+        "    aput-object v0, v1, v3\n\n"
+        "    new-instance v0, Locx;\n\n"
+        "    const-string v2, \"TOMTE_LUT_SOFT_FADE\"\n\n"
+        "    const/16 v3, 0x1d\n\n"
+        "    invoke-direct {v0, v2, v3, v3}, Locx;-><init>(Ljava/lang/String;II)V\n\n"
+        "    sput-object v0, Locx;->F:Locx;\n\n"
+        "    aput-object v0, v1, v3\n\n"
+        "    new-instance v0, Locx;\n\n"
+        "    const-string v2, \"TOMTE_LUT_EDGE_SHADING\"\n\n"
+        "    const/16 v3, 0x1e\n\n"
+        "    invoke-direct {v0, v2, v3, v3}, Locx;-><init>(Ljava/lang/String;II)V\n\n"
+        "    sput-object v0, Locx;->G:Locx;\n\n"
+        "    aput-object v0, v1, v3\n\n"
+        "    sput-object v1, Locx;->C:[Locx;",
+        ".method static constructor <clinit>()V",
+    )
+
+    qxw_path = decoded / "smali_classes2/qxw.smali"
+    polish_entries = ""
+    for arr_idx, kind, enum_x, enum_w, icon_hex, cont_hex in (
+        ("0x1", "0x0", "E", "q", "0x7f0802bc", "0x7f0a0672"),
+        ("0x2", "0x1", "F", "r", "0x7f0802ba", "0x7f0a0674"),
+        ("0x3", "0x2", "G", "s", "0x7f0802b6", "0x7f0a0676"),
+    ):
+        polish_entries += (
+            "\n\n    invoke-static {}, Locy;->a()Locv;\n\n"
+            "    move-result-object v0\n\n"
+            f"    sget-object v1, Locx;->{enum_x}:Locx;\n\n"
+            "    invoke-virtual {v0, v1}, Locv;->h(Locx;)V\n\n"
+            f"    sget-object v1, Locw;->{enum_w}:Locw;\n\n"
+            "    invoke-virtual {v0, v1}, Locv;->g(Locw;)V\n\n"
+            "    const/4 v1, 0x1\n\n"
+            "    invoke-virtual {v0, v1}, Locv;->b(Z)V\n\n"
+            f"    const v1, {icon_hex}\n\n"
+            "    invoke-virtual {v0, v1}, Locv;->i(I)V\n\n"
+            "    const v1, 0x7f130b20\n\n"
+            "    invoke-virtual {v0, v1}, Locv;->f(I)V\n\n"
+            f"    const v1, {cont_hex}\n\n"
+            "    invoke-virtual {v0, v1}, Locv;->c(I)V\n\n"
+            "    new-instance v2, Lcom/google/android/patch/cameralooks/TomteLutPolishControl;\n\n"
+            "    iget-object v3, v10, Lqzm;->j:Luun;\n\n"
+            "    iget-object v4, v10, Lqzm;->h:Lrtd;\n\n"
+            "    iget-object v5, v10, Lqzm;->i:Lrrw;\n\n"
+            "    iget-object v6, v10, Lqzm;->k:Lqzh;\n\n"
+            "    iget-object v7, v10, Lqzm;->l:Lqzd;\n\n"
+            f"    const/4 v8, {kind}\n\n"
+            "    invoke-direct/range {v2 .. v8}, Lcom/google/android/patch/cameralooks/TomteLutPolishControl;-><init>(Luun;Lrtd;Lrrw;Lqzh;Lqzd;I)V\n\n"
+            "    invoke-virtual {v0, v2}, Locv;->d(Locz;)V\n\n"
+            "    invoke-virtual {v0}, Locv;->a()Locy;\n\n"
+            "    move-result-object v0\n\n"
+            f"    const/4 v1, {arr_idx}\n\n"
+            "    aput-object v0, v11, v1"
+        )
+    replace_once(
+        qxw_path,
+        "    invoke-virtual {v0}, Locv;->a()Locy;\n\n"
+        "    move-result-object v21\n\n"
+        "    invoke-static/range {v12 .. v21}, Lyuu;->u(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Lyuu;",
+        "    invoke-virtual {v0}, Locv;->a()Locy;\n\n"
+        "    move-result-object v21\n\n"
+        "    invoke-static {}, Locy;->a()Locv;\n\n"
+        "    move-result-object v0\n\n"
+        "    sget-object v3, Locx;->D:Locx;\n\n"
+        "    invoke-virtual {v0, v3}, Locv;->h(Locx;)V\n\n"
+        "    sget-object v3, Locw;->p:Locw;\n\n"
+        "    invoke-virtual {v0, v3}, Locv;->g(Locw;)V\n\n"
+        "    const/4 v3, 0x1\n\n"
+        "    invoke-virtual {v0, v3}, Locv;->b(Z)V\n\n"
+        "    const v3, 0x7f08037f\n\n"
+        "    invoke-virtual {v0, v3}, Locv;->i(I)V\n\n"
+        "    const v1, 0x7f130b20\n\n"
+        "    invoke-virtual {v0, v1}, Locv;->f(I)V\n\n"
+        "    const v2, 0x7f0a0670\n\n"
+        "    invoke-virtual {v0, v2}, Locv;->c(I)V\n\n"
+        "    new-instance v3, Lcom/google/android/patch/cameralooks/TomteLutIntensityControl;\n\n"
+        "    iget-object v4, v10, Lqzm;->j:Luun;\n\n"
+        "    iget-object v5, v10, Lqzm;->h:Lrtd;\n\n"
+        "    iget-object v6, v10, Lqzm;->i:Lrrw;\n\n"
+        "    iget-object v7, v10, Lqzm;->k:Lqzh;\n\n"
+        "    iget-object v8, v10, Lqzm;->l:Lqzd;\n\n"
+        "    invoke-direct/range {v3 .. v8}, Lcom/google/android/patch/cameralooks/TomteLutIntensityControl;-><init>(Luun;Lrtd;Lrrw;Lqzh;Lqzd;)V\n\n"
+        "    invoke-virtual {v0, v3}, Locv;->d(Locz;)V\n\n"
+        "    invoke-virtual {v0}, Locv;->a()Locy;\n\n"
+        "    move-result-object v0\n\n"
+        "    const/16 v1, 0xe\n\n"
+        "    new-array v1, v1, [Ljava/lang/Object;\n\n"
+        "    const/4 v2, 0x0\n\n"
+        "    aput-object v0, v1, v2\n\n"
+        "    const/4 v2, 0x4\n\n"
+        "    aput-object v12, v1, v2\n\n"
+        "    const/4 v2, 0x5\n\n"
+        "    aput-object v13, v1, v2\n\n"
+        "    const/4 v2, 0x6\n\n"
+        "    aput-object v14, v1, v2\n\n"
+        "    const/4 v2, 0x7\n\n"
+        "    aput-object v15, v1, v2\n\n"
+        "    const/16 v2, 0x8\n\n"
+        "    aput-object v16, v1, v2\n\n"
+        "    const/16 v2, 0x9\n\n"
+        "    aput-object v17, v1, v2\n\n"
+        "    const/16 v2, 0xa\n\n"
+        "    aput-object v18, v1, v2\n\n"
+        "    const/16 v2, 0xb\n\n"
+        "    aput-object v19, v1, v2\n\n"
+        "    const/16 v2, 0xc\n\n"
+        "    aput-object v20, v1, v2\n\n"
+        "    const/16 v2, 0xd\n\n"
+        "    aput-object v21, v1, v2\n\n"
+        "    move-object v11, v1" + polish_entries + "\n\n"
+        "    invoke-static {v11}, Lyuu;->k([Ljava/lang/Object;)Lyuu;",
+    )
+
+    ocq_path = decoded / "smali/ocq.smali"
+    replace_once(
+        ocq_path,
+        "    sget-object v0, Locw;->m:Locw;\n\n"
+        "    if-eq p0, v0, :cond_0\n\n"
+        "    const/4 p0, 0x0",
+        "    sget-object v0, Locw;->m:Locw;\n\n"
+        "    if-eq p0, v0, :cond_0\n\n"
+        "    sget-object v0, Locw;->p:Locw;\n\n"
+        "    if-eq p0, v0, :cond_0\n\n"
+        "    sget-object v0, Locw;->q:Locw;\n\n"
+        "    if-eq p0, v0, :cond_0\n\n"
+        "    sget-object v0, Locw;->r:Locw;\n\n"
+        "    if-eq p0, v0, :cond_0\n\n"
+        "    sget-object v0, Locw;->s:Locw;\n\n"
+        "    if-eq p0, v0, :cond_0\n\n"
+        "    const/4 p0, 0x0",
+        ".method public static final I(Locw;)Z",
+    )
+    replace_once(
+        ocq_path,
+        "    const v3, 0x7f0d00a6\n\n    invoke-virtual {v1, v3, v2, v4}, Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;",
+        "    const v3, 0x7f0d00a6\n\n    invoke-virtual {v1, v3, v2, v4}, Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;\n\n"
+        "    const v3, 0x7f0d0280\n\n"
+        "    invoke-virtual {v1, v3, v2, v4}, Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;\n\n"
+        f"    invoke-static {{v1, v2}}, {HELPER}->inflatePolishSliderContainers(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)V",
+    )
+    replace_once(
+        ocq_path,
+        "    sget-object v3, Locw;->k:Locw;\n\n"
+        "    invoke-virtual {p0, v3, v2}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v2, Locw;->l:Locw;\n\n"
+        "    invoke-virtual {p0, v2, v1}, Locq;->s(Locw;Z)V",
+        "    move-object v4, v3\n\n"
+        "    check-cast v4, Lqym;\n\n"
+        f"    invoke-static {{v4}}, {HELPER}->isCustomLook(Lqym;)Z\n\n"
+        "    move-result v4\n\n"
+        "    sget-object v5, Locw;->p:Locw;\n\n"
+        "    invoke-virtual {p0, v5, v4}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v5, Locw;->q:Locw;\n\n"
+        "    invoke-virtual {p0, v5, v4}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v5, Locw;->r:Locw;\n\n"
+        "    invoke-virtual {p0, v5, v4}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v5, Locw;->s:Locw;\n\n"
+        "    invoke-virtual {p0, v5, v4}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v3, Locw;->k:Locw;\n\n"
+        "    invoke-virtual {p0, v3, v2}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v2, Locw;->l:Locw;\n\n"
+        "    invoke-virtual {p0, v2, v1}, Locq;->s(Locw;Z)V",
+    )
+    replace_once(
+        ocq_path,
+        "    sget-object v0, Locw;->n:Locw;\n\n"
+        "    invoke-virtual {p0, v0, v1}, Locq;->s(Locw;Z)V\n"
+        "    :try_end_2",
+        "    sget-object v0, Locw;->n:Locw;\n\n"
+        "    invoke-virtual {p0, v0, v1}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v0, Locw;->p:Locw;\n\n"
+        "    invoke-virtual {p0, v0, v1}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v0, Locw;->q:Locw;\n\n"
+        "    invoke-virtual {p0, v0, v1}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v0, Locw;->r:Locw;\n\n"
+        "    invoke-virtual {p0, v0, v1}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object v0, Locw;->s:Locw;\n\n"
+        "    invoke-virtual {p0, v0, v1}, Locq;->s(Locw;Z)V\n"
+        "    :try_end_2",
+    )
+
+    mse_path = decoded / "smali/mse.smali"
+    replace_once(
+        mse_path,
+        "    :pswitch_1\n"
+        "    check-cast p1, Lqym;\n\n"
+        "    sget-object v0, Lqxz;->a:Lqxz;",
+        "    :pswitch_1\n"
+        "    check-cast p1, Lqym;\n\n"
+        f"    invoke-static {{p1}}, {HELPER}->isCustomLook(Lqym;)Z\n\n"
+        "    move-result v3\n\n"
+        "    sget-object v0, Lqxz;->a:Lqxz;",
+    )
+    replace_once(
+        mse_path,
+        "    sget-object p1, Locw;->k:Locw;\n\n    invoke-virtual {p0, p1, v2}, Locq;->s(Locw;Z)V",
+        "    sget-object p1, Locw;->k:Locw;\n\n    invoke-virtual {p0, p1, v2}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object p1, Locw;->p:Locw;\n\n    invoke-virtual {p0, p1, v3}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object p1, Locw;->q:Locw;\n\n    invoke-virtual {p0, p1, v3}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object p1, Locw;->r:Locw;\n\n    invoke-virtual {p0, p1, v3}, Locq;->s(Locw;Z)V\n\n"
+        "    sget-object p1, Locw;->s:Locw;\n\n    invoke-virtual {p0, p1, v3}, Locq;->s(Locw;Z)V",
+    )
+
 
 def patch_capture(decoded):
     request = decoded / "smali/uhf.smali"
@@ -693,7 +1330,7 @@ def patch_capture(decoded):
     replace_once(request, "    .locals 0", "    .locals 1", request_constructor)
     entry = "    iput-object p1, p0, Luhf;->b:Ljava/lang/Object;"
     replace_once(request, entry, (
-        f"    invoke-static {{p1}}, {HELPER}->captureLookForPhoto(Lpfv;)[F\n"
+        f"    invoke-static {{p1, p2}}, {HELPER}->captureLookForRequest(Lpfv;Lreq;)[F\n"
         "    move-result-object v0\n"
         "    iput-object v0, p0, Luhf;->patchCaptureLook:[F\n\n" + entry
     ), request_constructor)
@@ -702,6 +1339,12 @@ def patch_capture(decoded):
     replace_once(request, raw, (
         f"    invoke-static {{v4}}, {HELPER}->filterCompressDng(Z)Z\n"
         "    move-result v4\n\n" + raw
+    ))
+    p3_hook = f"    invoke-virtual {{v1, v2}}, {GCAM}ShotParams;->i(Laaem;)V"
+    replace_once(request, p3_hook, (
+        p3_hook + "\n\n"
+        "    iget-object v3, p0, Luhf;->patchCaptureLook:[F\n\n"
+        f"    invoke-static {{v3, v2}}, {HELPER}->setCaptureColorSpace([FLaaem;)V"
     ))
 
     metadata = decoded / "smali_classes3/com/google/googlex/gcam/ShotMetadata.smali"
@@ -720,6 +1363,10 @@ def patch_capture(decoded):
     ), f".method public final a(IJ{METADATA}Laaeo;)V")
 
     encoder = decoded / "smali/mxu.smali"
+    replace_once(encoder, "    sget-object v0, Laaeb;->b:Laaeb;", (
+        f"    invoke-static/range {{p3 .. p4}}, {HELPER}->attachCaptureLook({METADATA}Luhf;)V\n\n"
+        "    sget-object v0, Laaeb;->b:Laaeb;"
+    ), f".method public final c({GCAM}InterleavedImageU8;{GCAM}YuvImage;{METADATA}Luhf;)")
     for anchor, scratch, finish, view in (
         ("    invoke-static/range {v8 .. v16}, " + GCAM + "imageio/JpgHelper;->encodeRgbToJpegAsByteArrayImpl(JJIFFFI)[B",
          "v1", "Rgb", GCAM + "InterleavedReadViewU8;"),
@@ -744,6 +1391,11 @@ def patch_capture(decoded):
     write_view = GCAM + "InterleavedWriteViewU8;"
     locked = GCAM + "LockedHardwareBuffer;"
     options = GCAM + "JpgEncodeOptions;"
+    anchor = f"    iget-object v0, v0, Lmzw;->j:{METADATA}"
+    replace_once(async_encoder, anchor, (
+        "    iget-object v13, v0, Lmzw;->h:Lreq;\n\n" + anchor + "\n\n"
+        f"    invoke-static {{v0, v13}}, {HELPER}->restoreCaptureLook({METADATA}Lreq;)V"
+    ), ".method public final run()V")
     anchor = f"    invoke-static {{v2, v12, v8}}, {GCAM}imageio/JpgHelper;->a({rgb}{options}Laaeb;)Lymt;"
     replace_once(async_encoder, anchor, (
         "    move-object/16 v17, v2\n"
@@ -810,10 +1462,13 @@ def patch_capture(decoded):
     replace_once(parameters, anchor, anchor + (
         f"\n\n    invoke-static {{v6, v8}}, {HELPER}->shortenFrontPhotoBurst({GCAM}BuildPayloadBurstSpecOptions;Lmtm;)V"
     ))
-    anchor = "    invoke-interface {v12}, Lvbr;->g()V\n\n    return-object v8"
-    replace_once(parameters, anchor, anchor.replace(
-        "    return-object v8", f"    invoke-static {{v8}}, {HELPER}->applyPhotoNoiseReduction({GCAM}ShotParams;)V\n\n    return-object v8",
-    ), ".method final K(FILppg;")
+    anchor = "    move-result-object v8\n\n    move v9, v7"
+    replace_once(parameters, anchor, (
+        "    move-result-object v8\n\n"
+        "    move-object/from16 v9, p3\n\n"
+        f"    invoke-static {{v8, v9}}, {HELPER}->applyPhotoNoiseReduction({GCAM}ShotParams;Luhf;)V\n\n"
+        "    move v9, v7"
+    ), ".method private final U(Lvkq;Lrfe;Luhf;")
     shot_type = f"    invoke-static {{v6, v7, v8, v15}}, {GCAM}GcamModuleJNI;->ShotParams_tomte_type_set(J{GCAM}ShotParams;I)V"
     replace_once(parameters, shot_type, (
         f"    invoke-static {{v15}}, {HELPER}->getShotParamsTomteType(I)I\n"
@@ -1071,6 +1726,7 @@ def patch_camera_metadata(decoded):
 
 
 def patch_video(decoded):
+    patch_video_options(decoded)
     mode = decoded / "smali/ssa.smali"
     anchor = "    iput-object p1, p0, Lssa;->f:Ltfc;"
     replace_once(mode, anchor, anchor + (
@@ -1125,6 +1781,193 @@ def patch_video(decoded):
         "    move-result-object v5\n\n"
         "    invoke-virtual {v5}, Ljava/lang/Object;->getClass()Ljava/lang/Class;"
     ))
+
+
+def patch_video_options(decoded):
+    # Use the stock codec selector and keep its hardware-encoder check.
+    # The HDR profile uses HEVC while the saved SDR codec remains selected.
+    encoder = decoded / "smali/ufz.smali"
+    replace_once(encoder, "    invoke-virtual {p3}, Luws;->g()Z", (
+        "    if-eqz p7, :choose_video_profile\n\n"
+        "    const/16 v0, 0x8\n\n"  # AV1
+        "    if-ne p2, v0, :choose_video_profile\n\n"
+        "    const/4 p2, 0x5\n\n"  # HEVC
+        "    :choose_video_profile\n"
+        "    invoke-virtual {p3}, Luws;->g()Z"
+    ), ".method public static eR(Luwu;Lvkq;ILuws;Lymt;Lymt;ZZ)Lymt;")
+
+    # On devices with a user-facing HDR setting, honour Off even if the
+    # device configuration also advertises always-on HDR.
+    video_preferences = decoded / "smali/joe.smali"
+    replace_once(video_preferences, """    sget-object v1, Lkqy;->a:Lkqi;
+
+    invoke-virtual {v0, v1}, Lksv;->n(Lkqi;)Z
+
+    move-result v1
+
+    const/4 v2, 0x1
+
+    if-nez v1, :cond_1
+
+    sget-object v1, Lkqy;->b:Lkqi;
+
+    invoke-virtual {v0, v1}, Lksv;->n(Lkqi;)Z
+
+    move-result v0
+
+    const/4 v1, 0x0
+
+    if-eqz v0, :cond_0""", """    sget-object v1, Lkqy;->b:Lkqi;
+
+    invoke-virtual {v0, v1}, Lksv;->n(Lkqi;)Z
+
+    move-result v1
+
+    if-nez v1, :read_hdr_preference
+
+    sget-object v1, Lkqy;->a:Lkqi;
+    invoke-virtual {v0, v1}, Lksv;->n(Lkqi;)Z
+    move-result v0
+    return v0
+
+    :read_hdr_preference
+    const/4 v2, 0x1
+    const/4 v1, 0x0""", ".method public final e()Z")
+
+    # Register the same native option with the quick menu and the video
+    # session. The latter already handles AMETHYST changes live.
+    copyfile(Path(__file__).with_name("video_hdr_113.smali"),
+             decoded / "smali_classes3" / HELPER_PACKAGE / "TomteVideoHdrOption.smali")
+    boost_option = decoded / "smali/jtt.smali"
+    with boost_option.open("a", encoding="utf-8") as stream:
+        stream.write("""
+.method public final cameraPreferences()Lrgt;
+    .locals 0
+
+    iget-object p0, p0, Ljtt;->j:Lrgt;
+    return-object p0
+.end method
+""")
+
+    menu_factory = decoded / "smali/pzh.smali"
+    anchor = "    check-cast v11, Lksv;"
+    replace_once(menu_factory, anchor, anchor + (
+        f"\n\n    invoke-static {{v9, v11}}, {HDR_OPTION}->withOption(Ljava/util/Set;Lksv;)Ljava/util/Set;\n"
+        "    move-result-object v9"
+    ))
+    session = decoded / "smali_classes2/oxy.smali"
+    anchor = "    invoke-static/range {p20 .. p20}, Lj$/util/Collection$-EL;->stream(Ljava/util/Collection;)Lj$/util/stream/Stream;"
+    replace_once(session, anchor, (
+        "    move-object/from16 p1, p20\n"
+        f"    invoke-static {{p1, v0}}, {HDR_OPTION}->withOption(Ljava/util/Set;Lksv;)Ljava/util/Set;\n"
+        "    move-result-object p1\n\n"
+        "    invoke-static {p1}, Lj$/util/Collection$-EL;->stream(Ljava/util/Collection;)Lj$/util/stream/Stream;"
+    ))
+
+    # Remember explicit Video Boost choices separately from the active video
+    # state, which stock temporarily clears for incompatible capture modes.
+    preferences = decoded / "smali/rgo.smali"
+    replace_once(preferences, ".super Ljava/lang/Object;", (
+        ".super Ljava/lang/Object;\n\n"
+        ".field public static final tomteVideoBoost:Lrhc;"
+    ))
+    boost_pref = """    const-string v8, "pref_video_boost"
+
+    invoke-direct {v0, v8, v3}, Lrhc;-><init>(Ljava/lang/String;Ljava/lang/Boolean;)V"""
+    replace_once(preferences, boost_pref, boost_pref + "\n\n    sput-object v0, Lrgo;->tomteVideoBoost:Lrhc;")
+
+    choice = decoded / "smali/jty.smali"
+    signature = ".method public final r(Lpse;Lpsm;Z)Z"
+    replace_once(choice, "    .locals 0", "    .locals 2", signature)
+    replace_once(choice, "    sget-object p2, Ltfc;->c:Ltfc;\n\n    invoke-virtual {p1, p2}, Ljwa;->m(Ltfc;)Z",
+                 "    sget-object v0, Ltfc;->c:Ltfc;\n\n    invoke-virtual {p1, v0}, Ljwa;->m(Ltfc;)Z", signature)
+    replace_once(choice, "    iget-object p0, p0, Ljty;->c:Lacse;\n\n    invoke-interface {p0}",
+                 "    iget-object v0, p0, Ljty;->c:Lacse;\n\n    invoke-interface {v0}", signature)
+    replace_once(choice, (
+        "    move-result-object p0\n\n    check-cast p0, Lrvl;"
+        "\n\n    const p1, 0x7f130aaf\n\n    invoke-virtual {p0, p3, p1}, Lrvl;->b(ZI)Z"
+        "\n\n    move-result p0\n\n    if-nez p0, :cond_0\n\n    const/4 p0, 0x0\n\n    goto :goto_0"
+    ), """    move-result-object v0
+
+    check-cast v0, Lrvl;
+
+    const p1, 0x7f130aaf
+
+    invoke-virtual {v0, p3, p1}, Lrvl;->b(ZI)Z
+
+    move-result v0
+
+    if-nez v0, :cond_0
+
+    invoke-virtual {p0}, Ljtt;->cameraPreferences()Lrgt;
+    move-result-object v0
+
+    sget-object v1, Lrgo;->tomteVideoBoost:Lrhc;
+    sget-object p1, Lpsm;->az:Lpsm;  # Video Boost on
+    invoke-virtual {p1, p2}, Lpsm;->equals(Ljava/lang/Object;)Z
+    move-result p1
+    invoke-static {p1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+    move-result-object p1
+    invoke-virtual {v0, v1, p1}, Lrgt;->e(Lrgl;Ljava/lang/Object;)V
+
+    const/4 p0, 0x0
+    goto :goto_0""", signature)
+    replace_once(session, "    :try_start_0\n    iget-object v1, p0, Loxy;->C:Ladsx;", """    :try_start_0
+    invoke-direct {p0}, Loxy;->restoreVideoBoost()V
+
+    iget-object v1, p0, Loxy;->C:Ladsx;""", ".method public final hw()V")
+    boost_shortcut = ".method public final l()V"
+    replace_once(session, "    .locals 1", "    .locals 3", boost_shortcut)
+    replace_once(session, """    iget-object p0, p0, Loxy;->H:Luwc;
+
+    invoke-interface {p0}, Luwc;->d()Ljava/lang/Object;""", """    iget-object v1, p0, Loxy;->H:Luwc;
+
+    invoke-interface {v1}, Luwc;->d()Ljava/lang/Object;""", boost_shortcut)
+    replace_once(session, "    invoke-interface {p0, v0}, Luwc;->a(Ljava/lang/Object;)V", """    iget-object p0, p0, Loxy;->O:Lrgt;
+    sget-object v2, Lrgo;->tomteVideoBoost:Lrhc;
+    invoke-virtual {p0, v2, v0}, Lrgt;->e(Lrgl;Ljava/lang/Object;)V
+    invoke-interface {v1, v0}, Luwc;->a(Ljava/lang/Object;)V""", boost_shortcut)
+    with session.open("a", encoding="utf-8") as stream:
+        stream.write("""
+.method private final restoreVideoBoost()V
+    .locals 2
+
+    iget-boolean v0, p0, Loxy;->A:Z
+    if-eqz v0, :done
+
+    iget-object v0, p0, Loxy;->O:Lrgt;
+    sget-object v1, Lrgo;->tomteVideoBoost:Lrhc;
+    invoke-virtual {v0, v1}, Lrgt;->b(Lrgl;)Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/Boolean;
+    invoke-virtual {v1}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v1
+    if-eqz v1, :done
+
+    sget-object v1, Lrgo;->aA:Lrhc;  # Storage Saver
+    invoke-virtual {v0, v1}, Lrgt;->b(Lrgl;)Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/Boolean;
+    invoke-virtual {v1}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v1
+    if-nez v1, :done
+
+    sget-object v1, Lrgo;->bb:Lrhc;  # Locked Folder
+    invoke-virtual {v0, v1}, Lrgt;->b(Lrgl;)Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/Boolean;
+    invoke-virtual {v1}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v1
+    if-nez v1, :done
+
+    iget-object v0, p0, Loxy;->H:Luwc;
+    sget-object v1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+    invoke-interface {v0, v1}, Luwc;->a(Ljava/lang/Object;)V
+
+    :done
+    return-void
+.end method
+""")
 
 
 def patch_zoom_and_focal_cycling(decoded):

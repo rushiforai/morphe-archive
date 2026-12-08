@@ -552,6 +552,102 @@ public final class MessageLog {
         }
     }
 
+    /** A picture or clip taken off its messages by {@link #dropMedia}, held for Undo. */
+    static final class DroppedMedia {
+        final String name, kind;
+        /** The thread, id and time of each message that pointed at it. */
+        final List<String[]> owners;
+        /** The file's contents, opened before it went; null when it couldn't be opened, so Undo has nothing to bring back. */
+        final byte[] bytes;
+
+        DroppedMedia(String name, String kind, List<String[]> owners, byte[] bytes) {
+            this.name = name;
+            this.kind = kind;
+            this.owners = owners;
+            this.bytes = bytes;
+        }
+    }
+
+    /**
+     * #289: takes the picture or clip kept under [name] off the messages pointing at it and deletes its file. Their words
+     * stay. Returns what Undo needs, or null when no message pointed at it or the log couldn't be written.
+     */
+    static DroppedMedia dropMedia(Context context, String name) {
+        if (context == null || name == null || name.isEmpty()) return null;
+        synchronized (LOCK) {
+            try {
+                byte[] bytes = null;
+                try {
+                    bytes = MessageLogMedia.open(context, name);
+                } catch (Exception unreadable) {
+                    // Gone or unreadable: the messages still let go of it, and Undo can't bring it back.
+                }
+                List<String[]> owners = new ArrayList<>();
+                String[] kind = {""};
+                synchronized (PENDING) {
+                    List<Entry> queued = new ArrayList<>(PENDING);
+                    if (dropIn(queued, name, owners, kind)) {
+                        PENDING.clear();
+                        PENDING.addAll(queued);
+                    }
+                }
+                List<Entry> entries = load(context);
+                if (dropIn(entries, name, owners, kind)) save(context, entries);
+                if (owners.isEmpty()) return null;
+                File file = MessageLogMedia.file(context, name);
+                if (file != null && file.exists() && !file.delete()) throw new java.io.IOException("can't delete kept media");
+                return new DroppedMedia(name, kind[0], owners, bytes);
+            } catch (Throwable failure) {
+                Settings.hookFailedPrivately(KEY, "Can't delete a message's media from the log", failure);
+                return null;
+            }
+        }
+    }
+
+    private static boolean dropIn(List<Entry> entries, String name, List<String[]> owners, String[] kind) {
+        boolean changed = false;
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            if (!name.equals(entry.media)) continue;
+            kind[0] = entry.mediaType;
+            owners.add(new String[] {entry.thread, entry.id, String.valueOf(entry.time)});
+            entries.set(i, entry.withMedia("", ""));
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** Undo for {@link #dropMedia}: seals the file again and points its messages back at it. Returns whether any took it. */
+    static boolean restoreMedia(Context context, DroppedMedia dropped) {
+        if (context == null || dropped == null || dropped.bytes == null) return false;
+        synchronized (LOCK) {
+            try {
+                MessageLogMedia.restore(context, java.util.Collections.singletonMap(dropped.name, dropped.bytes));
+                List<Entry> entries = load(context);
+                boolean any = false;
+                for (int i = 0; i < entries.size(); i++) {
+                    Entry entry = entries.get(i);
+                    if (!entry.media.isEmpty()) continue;
+                    for (String[] owner : dropped.owners) {
+                        if (!owner[0].equals(entry.thread) || !owner[1].equals(entry.id) || !owner[2].equals(String.valueOf(entry.time))) continue;
+                        entries.set(i, entry.withMedia(dropped.name, dropped.kind));
+                        any = true;
+                        break;
+                    }
+                }
+                if (any) save(context, entries);
+                else {
+                    File file = MessageLogMedia.file(context, dropped.name);
+                    if (file != null) file.delete();
+                }
+                return any;
+            } catch (Throwable failure) {
+                Settings.hookFailedPrivately(KEY, "Can't put a message's media back in the log", failure);
+                return false;
+            }
+        }
+    }
+
     /**
      * Points the newest entry for [id] in [thread] at the file, if it's an attachment with nothing kept for it yet. One
      * that already has a picture from its notification keeps it, and the file just sealed goes with the next write. A

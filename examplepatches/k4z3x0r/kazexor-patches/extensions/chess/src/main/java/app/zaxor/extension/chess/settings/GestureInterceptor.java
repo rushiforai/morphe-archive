@@ -20,6 +20,7 @@ import java.lang.reflect.Proxy;
 import app.zaxor.extension.chess.Features;
 import app.zaxor.extension.chess.Utils;
 import app.zaxor.extension.chess.stockfish.Analysis;
+import app.zaxor.extension.chess.x0r.BiometricAppLock;
 
 /**
  * Opens Chess X0R settings when the user long-presses the top bar / Chess.com logo area.
@@ -50,6 +51,7 @@ public final class GestureInterceptor {
             GestureDetector detector = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener() {
                 @Override
                 public void onLongPress(MotionEvent e) {
+                    if (BiometricAppLock.isLocked()) return;
                     if (!Features.quickMenuPatched() || !Features.isEnabled(Features.QUICK_MENU)) return;
                     if (isInTopBar(activity, e)) {
                         View decor = window.getDecorView();
@@ -62,6 +64,7 @@ public final class GestureInterceptor {
 
                 @Override
                 public boolean onDoubleTap(MotionEvent e) {
+                    if (BiometricAppLock.isLocked()) return false;
                     if (!Features.quickMenuPatched() || !Features.isEnabled(Features.QUICK_MENU)) return false;
                     if (isInTopBar(activity, e)) {
                         Analysis.toggleEverything(activity);
@@ -100,7 +103,7 @@ public final class GestureInterceptor {
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             if ("dispatchTouchEvent".equals(method.getName()) && args != null && args.length > 0
-                    && args[0] instanceof MotionEvent event) {
+                    && args[0] instanceof MotionEvent event && !BiometricAppLock.isLocked()) {
                 detector.onTouchEvent(event);
             }
             try {

@@ -196,8 +196,45 @@ public final class RamblerAtMentionStore {
         }
     }
 
+    private static final Comparator<Entry> READ_ENTRIES_ORDER = new Comparator<Entry>() {
+        @Override
+        public int compare(Entry a, Entry b) {
+            if (a.pinned != b.pinned) {
+                return a.pinned ? -1 : 1;
+            }
+            int recencyCmp = Long.compare(b.lastUsedMs, a.lastUsedMs);
+            if (recencyCmp != 0) {
+                return recencyCmp;
+            }
+            int countCmp = Integer.compare(b.count, a.count);
+            if (countCmp != 0) {
+                return countCmp;
+            }
+            return a.token.compareToIgnoreCase(b.token);
+        }
+    };
+
+    private static final Comparator<Entry> EMAIL_MATCH_ORDER = new Comparator<Entry>() {
+        @Override
+        public int compare(Entry a, Entry b) {
+            if (a.pinned != b.pinned) {
+                return a.pinned ? -1 : 1;
+            }
+            int countCmp = Integer.compare(b.count, a.count);
+            if (countCmp != 0) {
+                return countCmp;
+            }
+            int recencyCmp = Long.compare(b.lastUsedMs, a.lastUsedMs);
+            if (recencyCmp != 0) {
+                return recencyCmp;
+            }
+            return a.token.compareToIgnoreCase(b.token);
+        }
+    };
+
     private static final Object LOCK = new Object();
     private static Map<String, Entry> cachedEntries;
+    private static volatile List<Entry> cachedSortedSnapshot;
     private static boolean cacheLoaded;
     private static SharedPreferences cachedPrefs;
     private static boolean cacheLoadedFromFallbackDe;
@@ -941,23 +978,7 @@ public final class RamblerAtMentionStore {
                 }
                 matchingEmails.add(entry);
             }
-            Collections.sort(matchingEmails, new Comparator<Entry>() {
-                @Override
-                public int compare(Entry a, Entry b) {
-                    if (a.pinned != b.pinned) {
-                        return a.pinned ? -1 : 1;
-                    }
-                    int countCmp = Integer.compare(b.count, a.count);
-                    if (countCmp != 0) {
-                        return countCmp;
-                    }
-                    int recencyCmp = Long.compare(b.lastUsedMs, a.lastUsedMs);
-                    if (recencyCmp != 0) {
-                        return recencyCmp;
-                    }
-                    return a.token.compareToIgnoreCase(b.token);
-                }
-            });
+            Collections.sort(matchingEmails, EMAIL_MATCH_ORDER);
             for (Entry entry : matchingEmails) {
                 if (results.size() >= maxResults) {
                     return results;
@@ -1085,25 +1106,18 @@ public final class RamblerAtMentionStore {
     public static List<Entry> readEntries(Context context) {
         synchronized (LOCK) {
             ensureLoadedLocked(context);
-            List<Entry> list = new ArrayList<Entry>(cachedEntries.values());
-            Collections.sort(list, new Comparator<Entry>() {
-                @Override
-                public int compare(Entry a, Entry b) {
-                    if (a.pinned != b.pinned) {
-                        return a.pinned ? -1 : 1;
-                    }
-                    int recencyCmp = Long.compare(b.lastUsedMs, a.lastUsedMs);
-                    if (recencyCmp != 0) {
-                        return recencyCmp;
-                    }
-                    int countCmp = Integer.compare(b.count, a.count);
-                    if (countCmp != 0) {
-                        return countCmp;
-                    }
-                    return a.token.compareToIgnoreCase(b.token);
+            List<Entry> snapshot = cachedSortedSnapshot;
+            if (snapshot == null) {
+                if (cachedEntries.isEmpty()) {
+                    snapshot = Collections.emptyList();
+                } else {
+                    List<Entry> list = new ArrayList<Entry>(cachedEntries.values());
+                    Collections.sort(list, READ_ENTRIES_ORDER);
+                    snapshot = Collections.unmodifiableList(list);
                 }
-            });
-            return list;
+                cachedSortedSnapshot = snapshot;
+            }
+            return snapshot;
         }
     }
 
@@ -1161,6 +1175,7 @@ public final class RamblerAtMentionStore {
                     key,
                     new Entry(token, nextCount, nowMs, nextPinned, nextExpansion, nextKind));
             trimLocked();
+            cachedSortedSnapshot = null;
             persistLocked(context, false);
             return true;
         }
@@ -1192,6 +1207,7 @@ public final class RamblerAtMentionStore {
                             pinned,
                             existing.expansion,
                             existing.kind));
+            cachedSortedSnapshot = null;
             return persistLocked(context, true);
         }
     }
@@ -1234,6 +1250,7 @@ public final class RamblerAtMentionStore {
                             cleanExpansion,
                             EntryKind.SLASH_COMMAND));
             trimLocked();
+            cachedSortedSnapshot = null;
             return persistLocked(context, true);
         }
     }
@@ -1248,6 +1265,7 @@ public final class RamblerAtMentionStore {
             if (cachedEntries.remove(key) == null) {
                 return false;
             }
+            cachedSortedSnapshot = null;
             persistLocked(context, false);
             return true;
         }
@@ -1259,6 +1277,7 @@ public final class RamblerAtMentionStore {
         }
         synchronized (LOCK) {
             cachedEntries = new LinkedHashMap<String, Entry>();
+            cachedSortedSnapshot = Collections.emptyList();
             cacheLoaded = true;
             cachedPrefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
             cacheLoadedFromFallbackDe = false;
@@ -1291,6 +1310,7 @@ public final class RamblerAtMentionStore {
                 }
             }
             trimLocked();
+            cachedSortedSnapshot = null;
             return persistLocked(context, true);
         }
     }
@@ -1298,6 +1318,7 @@ public final class RamblerAtMentionStore {
     static void resetCacheForTesting() {
         synchronized (LOCK) {
             cachedEntries = null;
+            cachedSortedSnapshot = null;
             cacheLoaded = false;
             cachedPrefs = null;
             cacheLoadedFromFallbackDe = false;
@@ -1418,6 +1439,7 @@ public final class RamblerAtMentionStore {
             return;
         }
         cachedEntries = new LinkedHashMap<String, Entry>();
+        cachedSortedSnapshot = null;
         cacheLoaded = true;
         cachedPrefs = prefs;
         cacheLoadedFromFallbackDe = !ceAvailable;

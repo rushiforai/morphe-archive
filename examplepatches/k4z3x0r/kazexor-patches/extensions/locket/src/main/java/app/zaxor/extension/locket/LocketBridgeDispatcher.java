@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -62,6 +63,7 @@ public final class LocketBridgeDispatcher {
 
     private static final double SMOOTH_ZOOM_STEP = 0.5d;
     private static final long AVATAR_HOLD_MS = 520L;
+    private static final long COPY_HOLD_MS = 520L;
     private static final float AVATAR_MOVE_SLOP_DP = 14f;
 
     private static final Object TIMER_LOCK = new Object();
@@ -79,6 +81,7 @@ public final class LocketBridgeDispatcher {
     private static long touchUpUptimeMs;
     private static float touchDensity = 1f;
     private static Runnable pendingAvatarLongPress;
+    private static Runnable pendingCopyLongPress;
     private static final Object GROUP_UNREAD_LOCK = new Object();
 
     private LocketBridgeDispatcher() {
@@ -94,6 +97,7 @@ public final class LocketBridgeDispatcher {
             LocketJsChannel.attachModule(volumeModule);
             if ("VolumeKeyEvent".equals(eventName)) {
                 LocketNetworkMonitor.pushCurrentStateToJs();
+                LocketNowPlayingSync.pushEffectiveMusicToJs();
             }
         }
         dispatch(eventName);
@@ -126,18 +130,34 @@ public final class LocketBridgeDispatcher {
         if (raw == null || !raw.startsWith(BRIDGE_PREFIX)) {
             return false;
         }
+        // Security boundary: Chat/App Lock navigation signals remain strictly immune to Master Pause.
+        if (raw.startsWith(TAG_LOCK)) {
+            String target = raw.substring(TAG_LOCK.length()).trim();
+            if ("chat".equals(target)) {
+                LocketAppLock.onChatTabEntered();
+            } else if ("1".equals(target)) {
+                LocketAppLock.onChatThreadEntered();
+            } else if ("0".equals(target)) {
+                LocketAppLock.onChatThreadLeft();
+            } else if ("Home".equals(target)) {
+                LocketAppLock.onHomeTabEntered();
+            }
+            return true;
+        }
         if (LocketPatchesSettings.isPaused()) {
             return true;
         }
         if (raw.startsWith(TAG_COPY)) {
+            String text = raw.substring(TAG_COPY.length());
+            if (text.isEmpty()) {
+                postMain(LocketBridgeDispatcher::cancelPendingCopyLongPress);
+                return true;
+            }
             if (!LocketPatchesSettings.isApplied(LocketPatchFeature.COPY_TEXT)
                     || !LocketPatchesSettings.isActive(LocketPatchFeature.COPY_TEXT)) {
                 return true;
             }
-            String text = raw.substring(TAG_COPY.length());
-            if (!text.isEmpty()) {
-                handleCopyText(text);
-            }
+            handleCopyTouchStart(text);
             return true;
         }
         if (raw.startsWith(TAG_AVATAR)) {
@@ -175,19 +195,6 @@ public final class LocketBridgeDispatcher {
             String payload = raw.substring(TAG_UNSEND.length());
             if (!payload.isEmpty()) {
                 LocketUnsentStore.handleBridgePayload(payload);
-            }
-            return true;
-        }
-        if (raw.startsWith(TAG_LOCK)) {
-            String target = raw.substring(TAG_LOCK.length()).trim();
-            if ("chat".equals(target)) {
-                LocketAppLock.onChatTabEntered();
-            } else if ("1".equals(target)) {
-                LocketAppLock.onChatThreadEntered();
-            } else if ("0".equals(target)) {
-                LocketAppLock.onChatThreadLeft();
-            } else if ("Home".equals(target)) {
-                LocketAppLock.onHomeTabEntered();
             }
             return true;
         }
@@ -230,6 +237,24 @@ public final class LocketBridgeDispatcher {
             return true;
         }
         return true;
+    }
+
+    private static boolean isAnyMomentsConsumerActive() {
+        LocketPatchFeature[] consumers = {
+                LocketPatchFeature.BULK_SAVE_MOMENTS,
+                LocketPatchFeature.AUTO_SAVE_VIP_MOMENTS,
+                LocketPatchFeature.MEMORIES_CALENDAR_FAVORITES,
+                LocketPatchFeature.LOCKET_WRAPPED_STATS,
+                LocketPatchFeature.GHOST_FRIENDS_RADAR,
+                LocketPatchFeature.VIP_WIDGET_STUDIO,
+                LocketPatchFeature.MOMENT_SEARCH_VAULT
+        };
+        for (LocketPatchFeature f : consumers) {
+            if (LocketPatchesSettings.isApplied(f) && LocketPatchesSettings.isActive(f)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -416,24 +441,78 @@ public final class LocketBridgeDispatcher {
         h.post(action);
     }
 
-    private static void handleCopyText(final String text) {
+    private static void cancelPendingCopyLongPress() {
+        Runnable r = pendingCopyLongPress;
+        if (r != null) {
+            pendingCopyLongPress = null;
+            Handler h = mainHandler;
+            if (h != null) {
+                h.removeCallbacks(r);
+            }
+        }
+    }
+
+    private static void handleCopyTouchStart(final String text) {
         postMain(() -> {
-            Activity act = LocketPatchesEntry.getCurrentActivity();
-            Context ctx = act != null ? act : resolveAppContext();
-            if (ctx == null) {
+            cancelPendingCopyLongPress();
+            final boolean startedInMainWindow = touchActive;
+            long now = SystemClock.uptimeMillis();
+            if (!startedInMainWindow && touchUpUptimeMs > 0L
+                    && (now - touchUpUptimeMs) < MAIN_WINDOW_TOUCH_UP_GRACE_MS) {
+                // Ignore delayed JS onTouchStart arriving after a quick tap already lifted in MainActivity.
                 return;
             }
-            try {
-                ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Locket Caption", text));
-                    Toast.makeText(ctx, LocketI18n.tr("Đã sao chép chú thích", "Copied caption"), Toast.LENGTH_SHORT).show();
-                    LocketPatchesLogger.debug("Bridge", "Copied caption (" + text.length() + " chars)");
+            final long delay;
+            if (startedInMainWindow) {
+                long elapsed = Math.max(0L, now - touchDownUptimeMs);
+                delay = Math.max(50L, COPY_HOLD_MS - elapsed);
+            } else {
+                delay = COPY_HOLD_MS;
+            }
+            final Runnable trigger = () -> {
+                pendingCopyLongPress = null;
+                if (startedInMainWindow && !touchActive) {
+                    return;
                 }
-            } catch (RuntimeException ex) {
-                LocketPatchesLogger.warn("Bridge", "Clipboard copy failed: " + ex.getMessage());
+                if (LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
+                    return;
+                }
+                if (!LocketPatchesSettings.isApplied(LocketPatchFeature.COPY_TEXT)
+                        || !LocketPatchesSettings.isActive(LocketPatchFeature.COPY_TEXT)) {
+                    return;
+                }
+                if (startedInMainWindow) {
+                    touchActive = false;
+                }
+                copyCaptionOnMain(text);
+            };
+            pendingCopyLongPress = trigger;
+            Handler h = mainHandler;
+            if (h != null) {
+                h.postDelayed(trigger, delay);
             }
         });
+    }
+
+    private static void copyCaptionOnMain(final String text) {
+        Activity act = LocketPatchesEntry.getCurrentActivity();
+        Context rawCtx = act != null ? act : resolveAppContext();
+        if (rawCtx == null) {
+            return;
+        }
+        Context appCtx = rawCtx.getApplicationContext() != null ? rawCtx.getApplicationContext() : rawCtx;
+        try {
+            ClipboardManager cm = (ClipboardManager) appCtx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("Locket Caption", text));
+                if (Build.VERSION.SDK_INT < 33) {
+                    Toast.makeText(appCtx, LocketI18n.tr("Đã sao chép chú thích", "Copied caption"), Toast.LENGTH_SHORT).show();
+                }
+                LocketPatchesLogger.debug("Bridge", "Copied caption (" + text.length() + " chars)");
+            }
+        } catch (RuntimeException ex) {
+            LocketPatchesLogger.warn("Bridge", "Clipboard copy failed: " + ex.getMessage());
+        }
     }
 
     /**
@@ -448,6 +527,7 @@ public final class LocketBridgeDispatcher {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             cancelPendingAvatarLongPress();
+            cancelPendingCopyLongPress();
             touchActive = true;
             touchDownRawX = event.getRawX();
             touchDownRawY = event.getRawY();
@@ -469,7 +549,9 @@ public final class LocketBridgeDispatcher {
             float slop = AVATAR_MOVE_SLOP_DP * touchDensity;
             if ((dx * dx + dy * dy) > (slop * slop)) {
                 touchActive = false;
+                touchUpUptimeMs = SystemClock.uptimeMillis();
                 cancelPendingAvatarLongPress();
+                cancelPendingCopyLongPress();
             }
             return;
         }
@@ -479,6 +561,7 @@ public final class LocketBridgeDispatcher {
             touchActive = false;
             touchUpUptimeMs = SystemClock.uptimeMillis();
             cancelPendingAvatarLongPress();
+            cancelPendingCopyLongPress();
         }
     }
 
@@ -516,6 +599,9 @@ public final class LocketBridgeDispatcher {
             final Runnable trigger = () -> {
                 pendingAvatarLongPress = null;
                 if (startedInMainWindow && !touchActive) {
+                    return;
+                }
+                if (LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
                     return;
                 }
                 if (!LocketPatchesSettings.isApplied(LocketPatchFeature.FULL_RES_AVATAR_SAVE)
@@ -644,20 +730,21 @@ public final class LocketBridgeDispatcher {
         return obj.toString();
     }
 
+    /** Pushes live Now-Playing / Spoofed music JSON into Hermes {@code globalThis["song_title"]} immediately. */
+    public static void pushLiveMusicTrackJson(String musicJson) {
+        Object mod = volumeModuleRef.get();
+        if (mod == null) {
+            return;
+        }
+        emitVolumeKeyEvent(mod, "song_title", musicJson != null ? musicJson : "", 0d);
+    }
+
     private static Context resolveAppContext() {
         return LocketJsChannel.resolveAppContext();
     }
 
     private static void emitVolumeKeyEvent(Object volumeModule, String type, String key, double value) {
         LocketJsChannel.emit(volumeModule, type, key, value);
-    }
-
-    private static boolean isAnyMomentsConsumerActive() {
-        return isFeatureReady(LocketPatchFeature.BULK_SAVE_MOMENTS)
-                || isFeatureReady(LocketPatchFeature.AUTO_SAVE_VIP_MOMENTS)
-                || isFeatureReady(LocketPatchFeature.MEMORIES_CALENDAR_FAVORITES)
-                || isFeatureReady(LocketPatchFeature.GHOST_FRIENDS_RADAR)
-                || isFeatureReady(LocketPatchFeature.LOCKET_WRAPPED_STATS);
     }
 
     private static boolean isFeatureReady(LocketPatchFeature feature) {

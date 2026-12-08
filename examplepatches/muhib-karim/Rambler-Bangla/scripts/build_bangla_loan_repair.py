@@ -43,6 +43,7 @@ JAVA_DIR = (
 )
 LEXICON_JAVA = JAVA_DIR / "GboardRamblerBanglaLexiconData.java"
 LOAN_SPELL_JAVA = JAVA_DIR / "GboardRamblerLoanSpell.java"
+LOAN_TABLE_JAVA = JAVA_DIR / "GboardRamblerLoanTableData.java"
 OUT_JAVA = JAVA_DIR / "GboardRamblerLoanRepairData.java"
 DICTATION_DIR = REPO / "tests/dictation"
 
@@ -818,6 +819,32 @@ def simulate_repair_word(
     return None
 
 
+def load_loan_table_entries(
+    java_path: pathlib.Path = LOAN_TABLE_JAVA,
+    max_entries: int = 3500,
+) -> dict[str, str]:
+    """Load clean English -> canonical Bengali loanword pairs from GboardRamblerLoanTableData.java."""
+    if not java_path.is_file():
+        return {}
+    raw = _decode_java_chunks(java_path, "gzipBase64Chunks").decode("utf-8")
+    out: dict[str, str] = {}
+    for line in raw.splitlines():
+        if "\t" not in line:
+            continue
+        en_raw, bn_raw = line.split("\t", 1)
+        en = en_raw.strip().lower()
+        bn = nfc(bn_raw.strip())
+        if not en.isascii() or not en.isalpha() or len(en) < 5 or len(en) > 18:
+            continue
+        if len(bn) < 5 or not is_clean_bn_word(bn, min_len=5):
+            continue
+        if en not in out:
+            out[en] = bn
+            if len(out) >= max_entries:
+                break
+    return out
+
+
 def build_repair_pairs(
     *,
     valid_bn: set[str],
@@ -828,6 +855,7 @@ def build_repair_pairs(
     native_homographs: set[str],
     benchmark_expected: set[str],
     external_pairs: list[tuple[str, str]] | None = None,
+    extra_loan_lexicon: dict[str, str] | None = None,
 ) -> tuple[dict[str, str], dict[str, int]]:
     stats: dict[str, int] = defaultdict(int)
 
@@ -840,6 +868,9 @@ def build_repair_pairs(
 
     # Combined English -> canonical Bengali map (CURATED_BANGLA_LOANS overrides OVERRIDE, matching LoanSpell)
     loan_lexicon: dict[str, str] = {}
+    if extra_loan_lexicon:
+        for k, v in extra_loan_lexicon.items():
+            loan_lexicon[k] = nfc(v)
     for k, v in override_map.items():
         loan_lexicon[k] = nfc(v)
     for k, v in curated_map.items():
@@ -1135,6 +1166,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional path to dump final sorted pairs as TSV for inspection.",
     )
     ap.add_argument(
+        "--expand-loan-table",
+        type=int,
+        default=0,
+        help="Optionally include up to N clean English->Bengali pairs from GboardRamblerLoanTableData.java",
+    )
+    ap.add_argument(
         "--dry-run",
         action="store_true",
         help="Build and validate without writing the Java file.",
@@ -1148,6 +1185,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     benchmark_expected = load_benchmark_expected_tokens(DICTATION_DIR)
     external_pairs = load_external_tsv(args.input) if args.input is not None else None
+    extra_loan_lexicon = (
+        load_loan_table_entries(LOAN_TABLE_JAVA, max_entries=args.expand_loan_table)
+        if args.expand_loan_table > 0
+        else None
+    )
 
     pairs, stats = build_repair_pairs(
         valid_bn=valid_bn,
@@ -1158,6 +1200,7 @@ def main(argv: list[str] | None = None) -> int:
         native_homographs=native_homographs,
         benchmark_expected=benchmark_expected,
         external_pairs=external_pairs,
+        extra_loan_lexicon=extra_loan_lexicon,
     )
 
     raw_bytes = encode_rblr_v1(pairs)

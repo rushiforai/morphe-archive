@@ -375,5 +375,18 @@ public class Wave10MegaSuiteTest {
         fakePrefs.put(ZaxorPrefs.AUTO_REPLY_ENABLED, Boolean.TRUE);
         List<String> resetKeys = SettingsReset.keysToReset(fakePrefs);
         assertEquals(portable.length + 1, resetKeys.size());
+
+        // Wave G parity & security invariants
+        assertTrue(ZaxorPrefs.isPauseImmuneKey(ZaxorPrefs.BIOMETRIC_LOCK_ENABLED));
+        assertTrue(ZaxorPrefs.isPauseImmuneKey(ZaxorPrefs.HIDE_IN_RECENTS));
+        assertTrue(ZaxorPrefs.isPauseImmuneKey(ZaxorPrefs.MASTER_PAUSE));
+        assertFalse(ZaxorPrefs.isPauseImmuneKey(ZaxorPrefs.HIDE_READ_RECEIPTS));
+        assertFalse(SettingsBackup.isBackupableKey(ZaxorPrefs.MASTER_PAUSE));
+        assertTrue(SettingsBackup.isBackupableKey(ZaxorPrefs.LANGUAGE_OVERRIDE));
+        assertEquals("vi", ZaxorPrefs.normalizeLanguageOverride(" VI "));
+        assertEquals("en", ZaxorPrefs.normalizeLanguageOverride("en"));
+        assertEquals("fr", ZaxorPrefs.normalizeLanguageOverride("fr"));
+        assertEquals("ar", ZaxorPrefs.normalizeLanguageOverride("AR"));
+        assertEquals("", ZaxorPrefs.normalizeLanguageOverride("xx-invalid"));
     }
 }

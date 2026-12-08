@@ -61,7 +61,11 @@ public final class InboxFilter {
     }
 
     private static final Object LOCK = new Object();
-    private static final WeakHashMap<View, BarHandle> BARS = new WeakHashMap<>();
+    /**
+     * Store WeakReference values so BarHandle's strong reference to container never pins the
+     * WeakHashMap key in memory across Activity / MessagesView recreations.
+     */
+    private static final WeakHashMap<View, java.lang.ref.WeakReference<BarHandle>> BARS = new WeakHashMap<>();
     private static volatile Mode activeMode = Mode.ALL;
     private static volatile boolean defaultApplied;
 
@@ -241,8 +245,20 @@ public final class InboxFilter {
                 }
             }
             synchronized (LOCK) {
-                BARS.put(handle.container, handle);
+                BARS.put(handle.container, new java.lang.ref.WeakReference<>(handle));
             }
+            handle.container.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {
+                    synchronized (LOCK) {
+                        BARS.put(v, new java.lang.ref.WeakReference<>(handle));
+                    }
+                }
+                @Override public void onViewDetachedFromWindow(View v) {
+                    synchronized (LOCK) {
+                        BARS.remove(v);
+                    }
+                }
+            });
             boolean enabled = isEnabled(context);
             if (enabled && !defaultApplied) {
                 defaultApplied = true;
@@ -311,9 +327,12 @@ public final class InboxFilter {
     }
 
     private static void updateAllBars(boolean scrollToTop) {
-        List<BarHandle> snapshot;
+        List<BarHandle> snapshot = new ArrayList<>();
         synchronized (LOCK) {
-            snapshot = new ArrayList<>(BARS.values());
+            for (java.lang.ref.WeakReference<BarHandle> ref : BARS.values()) {
+                BarHandle h = ref != null ? ref.get() : null;
+                if (h != null) snapshot.add(h);
+            }
         }
         if (snapshot.isEmpty()) return;
         Handler main = new Handler(Looper.getMainLooper());

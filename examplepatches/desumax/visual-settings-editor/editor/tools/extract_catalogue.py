@@ -95,6 +95,19 @@ def load_constants():
 
 CONSTS = load_constants()
 
+# Named String constants the availability rules compare with (TranscriptTranslator.TRANSLATION_SERVICE_OPENROUTER =
+# "openrouter"), by name; a name two classes give different values is left out. Before, the rule compared the
+# setting with the constant's NAME, so OpenRouter API key stayed locked whatever provider was picked (Dec 7).
+def load_string_constants():
+    seen = {}
+    for f in (ROOT / "extensions").rglob("*.java"):
+        if not any(part in ("shared", "shared-youtube", "youtube") for part in f.relative_to(ROOT / "extensions").parts[:1]): continue
+        for m in re.finditer(r'static\s+final\s+String\s+([A-Z][A-Z0-9_]+)\s*=\s*"([^"\\]*)"\s*;', f.read_text(errors="ignore")):
+            seen.setdefault(m.group(1), set()).add(m.group(2))
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
+
+STRING_CONSTS = load_string_constants()
+
 def strip_comments(raw):
     # comments go, string literals stay whole ("https://..." is not a comment)
     return re.sub(r'("(?:\\.|[^"\\])*")|/\*.*?\*/|//[^\n]*', lambda m: m.group(1) or '', raw, flags=re.S).strip()
@@ -272,6 +285,19 @@ def _java_expr_to_js(expr, locals_, helpers, unknown):
         unknown.append(nm + "()"); return 'U("%s")' % nm
     e = re.sub(r'\b(?:[A-Za-z]\w*\.)*(\w+)\(((?:[^()]|"[^"]*")*)\)', helper, e)
     e = re.sub(r'\bVersionCheckPatch\.IS_(\d+)_(\d+)_OR_GREATER\b', r'V(\1,\2)', e)
+    # the Android version (Glass menus: Build.VERSION.SDK_INT >= Build.VERSION_CODES.S): U("sdkInt") is the device's API
+    # level (the phone's in the app, a current Android in the preview) and each code name its number; before, both
+    # became quoted words and the rule was always false, so the preview locked Glass menus for good (Dec 7)
+    e = re.sub(r'\b(?:android\.os\.)?(?:Build\.)?VERSION\.SDK_INT\b|(?<![\w."])SDK_INT\b', 'U("sdkInt")', e)
+    if 'U("sdkInt")' in e:
+        def api(m):
+            n = ANDROID_API.get(m.group(1))
+            if n is None: unknown.append(m.group(0)); return "999"
+            return str(n)
+        e = re.sub(r'\b(?:android\.os\.)?(?:Build\.)?VERSION_CODES\.([A-Z][A-Z0-9_]*)\b', api, e)
+        e = re.sub(r'(?<![\w."])(%s)\b(?![\w"(])' % "|".join(sorted(ANDROID_API, key=len, reverse=True)), api, e)
+    # a String constant compared with: its value (Class.NAME or a static import's bare NAME, right of == / !=)
+    e = re.sub(r'(={2,3}|!==?)\s*(?:[A-Z]\w*\.)*([A-Z][A-Z0-9_]+)\b(?![\w"(.])', lambda m: '%s "%s"' % (m.group(1), STRING_CONSTS[m.group(2)]) if m.group(2) in STRING_CONSTS else m.group(0), e)
     e = re.sub(r'\b(?:[A-Z]\w*\.)+([A-Z][A-Z0-9_]+)\b', r'"\1"', e)  # Enum.VALUE
     e = re.sub(r'(?<![\w"])([A-Z][A-Z0-9_]{2,})(?![\w"(])', r'"\1"', e)  # bare enum constant
     e = e.replace("==", "===").replace("!===", "!==")
@@ -279,6 +305,10 @@ def _java_expr_to_js(expr, locals_, helpers, unknown):
     if re.search(r'\b[a-z_]\w*\.[a-z]', re.sub(r'"[^"]*"', '""', e)):
         unknown.append(e); return "true"
     return e
+
+# android.os.Build.VERSION_CODES: code name -> API level
+ANDROID_API = {"M": 23, "N": 24, "N_MR1": 25, "O": 26, "O_MR1": 27, "P": 28, "Q": 29, "R": 30, "S": 31, "S_V2": 32,
+               "TIRAMISU": 33, "UPSIDE_DOWN_CAKE": 34, "VANILLA_ICE_CREAM": 35, "BAKLAVA": 36}
 
 ENUM_METHODS = {
     # MiniplayerPatch.MiniplayerType.isModern(): types with a modernPlayerType

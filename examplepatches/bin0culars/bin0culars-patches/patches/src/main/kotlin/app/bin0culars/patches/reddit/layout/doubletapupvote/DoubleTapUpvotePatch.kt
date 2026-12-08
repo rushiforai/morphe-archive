@@ -155,6 +155,7 @@ val doubleTapUpvotePatch = patch(
                 section = POSTS,
                 title = "Double-tap to upvote",
                 summary = "Double-tap a post to upvote it. A single tap opens the post a moment later, so Reddit can tell the two apart.",
+                aiHint = "Vote on feed cards by tapping twice anywhere on them",
                 default = true,
             ),
         )

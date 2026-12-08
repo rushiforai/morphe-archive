@@ -50,6 +50,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapes;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveMiniPlayerView;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsFetcher;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsModels;
@@ -268,6 +269,13 @@ public final class ExpressivePlayerView extends View {
     private float coverScaleVel = 0f;
     private float coverCornerMorph = 0f; // 0 = Paused (34dp), 1 = Playing (24dp)
     private float coverCornerVel = 0f;
+    private final ExpressiveCoverShapes.Scratch coverShapeScratch = new ExpressiveCoverShapes.Scratch();
+    private final Path coverShapePath = new Path();
+    private float coverStandbyRotationDeg = 0f;
+    private int coverStandbySeqIndex = 0;
+    private float coverStandbyHoldSec = 0f;
+    private float coverStandbyMorphLinear = 0f;
+    private boolean coverStandbyMorphing = false;
 
     private float waveAmpMorph = 0f; // 0 = flat, 1 = wavy
     private float waveAmpVel = 0f;
@@ -1012,6 +1020,11 @@ public final class ExpressivePlayerView extends View {
         this.coverScaleVel = 0f;
         this.coverCornerMorph = src.coverCornerMorph;
         this.coverCornerVel = 0f;
+        this.coverStandbyRotationDeg = src.coverStandbyRotationDeg;
+        this.coverStandbySeqIndex = src.coverStandbySeqIndex;
+        this.coverStandbyHoldSec = src.coverStandbyHoldSec;
+        this.coverStandbyMorphLinear = src.coverStandbyMorphLinear;
+        this.coverStandbyMorphing = src.coverStandbyMorphing;
         this.waveAmpMorph = src.waveAmpMorph;
         this.waveAmpVel = 0f;
         this.wavePhaseRad = src.wavePhaseRad;
@@ -4084,15 +4097,19 @@ public final class ExpressivePlayerView extends View {
         float dragX = coverDragX * (1f - lr);
         float tiltDeg = dragX * 0.022f;
 
+        float coverCx = activeCoverRect.centerX();
+        float coverCy = activeCoverRect.centerY();
+
         canvas.save();
         canvas.translate(dragX, 0f);
-        canvas.rotate(tiltDeg, activeCoverRect.centerX(), activeCoverRect.centerY());
-        canvas.scale(totalScale, totalScale, activeCoverRect.centerX(), activeCoverRect.centerY());
+        canvas.rotate(tiltDeg, coverCx, coverCy);
+        canvas.scale(totalScale, totalScale, coverCx, coverCy);
 
         // Soft multi-layer elevation shadow (scales down cleanly into compact header thumbnail)
         int baseShadowAlpha = (activePalette.shadowBase >>> 24) & 0xFF;
         int morphedShadow = MaterialYouColorEngine.withAlpha(
                 activePalette.shadowBase, Math.round(baseShadowAlpha * (1f - lr * 0.65f)));
+
         drawSoftRectShadow(canvas, activeCoverRect, radius, morphedShadow);
 
         // Artwork surface
@@ -5413,6 +5430,33 @@ public final class ExpressivePlayerView extends View {
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(color);
         canvas.drawPath(tempPath, fillPaint);
+    }
+
+    private void drawSoftPathShadow(
+            Canvas canvas,
+            Path path,
+            float cx,
+            float cy,
+            float rotDeg,
+            int baseShadowColor
+    ) {
+        int baseAlpha = (baseShadowColor >>> 24) & 0xFF;
+        float[] scales = {1.045f, 1.026f, 1.012f};
+        float[] dys = {5.0f, 3.0f, 1.4f};
+        float[] factors = {0.16f, 0.24f, 0.30f};
+        shadowPaint.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < scales.length; i++) {
+            shadowPaint.setColor(MaterialYouColorEngine.withAlpha(
+                    baseShadowColor, Math.round(baseAlpha * factors[i])));
+            canvas.save();
+            canvas.translate(0f, dys[i] * density);
+            canvas.scale(scales[i], scales[i], cx, cy);
+            if (Math.abs(rotDeg) > 0.02f) {
+                canvas.rotate(rotDeg, cx, cy);
+            }
+            canvas.drawPath(path, shadowPaint);
+            canvas.restore();
+        }
     }
 
     private void drawSoftRectShadow(Canvas canvas, RectF rect, float radius, int baseShadowColor) {

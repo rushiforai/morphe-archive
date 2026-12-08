@@ -1,3 +1,42 @@
+## [1.2.3](https://github.com/MORGANlTE/M-Patches/compare/v1.2.2...v1.2.3) (2026-12-07)
+
+### 🧹 Cleanup
+
+* **vtmgo:** remove non-working Playback speed controls and Swipe gestures features; keep **Custom seek interval** (`5s`–`30s`) as a clean standalone patch
+
+## [1.2.2](https://github.com/MORGANlTE/M-Patches/compare/v1.2.1...v1.2.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **vtmgo:** fix playback speed controls on R8-obfuscated release APKs by dynamically resolving `PlaybackParameters` and invoking `ExoPlayerImplInternal.setPlaybackParametersInternal` on ExoPlayer's internal playback thread
+
+## [1.2.1](https://github.com/MORGANlTE/M-Patches/compare/v1.2.0...v1.2.1) (2026-12-07)
+
+### 🐛 Bug Fixes & Polish
+
+* **vtmgo:** fix `VerifyError` on `VtmGoMainActivity.onCreate` by moving `p0`/`p1` hooks to method entry
+* **vtmgo:** replace floating player `M` button with native `1.0x` and `⚙` controls inside VTM GO's player controls bar
+* **vtmgo:** add native-styled **M-Patches** banner card in Profile & Settings screens (with `M-Patches v1.2.1` version display)
+* **vtmgo:** hide the large homepage `TopBanner` and **"Exclusief met VTM GO+"** promo rows while preserving clean top clearance below the status bar
+* **vtmgo:** apply bottom navigation tab hiding (Trending, Live, Downloads) live at runtime without restarting, and remove TV-only Kids tab toggle on mobile
+* **vtmgo:** default **Unlock free rotation** to `false` and streamline the GitHub support card
+
+## [1.2.0](https://github.com/MORGANlTE/M-Patches/compare/v1.1.3...v1.2.0) (2026-12-07)
+
+### ✨ New Features
+
+* **vtmgo:** add in-app **M-Patches settings** menu (`extensions/vtmgo`) accessible from Profile/Settings and via long-pressing the Profile tab, including a non-intrusive GitHub star card
+* **vtmgo:** add **Playback speed controls** (0.5x–2.0x) and compact player quick-controls pill (`M`)
+* **vtmgo:** add **Swipe gestures & custom seek** (brightness/volume swipes with HUD + 5s–30s double-tap seek intervals)
+* **vtmgo:** add **Aspect ratio & zoom toggle** (Fit, Fill, Zoom, 4:3, 16:9)
+* **vtmgo:** add **Force max quality & resolution selector** (Auto, Force Max, 1080p, 720p, 480p, 360p)
+* **vtmgo:** add **Subtitle persistence & styling** (remember subtitle state/language across episodes + custom size & background opacity)
+* **vtmgo:** add **Hide VTM GO+ upsells & paywalled rows**
+* **vtmgo:** add **AMOLED pure-black theme** (`#000000` backgrounds/surfaces)
+* **vtmgo:** add **Navigation tabs & startup tab** customization (hide Kids/Trending/Live/Downloads + custom startup tab)
+* **vtmgo:** add **Disable auto-play next & end promos**
+* **vtmgo:** add **Unlock free rotation** for phones and tablets
+
 ## [1.1.3](https://github.com/MORGANlTE/M-Patches/compare/v1.1.2...v1.1.3) (2026-11-30)
 
 ### 🐛 Bug Fixes

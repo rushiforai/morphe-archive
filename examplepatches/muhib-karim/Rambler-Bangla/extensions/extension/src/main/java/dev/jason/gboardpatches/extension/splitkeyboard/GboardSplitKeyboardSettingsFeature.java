@@ -21,6 +21,7 @@ public final class GboardSplitKeyboardSettingsFeature
             "settings-previews/splitkeyboard/08_split_keyboard.png";
 
     private final String entryTitle;
+    private final String entrySummary;
     private final String masterTitle;
     private final String autoTitle;
     private final String autoSummary;
@@ -32,6 +33,7 @@ public final class GboardSplitKeyboardSettingsFeature
 
     public GboardSplitKeyboardSettingsFeature(Context context) {
         entryTitle = text(context, R.string.gboard_patches_split_keyboard_title);
+        entrySummary = text(context, R.string.gboard_patches_split_keyboard_summary);
         masterTitle = text(context, R.string.gboard_patches_split_keyboard_toggle_title);
         autoTitle = text(context, R.string.gboard_patches_split_keyboard_auto_title);
         autoSummary = text(context, R.string.gboard_patches_split_keyboard_auto_summary);
@@ -49,7 +51,13 @@ public final class GboardSplitKeyboardSettingsFeature
 
     @Override
     public String getEntrySummary() {
-        return "";
+        return entrySummary;
+    }
+
+    @Override
+    public Boolean isEntryActive(Context context) {
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        return prefs == null ? null : GboardSplitKeyboardSettings.readEnabled(prefs);
     }
 
     @Override

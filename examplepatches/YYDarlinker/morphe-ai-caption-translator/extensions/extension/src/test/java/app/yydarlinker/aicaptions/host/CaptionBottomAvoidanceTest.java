@@ -128,7 +128,7 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
                 type(WATCH_WHILE_FULLSCREEN);
             }
         }
-        commit(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(FIRST), source(FIRST, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(twoLines ? "这是一整行需要完整显示" : ORIGINAL);
         idle(220);
         frames();
@@ -559,7 +559,7 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
         addPlayer(true, WIDTH, HEIGHT);
         video(SECOND);
         type(NONE);
-        commit(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
+        commitAuthoredTarget(new Manager(SECOND), source(SECOND, "en"), Origin.PREFERRED_TRACK, 2);
         awaitCaption(ORIGINAL);
         assertTrue(CaptionSurface.isShorts());
         assertUnregistered(old);

@@ -95,7 +95,7 @@ private const val LOGIN_BOUNCE_TO_MAIN = """
 @Suppress("unused")
 val bypassLoginInYourLifePatch = patch(
     name = "Remove login",
-    description = "Skips the account sign-in gate so the game opens without a Firebase account (intro and character creation entry are bypassed too; cloud save by account will not resolve).",
+    description = "Skips the sign-in screen so the game opens without an account (disables account cloud saves).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOURLIFE)

@@ -24,10 +24,10 @@ Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — 
 |---|---|
 | **Waveform Animation** | Hex Dot Scope & Android Wave (listening), Flow / Pulse / Sweep (processing), custom colors & glow tuning |
 | **Productivity Tools** | Long-press Spacebar trigger *(Smart Hybrid / Hold / Toggle)*, Dictation Sounds *(5 styles, Start & Commit cues, opt-in)* & Haptics *(opt-in)*, Auto-Learn From Fixes *(opt-in Beta, with toast & review UI)*, Smart Search Bars *(auto-strip period & per-app Auto-Search)*, Rambler toolbar button, Voice Send/Search, Snippets, Find & Replace, private Stats & History with 1-Tap Fix & Learn, Auto Retry, Longer Sessions, JSON Backup |
-| **Custom Instructions** | Default + per-app prompts, named rules, searchable app picker, disabled apps & per-app behavior overrides |
-| **Personal Dictionary** | Live `MUSE_STATS` voice dictionary with add, `.txt` import/export, remove & clear |
+| **Custom Instructions** | Default, per-app & per-language (locale) prompts, named rules, searchable app picker, disabled apps & per-app behavior overrides |
+| **Personal Dictionary** | Live `MUSE_STATS` voice dictionary with add, `.txt` import/export, remove & clear, Strict name & word guard, and experimental Dual-stream phonetic arbitration |
 | **Contact Names** | Auto-seeds up to 1,000 phone contacts into `MUSE_STATS` *(requires Personal Dictionary)* |
-| **Cursor-Aware Editing** | Cursor/selection edits, Re-select after edit *(off by default)*, and Append-only dictation |
+| **Cursor-Aware Editing** | Cursor/selection edits, Smart cursor after mid-text edits *(18.8+)*, Keep transcript on undo *(ping-pong "Full transcript" ↔ "Cleaned up")*, Re-select after edit *(off by default)*, and Append-only dictation |
 | **App Context** | Shares active app name, input type & field hint with Rambler |
 
 > Settings live in **Gboard Settings → Voice typing → Rambler voice typing** and via the **Rambler** toolbar icon.

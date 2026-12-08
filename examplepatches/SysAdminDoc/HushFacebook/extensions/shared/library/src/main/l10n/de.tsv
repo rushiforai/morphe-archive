@@ -181,10 +181,8 @@ Pause Hushfacebook	Hushfacebook pausieren
 Hides posts Facebook labels as promotions rather than ads.	Blendet Beiträge aus, die Facebook als Aktionen statt als Werbung einstuft.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Blendet Beiträge aus, die Facebook von Personen und Seiten, denen du nicht folgst, und aus Gruppen, in denen du nicht bist, einfügt.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Blendet Beiträge aus, die Facebook selbst als mit KI erstellt erkennt. Beiträge, die nur der Urheber so gekennzeichnet hat, bleiben. Standardmäßig aus, weil es auf einem echten Feed noch nicht ausprobiert wurde.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Auf einem gepatchten Facebook würden sich Profile, Fotos, Beiträge und manche Einstellungsseiten nicht öffnen. Das behebt es.
-Profiles, photos and posts won't open	Profile, Fotos und Beiträge öffnen sich nicht
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Patche erneut mit ausgewähltem %1$s. Ein gepatchtes Facebook braucht ihn, um Profile, Fotos, Beiträge und manche Facebook-Einstellungsseiten zu öffnen.
-Profiles and posts work again	Profile und Beiträge funktionieren wieder
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Ein Messenger oder Facebook Lite, der im selben Morphe Manager gepatcht wurde, kann sich über dieses Facebook anmelden, und Instagram- und Threads-Links öffnen sich in einem gepatchten Instagram oder Threads.
+Patched Meta apps work with this one	Gepatchte Meta-Apps arbeiten mit dieser zusammen
 Reading the settings file	Einstellungsdatei wird gelesen
 Reels and Watch	Reels und Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -875,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	facebook.com- und m.me-Links öffnen sich jetzt hier.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	facebook.com-Links öffnen sich jetzt hier.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s beansprucht einige Webadressen von Facebook für sich, wodurch die Link-Schalter dieser App für sie wieder ausgehen. Tippe, schalte dort „Unterstützte Links öffnen“ aus (auf neuerem Android wähle „Im Browser“) und prüfe dann oben noch einmal „Unterstützte Links“.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	Die Adressen, die %1$s beansprucht hat, öffnen sich jetzt hier.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	Die Einstellungen von %1$s ließen sich nicht öffnen. Öffne die App-Info über das Symbol der App, dann „Standardmäßig öffnen“.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Wird gespeichert … Zum Abbrechen öffne Downloads in den Hushfacebook-Einstellungen.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -2810,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Gib einen sechsstelligen Farbcode ein
 Pick Custom color again to change it.	Wähle Eigene Farbe noch einmal, um sie zu ändern.
 Switches that are on	Eingeschaltete Schalter
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Alle Schalter, die du eingeschaltet hast, in einer Liste. Schaltest du hier einen aus, ist er überall aus.
+Switches Meta can see	Schalter, die Meta sieht
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Jeder Schalter mit dem roten !, mit der Seite, auf der er steht. Schaltest du hier einen ein oder aus, gilt das überall.
 No switches are on yet.	Noch ist kein Schalter eingeschaltet.
 Turned off lately	Zuletzt ausgeschaltet
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -3387,12 +3393,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	Eckige Profilbilder bei Reels
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Zeichnet das Profilbild unten an Reels als abgerundetes Quadrat, die Form, die Facebook dem Bild einer Seite gibt, und der Story- oder LIVE-Ring passt sich an. Eine Änderung gilt ab dem nächsten Reel.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	„Übersetzung anzeigen“ bei Beiträgen ausblenden
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Entfernt Facebooks Link „Übersetzung anzeigen“ unter Beiträgen in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch „Automatische Übersetzung ausschalten“ an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	„Übersetzung anzeigen“ bei Beiträgen und Kommentaren ausblenden
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	Entfernt Facebooks Link „Übersetzung anzeigen“ unter Beiträgen und Kommentaren in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch „Automatische Übersetzung ausschalten“ an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link. „Jeden Kommentar übersetzen“ übersetzt Kommentare weiterhin beim Laden.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Angebot der Forum-App überspringen
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Schließt Facebooks Angebot, die Forum-App zu installieren, wenn du eine Gruppe öffnest, so wie es der Schließen-Button tun würde. Gruppen funktionieren wie bisher.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	Schließt Facebooks Angebot, die Forum-App zu installieren, wenn du eine Gruppe öffnest, so wie es der Schließen-Button tun würde, und blendet die Forum-Karten im Gruppen-Tab und oben in einer Gruppe aus. Gruppen funktionieren wie bisher.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Schlichter Beitragstext
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Beiträge zeigen ihren Text in der normalen Schrift und Größe, ohne den Fettdruck, die größeren Überschriften und die Code-Schrift, die manche Beiträge verwenden. Kursiv bleibt.
@@ -3562,3 +3568,27 @@ Opens each section on a page of its own. Off, a section opens under its row.	Öf
 Shows the sections as tiles in two columns instead of rows.	Zeigt die Abschnitte als Kacheln in zwei Spalten statt als Zeilen.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Zeigt jeden Schalter nur mit seinem Namen. Tippe auf das ? neben einem Namen, um zu lesen, was er tut.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	„Zeig deine Unterstützung“-Label bei Reels ausblenden
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Entfernt das Label „Zeig deine Unterstützung“ unter der Beschreibung von Reels und Watch-Videos. Andere Labels bleiben. Eine Änderung gilt ab dem nächsten Reel.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	Name der Einstellung kopiert
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Kommentare nur lesen
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Kommentare sind nur zum Lesen da. Gefällt mir, Antworten und der Daumen nach unten verschwinden aus der Zeile unter jedem Kommentar, das Kommentarfeld verschwindet, und wenn du einen Kommentar gedrückt hältst, werden keine Reaktionen und kein Antworten mehr angeboten. Kopieren und Teilen bleiben.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	App-Symbol in den letzten Apps
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Der Bildschirm mit den letzten Apps zeigt auf der Karte von Facebook dein Startbildschirm-Symbol statt des grauen Facebook-Logos. Das gilt ab dem nächsten Bildschirm, den Facebook öffnet.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	Reels mit wenigen Reaktionen ausblenden
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	Der Reels-Tab lässt Reels mit weniger Reaktionen als der Zahl unten weg, ab dem nächsten Schwung, den Facebook lädt. Reels ohne Reaktionszahl bleiben. Standardmäßig aus.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	Mindestzahl an Reaktionen
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Reels mit weniger Reaktionen als dieser Zahl verschwinden aus dem Reels-Tab, solange „Reels mit wenigen Reaktionen ausblenden“ an ist, von %1$s bis %2$s. Leer lassen für %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	Reels mit weniger als %1$s Reaktionen verschwinden aus dem Reels-Tab.

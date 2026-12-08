@@ -15,7 +15,7 @@ SCENES.miniplayer = () => {
   const type = V("morphe_miniplayer_type");
   const round = !VE("morphe_miniplayer_disable_rounded_corners");
   // Glass miniplayer (MinimalMiniplayerPatch GLASS): only the two minimal bars, and only with the glass navigation bar
-  // on (YouTubeGlassNavigationBar.isEnabled: glass on, a style other than Opaque, the bar not hidden). Max, Dec 2: it
+  // on (YouTubeGlassNavigationBar.isEnabled: glass on, a style other than Opaque, the bar not hidden). it
   // changed nothing, as its tint was near opaque over a dark part of the page
   // (with the glass bars, the video behind them is a light one, so the glass shows: a glass over a dark picture looks
   // like a plain dark bar)
@@ -36,7 +36,7 @@ SCENES.miniplayer = () => {
   else if (type === "DEFAULT" || type === "MINIMAL" || type === "MINIMAL_BAR" || type === "MINIMAL_BAR_2") {
     // Bar miniplayers: a strip above the navigation bar. Morphe's minimal bars (MinimalMiniplayerPatch BAR_MARGIN)
     // float 8 dp off the navigation bar and the sides with their rounded corners, glass or not; docked, they sit
-    // against both, square (Max, Dec 2: Docked miniplayer)
+    // against both, square (Docked miniplayer)
     const minimal = type !== "DEFAULT";
     const bar2 = type === "MINIMAL_BAR_2";
     const side = glass ? 12 : 8; // the glass bar lines up with the glass navigation bar (YouTubeGlassNavigationBar.MARGIN_HORIZONTAL)

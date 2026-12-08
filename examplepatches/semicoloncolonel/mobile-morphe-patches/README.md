@@ -27,6 +27,7 @@ Morphe patches that remove ads and block tracking in the phone versions of strea
   <a href="docs/known-issues.md">Known issues</a> ·
   <a href="docs/faq.md">FAQ</a> ·
   <a href="docs/android-tv.md">Android TV</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/semicoloncolonel/mobile-morphe-patches/issues/new/choose">Report a problem</a>
 </p>
 
@@ -74,13 +75,19 @@ For an Android TV app, use the [TV patch source](docs/android-tv.md) instead.
 
 The patches do not unlock paid content. For a few apps, a patch hides the paywall screen, and [What the patches do](docs/patches.md) lists them.
 
+## Contributing
+
+If you've patched an app this project covers, please send it here instead of starting a new source. See [CONTRIBUTING](CONTRIBUTING.md).
+
 ## Support
 
-These patches are free and will stay free. If they save you time and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional, and it unlocks nothing.
+These patches are free and will stay free. If they save you time and money, and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven).
 
 ## Credits
 
-Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are their work. For Android TV apps that neither this source nor [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches) lists, use the original project. [NOTICE](NOTICE) lists every project these patches build on.
+This project stands on other people's work. Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are theirs. [Morphe](https://github.com/MorpheApp/morphe-patches) and [ReVanced](https://github.com/ReVanced) built the patcher and much of what the shared patches use. The Pairip and Netflix work builds on hoo-dles, kondratjev, and RLib.
+
+For Android TV apps that neither this source nor [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches) lists, use ajstrick81's project. [NOTICE](NOTICE) lists every project these patches build on and what each one contributed.
 
 ## Disclaimer
 

@@ -21,6 +21,8 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.Locale;
 
+import dev.jason.gboardpatches.extension.expressive.ExpressiveThermalGuard;
+
 /**
  * Observes IME window touch-down events strictly AFTER Gboard handles them, driving Keys Cafe-style
  * 2-layer visual effects with true Keys Cafe Z-order (including the suggestion strip underlay):
@@ -95,6 +97,9 @@ public final class GboardKeyEffectsRuntime {
             }
 
             if (!effectsOn) {
+                return;
+            }
+            if (!ExpressiveThermalGuard.effectsAllowed(ims)) {
                 return;
             }
 

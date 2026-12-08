@@ -3,7 +3,9 @@
 
 package app.zaxor.patches.locket.camera
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
@@ -12,27 +14,37 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
+import app.zaxor.patches.locket.shared.ensureNotificationListenerService
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
 
+private const val LOCKET_MEDIA_LISTENER_SERVICE_NAME =
+    "app.zaxor.extension.locket.LocketMediaListenerService"
 private val ALLOWED_MUSIC_PROVIDERS = setOf("spotify", "apple_music", "youtube_music")
 
 /**
- * Intercepts Locket's native "Now Playing" button (`NowPlayingButton.onPress` inside
- * `MusicCaptionOverlayWritePath`) and injects any custom track JSON configured in the
- * interactive Music Spoofer Studio directly via Locket's real `setMusicCaptionData` closure.
+ * Intercepts Locket's native "Now Playing" button (`t5` on `NowPlayingButton.onPress`) and
+ * rendered music pill (`t4` on `MusicInfo.onPress`) inside `MusicCaptionOverlayWritePath`,
+ * bridging live to `LocketOverlayFallback` / `LocketLiveMusicReader` so YouTube Music, Spotify,
+ * Apple Music, SoundCloud, Zing MP3 & custom spoofed tracks inject natively without restart, and
+ * extends `isValidMusicUrl` to trust HTTPS YouTube Music and SoundCloud links.
  */
 @Suppress("unused")
 val musicCaptionSpooferPatch = patch(
     name = "Now Playing Music spoofer",
-    description = "Spoofs Locket's native Now Playing caption card with any custom song title, artist, album art URL, and Spotify / Apple Music / YouTube Music badge (includes 8 one-tap hit presets in Settings Studio). [Toggle in Settings: Restart]",
+    description = "Auto-detects live Now Playing tracks from YouTube Music, Spotify, SoundCloud, Zing MP3 & more (with HD album art & 30s audio preview) plus instant custom song spoofing in Settings Studio. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
-    dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch, unlockOverlaysPatch)
+    dependsOn(
+        spoofFirebaseCertPatch,
+        locketSettingsMenuPatch,
+        unlockOverlaysPatch,
+        fixWeatherLocationOverlaysPatch,
+    )
 
     val musicSpoofProvider by stringOption(
         key = "musicSpoofProvider",
@@ -53,6 +65,15 @@ val musicCaptionSpooferPatch = patch(
         val resolvedProvider = (musicSpoofProvider ?: "spotify")
             .takeIf { it in ALLOWED_MUSIC_PROVIDERS } ?: "spotify"
         applyPatchDefaultInMainApplication(PatchOptionId.MUSIC_SPOOF_PROVIDER, resolvedProvider)
+
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            val application = manifest.elements("application").firstOrNull()
+                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
+            application.ensureNotificationListenerService(
+                serviceName = LOCKET_MEDIA_LISTENER_SERVICE_NAME,
+                label = "Locket Live Now Playing",
+            )
+        }
 
         queueBundleMutations(
             "Now Playing Music spoofer",

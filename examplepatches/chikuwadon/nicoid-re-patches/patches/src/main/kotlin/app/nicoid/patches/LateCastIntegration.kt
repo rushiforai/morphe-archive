@@ -34,24 +34,25 @@ private fun readCastClasses(data: InputStream): Map<String, ClassDef> {
     return classes
 }
 
-/** Run after the established stock-APK pruning and its class inventory checks. */
+/** Run after the verified Cast cleanup, with or without optional pruning. */
 internal fun BytecodePatchContext.installCastSdk(data: InputStream) {
     val payload = readCastClasses(data)
-    val patchClasses = javaClass.getMethod("getPatchClasses\$morphe_patcher").invoke(this)
+    val patchClasses = LegacyOkHttpPrune262.patcherMethod(javaClass,"getPatchClasses\$morphe_patcher").invoke(this)
     @Suppress("UNCHECKED_CAST")
-    val classMap = patchClasses.javaClass.getMethod("getClassMap\$morphe_patcher")
+    val classMap = LegacyOkHttpPrune262.patcherMethod(patchClasses.javaClass,"getClassMap\$morphe_patcher")
         .invoke(patchClasses) as MutableMap<String, Any>
     val sdk = classMap.keys.filterTo(mutableSetOf()) {
         it.startsWith("Le/d/b/b/") || it.startsWith("Lcom/google/android/gms/")
     }
-    check(classMap.size == 11425 && sdk.size == 527) { "Cast migration requires the audited post-prune inventory" }
+    val previousSize = classMap.size
+    check(sdk.size == 527) { "Unexpected legacy Cast SDK inventory" }
     check(classMap.keys.containsAll(retiredCallbacks + replacedEntrypoints))
     check(retiredCallbacks.none(payload::containsKey))
     check(payload.keys.none { it.startsWith("Le/d/b/b/") })
     check(payload.keys.none { it in classMap && it !in sdk && it !in replacedEntrypoints }) {
         "Cast DEX payload collides with an app class"
     }
-    val add = patchClasses.javaClass.getMethod("addClass\$morphe_patcher", ClassDef::class.java)
+    val add = LegacyOkHttpPrune262.patcherMethod(patchClasses.javaClass,"addClass\$morphe_patcher", ClassDef::class.java)
     val remove = (sdk + retiredCallbacks) - payload.keys
     val replacing = payload.keys intersect classMap.keys
     val changed = classMap.getValue(replacedEntrypoints.first()).javaClass
@@ -67,6 +68,6 @@ internal fun BytecodePatchContext.installCastSdk(data: InputStream) {
             changed.invoke(existing, MutableClass(definition))
         }
     }
-    check(classMap.size == 11425 - remove.size + payload.size - replacing.size)
+    check(classMap.size == previousSize - remove.size + payload.size - replacing.size)
     check(classMap.keys.containsAll(payload.keys)) { "Cast classes were not installed" }
 }

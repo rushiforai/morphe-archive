@@ -86,6 +86,9 @@ public final class SpotifyPlayerBridge {
             addStateListener(SpotifyPlaybackExtras::onPlayerState);
             addStateListener(SpotifyShufflePlus::onPlayerState);
             addStateListener(SpotifySleepTimer::onPlayerState);
+            addStateListener(SpotifyTrackBookmarks::onPlayerState);
+            addStateListener(SpotifyEarHealthGuard::onPlayerState);
+            addStateListener(SpotifyWaveJEngines::onPlayerState);
         }
     }
 

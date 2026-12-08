@@ -121,5 +121,10 @@ class PantaPatchesTest {
         assertEquals("Panta", rebrandLabelText("PixelBoard Mozkey"))
         assertNull(rebrandLabelText("Mozkey 設定"))
         assertNotNull(rebrandLabelText("PixelBoard Spell Checker"))
+        assertEquals(
+            "<string name=\"x\">文字から文字へ指を滑らせる</string>",
+            rebrandLabelText("<string name=\"x\">文字から文字へ指を滑らせる（日本語キーボードでは適用されません）</string>"),
+        )
+        assertNull(rebrandLabelText("入力中に語句を自動修正します（日本語キーボードでは適用されません）"))
     }
 }

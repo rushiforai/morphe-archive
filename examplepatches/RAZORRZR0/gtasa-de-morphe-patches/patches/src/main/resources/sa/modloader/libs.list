@@ -1,0 +1,9 @@
+libmodloader.so
+libshadowhook_nothing.so
+libstd.asi.so
+libstd.bank.so
+libstd.data.so
+libstd.fx.so
+libstd.scm.so
+libstd.stream.so
+libstd.text.so

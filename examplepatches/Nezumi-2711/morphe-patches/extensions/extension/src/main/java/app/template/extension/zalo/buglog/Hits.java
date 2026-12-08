@@ -62,10 +62,6 @@ public final class Hits {
         NezumiLog.hit(Patch.FIX_VIDEO_CALL_VOLUME);
     }
 
-    public static void driveBackupViaMicrog() {
-        NezumiLog.hit(Patch.DRIVE_BACKUP_VIA_MICROG);
-    }
-
     public static void hideBusinessBoxInMessages() {
         NezumiLog.hit(Patch.HIDE_BUSINESS_BOX_IN_MESSAGES);
     }
@@ -132,6 +128,10 @@ public final class Hits {
 
     public static void passcodeRelockGrace() {
         NezumiLog.hit(Patch.PASSCODE_RELOCK_GRACE);
+    }
+
+    public static void replaceGoogleServicesViaMicrog() {
+        NezumiLog.hit(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
     }
 
     public static void richTextFormatting() {

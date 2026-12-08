@@ -1,3 +1,60 @@
+## [1.23.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0...v1.23.0) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** AI search by meaning on phones without Gemini Nano (on-device EmbeddingGemma) ([#178](https://github.com/bin0culars/bin0culars-patches/issues/178)) ([5017ec7](https://github.com/bin0culars/bin0culars-patches/commit/5017ec71131b07a70e88af6b146e51ab0dbd14da))
+* **reddit:** AI search in the bin0culars mods search bar with a glowing Gemini search icon ([#176](https://github.com/bin0culars/bin0culars-patches/issues/176)) ([ff0763c](https://github.com/bin0culars/bin0culars-patches/commit/ff0763ca6952b238b92f004a66e82b716514bc39))
+* **reddit:** AI search runs by itself a moment after you stop typing ([#179](https://github.com/bin0culars/bin0culars-patches/issues/179)) ([f5d0990](https://github.com/bin0culars/bin0culars-patches/commit/f5d099087d6f2b9e818aa6b50f3fee1cd44dcae9))
+* **reddit:** hidden AI search hints for every bin0culars mods setting ([#177](https://github.com/bin0culars/bin0culars-patches/issues/177)) ([b1425b0](https://github.com/bin0culars/bin0culars-patches/commit/b1425b088c14eb9bce5174b977a1ee6b77ac3dd4))
+* **reddit:** Settings assistant points to Reddit's own settings, plus an About page with an assistant switch ([#175](https://github.com/bin0culars/bin0culars-patches/issues/175)) ([2a837e8](https://github.com/bin0culars/bin0culars-patches/commit/2a837e8f5d2550c4f8b0fcf7f0e9df9cd0f5c967))
+* **reddit:** Status bar fade switch for See-through status bar ([#171](https://github.com/bin0culars/bin0culars-patches/issues/171)) ([06f419e](https://github.com/bin0culars/bin0culars-patches/commit/06f419e51614a12dfcc544242fc5e51ac4e3ef97))
+
+### 🐛 Bug Fixes
+
+* **reddit:** Settings assistant shows a canned reply when Gemini can't write one for an off-topic request ([#173](https://github.com/bin0culars/bin0culars-patches/issues/173)) ([9829d69](https://github.com/bin0culars/bin0culars-patches/commit/9829d691b4be5ee7dace987d4fe03084b0dde97b))
+
+## [1.23.0-dev.7](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0-dev.6...v1.23.0-dev.7) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** AI search runs by itself a moment after you stop typing ([#179](https://github.com/bin0culars/bin0culars-patches/issues/179)) ([f5d0990](https://github.com/bin0culars/bin0culars-patches/commit/f5d099087d6f2b9e818aa6b50f3fee1cd44dcae9))
+
+## [1.23.0-dev.6](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0-dev.5...v1.23.0-dev.6) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** AI search by meaning on phones without Gemini Nano (on-device EmbeddingGemma) ([#178](https://github.com/bin0culars/bin0culars-patches/issues/178)) ([5017ec7](https://github.com/bin0culars/bin0culars-patches/commit/5017ec71131b07a70e88af6b146e51ab0dbd14da))
+
+## [1.23.0-dev.5](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0-dev.4...v1.23.0-dev.5) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** hidden AI search hints for every bin0culars mods setting ([#177](https://github.com/bin0culars/bin0culars-patches/issues/177)) ([b1425b0](https://github.com/bin0culars/bin0culars-patches/commit/b1425b088c14eb9bce5174b977a1ee6b77ac3dd4))
+
+## [1.23.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0-dev.3...v1.23.0-dev.4) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** AI search in the bin0culars mods search bar with a glowing Gemini search icon ([#176](https://github.com/bin0culars/bin0culars-patches/issues/176)) ([ff0763c](https://github.com/bin0culars/bin0culars-patches/commit/ff0763ca6952b238b92f004a66e82b716514bc39))
+
+## [1.23.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0-dev.2...v1.23.0-dev.3) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** Settings assistant points to Reddit's own settings, plus an About page with an assistant switch ([#175](https://github.com/bin0culars/bin0culars-patches/issues/175)) ([2a837e8](https://github.com/bin0culars/bin0culars-patches/commit/2a837e8f5d2550c4f8b0fcf7f0e9df9cd0f5c967))
+
+## [1.23.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0-dev.1...v1.23.0-dev.2) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **reddit:** Settings assistant shows a canned reply when Gemini can't write one for an off-topic request ([#173](https://github.com/bin0culars/bin0culars-patches/issues/173)) ([9829d69](https://github.com/bin0culars/bin0culars-patches/commit/9829d691b4be5ee7dace987d4fe03084b0dde97b))
+
+## [1.23.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0...v1.23.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** Status bar fade switch for See-through status bar ([#171](https://github.com/bin0culars/bin0culars-patches/issues/171)) ([06f419e](https://github.com/bin0culars/bin0culars-patches/commit/06f419e51614a12dfcc544242fc5e51ac4e3ef97))
+
 ## [1.22.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.21.0...v1.22.0) (2026-12-05)
 
 ### ✨ New Features

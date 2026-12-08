@@ -27,6 +27,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val FLOATING_PILL = "floating_pill"
 internal const val FLOATING_PILL_LOG = "Selected tab %d is outside the %d tabs"
 internal const val FLOATING_PILL_CALL = "Lapp/hushmessenger/extension/SeeThroughTabBar;->color(I)I"
+/** Takes the pill's view as the paint sets its shadow, so Frosted can blur what's behind it (#277). */
+internal const val FLOATING_PILL_VIEW_CALL = "Lapp/hushmessenger/extension/SeeThroughTabBar;->pill(Landroid/view/View;)V"
+private const val PILL_SHADOW = "->setOutlineAmbientShadowColor(I)V"
 private const val PILL_DRAWABLE = "Landroid/graphics/drawable/GradientDrawable;"
 
 /**
@@ -36,7 +39,7 @@ private const val PILL_DRAWABLE = "Landroid/graphics/drawable/GradientDrawable;"
 internal val PILL_PAINTS = listOf(
     "$PILL_DRAWABLE->setColor(I)V" to 1,
     "$PILL_DRAWABLE->setStroke(II)V" to 2,
-    "->setOutlineAmbientShadowColor(I)V" to 1,
+    PILL_SHADOW to 1,
     "->setOutlineSpotShadowColor(I)V" to 1,
 )
 
@@ -111,7 +114,11 @@ internal fun findFloatingPill(classes: Iterable<ClassDef>): List<Method> {
 internal fun MutableMethod.validateFloatingPill(): List<Int> =
     pillReads() ?: throw PatchException("Messenger controls: the floating tab bar's paint changed in ${hookId()}")
 
-/** Each color goes to SeeThroughTabBar.color the moment it's read back, and the paint goes on with what it answers. */
+/**
+ * Each color goes to SeeThroughTabBar.color the moment it's read back, and the paint goes on with what it answers.
+ * Right before the shadow's first call, the view it's called on (the pill, a view on every tested build) goes to
+ * SeeThroughTabBar.pill. Nothing lands on that call, as [pillReads] checked.
+ */
 internal fun MutableMethod.injectFloatingPill() {
     val reads = validateFloatingPill()
     val code = implementation!!.instructions.toList()
@@ -123,4 +130,8 @@ internal fun MutableMethod.injectFloatingPill() {
             move-result v$register
         """.trimIndent())
     }
+    val now = pillCode()
+    val shadow = now.indexOfFirst { it.paints(PILL_SHADOW) }
+    val view = now[shadow].argumentRegister(0)
+    addInstructions(shadow, "invoke-static/range {v$view .. v$view}, $FLOATING_PILL_VIEW_CALL")
 }

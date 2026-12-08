@@ -210,4 +210,27 @@ public class RecordingProgressTest {
         assertFalse(job.videoLost());
         assertEquals(Severity.WARNING, job.severity());
     }
+
+    @Test
+    public void eachErrorOpensThePopupOnlyOnce() {
+        RecordingProgress board = new RecordingProgress();
+        Job ok = board.begin(false, "A", 5000, false);
+        ok.saved("A_out_1.m4a", "Music/ZaloRecordings", SAVED, false);
+        Job running = board.begin(false, "B", 5000, false);
+        assertFalse(RecordingProgress.takeNewErrors(board.jobs()));
+
+        running.saveFailed(null);
+        assertTrue(RecordingProgress.takeNewErrors(board.jobs()));
+        assertFalse(RecordingProgress.takeNewErrors(board.jobs()));
+
+        Job warned = board.begin(true, "C", 5000, false);
+        warned.markVideoLost();
+        warned.saved("C_out_1.m4a", "Music/ZaloRecordings", SAVED, false);
+        assertEquals(Severity.WARNING, warned.severity());
+        assertFalse(RecordingProgress.takeNewErrors(board.jobs()));
+
+        board.begin(false, "D", 5000, false).noData();
+        assertTrue(RecordingProgress.takeNewErrors(board.jobs()));
+        assertFalse(RecordingProgress.takeNewErrors(board.jobs()));
+    }
 }

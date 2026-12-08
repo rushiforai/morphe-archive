@@ -10,6 +10,7 @@ import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -31,20 +32,23 @@ import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraGraphics;
+import app.zaxor.aurora.AuroraHubChrome;
+import app.zaxor.aurora.AuroraMotion;
+import app.zaxor.aurora.AuroraTokens;
 
 /**
  * In-app bilingual Control Hub for Zaxor Netflix patches.
  */
 @SuppressWarnings("unused")
 public final class NetflixSettingsDialog {
-
-    private static final int BG_DARK = 0xFF141414;
-    private static final int BG_CARD = 0xFF1E1E1E;
-    private static final int BG_CHIP = 0xFF2B2B2B;
-    private static final int ACCENT_RED = 0xFFE50914;
-    private static final int TEXT_PRIMARY = 0xFFFFFFFF;
-    private static final int TEXT_SECONDARY = 0xFFB3B3B3;
 
     private static volatile WeakReference<AlertDialog> activeDialog;
 
@@ -69,157 +73,223 @@ public final class NetflixSettingsDialog {
         show(activity, null);
     }
 
+    private static AuroraTokens.BrandSpec brandSpec(Context ctx) {
+        boolean vi = NetflixI18n.LANG_VI.equals(NetflixSettings.getLanguage())
+                || (NetflixI18n.LANG_AUTO.equals(NetflixSettings.getLanguage())
+                && Locale.getDefault().getLanguage().startsWith("vi"));
+        String hostVer = AuroraHubChrome.resolveHostVersion(ctx);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Aurora X0R: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Ghim thanh tìm kiếm & bộ lọc thông minh Tất cả / Đang bật / Đang tắt / ★ Yêu thích / ◷ Gần đây",
+                        "Thêm nút đóng ✕, nút gạt lò xo phát sáng Aurora & kiểm chuẩn tương phản WCAG 2.1 AA",
+                        "Hệ sinh thái Netflix X0R: Tự động bỏ qua Intro/Recap, Chặn QC, HDR/Codec, Hẹn giờ ngủ & Khóa ứng dụng"
+                }
+                : new String[]{
+                        "Aurora X0R futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Pinned frosted Search + Smart Filter strip: All / Active / Inactive / ★ Favorites / ◷ Recent",
+                        "Added close ✕ button, luminous spring Aurora switches & automatic WCAG 2.1 AA contrast",
+                        "Full Netflix X0R suite: Auto-Skip, Ad Blocker, HDR/Codecs, Sleep Timer, Watch Stats & App Lock"
+                };
+        return new AuroraTokens.BrandSpec(
+                "Netflix X0R",
+                vi ? "Aurora X0R • Điện ảnh & Riêng tư • 100% Non-Root" : "Aurora X0R • Cinema & Privacy • 100% Non-Root",
+                BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFFE50914,
+                0xFFF43F5E,
+                0xFFF59E0B,
+                "https://github.com/K4Z3X0R/kazexor-patches",
+                changelog
+        );
+    }
+
+    private static AuroraTokens.AuroraPalette activePalette(Context ctx) {
+        return AuroraTokens.resolve(ctx, true, AuroraConfig.load(ctx), brandSpec(ctx));
+    }
+
+    private static boolean isViUi() {
+        String l = NetflixSettings.getLanguage();
+        if (NetflixI18n.LANG_VI.equals(l)) return true;
+        if (NetflixI18n.LANG_EN.equals(l)) return false;
+        return Locale.getDefault().getLanguage().startsWith("vi");
+    }
+
     public static void show(final Activity activity, final Runnable onDismissCallback) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || NetflixAppLock.isLocked()) {
             if (onDismissCallback != null) {
                 onDismissCallback.run();
             }
             return;
         }
+        dismissActive();
         NetflixSettings.init(activity);
         final Context ctx = activity;
 
-        LinearLayout root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG_DARK);
-        int pad = dp(ctx, 16);
-        root.setPadding(pad, dp(ctx, 14), pad, pad);
+        final AuroraConfig initCfg = AuroraConfig.load(ctx);
+        final AuroraTokens.AuroraPalette initPal = AuroraTokens.resolve(ctx, true, initCfg, brandSpec(ctx));
+        final android.widget.FrameLayout hostFrame = new android.widget.FrameLayout(ctx);
 
-        // Header
-        LinearLayout header = new LinearLayout(ctx);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        LinearLayout titleCol = new LinearLayout(ctx);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        titleCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView titleTv = new TextView(ctx);
-        titleTv.setText("Netflix X0R");
-        titleTv.setTextColor(TEXT_PRIMARY);
-        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
-        titleCol.addView(titleTv);
-
-        final TextView subTv = new TextView(ctx);
-        subTv.setText("v" + BuildConfig.BUNDLE_VERSION + " • "
-                + NetflixSettings.getActiveFeatureCount() + " / " + NetflixSettings.getAppliedCount() + " "
-                + NetflixI18n.t("đang bật", "active"));
-        subTv.setTextColor(TEXT_SECONDARY);
-        subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        titleCol.addView(subTv);
-
-        header.addView(titleCol);
-
-        final Button langBtn = makeChipButton(ctx, langLabel());
-        header.addView(langBtn);
-        root.addView(header);
-
-        // Search row (EditText + 1-tap Clear button)
-        LinearLayout searchRow = new LinearLayout(ctx);
-        searchRow.setOrientation(LinearLayout.HORIZONTAL);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.setBackground(roundedRect(BG_CARD, dp(ctx, 10)));
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        searchLp.topMargin = dp(ctx, 10);
-        searchRow.setLayoutParams(searchLp);
-
-        final EditText searchEt = new EditText(ctx);
-        searchEt.setHint(NetflixI18n.t("Tìm tính năng...", "Search features..."));
-        searchEt.setHintTextColor(TEXT_SECONDARY);
-        searchEt.setTextColor(TEXT_PRIMARY);
-        searchEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        searchEt.setSingleLine(true);
-        searchEt.setBackground(null);
-        searchEt.setFocusable(true);
-        searchEt.setFocusableInTouchMode(true);
-        searchEt.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 6), dp(ctx, 10));
-        searchEt.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        searchRow.addView(searchEt);
-
-        final Button clearSearchBtn = makeChipButton(ctx, "✕");
-        clearSearchBtn.setVisibility(View.GONE);
-        LinearLayout.LayoutParams clrLp = (LinearLayout.LayoutParams) clearSearchBtn.getLayoutParams();
-        clrLp.rightMargin = dp(ctx, 6);
-        clearSearchBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                searchEt.setText("");
-            }
-        });
-        searchRow.addView(clearSearchBtn);
-        root.addView(searchRow);
-
-        // Scrollable body
-        ScrollView scroll = new ScrollView(ctx);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollLp.topMargin = dp(ctx, 10);
-        scroll.setLayoutParams(scrollLp);
-
-        final LinearLayout listContainer = new LinearLayout(ctx);
-        listContainer.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(listContainer);
-        root.addView(scroll);
+        final AlertDialog dialog = new AlertDialog.Builder(ctx,
+                initPal.dark ? android.R.style.Theme_DeviceDefault_Dialog_NoActionBar
+                        : android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar)
+                .setView(hostFrame)
+                .create();
 
         final String[] activeFilterRef = {"ALL"};
-        final Runnable[] rebuildRef = new Runnable[1];
-        rebuildRef[0] = new Runnable() {
-            @Override
-            public void run() {
-                subTv.setText("v" + BuildConfig.BUNDLE_VERSION + " • "
-                        + NetflixSettings.getActiveFeatureCount() + " / " + NetflixSettings.getAppliedCount() + " "
-                        + NetflixI18n.t("đang bật", "active"));
-                buildBody(activity, listContainer, searchEt.getText().toString(), activeFilterRef, rebuildRef[0]);
+        final String[] queryRef = {""};
+        final Runnable[] renderAllRef = new Runnable[1];
+
+        renderAllRef[0] = () -> {
+            AuroraConfig cfg = AuroraConfig.load(ctx);
+            AuroraTokens.BrandSpec brand = brandSpec(ctx);
+            AuroraTokens.AuroraPalette p = AuroraTokens.resolve(ctx, true, cfg, brand);
+            hostFrame.removeAllViews();
+
+            Window w = dialog.getWindow();
+            if (w != null) {
+                AuroraMotion.applyWindowChrome(w, p, cfg);
+                w.setBackgroundDrawable(AuroraGraphics.makeCanvasBackground(p));
             }
+
+            LinearLayout root = new LinearLayout(ctx);
+            root.setOrientation(LinearLayout.VERTICAL);
+            if (AuroraConfig.hasLanguageModeStored(activity)) {
+                String globalLang = AuroraConfig.getLanguageMode(activity);
+                if (!globalLang.equals(NetflixSettings.getLanguage())) {
+                    NetflixSettings.setLanguage(globalLang);
+                }
+            }
+            app.zaxor.aurora.AuroraI18n.applyLayoutDirection(root,
+                    app.zaxor.aurora.AuroraI18n.resolveForAurora(activity, isViUi()));
+            root.setBackground(AuroraGraphics.makeCanvasBackground(p));
+            AuroraMotion.applySafeSystemBarInsets(root, 14, 12, 12, 680);
+
+            // 1. Living Aurora Hero Control Dashboard (with Close button, Surface Cycle, Studio & About)
+            View hero = AuroraHubChrome.buildHeroDashboard(
+                    activity, brand, cfg, p,
+                    NetflixSettings.getActiveFeatureCount(),
+                    NetflixSettings.getAppliedCount(),
+                    isViUi(),
+                    () -> renderAllRef[0].run(),
+                    dialog::dismiss);
+            root.addView(hero);
+
+            // 2. Pinned Frosted Aurora Search Row + 3-Way Language Switch
+            LinearLayout searchRow = new LinearLayout(ctx);
+            searchRow.setOrientation(LinearLayout.HORIZONTAL);
+            searchRow.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            searchLp.topMargin = dp(ctx, 10);
+            searchRow.setLayoutParams(searchLp);
+
+            final LinearLayout listContainer = new LinearLayout(ctx);
+            listContainer.setOrientation(LinearLayout.VERTICAL);
+            final android.widget.FrameLayout chipStripHost = new android.widget.FrameLayout(ctx);
+
+            final Runnable[] rebuildListRef = new Runnable[1];
+            final Runnable[] rebuildChipsRef = new Runnable[1];
+
+            final String effUiLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(ctx, NetflixI18n.isVietnamese());
+            LinearLayout searchBar = AuroraComponents.makeSearchBar(ctx, p,
+                    app.zaxor.aurora.AuroraI18n.s(effUiLang, app.zaxor.aurora.AuroraGlobalStrings.K_SEARCH) + "...",
+                    queryRef[0],
+                    new TextWatcher() {
+                        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                            queryRef[0] = s == null ? "" : s.toString();
+                            if (rebuildListRef[0] != null) rebuildListRef[0].run();
+                        }
+                        @Override public void afterTextChanged(Editable s) {}
+                    });
+            LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            sbLp.setMarginEnd(dp(ctx, 8));
+            searchRow.addView(searchBar, sbLp);
+
+            TextView langBtn = AuroraComponents.makeChip(ctx, p, langLabel(), false, p.accent, v ->
+                    app.zaxor.aurora.AuroraLanguagePickerDialog.show(activity, brand, NetflixSettings.getLanguage(), chosen -> {
+                        NetflixSettings.setLanguage(chosen);
+                        renderAllRef[0].run();
+                    }));
+            searchRow.addView(langBtn);
+            root.addView(searchRow);
+
+            // 3. Pinned Smart & Category Filter Strip (stays visible while scrolling!)
+            LinearLayout.LayoutParams chLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            chLp.topMargin = dp(ctx, 8);
+            chLp.bottomMargin = dp(ctx, 6);
+            root.addView(chipStripHost, chLp);
+
+            // 4. Scrollable body
+            ScrollView scroll = new ScrollView(ctx);
+            scroll.setVerticalScrollBarEnabled(false);
+            LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            scroll.setLayoutParams(scrollLp);
+            scroll.addView(listContainer);
+            root.addView(scroll);
+
+            rebuildChipsRef[0] = () -> {
+                chipStripHost.removeAllViews();
+                HorizontalScrollView hsv = new HorizontalScrollView(ctx);
+                hsv.setHorizontalScrollBarEnabled(false);
+                hsv.setHorizontalFadingEdgeEnabled(true);
+                hsv.setFadingEdgeLength(dp(ctx, 20));
+                LinearLayout row = new LinearLayout(ctx);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                String[][] filterTabs = {
+                        {"ALL", app.zaxor.aurora.AuroraI18n.s(effUiLang, app.zaxor.aurora.AuroraGlobalStrings.K_ALL)},
+                        {"ON", app.zaxor.aurora.AuroraI18n.s(effUiLang, app.zaxor.aurora.AuroraGlobalStrings.K_ACTIVE)},
+                        {"OFF", app.zaxor.aurora.AuroraI18n.s(effUiLang, app.zaxor.aurora.AuroraGlobalStrings.K_INACTIVE)},
+                        {"FAV", app.zaxor.aurora.AuroraI18n.s(effUiLang, app.zaxor.aurora.AuroraGlobalStrings.K_FILTER_FAVORITES)},
+                        {"RECENT", app.zaxor.aurora.AuroraI18n.s(effUiLang, app.zaxor.aurora.AuroraGlobalStrings.K_FILTER_RECENT)},
+                        {NetflixPatchFeature.Section.PLAYBACK.name(), NetflixI18n.t("Phát phim", "Playback")},
+                        {NetflixPatchFeature.Section.ADS_DECLUTTER.name(), NetflixI18n.t("QC & Gọn", "Ads & UI")},
+                        {NetflixPatchFeature.Section.APPEARANCE.name(), NetflixI18n.t("Giao diện", "Look")},
+                        {NetflixPatchFeature.Section.PRIVACY.name(), NetflixI18n.t("Riêng tư", "Privacy")},
+                };
+                for (int i = 0; i < filterTabs.length; i++) {
+                    final String key = filterTabs[i][0];
+                    boolean sel = key.equals(activeFilterRef[0]);
+                    int acc = "FAV".equals(key) ? 0xFFF59E0B : ("ON".equals(key) ? p.success : p.accent);
+                    TextView chip = AuroraComponents.makeChip(ctx, p, filterTabs[i][1], sel, acc, v -> {
+                        if (!key.equals(activeFilterRef[0])) {
+                            activeFilterRef[0] = key;
+                            rebuildChipsRef[0].run();
+                            rebuildListRef[0].run();
+                        }
+                    });
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    if (i > 0) clp.setMarginStart(dp(ctx, 6));
+                    row.addView(chip, clp);
+                }
+                hsv.addView(row);
+                chipStripHost.addView(hsv);
+            };
+
+            rebuildListRef[0] = () -> buildBody(activity, p, listContainer, queryRef[0], activeFilterRef, rebuildListRef[0]);
+
+            rebuildChipsRef[0].run();
+            rebuildListRef[0].run();
+            hostFrame.addView(root, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         };
 
-        langBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String cur = NetflixSettings.getLanguage();
-                String next = NetflixI18n.LANG_AUTO.equals(cur) ? NetflixI18n.LANG_VI
-                        : (NetflixI18n.LANG_VI.equals(cur) ? NetflixI18n.LANG_EN : NetflixI18n.LANG_AUTO);
-                NetflixSettings.setLanguage(next);
-                langBtn.setText(langLabel());
-                searchEt.setHint(NetflixI18n.t("Tìm tính năng...", "Search features..."));
-                rebuildRef[0].run();
-            }
-        });
+        renderAllRef[0].run();
 
-        searchEt.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                clearSearchBtn.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
-                rebuildRef[0].run();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-
-        rebuildRef[0].run();
-
-        final AlertDialog dialog = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar)
-                .setView(root)
-                .create();
         activeDialog = new WeakReference<>(dialog);
-        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override
-            public void onDismiss(DialogInterface d) {
-                WeakReference<AlertDialog> cur = activeDialog;
-                if (cur != null && cur.get() == dialog) {
-                    activeDialog = null;
-                }
-                if (onDismissCallback != null) {
-                    onDismissCallback.run();
-                }
+        AuroraComponents.registerSecureHost(activity, NetflixAppLock.isLockEnabled());
+        NetflixAppLock.secureAndTrackDialog(dialog);
+        dialog.setOnDismissListener(d -> {
+            WeakReference<AlertDialog> cur = activeDialog;
+            if (cur != null && cur.get() == dialog) {
+                activeDialog = null;
+            }
+            if (onDismissCallback != null) {
+                onDismissCallback.run();
             }
         });
         dialog.show();
@@ -228,74 +298,58 @@ public final class NetflixSettingsDialog {
             w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, (int) (ctx.getResources().getDisplayMetrics().heightPixels * 0.88f));
-            w.setBackgroundDrawable(roundedRect(BG_DARK, dp(ctx, 14)));
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            AuroraMotion.applyWindowChrome(w, initPal, initCfg);
         }
     }
 
     private static String langLabel() {
-        String l = NetflixSettings.getLanguage();
-        if (NetflixI18n.LANG_VI.equals(l)) {
-            return "VI";
-        }
-        if (NetflixI18n.LANG_EN.equals(l)) {
-            return "EN";
-        }
-        return "AUTO";
+        return app.zaxor.aurora.AuroraI18n.chipLabel(NetflixSettings.getLanguage());
     }
 
-    private static void buildBody(final Activity activity, final LinearLayout container, String query, final String[] activeFilterRef, final Runnable rebuild) {
+    private static void buildBody(final Activity activity, final AuroraTokens.AuroraPalette p,
+            final LinearLayout container, String query, final String[] activeFilterRef, final Runnable rebuild) {
         container.removeAllViews();
         final String q = NetflixI18n.fold(query == null ? "" : query.trim());
         final String filter = activeFilterRef != null && activeFilterRef[0] != null ? activeFilterRef[0] : "ALL";
-
-        // Category & Active Filter Strip
-        String[][] filterTabs = {
-                {"ALL", NetflixI18n.t("Tất cả", "All")},
-                {"ON", NetflixI18n.t("Đang bật", "Active")},
-                {NetflixPatchFeature.Section.PLAYBACK.name(), NetflixI18n.t("Phát phim", "Playback")},
-                {NetflixPatchFeature.Section.ADS_DECLUTTER.name(), NetflixI18n.t("QC & Gọn", "Ads & UI")},
-                {NetflixPatchFeature.Section.APPEARANCE.name(), NetflixI18n.t("Giao diện", "Look")},
-                {NetflixPatchFeature.Section.PRIVACY.name(), NetflixI18n.t("Riêng tư", "Privacy")},
-        };
-        String[] fLabels = new String[filterTabs.length];
-        Runnable[] fActions = new Runnable[filterTabs.length];
-        for (int i = 0; i < filterTabs.length; i++) {
-            final String key = filterTabs[i][0];
-            fLabels[i] = (key.equals(filter) ? "● " : "") + filterTabs[i][1];
-            fActions[i] = new Runnable() {
-                @Override
-                public void run() {
-                    if (activeFilterRef != null) {
-                        activeFilterRef[0] = key;
-                    }
-                    rebuild.run();
-                }
-            };
-        }
-        container.addView(makeChipRow(activity, fLabels, fActions));
+        Set<String> favs = "FAV".equals(filter) ? AuroraConfig.getFavorites(activity) : null;
+        List<String> recents = "RECENT".equals(filter) ? AuroraConfig.getRecents(activity) : null;
 
         if (q.isEmpty() && "ALL".equals(filter)) {
-            // Master Pause card
+            // Master Pause card (AppLock-protected against unauthorized flip)
             container.addView(makeSwitchCard(
-                    activity,
+                    activity, p,
                     NetflixI18n.t("Tạm dừng toàn bộ bản vá (Master Pause)", "Master Pause (disable all toggles)"),
                     NetflixI18n.t("Tạm tắt mọi tính năng chạy ngầm để so sánh với bản gốc mà không mất cài đặt.",
                             "Temporarily bypasses all runtime toggles without erasing your preferences."),
                     NetflixSettings.isPaused(),
-                    new CompoundButton.OnCheckedChangeListener() {
-                        @Override
-                        public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                            NetflixSettings.setPaused(isChecked);
-                            NetflixRuntime.refreshAudioVolumeBoost();
-                            NetflixRuntime.refreshActiveKeepScreenAwake();
-                            NetflixProxyRouter.applyFromSettings();
-                            NetflixPlayerToolbox.refreshActivePlayerUi();
-                            NetflixLifecycleController.applyRefreshRate(activity);
-                            rebuild.run();
+                    (swView, isChecked) -> {
+                        if (NetflixSettings.isAppLockEnabledIgnorePause()) {
+                            swView.setCheckedImmediate(!isChecked);
+                            NetflixAppLock.confirmSensitiveChange(activity, () -> {
+                                swView.setCheckedImmediate(isChecked);
+                                NetflixSettings.setPaused(isChecked);
+                                NetflixRuntime.refreshAudioVolumeBoost();
+                                NetflixRuntime.refreshActiveKeepScreenAwake();
+                                NetflixProxyRouter.applyFromSettings();
+                                NetflixPlayerToolbox.refreshActivePlayerUi();
+                                NetflixLifecycleController.applyRefreshRate(activity);
+                                rebuild.run();
+                            }, rebuild);
+                            return;
                         }
+                        NetflixSettings.setPaused(isChecked);
+                        NetflixRuntime.refreshAudioVolumeBoost();
+                        NetflixRuntime.refreshActiveKeepScreenAwake();
+                        NetflixProxyRouter.applyFromSettings();
+                        NetflixPlayerToolbox.refreshActivePlayerUi();
+                        NetflixLifecycleController.applyRefreshRate(activity);
+                        rebuild.run();
                     }
             ));
+
+            // 1-Tap Quick Profiles card
+            container.addView(makeQuickProfilesCard(activity, rebuild));
 
             // Sleep Timer card
             container.addView(makeSleepTimerCard(activity, rebuild));
@@ -303,42 +357,46 @@ public final class NetflixSettingsDialog {
             // Local Watch Statistics card
             container.addView(makeWatchStatsCard(activity, rebuild));
 
-            // Quick Actions (Hidden Categories, Surprise Me & Profile Languages)
+            // Quick Actions (Hidden Categories, Surprise Me, Profile Languages & Wave B Studios)
             if (NetflixSettings.isApplied(NetflixPatchFeature.HIDDEN_CATEGORIES)
-                    || NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES)) {
-                container.addView(makeQuickActionsCard(activity));
+                    || NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES)
+                    || NetflixSettings.isApplied(NetflixPatchFeature.EAR_HEALTH_GUARD)
+                    || NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)) {
+                container.addView(makeQuickActionsCard(activity, rebuild));
             }
         }
 
+        int shown = 0;
         for (NetflixPatchFeature.Section section : NetflixPatchFeature.Section.values()) {
-            if (!"ALL".equals(filter) && !"ON".equals(filter) && !section.name().equals(filter)) {
+            boolean isSmart = "ALL".equals(filter) || "ON".equals(filter) || "OFF".equals(filter)
+                    || "FAV".equals(filter) || "RECENT".equals(filter);
+            if (!isSmart && !section.name().equals(filter)) {
                 continue;
             }
             List<NetflixPatchFeature> matched = new ArrayList<>();
             for (NetflixPatchFeature f : NetflixPatchFeature.values()) {
-                if (f.section != section) {
-                    continue;
-                }
-                if (!NetflixSettings.isApplied(f)) {
-                    continue;
-                }
-                if ("ON".equals(filter) && !NetflixSettings.isActive(f)) {
-                    continue;
-                }
+                if (f.section != section) continue;
+                if (!NetflixSettings.isApplied(f)) continue;
+                boolean active = NetflixSettings.isActive(f);
+                String fid = "nf_" + f.name().toLowerCase(Locale.ROOT);
+                if ("ON".equals(filter) && !active) continue;
+                if ("OFF".equals(filter) && active) continue;
+                if ("FAV".equals(filter) && (favs == null || !favs.contains(fid))) continue;
+                if ("RECENT".equals(filter) && (recents == null || !recents.contains(fid))) continue;
                 if (!q.isEmpty()) {
-                    String hay = NetflixI18n.fold(f.titleVi + " " + f.titleEn + " " + f.descVi + " " + f.descEn);
-                    if (!hay.contains(q)) {
-                        continue;
-                    }
+                    String trT = app.zaxor.aurora.AuroraI18n.translateEnToTr(f.titleEn);
+                    String trD = app.zaxor.aurora.AuroraI18n.translateEnToTr(f.descEn);
+                    String hay = NetflixI18n.fold(f.titleVi + " " + f.titleEn + " " + trT
+                            + " " + f.descVi + " " + f.descEn + " " + trD);
+                    if (!hay.contains(q)) continue;
                 }
                 matched.add(f);
             }
-            if (matched.isEmpty()) {
-                continue;
-            }
+            if (matched.isEmpty()) continue;
+            shown += matched.size();
             TextView secTv = new TextView(activity);
-            secTv.setText(section.title());
-            secTv.setTextColor(ACCENT_RED);
+            secTv.setText(section.title() + " (" + matched.size() + ")");
+            secTv.setTextColor(p.accentInk);
             secTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             secTv.setTypeface(Typeface.DEFAULT_BOLD);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -349,19 +407,30 @@ public final class NetflixSettingsDialog {
             container.addView(secTv);
 
             for (final NetflixPatchFeature f : matched) {
-                container.addView(makeFeatureCard(activity, f, rebuild));
+                container.addView(makeFeatureCard(activity, p, f, rebuild));
             }
         }
 
-        if (q.isEmpty()) {
+        if (shown == 0 && (!q.isEmpty() || !"ALL".equals(filter))) {
+            TextView empty = new TextView(activity);
+            empty.setText(NetflixI18n.t("Không tìm thấy tính năng phù hợp.", "No matching features found."));
+            empty.setTextColor(p.textSecondary);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(activity, 16), dp(activity, 28), dp(activity, 16), dp(activity, 28));
+            container.addView(empty);
+        }
+
+        if (q.isEmpty() && "ALL".equals(filter)) {
             container.addView(makeBackupAndLogsCard(activity, rebuild));
         }
     }
 
-    private static View makeFeatureCard(final Activity activity, final NetflixPatchFeature f, final Runnable rebuild) {
+    private static View makeFeatureCard(final Activity activity, final AuroraTokens.AuroraPalette pal,
+            final NetflixPatchFeature f, final Runnable rebuild) {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(BG_CARD, dp(activity, 10)));
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, pal, false, false, 0));
         int p = dp(activity, 12);
         card.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -383,74 +452,106 @@ public final class NetflixSettingsDialog {
         }
         TextView titleTv = new TextView(activity);
         titleTv.setText(titleText);
-        titleTv.setTextColor(TEXT_PRIMARY);
+        titleTv.setTextColor(pal.textPrimary);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         textCol.addView(titleTv);
 
         TextView descTv = new TextView(activity);
         descTv.setText(f.desc());
-        descTv.setTextColor(TEXT_SECONDARY);
+        descTv.setTextColor(pal.textSecondary);
         descTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         descTv.setPadding(0, dp(activity, 2), dp(activity, 8), 0);
         textCol.addView(descTv);
         row.addView(textCol);
 
+        final String fid = "nf_" + f.name().toLowerCase(Locale.ROOT);
+        View star = AuroraHubChrome.makeFavoriteStarButton(activity, pal, fid, rebuild);
+        LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 44));
+        starLp.rightMargin = dp(activity, 2);
+        row.addView(star, starLp);
+
         if (f.isToggleable()) {
-            Switch sw = makeStyledSwitch(activity);
             final boolean isAppLockFeature = (f == NetflixPatchFeature.APP_LOCK);
-            sw.setChecked(isAppLockFeature ? NetflixSettings.isAppLockEnabledIgnorePause() : NetflixSettings.isActive(f));
+            boolean checkedNow = isAppLockFeature ? NetflixSettings.isAppLockEnabledIgnorePause() : NetflixSettings.isActive(f);
+            final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(activity, pal, checkedNow);
             sw.setEnabled(isAppLockFeature || !NetflixSettings.isPaused());
-            sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                    if (isAppLockFeature && !isChecked && NetflixSettings.isAppLockEnabledIgnorePause()) {
-                        NetflixAppLock.confirmSensitiveChange(activity, new Runnable() {
-                            @Override
-                            public void run() {
-                                NetflixSettings.setFeatureEnabled(f, false);
-                                rebuild.run();
-                            }
-                        }, rebuild);
-                        return;
-                    }
-                    NetflixSettings.setFeatureEnabled(f, isChecked);
-                    if (f == NetflixPatchFeature.AUDIO_VOLUME_BOOST) {
-                        NetflixRuntime.refreshAudioVolumeBoost();
-                    } else if (f == NetflixPatchFeature.NETWORK_PROXY) {
-                        NetflixProxyRouter.applyFromSettings();
-                    } else if (f == NetflixPatchFeature.CINEMA_NIGHT_FILTER
-                            || f == NetflixPatchFeature.PLAYER_AB_LOOP
-                            || f == NetflixPatchFeature.PLAYER_TOUCH_LOCK) {
-                        NetflixPlayerToolbox.refreshActivePlayerUi();
-                    } else if (f == NetflixPatchFeature.APP_REFRESH_RATE) {
-                        NetflixLifecycleController.applyRefreshRate(activity);
-                    } else if (f == NetflixPatchFeature.KEEP_SCREEN_AWAKE) {
-                        NetflixRuntime.refreshActiveKeepScreenAwake();
-                    }
-                    if (f == NetflixPatchFeature.AMOLED_DARK_THEME
-                            || f == NetflixPatchFeature.BACKGROUND_PLAYBACK
-                            || f == NetflixPatchFeature.REMOVE_NAV_TABS
-                            || f == NetflixPatchFeature.UNLOCK_CODECS_HDR
-                            || f == NetflixPatchFeature.OFFLINE_DOWNLOAD_TWEAKS
-                            || f == NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES) {
-                        Toast.makeText(activity, NetflixI18n.t("Khởi động lại Netflix để áp dụng đầy đủ.", "Restart Netflix to apply."), Toast.LENGTH_SHORT).show();
-                    }
+            sw.setOnCheckedChangeListener((swView, isChecked) -> {
+                AuroraConfig.recordRecent(activity, fid);
+                if (isAppLockFeature && isChecked && !NetflixAppLock.canAuthenticate(activity)) {
+                    sw.setCheckedImmediate(false);
+                    Toast.makeText(activity, NetflixI18n.t(
+                            "Thiết bị cần có Vân tay (Android 9) hoặc Khóa màn hình PIN/Sinh trắc học (Android 10+) trước khi bật Khóa ứng dụng.",
+                            "Enroll fingerprint (Android 9) or device screen lock (Android 10+) before enabling App Lock."),
+                            Toast.LENGTH_LONG).show();
                     rebuild.run();
+                    return;
                 }
+                if (isAppLockFeature && !isChecked && NetflixSettings.isAppLockEnabledIgnorePause()) {
+                    sw.setCheckedImmediate(true);
+                    NetflixAppLock.confirmSensitiveChange(activity, () -> {
+                        sw.setCheckedImmediate(false);
+                        NetflixSettings.setFeatureEnabled(f, false);
+                        rebuild.run();
+                    }, rebuild);
+                    return;
+                }
+                NetflixSettings.setFeatureEnabled(f, isChecked);
+                if (isAppLockFeature && isChecked) {
+                    NetflixAppLock.applySecureFlagToTrackedDialogs();
+                }
+                if (f == NetflixPatchFeature.AUDIO_VOLUME_BOOST
+                        || f == NetflixPatchFeature.AUDIO_CHANNEL_BALANCE) {
+                    NetflixRuntime.refreshAudioVolumeBoost();
+                } else if (f == NetflixPatchFeature.NETWORK_PROXY) {
+                    NetflixProxyRouter.applyFromSettings();
+                } else if (f == NetflixPatchFeature.CINEMA_NIGHT_FILTER
+                        || f == NetflixPatchFeature.PLAYER_AB_LOOP
+                        || f == NetflixPatchFeature.PLAYER_TOUCH_LOCK) {
+                    NetflixPlayerToolbox.refreshActivePlayerUi();
+                } else if (f == NetflixPatchFeature.APP_REFRESH_RATE) {
+                    NetflixLifecycleController.applyRefreshRate(activity);
+                } else if (f == NetflixPatchFeature.DOUBLE_BACK_EXIT) {
+                    NetflixLifecycleController.syncPredictiveDoubleBack(activity);
+                } else if (f == NetflixPatchFeature.KEEP_SCREEN_AWAKE) {
+                    NetflixRuntime.refreshActiveKeepScreenAwake();
+                } else if (f == NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES) {
+                    if (isChecked) {
+                        NetflixDeviceAudioProfile.applyCurrentRouteNow(activity);
+                    } else {
+                        NetflixRuntime.refreshAudioVolumeBoost();
+                    }
+                } else if (f == NetflixPatchFeature.EAR_HEALTH_GUARD && !isChecked) {
+                    NetflixEarHealthGuard.resetTimer();
+                }
+                if (f == NetflixPatchFeature.AMOLED_DARK_THEME
+                        || f == NetflixPatchFeature.BACKGROUND_PLAYBACK
+                        || f == NetflixPatchFeature.REMOVE_NAV_TABS
+                        || f == NetflixPatchFeature.UNLOCK_CODECS_HDR
+                        || f == NetflixPatchFeature.OFFLINE_DOWNLOAD_TWEAKS
+                        || f == NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES) {
+                    Toast.makeText(activity, NetflixI18n.t("Khởi động lại Netflix để áp dụng đầy đủ.", "Restart Netflix to apply."), Toast.LENGTH_SHORT).show();
+                }
+                rebuild.run();
             });
+            row.setOnClickListener(v -> { if (sw.isEnabled()) sw.toggle(); });
             row.addView(sw);
         } else {
             TextView badge = new TextView(activity);
             badge.setText(NetflixI18n.t("ĐÃ BẬT", "ON"));
-            badge.setTextColor(ACCENT_RED);
+            badge.setTextColor(AuroraTokens.ensureReadableInk(pal.success, pal.cardBase, 4.8));
             badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
+            badge.setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 4));
+            GradientDrawable badgeBg = new GradientDrawable();
+            badgeBg.setColor(AuroraTokens.withAlpha(pal.success, pal.dark ? 40 : 28));
+            badgeBg.setCornerRadius(dp(activity, 10));
+            badgeBg.setStroke(dp(activity, 1), AuroraTokens.withAlpha(pal.success, 110));
+            badge.setBackground(badgeBg);
             row.addView(badge);
         }
         card.addView(row);
 
-        // Sub-options when feature is enabled
         boolean showSub = (f == NetflixPatchFeature.APP_LOCK)
                 ? NetflixSettings.isAppLockEnabledIgnorePause()
                 : NetflixSettings.isActive(f);
@@ -761,7 +862,7 @@ public final class NetflixSettingsDialog {
             box.setOrientation(LinearLayout.VERTICAL);
             TextView info = new TextView(activity);
             info.setText(NetflixI18n.t("Hồ sơ mặc định: ", "Default profile: ") + savedLabel);
-            info.setTextColor(TEXT_SECONDARY);
+            info.setTextColor(activePalette(activity).textSecondary);
             info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             info.setPadding(0, dp(activity, 4), 0, dp(activity, 2));
             box.addView(info);
@@ -978,7 +1079,7 @@ public final class NetflixSettingsDialog {
             final String curAudio = NetflixSettings.getPrefAudioLang();
             TextView aLbl = new TextView(activity);
             aLbl.setText(NetflixI18n.t("Âm thanh ưu tiên:", "Preferred Audio:"));
-            aLbl.setTextColor(TEXT_SECONDARY);
+            aLbl.setTextColor(activePalette(activity).textSecondary);
             aLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             aLbl.setPadding(0, dp(activity, 4), 0, dp(activity, 2));
             box.addView(aLbl);
@@ -1002,7 +1103,7 @@ public final class NetflixSettingsDialog {
             final String curSub = NetflixSettings.getPrefSubLang();
             TextView sLbl = new TextView(activity);
             sLbl.setText(NetflixI18n.t("Phụ đề ưu tiên:", "Preferred Subtitle:"));
-            sLbl.setTextColor(TEXT_SECONDARY);
+            sLbl.setTextColor(activePalette(activity).textSecondary);
             sLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             sLbl.setPadding(0, dp(activity, 4), 0, dp(activity, 2));
             box.addView(sLbl);
@@ -1120,6 +1221,77 @@ public final class NetflixSettingsDialog {
                     new Runnable() { @Override public void run() { NetflixSettings.setRefreshRateMode(NetflixLifecycleController.HZ_60); NetflixLifecycleController.applyRefreshRate(activity); rebuild.run(); } },
             });
         }
+        if (f == NetflixPatchFeature.EAR_HEALTH_GUARD) {
+            final int curMin = NetflixSettings.getEarHealthThresholdMin();
+            return makeChipRow(activity, new String[]{
+                    NetflixI18n.t("Mở bảng Bảo vệ thính giác", "Open Ear Health Studio"),
+                    (curMin == 30 ? "● " : "") + "30m",
+                    (curMin == 45 ? "● " : "") + "45m",
+                    (curMin == 60 ? "● " : "") + "60m",
+                    (curMin == 90 ? "● " : "") + "90m",
+            }, new Runnable[]{
+                    new Runnable() { @Override public void run() { NetflixEarHealthGuard.showDialog(activity, rebuild); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setEarHealthThresholdMin(30); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setEarHealthThresholdMin(45); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setEarHealthThresholdMin(60); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setEarHealthThresholdMin(90); rebuild.run(); } },
+            });
+        }
+        if (f == NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES) {
+            final String route = NetflixDeviceAudioProfile.detectCurrentRoute(activity);
+            return makeChipRow(activity, new String[]{
+                    NetflixI18n.t("Tùy chỉnh Hồ sơ Thiết bị", "Configure Device Profiles")
+                            + " (" + NetflixDeviceAudioProfile.routeLabel(route) + ")",
+            }, new Runnable[]{
+                    new Runnable() { @Override public void run() { NetflixDeviceAudioProfile.showDialog(activity, rebuild); } },
+            });
+        }
+        if (f == NetflixPatchFeature.VOLUME_KEY_SEEK) {
+            final int curHold = NetflixSettings.getVolumeKeyHoldMs();
+            final int step = NetflixSettings.getSeekStepSeconds();
+            return makeChipRow(activity, new String[]{
+                    (curHold == 350 ? "● " : "") + "350ms",
+                    (curHold == 450 ? "● " : "") + "450ms",
+                    (curHold == 600 ? "● " : "") + "600ms",
+                    NetflixI18n.t("Bước tua: ±" + step + "s", "Seek step: ±" + step + "s"),
+            }, new Runnable[]{
+                    new Runnable() { @Override public void run() { NetflixSettings.setVolumeKeyHoldMs(350); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setVolumeKeyHoldMs(450); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setVolumeKeyHoldMs(600); rebuild.run(); } },
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            int next = step == 10 ? 15 : (step == 15 ? 20 : (step == 20 ? 30 : 10));
+                            NetflixSettings.setSeekStepSeconds(next);
+                            rebuild.run();
+                        }
+                    },
+            });
+        }
+        if (f == NetflixPatchFeature.AUDIO_CHANNEL_BALANCE) {
+            final int bal = NetflixSettings.getAudioBalancePct();
+            return makeChipRow(activity, new String[]{
+                    (bal == -100 ? "● " : "") + "100% L",
+                    (bal == -50 ? "● " : "") + "50% L",
+                    (bal == 0 ? "● " : "") + NetflixI18n.t("Giữa", "Center"),
+                    (bal == 50 ? "● " : "") + "50% R",
+                    (bal == 100 ? "● " : "") + "100% R",
+            }, new Runnable[]{
+                    new Runnable() { @Override public void run() { NetflixSettings.setAudioBalancePct(-100); NetflixAudioDsp.refresh(); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setAudioBalancePct(-50); NetflixAudioDsp.refresh(); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setAudioBalancePct(0); NetflixAudioDsp.refresh(); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setAudioBalancePct(50); NetflixAudioDsp.refresh(); rebuild.run(); } },
+                    new Runnable() { @Override public void run() { NetflixSettings.setAudioBalancePct(100); NetflixAudioDsp.refresh(); rebuild.run(); } },
+            });
+        }
+        if (f == NetflixPatchFeature.WATCHLIST_NOTES) {
+            int count = NetflixWatchlistNotes.list().size();
+            return makeChipRow(activity, new String[]{
+                    NetflixI18n.t("Mở Sổ tay phim", "Open Watchlist Notes") + " (" + count + ")",
+            }, new Runnable[]{
+                    new Runnable() { @Override public void run() { NetflixWatchlistNotes.showDialog(activity, rebuild); } },
+            });
+        }
         if (f == NetflixPatchFeature.NETWORK_PROXY) {
             String summary = NetflixSettings.getProxySummary();
             return makeChipRow(activity, new String[]{
@@ -1140,11 +1312,14 @@ public final class NetflixSettingsDialog {
     }
 
     private static void promptCustomCarrierDialog(final Activity activity, final Runnable rebuild) {
+        if (NetflixAppLock.isLocked()) {
+            return;
+        }
         final EditText et = new EditText(activity);
         et.setSingleLine(true);
         et.setHint(NetflixI18n.t("Để trống để ẩn hoàn toàn (VD: Viettel)", "Leave blank to hide (e.g. T-Mobile)"));
         et.setText(NetflixSettings.getCustomCarrierName());
-        new AlertDialog.Builder(activity)
+        AlertDialog dlg = new AlertDialog.Builder(activity)
                 .setTitle(NetflixI18n.t("Tên nhà mạng giả lập", "Custom Carrier Name"))
                 .setView(et)
                 .setPositiveButton(NetflixI18n.t("Lưu", "Save"), new DialogInterface.OnClickListener() {
@@ -1155,10 +1330,15 @@ public final class NetflixSettingsDialog {
                     }
                 })
                 .setNegativeButton(NetflixI18n.t("Hủy", "Cancel"), null)
-                .show();
+                .create();
+        NetflixAppLock.secureAndTrackDialog(dlg);
+        dlg.show();
     }
 
     private static void promptProxyDialog(final Activity activity, final Runnable rebuild) {
+        if (NetflixAppLock.isLocked()) {
+            return;
+        }
         final EditText et = new EditText(activity);
         et.setSingleLine(true);
         et.setHint("socks5://127.0.0.1:9050  or  http://user:pass@host:port");
@@ -1170,7 +1350,7 @@ public final class NetflixSettingsDialog {
             String auth = (!curUser.isEmpty()) ? (curUser + (!curPass.isEmpty() ? ":" + curPass : "") + "@") : "";
             et.setText(NetflixSettings.getProxyType() + "://" + auth + curHost + ":" + curPort);
         }
-        new AlertDialog.Builder(activity)
+        AlertDialog dlg = new AlertDialog.Builder(activity)
                 .setTitle(NetflixI18n.t("Cấu hình Proxy riêng cho Netflix", "Configure Netflix Proxy"))
                 .setView(et)
                 .setPositiveButton(NetflixI18n.t("Áp dụng", "Apply"), new DialogInterface.OnClickListener() {
@@ -1185,13 +1365,16 @@ public final class NetflixSettingsDialog {
                     }
                 })
                 .setNegativeButton(NetflixI18n.t("Hủy", "Cancel"), null)
-                .show();
+                .create();
+        NetflixAppLock.secureAndTrackDialog(dlg);
+        dlg.show();
     }
 
     private static View makeWatchStatsCard(final Activity activity, final Runnable rebuild) {
+        AuroraTokens.AuroraPalette pal = activePalette(activity);
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(BG_CARD, dp(activity, 10)));
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, pal, false, false, 0));
         int p = dp(activity, 12);
         card.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1206,7 +1389,7 @@ public final class NetflixSettingsDialog {
 
         TextView title = new TextView(activity);
         title.setText(NetflixI18n.t("Thống kê xem phim cục bộ (100% offline)", "Local Watch Stats (100% on-device)"));
-        title.setTextColor(TEXT_PRIMARY);
+        title.setTextColor(pal.textPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
@@ -1215,7 +1398,7 @@ public final class NetflixSettingsDialog {
         stats.setText(NetflixI18n.t(
                 "Hôm nay: " + todayMin + " phút  •  Tổng: " + totalMin + " phút  •  Skip Intro/Recap: " + skips + "  •  QC đã chặn: " + ads,
                 "Today: " + todayMin + "m  •  Total: " + totalMin + "m  •  Auto-Skips: " + skips + "  •  Ads Skipped: " + ads));
-        stats.setTextColor(TEXT_SECONDARY);
+        stats.setTextColor(pal.textSecondary);
         stats.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         stats.setPadding(0, dp(activity, 4), 0, 0);
         card.addView(stats);
@@ -1234,10 +1417,106 @@ public final class NetflixSettingsDialog {
         return card;
     }
 
-    private static View makeSleepTimerCard(final Activity activity, final Runnable rebuild) {
+    private static View makeQuickProfilesCard(final Activity activity, final Runnable rebuild) {
+        AuroraTokens.AuroraPalette pal = activePalette(activity);
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(BG_CARD, dp(activity, 10)));
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, pal, false, false, 0));
+        int p = dp(activity, 12);
+        card.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(activity, 8);
+        card.setLayoutParams(lp);
+
+        TextView tv = new TextView(activity);
+        tv.setText(NetflixI18n.t("Hồ sơ nhanh 1 chạm (Quick Profiles)", "1-Tap Quick Profiles"));
+        tv.setTextColor(pal.textPrimary);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(tv);
+
+        card.addView(makeChipRow(activity, new String[]{
+                NetflixI18n.t("🌙 Rạp đêm", "🌙 Cinema Night"),
+                NetflixI18n.t("📚 Học ngoại ngữ", "📚 Language Study"),
+                NetflixI18n.t("🍿 Cày phim", "🍿 Binge Auto"),
+                NetflixI18n.t("🛡 Riêng tư Max", "🛡 Privacy Max"),
+                NetflixI18n.t("↺ Gốc (Stock)", "↺ Pure Stock"),
+        }, new Runnable[]{
+                new Runnable() { @Override public void run() { applyQuickProfile(activity, "cinema_night", rebuild); } },
+                new Runnable() { @Override public void run() { applyQuickProfile(activity, "language_study", rebuild); } },
+                new Runnable() { @Override public void run() { applyQuickProfile(activity, "binge_auto", rebuild); } },
+                new Runnable() { @Override public void run() { applyQuickProfile(activity, "privacy_max", rebuild); } },
+                new Runnable() { @Override public void run() { applyQuickProfile(activity, "pure_stock", rebuild); } },
+        }));
+        return card;
+    }
+
+    private static void applyQuickProfile(final Activity activity, final String profile, final Runnable rebuild) {
+        Runnable apply = new Runnable() {
+            @Override
+            public void run() {
+                if ("pure_stock".equals(profile)) {
+                    NetflixSettings.setPaused(true);
+                } else {
+                    NetflixSettings.setPaused(false);
+                    if ("cinema_night".equals(profile)) {
+                        enableIfApplied(NetflixPatchFeature.CINEMA_NIGHT_FILTER, true);
+                        NetflixSettings.setNightDimPercent(30);
+                        NetflixSettings.setNightTintMode(NetflixPlayerToolbox.TINT_WARM);
+                        enableIfApplied(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true);
+                        NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_NIGHT_DRC);
+                        enableIfApplied(NetflixPatchFeature.AMOLED_DARK_THEME, true);
+                    } else if ("language_study".equals(profile)) {
+                        enableIfApplied(NetflixPatchFeature.PLAYER_AB_LOOP, true);
+                        enableIfApplied(NetflixPatchFeature.SCENE_BOOKMARKS, true);
+                        enableIfApplied(NetflixPatchFeature.PERSISTENT_PLAYBACK_SPEED, true);
+                        enableIfApplied(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE, true);
+                        enableIfApplied(NetflixPatchFeature.PREFERRED_LANGUAGE, true);
+                        enableIfApplied(NetflixPatchFeature.DISABLE_PAUSE_TIMEOUT, true);
+                    } else if ("binge_auto".equals(profile)) {
+                        enableIfApplied(NetflixPatchFeature.AUTO_SKIP, true);
+                        enableIfApplied(NetflixPatchFeature.SKIP_STILL_WATCHING, true);
+                        enableIfApplied(NetflixPatchFeature.DISABLE_POST_PLAY_SHRINK, true);
+                        enableIfApplied(NetflixPatchFeature.KEEP_SCREEN_AWAKE, true);
+                        enableIfApplied(NetflixPatchFeature.SKIP_ADS, true);
+                        enableIfApplied(NetflixPatchFeature.HIDE_PAUSE_ADS, true);
+                    } else if ("privacy_max".equals(profile)) {
+                        enableIfApplied(NetflixPatchFeature.BLOCK_TELEMETRY, true);
+                        enableIfApplied(NetflixPatchFeature.HIDE_DEVICE_IDS, true);
+                        enableIfApplied(NetflixPatchFeature.SANITIZE_SHARE_LINKS, true);
+                        enableIfApplied(NetflixPatchFeature.BLOCK_PROMO_NOTIFICATIONS, true);
+                        enableIfApplied(NetflixPatchFeature.BLOCK_UMA_POPUPS, true);
+                    }
+                }
+                NetflixRuntime.refreshAudioVolumeBoost();
+                NetflixRuntime.refreshActiveKeepScreenAwake();
+                NetflixPlayerToolbox.refreshActivePlayerUi();
+                NetflixLifecycleController.applyRefreshRate(activity);
+                Toast.makeText(activity,
+                        NetflixI18n.t("Đã áp dụng hồ sơ: ", "Applied profile: ") + profile,
+                        Toast.LENGTH_SHORT).show();
+                rebuild.run();
+            }
+        };
+        if ("pure_stock".equals(profile)) {
+            NetflixAppLock.confirmSensitiveChange(activity, apply, rebuild);
+        } else {
+            apply.run();
+        }
+    }
+
+    private static void enableIfApplied(NetflixPatchFeature f, boolean enabled) {
+        if (NetflixSettings.isApplied(f) && f.isToggleable()) {
+            NetflixSettings.setFeatureEnabled(f, enabled);
+        }
+    }
+
+    private static View makeSleepTimerCard(final Activity activity, final Runnable rebuild) {
+        AuroraTokens.AuroraPalette pal = activePalette(activity);
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, pal, false, false, 0));
         int p = dp(activity, 12);
         card.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1246,32 +1525,39 @@ public final class NetflixSettingsDialog {
         card.setLayoutParams(lp);
 
         int rem = NetflixRuntime.getSleepTimerRemainingMinutes();
+        boolean endEp = NetflixRuntime.isSleepAtEndOfEpisode();
         TextView tv = new TextView(activity);
-        tv.setText(NetflixI18n.t("Hẹn giờ ngủ", "Sleep Timer") + (rem > 0
+        String status = endEp
+                ? NetflixI18n.t(" (Dừng hết tập)", " (End of Episode)")
+                : (rem > 0
                 ? " (" + rem + NetflixI18n.t(" phút còn lại)", "m left)")
-                : NetflixI18n.t(" (Đang tắt)", " (Off)")));
-        tv.setTextColor(TEXT_PRIMARY);
+                : NetflixI18n.t(" (Đang tắt)", " (Off)"));
+        tv.setText(NetflixI18n.t("Hẹn giờ ngủ", "Sleep Timer") + status);
+        tv.setTextColor(pal.textPrimary);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(tv);
 
         card.addView(makeChipRow(activity, new String[]{
-                NetflixI18n.t("Tắt", "Off"), "15m", "30m", "45m", "60m", "90m"
+                NetflixI18n.t("Tắt", "Off"), "15m", "30m", "45m", "60m", "+10m",
+                NetflixI18n.t("Hết tập", "End of Ep"),
         }, new Runnable[]{
                 new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); rebuild.run(); } },
                 new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); rebuild.run(); } },
                 new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); rebuild.run(); } },
                 new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(45); rebuild.run(); } },
                 new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); rebuild.run(); } },
-                new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(90); rebuild.run(); } },
+                new Runnable() { @Override public void run() { NetflixRuntime.extendSleepTimer(10); rebuild.run(); } },
+                new Runnable() { @Override public void run() { NetflixRuntime.startSleepAtEndOfEpisode(); rebuild.run(); } },
         }));
         return card;
     }
 
-    private static View makeQuickActionsCard(final Activity activity) {
+    private static View makeQuickActionsCard(final Activity activity, final Runnable rebuild) {
+        AuroraTokens.AuroraPalette pal = activePalette(activity);
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(BG_CARD, dp(activity, 10)));
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, pal, false, false, 0));
         int p = dp(activity, 10);
         card.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1281,6 +1567,8 @@ public final class NetflixSettingsDialog {
 
         HorizontalScrollView hsv = new HorizontalScrollView(activity);
         hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setHorizontalFadingEdgeEnabled(true);
+        hsv.setFadingEdgeLength(dp(activity, 20));
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -1298,7 +1586,7 @@ public final class NetflixSettingsDialog {
             first = false;
 
             Button surprise = makeChipButton(activity, NetflixI18n.t("Ngẫu nhiên", "Surprise Me"));
-            ((LinearLayout.LayoutParams) surprise.getLayoutParams()).leftMargin = dp(activity, 8);
+            ((LinearLayout.LayoutParams) surprise.getLayoutParams()).setMarginStart(dp(activity, 8));
             surprise.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1306,6 +1594,52 @@ public final class NetflixSettingsDialog {
                 }
             });
             row.addView(surprise);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.EAR_HEALTH_GUARD)) {
+            Button earBtn = makeChipButton(activity, NetflixI18n.t("Bảo vệ thính giác", "Ear Health"));
+            if (!first) {
+                ((LinearLayout.LayoutParams) earBtn.getLayoutParams()).setMarginStart(dp(activity, 8));
+            }
+            first = false;
+            earBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixEarHealthGuard.showDialog(activity, rebuild);
+                }
+            });
+            row.addView(earBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)) {
+            Button profBtn = makeChipButton(activity, NetflixI18n.t("Hồ sơ Âm thanh", "Device Audio"));
+            if (!first) {
+                ((LinearLayout.LayoutParams) profBtn.getLayoutParams()).leftMargin = dp(activity, 8);
+            }
+            first = false;
+            profBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixDeviceAudioProfile.showDialog(activity, rebuild);
+                }
+            });
+            row.addView(profBtn);
+        }
+
+        if (NetflixSettings.isApplied(NetflixPatchFeature.WATCHLIST_NOTES)) {
+            Button notesBtn = makeChipButton(activity, NetflixI18n.t("Sổ tay phim", "Watchlist Notes")
+                    + " (" + NetflixWatchlistNotes.list().size() + ")");
+            if (!first) {
+                ((LinearLayout.LayoutParams) notesBtn.getLayoutParams()).leftMargin = dp(activity, 8);
+            }
+            first = false;
+            notesBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    NetflixWatchlistNotes.showDialog(activity, rebuild);
+                }
+            });
+            row.addView(notesBtn);
         }
 
         if (NetflixSettings.isApplied(NetflixPatchFeature.UNLOCK_CATALOG_LANGUAGES)) {
@@ -1328,9 +1662,10 @@ public final class NetflixSettingsDialog {
     }
 
     private static View makeBackupAndLogsCard(final Activity activity, final Runnable rebuild) {
+        AuroraTokens.AuroraPalette pal = activePalette(activity);
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(BG_CARD, dp(activity, 10)));
+        card.setBackground(AuroraGraphics.makeGlassCard(activity, pal, false, false, 0));
         int p = dp(activity, 12);
         card.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1340,7 +1675,7 @@ public final class NetflixSettingsDialog {
 
         TextView tv = new TextView(activity);
         tv.setText(NetflixI18n.t("Sao lưu & Nhật ký chẩn đoán", "Backup & Diagnostic Logs"));
-        tv.setTextColor(TEXT_PRIMARY);
+        tv.setTextColor(pal.textPrimary);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(tv);
@@ -1372,29 +1707,37 @@ public final class NetflixSettingsDialog {
                 new Runnable() {
                     @Override
                     public void run() {
-                        ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                            CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(activity);
-                            int n = NetflixSettings.importJson(cs == null ? "" : cs.toString());
-                            if (n >= 0) {
-                                NetflixProxyRouter.applyFromSettings();
-                                NetflixRuntime.refreshAudioVolumeBoost();
-                                NetflixRuntime.refreshActiveKeepScreenAwake();
-                                NetflixPlayerToolbox.refreshActivePlayerUi();
-                                NetflixLifecycleController.applyRefreshRate(activity);
-                                Toast.makeText(activity, NetflixI18n.t("Đã nhập " + n + " mục.", "Imported " + n + " keys."), Toast.LENGTH_SHORT).show();
-                                rebuild.run();
-                            } else {
-                                Toast.makeText(activity, NetflixI18n.t("JSON không hợp lệ.", "Invalid JSON."), Toast.LENGTH_SHORT).show();
+                        Runnable doImport = new Runnable() {
+                            @Override
+                            public void run() {
+                                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                                    CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(activity);
+                                    int n = NetflixSettings.importJson(cs == null ? "" : cs.toString());
+                                    if (n >= 0) {
+                                        NetflixRuntime.refreshAudioVolumeBoost();
+                                        NetflixRuntime.refreshActiveKeepScreenAwake();
+                                        NetflixPlayerToolbox.refreshActivePlayerUi();
+                                        NetflixLifecycleController.applyRefreshRate(activity);
+                                        Toast.makeText(activity, NetflixI18n.t("Đã nhập " + n + " mục.", "Imported " + n + " keys."), Toast.LENGTH_SHORT).show();
+                                        rebuild.run();
+                                    } else {
+                                        Toast.makeText(activity, NetflixI18n.t("JSON không hợp lệ.", "Invalid JSON."), Toast.LENGTH_SHORT).show();
+                                    }
+                                }
                             }
-                        }
+                        };
+                        NetflixAppLock.confirmSensitiveChange(activity, doImport, null);
                     }
                 },
                 new Runnable() {
                     @Override
                     public void run() {
+                        if (NetflixAppLock.isLocked()) {
+                            return;
+                        }
                         String logs = NetflixLogger.dump();
-                        new AlertDialog.Builder(activity)
+                        AlertDialog logDlg = new AlertDialog.Builder(activity)
                                 .setTitle(NetflixI18n.t("Nhật ký chẩn đoán Netflix X0R", "Netflix X0R Diagnostic Logs"))
                                 .setMessage(logs)
                                 .setPositiveButton(NetflixI18n.t("Sao chép", "Copy"), new DialogInterface.OnClickListener() {
@@ -1415,13 +1758,18 @@ public final class NetflixSettingsDialog {
                                     }
                                 })
                                 .setNegativeButton(NetflixI18n.t("Đóng", "Close"), null)
-                                .show();
+                                .create();
+                        NetflixAppLock.secureAndTrackDialog(logDlg);
+                        logDlg.show();
                     }
                 },
                 new Runnable() {
                     @Override
                     public void run() {
-                        new AlertDialog.Builder(activity)
+                        if (NetflixAppLock.isLocked()) {
+                            return;
+                        }
+                        AlertDialog resetDlg = new AlertDialog.Builder(activity)
                                 .setTitle(NetflixI18n.t("Đặt lại mặc định?", "Reset all settings?"))
                                 .setMessage(NetflixI18n.t("Toàn bộ tùy chỉnh Netflix X0R sẽ về mặc định ban đầu.",
                                         "All Netflix X0R preferences will be restored to defaults."))
@@ -1449,7 +1797,9 @@ public final class NetflixSettingsDialog {
                                     }
                                 })
                                 .setNegativeButton(NetflixI18n.t("Hủy", "Cancel"), null)
-                                .show();
+                                .create();
+                        NetflixAppLock.secureAndTrackDialog(resetDlg);
+                        resetDlg.show();
                     }
                 }
         }));
@@ -1458,15 +1808,16 @@ public final class NetflixSettingsDialog {
 
     private static View makeSwitchCard(
             Context ctx,
+            AuroraTokens.AuroraPalette pal,
             String title,
             String desc,
             boolean checked,
-            CompoundButton.OnCheckedChangeListener listener
+            AuroraComponents.OnCheckedChangeListener listener
     ) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(roundedRect(BG_CARD, dp(ctx, 10)));
+        card.setBackground(AuroraGraphics.makeGlassCard(ctx, pal, false, false, 0));
         int p = dp(ctx, 12);
         card.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1480,74 +1831,30 @@ public final class NetflixSettingsDialog {
 
         TextView t = new TextView(ctx);
         t.setText(title);
-        t.setTextColor(TEXT_PRIMARY);
+        t.setTextColor(pal.textPrimary);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         textCol.addView(t);
 
         TextView d = new TextView(ctx);
         d.setText(desc);
-        d.setTextColor(TEXT_SECONDARY);
+        d.setTextColor(pal.textSecondary);
         d.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         textCol.addView(d);
         card.addView(textCol);
 
-        Switch sw = makeStyledSwitch(ctx);
-        sw.setChecked(checked);
+        AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(ctx, pal, checked);
         sw.setOnCheckedChangeListener(listener);
+        card.setOnClickListener(v -> sw.toggle());
         card.addView(sw);
         return card;
-    }
-
-    private static Switch makeStyledSwitch(Context ctx) {
-        Switch sw = new Switch(ctx);
-        sw.setShowText(false);
-        sw.setText("");
-        sw.setTextOn("");
-        sw.setTextOff("");
-        int trackW = dp(ctx, 44);
-        int trackH = dp(ctx, 24);
-        int thumbSize = dp(ctx, 20);
-
-        GradientDrawable trackOn = new GradientDrawable();
-        trackOn.setShape(GradientDrawable.RECTANGLE);
-        trackOn.setCornerRadius(trackH / 2f);
-        trackOn.setColor(ACCENT_RED);
-        trackOn.setSize(trackW, trackH);
-
-        GradientDrawable trackOff = new GradientDrawable();
-        trackOff.setShape(GradientDrawable.RECTANGLE);
-        trackOff.setCornerRadius(trackH / 2f);
-        trackOff.setColor(0xFF3D3D44);
-        trackOff.setStroke(dp(ctx, 1), 0xFF5A5A66);
-        trackOff.setSize(trackW, trackH);
-
-        StateListDrawable track = new StateListDrawable();
-        track.addState(new int[]{android.R.attr.state_checked}, trackOn);
-        track.addState(new int[]{}, trackOff);
-        sw.setTrackDrawable(track);
-
-        GradientDrawable thumbOn = new GradientDrawable();
-        thumbOn.setShape(GradientDrawable.OVAL);
-        thumbOn.setColor(0xFFFFFFFF);
-        thumbOn.setSize(thumbSize, thumbSize);
-
-        GradientDrawable thumbOff = new GradientDrawable();
-        thumbOff.setShape(GradientDrawable.OVAL);
-        thumbOff.setColor(0xFFDCDCE0);
-        thumbOff.setSize(thumbSize, thumbSize);
-
-        StateListDrawable thumb = new StateListDrawable();
-        thumb.addState(new int[]{android.R.attr.state_checked}, thumbOn);
-        thumb.addState(new int[]{}, thumbOff);
-        sw.setThumbDrawable(thumb);
-        sw.setSwitchMinWidth(trackW);
-        return sw;
     }
 
     private static View makeChipRow(Context ctx, String[] labels, final Runnable[] actions) {
         HorizontalScrollView hsv = new HorizontalScrollView(ctx);
         hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setHorizontalFadingEdgeEnabled(true);
+        hsv.setFadingEdgeLength(dp(ctx, 20));
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hlp.topMargin = dp(ctx, 8);
@@ -1560,7 +1867,7 @@ public final class NetflixSettingsDialog {
             Button btn = makeChipButton(ctx, labels[i]);
             LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) btn.getLayoutParams();
             if (i > 0) {
-                blp.leftMargin = dp(ctx, 6);
+                blp.setMarginStart(dp(ctx, 6));
             }
             btn.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -1575,19 +1882,23 @@ public final class NetflixSettingsDialog {
     }
 
     private static Button makeChipButton(Context ctx, String label) {
+        AuroraTokens.AuroraPalette pal = activePalette(ctx);
+        boolean active = label != null && (label.startsWith("✓ ") || label.startsWith("● "));
         Button b = new Button(ctx);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextColor(TEXT_PRIMARY);
+        b.setTextColor(active ? pal.onAccent : pal.textPrimary);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        b.setBackground(roundedRect(BG_CHIP, dp(ctx, 8)));
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setBackground(AuroraGraphics.makePill(ctx, pal, active, false, pal.accent));
         b.setMinHeight(0);
         b.setMinimumHeight(0);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setPadding(dp(ctx, 10), dp(ctx, 6), dp(ctx, 10), dp(ctx, 6));
+        b.setPadding(dp(ctx, 11), dp(ctx, 6), dp(ctx, 11), dp(ctx, 6));
         b.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AuroraMotion.attachSpringPress(b, pal);
         return b;
     }
 

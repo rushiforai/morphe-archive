@@ -5,6 +5,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -135,6 +136,20 @@ private fun MutableMethod.code() = implementation!!.instructions.toList()
 
 private fun MutableMethod.field(at: Int) = ((code()[at] as ReferenceInstruction).reference as FieldReference).name
 
+/** #277: the view the shadow is set on goes to SeeThroughTabBar.pill right before that call, once, and the color still reaches the call. */
+private fun assertPillHandedOver(method: MutableMethod) {
+    val code = method.code()
+    val handed = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == FLOATING_PILL_VIEW_CALL }
+    assertEquals(1, handed.size)
+    val shadow = code[handed.single() + 1]
+    assertTrue((shadow as ReferenceInstruction).reference.toString().endsWith("->setOutlineAmbientShadowColor(I)V"), shadow.toString())
+    val view = (shadow as FiveRegisterInstruction).registerC
+    val call = code[handed.single()] as RegisterRangeInstruction
+    assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
+    assertEquals(listOf(view, 1), listOf(call.startRegister, call.registerCount))
+    assertEquals(FLOATING_PILL_CALL, (code[handed.single() - 2] as ReferenceInstruction).reference.toString())
+}
+
 /** #194: the floating pill's fill, hairline and shadow go through SeeThroughTabBar.color as they're read back. */
 class SeeThroughTabBarTest {
     @Test fun theFinderAndItsMirrorTakeTheStockPaint() {
@@ -150,6 +165,7 @@ class SeeThroughTabBarTest {
         val code = method.code()
         val calls = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == FLOATING_PILL_CALL }
         assertEquals(listOf("A04", "A06", "A08"), calls.map { method.field(it - 1) })
+        assertPillHandedOver(method)
         // The same paint with nothing logging the out of range tab around it is some other view's.
         val alone = listOf(fixtureClass(PILL_VIEW, listOf(splitPaint()), superclass = "Landroid/view/View;"))
         assertEquals(emptyList(), findFloatingPill(alone))
@@ -180,6 +196,7 @@ class SeeThroughTabBarTest {
             assertEquals(register, (code[call + 1] as OneRegisterInstruction).registerA)
         }
         assertEquals(listOf("A04", "A06", "A08"), calls.map { method.field(it - 1) })
+        assertPillHandedOver(method)
         // The highlight's read still goes straight to its setColor.
         val highlight = code.indexOfLast { it.opcode == Opcode.IGET && ((it as ReferenceInstruction).reference as FieldReference).name == "A03" }
         assertTrue(code[highlight + 1].opcode == Opcode.INVOKE_VIRTUAL)

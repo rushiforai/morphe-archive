@@ -1,3 +1,96 @@
+## [1.6.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-08)
+
+### ✨ New Features
+
+* **Pitch Trainer:** Add license unlock and remove pairip protection ([c6c3bc1](https://github.com/HaiGH-Space/morphe-patches/commit/c6c3bc12d3c46ac0e86f4559d8134358f735bf86))
+* **Pitch Trainer:** Add support login google via MicroG RE ([cfe3d3c](https://github.com/HaiGH-Space/morphe-patches/commit/cfe3d3c13708a17170e6c73fa6020cfd9d946f7a))
+
+### 🐛 Bug Fixes
+
+* **SimplyPiano:** Make premium entitlement and subscription fingerprints dynamic ([fe34be5](https://github.com/HaiGH-Space/morphe-patches/commit/fe34be55322e3ee3012fb6b6fac4773ff65abe81))
+
+## [1.6.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-08)
+
+### ✨ New Features
+
+* **Pitch Trainer:** Add license unlock and remove pairip protection ([c6c3bc1](https://github.com/HaiGH-Space/morphe-patches/commit/c6c3bc12d3c46ac0e86f4559d8134358f735bf86))
+* **Pitch Trainer:** Add support login google via MicroG RE ([cfe3d3c](https://github.com/HaiGH-Space/morphe-patches/commit/cfe3d3c13708a17170e6c73fa6020cfd9d946f7a))
+
+### 🐛 Bug Fixes
+
+* **SimplyPiano:** Make premium entitlement and subscription fingerprints dynamic ([fe34be5](https://github.com/HaiGH-Space/morphe-patches/commit/fe34be55322e3ee3012fb6b6fac4773ff65abe81))
+
+## [1.5.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-08)
+
+### ✨ New Features
+
+* **SimplyPiano:** Add support login google via MicroG RE ([994fcea](https://github.com/HaiGH-Space/morphe-patches/commit/994fceadb3a605dcd8f924094f39d12dbe90431e))
+* **SimplyPiano:** Unlock premium ([d09a555](https://github.com/HaiGH-Space/morphe-patches/commit/d09a555c1f4207dfa5e9a27039383743a453dc83))
+
+## [1.4.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-07)
+
+### ✨ New Features
+
+* **Chineseskill:** Add MicroG support for login Google ([01fd29e](https://github.com/HaiGH-Space/morphe-patches/commit/01fd29e36cb0408f90140124c8cc7f6c7b9d2945))
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+* **Locus Map:** Unlock gold tier ([d2dc580](https://github.com/HaiGH-Space/morphe-patches/commit/d2dc58009f835a3629773235aa08b1350a7991f5))
+
+### 🐛 Bug Fixes
+
+* trigger v1.4.0-dev.2 release ([8125072](https://github.com/HaiGH-Space/morphe-patches/commit/8125072d686dd2f879471508b5d06a91aee13839))
+
+## [1.4.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Chineseskill:** Add MicroG support for login Google ([01fd29e](https://github.com/HaiGH-Space/morphe-patches/commit/01fd29e36cb0408f90140124c8cc7f6c7b9d2945))
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+* **Locus Map:** Unlock gold tier ([d2dc580](https://github.com/HaiGH-Space/morphe-patches/commit/d2dc58009f835a3629773235aa08b1350a7991f5))
+
+### 🐛 Bug Fixes
+
+* trigger v1.4.0-dev.2 release ([8125072](https://github.com/HaiGH-Space/morphe-patches/commit/8125072d686dd2f879471508b5d06a91aee13839))
+
+## [1.4.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Chineseskill:** Add MicroG support for login Google ([01fd29e](https://github.com/HaiGH-Space/morphe-patches/commit/01fd29e36cb0408f90140124c8cc7f6c7b9d2945))
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+* **Locus Map:** Unlock gold tier ([d2dc580](https://github.com/HaiGH-Space/morphe-patches/commit/d2dc58009f835a3629773235aa08b1350a7991f5))
+
+### 🐛 Bug Fixes
+
+* trigger v1.4.0-dev.2 release ([8125072](https://github.com/HaiGH-Space/morphe-patches/commit/8125072d686dd2f879471508b5d06a91aee13839))
+
+## [1.4.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Chineseskill:** Add MicroG support for login Google ([01fd29e](https://github.com/HaiGH-Space/morphe-patches/commit/01fd29e36cb0408f90140124c8cc7f6c7b9d2945))
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+* **Locus Map:** Unlock gold tier ([d2dc580](https://github.com/HaiGH-Space/morphe-patches/commit/d2dc58009f835a3629773235aa08b1350a7991f5))
+
+## [1.4.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Chineseskill:** Add MicroG support for login Google ([01fd29e](https://github.com/HaiGH-Space/morphe-patches/commit/01fd29e36cb0408f90140124c8cc7f6c7b9d2945))
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+* **Locus Map:** Unlock gold tier ([d2dc580](https://github.com/HaiGH-Space/morphe-patches/commit/d2dc58009f835a3629773235aa08b1350a7991f5))
+
+## [1.4.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+
+## [1.4.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **Chineseskill:** Unlock premium ([a000685](https://github.com/HaiGH-Space/morphe-patches/commit/a000685d614f8ebbeba064ab8ffa53b24398a3e0))
+
 ## [1.3.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-05)
 
 ### 🐛 Bug Fixes

@@ -148,9 +148,17 @@ val blockAnalyticsUploadsPatch = bytecodePatch(
             val selfReg = m.parameterRegister(0)
             val intentReg = m.parameterRegister(1)
             val startIdReg = m.parameterRegister(3)
-            val stopLine = if (selfReg < 16 && startIdReg < 16) {
-                "invoke-virtual {v$selfReg, v$startIdReg}, Landroid/app/Service;->stopSelf(I)V"
-            } else ""
+            val stopLine = when {
+                selfReg < 16 && startIdReg < 16 ->
+                    "invoke-virtual {v$selfReg, v$startIdReg}, Landroid/app/Service;->stopSelf(I)V"
+                m.localRegisterCount() >= 2 ->
+                    """
+                        move-object/from16 v0, v$selfReg
+                        move/from16 v1, v$startIdReg
+                        invoke-virtual {v0, v1}, Landroid/app/Service;->stopSelf(I)V
+                    """.trimIndent()
+                else -> ""
+            }
             m.addInstructionsWithLabels(
                 0,
                 """

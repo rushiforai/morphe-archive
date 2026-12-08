@@ -4,7 +4,6 @@ import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
 
 import app.yydarlinker.aicaptions.CaptionUrls;
 import app.yydarlinker.aicaptions.SourceSelection;
-import app.yydarlinker.aicaptions.TargetLanguage;
 import app.yydarlinker.aicaptions.diagnostics.CaptionDiagnostics;
 import app.yydarlinker.aicaptions.settings.AiCaptionConfig;
 import app.yydarlinker.aicaptions.settings.CaptionQuickToggle;
@@ -22,6 +21,7 @@ public final class CaptionSession {
     private static volatile Context context;
     private static volatile String video = "";
     private static long appliedEpoch = -1, appliedRevision = -1;
+    private static long requestEpoch = -1, requestRevision = -1;
     private static Ready ready;
 
     private CaptionSession() {}
@@ -152,6 +152,7 @@ public final class CaptionSession {
             backfillIntent();
             apply();
         } else if (previous != state) {
+            NativeCaptionBridge.setOverlayOwnsDraw(false);
             CaptionActions.deactivateAfterNativeReset();
         }
     }
@@ -163,11 +164,19 @@ public final class CaptionSession {
 
     static boolean matchesRequest(String url) {
         NativeCaptionBridge.Selection selected = NativeCaptionBridge.selection();
-        String requested = CaptionUrls.videoId(url);
-        if (selected == null || !requested.isEmpty() && !video.equals(requested)) return false;
-        TargetLanguage target = TargetLanguage.fromUrl(url);
-        return selected.translated ? target != null && selected.target.equalsIgnoreCase(target.code)
-                : target == null;
+        NativeCaptionBridge.TrackRequest request = NativeCaptionBridge.TrackRequest.from(url);
+        return selected != null && request != null && video.equals(request.video())
+                && request.equals(selected.request);
+    }
+
+    static void onTimedTextRequest(String url) {
+        NativeCaptionBridge.Selection selected = NativeCaptionBridge.selection();
+        if (selected == null || !selected.translated) return;
+        long epoch = CaptionPlayer.ownerEpoch();
+        if (requestEpoch == epoch && requestRevision == selected.revision || !matchesRequest(url)) return;
+        requestEpoch = epoch;
+        requestRevision = selected.revision;
+        observe();
     }
 
     static void retire() {
@@ -182,17 +191,18 @@ public final class CaptionSession {
         if (appliedEpoch == epoch && appliedRevision == selected.revision) return;
         Intent intent = readIntent(context);
         if (!intent.enabled) return;
-        if (appliedRevision >= 0 && (CaptionActions.isVisibleActive() || CaptionActions.ownsNativeTrack()))
-            CaptionActions.deactivateAfterNativeReset();
         SourceSelection own = selected.translated ? CaptionTracks.ownTargetTrack(selected.url) : null;
-        String url = own != null ? own.url
-                : selected.translated ? CaptionTracks.preferredSource(selected.url) : selected.url;
-        if (!AiCaptionHook.isYouTubeTimedTextUrl(url)) return;
+        String url = own != null ? own.url : selected.translated ? CaptionTracks.preferredSource(selected.url) : "";
+        boolean project = CaptionUrls.isTimedText(url);
+        // A plain native selection delegates both source rows to YouTube/Morphe.
+        if (!project && (CaptionActions.isVisibleActive() || CaptionActions.ownsNativeTrack()))
+            CaptionActions.deactivateAfterNativeReset();
         appliedEpoch = epoch;
         appliedRevision = selected.revision;
-        CaptionActions.activate(context, url, own != null || !selected.translated, true);
+        if (!project) return;
+        CaptionActions.activate(context, url, own != null, true);
         CaptionDiagnostics.mark(context, "INTENT_APPLY", "video=" + video + ";epoch=" + epoch
-                + ";target=" + selected.target + ";translate=" + (own == null && selected.translated)
+                + ";target=" + selected.target + ";translate=" + (own == null)
                 + ";revision=" + intent.revision + ";selection=" + selected.revision);
     }
 
@@ -202,7 +212,7 @@ public final class CaptionSession {
         AiCaptionConfig.saveEnabled(c, enabled);
         boolean changed = AiCaptionHook.enabled() != enabled;
         AiCaptionHook.enabled(enabled);
-        if (changed && AiCaptionHook.installed()) NativeCaptionBridge.invalidateRenderers();
+        if (changed && !enabled) NativeCaptionBridge.setOverlayOwnsDraw(false);
         retire();
         cancelReady();
         if (AiCaptionHook.enabled()) {

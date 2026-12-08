@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v38.0.1 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
+Rambler Bangla v40.1.0 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, Apache-2.0,
 MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
@@ -9,13 +9,14 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
 
 - **Gboard Patches / GboardWu** by Jason Wu (`@jasonwu1994`) —
   https://github.com/jasonwu1994/Gboard-patches — **GNU GPL v3.0**
-  (snapshot `ac288df`, v4.6.0, 2026-12-01; modified 2026-11-27 to 2026-12-05 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v37.2.0`: Rambler battery, screen-rotation grace, SwiftKey strip Shift session sync, SBG availability caching, reorganized & deduplicated `Patches` settings, and Calculator 2.0 fail-closed password/incognito isolation, `%`/`^`, Bengali numerals, and AMOLED pill theming).
-  All 46 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
-  Calculator, Advanced Voice Typing, OCR, Backup & Restore, Toolbar Editing, Package Rename,
-  and Signature Bypass patches, along with the target-binding compiler and extension framework.
+  (upgraded from v4.6.0 `ac288df` through v4.7.0 + v5.0 Emoji Kitchen Browse, 2026-12-07; modified 2026-11-27 to 2026-12-07 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.1.0`: Second Toolbar Row + Material 3 sliders, Snippets & Scripts QuickJS-NG v0.18.0 floating panel, Hide Long-Press Accents, Custom Clipboard Columns 1–10, `GboardUnlockRestart`, Emoji Kitchen Browse (`*`), upgraded `Patches` settings with live status badges, named subsections & 1-tap App Updates, Rambler battery/rotation fixes, SwiftKey strip Shift session sync, SBG availability caching, and Calculator 2.0).
+  All 48 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
+  Calculator, Advanced Voice Typing, OCR, Backup & Restore, Toolbar Editing, Second Toolbar Row,
+  Snippets & Scripts, Hide Long-Press Accents, Package Rename, and Signature Bypass patches, along
+  with the target-binding compiler and extension framework.
 - **Gboard Rambler Enhancements** by `@abotmaker` —
   https://github.com/abotmaker/gboard-rambler-enhancements — **GNU GPL v3.0**
-  (snapshot `e1e7406`, v1.3.8, 2026-11-28; modified 2026-11-27 to 2026-12-05 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v37.2.0`: `RBLM v3` trigram + compound-merge Context LM, Pure-Java `RBCS v1` Code-Switch & `RBPN v1` Auto-Punctuation CRFs, Spoken Bangla ITN & Spoken Edit Commands, Live Dictation Playground, Personalized Strip 2.0 with `#hashtags`/`/snippets`/dynamic macros & tabbed Strip Manager, Fix & Learn 2.0 whole-word boundaries, Insights 2.0 7-day sparklines, Auto-Learn From My Fixes, opt-in Dictation Haptics, Direct-Boot CE-only & ReDoS hardening, 60fps waveform & atomic two-phase clipboard reorder, single-flight SHA-256 OTA, and Settings hub back stack & update banner).
+  (upgraded from v1.3.8 `e1e7406` through v1.3.9–v2.0.0-dev.2, 2026-12-07; modified 2026-11-27 to 2026-12-07 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.1.0`: Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb with GTA 5 radial wheel & animated perimeter waveform border, 5 procedural 44.1 kHz Dictation Sounds + Cancel/Error haptics, Strict Name & Word Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom Instructions with Bangla presets, bidirectional Remember Corrected Words + `MUSE_STATS` `USER_ADDED` sync, unified lazy `RamblerWaveformEngine` with 9 new zero-alloc waveform styles + 280 ms Commit Sweep & pinned preview, lossless DEX table compression, `RBLM v5` + `RBLR v2` + true Viterbi `RBPN v2` + leak-free `RBCS v2` in 14.43 MB flat primitive arrays, Live Hub Settings Search, Live Dictation Playground, Personalized Strip 2.0, Fix & Learn 2.0, Insights 2.0, Direct-Boot CE-only & ReDoS hardening, atomic two-phase clipboard reorder, and single-flight SHA-256 OTA).
   All 7 Rambler power-user patches (Hex Waveform Animation, Custom Instructions & Per-App
   Rules, Personal Dictionary `MUSE_STATS`, Contact Names Sync, Cursor-Aware & Append-Only
   Editing, App Context, and Rambler Productivity Tools including Smart Search Bars, Spacebar
@@ -33,9 +34,11 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
   Dictionary, Contact Names syncing, Cursor-Aware Editing, and App Context.
 - **PixelBoard** by Akshay Kadam (`@Akshayykadam`) —
   https://github.com/Akshayykadam/PixelBoard — **GNU GPL v3.0**
-  (modified 2026-09 to 2026-11-27 by `muhib-karim`).
-  Original extension-carrier architecture, runtime-ABI conventions, and early 18.3.1 Rambler
-  foundation from which Rambler Bangla V28–V31 evolved.
+  (modified 2026-09 to 2026-12-07 by `muhib-karim`, incorporating v1.4.0 features ported with dynamic 18.5.4 target resolution).
+  Original extension-carrier architecture, runtime-ABI conventions, early 18.3.1 Rambler
+  foundation, and `v40.0.0` dynamic Gboard 18.5.4 ports (`Unlimited Undo History`,
+  `Unlimited Translate` with UTF-8/Bangla chunking, `Inline Spell Checker Chips`,
+  `TalkBack Features Menu Fix`, `Google Sans Flex`, and `Frequent Emojis Restored`).
 
 ## Embedded & Compatible Open-Source Components
 
@@ -45,7 +48,7 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
   animations ported to Android Canvas. Full MIT notice in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 - **QuickJS / QuickJS-NG** (Fabrice Bellard, Charlie Gordon, QuickJS-NG contributors) —
   https://github.com/quickjs-ng/quickjs — **MIT License**.
-  Native JavaScript engine (`libgboardpatches_quickjs.so`) used by `Swipeable Custom Top Row`
+  Native JavaScript engine (`libgboardpatches_quickjs.so`, QuickJS-NG v0.18.0) used by `Snippets & Scripts`
   (inherited from `jasonwu1994/Gboard-patches`). Full MIT notice in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 - **Morphe** (`MorpheApp/morphe-patcher`, `MorpheApp/morphe-cli`) —
   https://morphe.software — **GNU GPL v3.0** (with Section 7c Project Name Restriction,
@@ -58,8 +61,8 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
 
 - **Avro Keyboard phonetic dictionary** (`OthmanAhmad/Avro Keyboard`,
   **Mozilla Public License 2.0**) — the romanized-Bangla to Bengali Unicode spelling pairs
-  underlying the V29 Tier-1 normalization table (2,247 alphabetic pairs plus 18 additions and
-  19 corpus overrides; total 2,265 pairs). MPL 2.0 text: https://mozilla.org/MPL/2.0/
+  underlying the V29 Tier-1 normalization table (`2,264` pairs, losslessly GZIP+Base64 compressed
+  into `CompactUtf8Map` in `GboardRamblerTier1.java`). MPL 2.0 text: https://mozilla.org/MPL/2.0/
 - **CMU Pronouncing Dictionary** (Carnegie Mellon University, **BSD-style license**) —
   pronunciations used by `data/loanspell/gen_java.py` to generate the V29.3+ English-to-Bangla
   loanword table (`data/loanspell/loan-table.tsv` and `GboardRamblerLoanTable.java`).
@@ -69,8 +72,8 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
   by `scripts/build_bangla_lexicon.py` to build `GboardRamblerBanglaLexiconData.java`.
 - **LibreOffice `bn_BD` Hunspell Dictionary** (`LibreOffice/dictionaries`, **GNU GPL v2.0+ / LGPL / MPL**) —
   https://github.com/LibreOffice/dictionaries/tree/master/bn_BD — 79,224 Bangladesh Bangla Academy
-  root entries combined into the 150,230-word offline valid Bengali lexicon (including 60,379 productive
-  nominal & Bangladeshi colloquial verbal inflections from 89,851 stems, plus 29,724 spoken frequency entries).
+  root entries combined into the `150,887`-word offline valid Bengali lexicon (including `60,458` productive
+  nominal & Bangladeshi colloquial verbal inflections from `90,429` stems, plus `31,853` spoken frequency entries).
 - **HermitDave FrequencyWords (`bn_full.txt`, `en_50k.txt`)** (`hermitdave/FrequencyWords`, **MIT / CC-BY-SA**) —
   https://github.com/hermitdave/FrequencyWords — OpenSubtitles spoken Bengali & English frequency rankings
   used to rank phonetic-skeleton spell-correction candidates (`v31.9.0+`) and top-25k loanwords (`v32.2.0`).
@@ -83,26 +86,26 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
 - **OPUS OpenSubtitles (`v2018` & `v2024` EN & BN corpora)** (`OPUS`, **open-subtitles corpus**) —
   https://opus.nlpl.eu/OpenSubtitles.php — conversational Bengali (`bn`) dialogue frequencies compiled
   offline with Leipzig Corpora Collection and OpenSLR-53 by `scripts/build_bangla_context_lm.py` into
-  `GboardRamblerBanglaLMData.java` (`RBLM v3`, `FORMAT_VERSION=3`: `32,768` lexicon-validated words,
-  `160,000` bigrams, `64,000` skip-bigrams, `104,003` high-gain trigrams, `1,663` compound merges, and
-  `42` BanglaBERT-calibrated zero-FP confusable edges; `~1.06 MB` gzip, `v37.2.0`) and
-  `GboardRamblerPunctuationData.java` (`RBPN v1`, `34.3 KB` gzip, `v37.2.0`); conversational English (`en`)
-  samples (`opensub_v2018_en_sample`) used offline during build-time training of
-  `GboardRamblerCodeSwitchData.java` (`RBCS v1` Pure-Java Viterbi CRF, `8.7 KB` gzip, `v37.2.0`).
+  `GboardRamblerBanglaLMData.java` (`RBLM v5`: `32,768` lexicon-validated words,
+  `160,000` bigrams, `64,000` skip-bigrams, `112,640` high-gain trigrams, `1,809` compound merges, and
+  `116` BanglaBERT-calibrated zero-FP confusable edges; `~1.07 MB` gzip) and
+  `GboardRamblerPunctuationData.java` (`RBPN v2` true 4-state PyTorch Viterbi CRF, `79.4 KB` gzip);
+  conversational English (`en`) samples (`opensub_v2018_en_sample`) used offline during build-time
+  training of `GboardRamblerCodeSwitchData.java` (`RBCS v2` leak-free Pure-Java Viterbi CRF, `13.5 KB` gzip).
 - **Leipzig Corpora Collection (`ben_wikipedia_2021_300K` & `ben_news_2020_300K`)** (Leipzig University, **CC-BY-4.0**) —
   https://wortschatz.uni-leipzig.de/en/download/Bengali — standard Bengali encyclopedia and news prose
-  compiled offline into `GboardRamblerBanglaLMData.java` (`RBLM v3`) and
-  `GboardRamblerPunctuationData.java` (`RBPN v1`, `v37.2.0`).
+  compiled offline into `GboardRamblerBanglaLMData.java` (`RBLM v5`) and
+  `GboardRamblerPunctuationData.java` (`RBPN v2`).
 - **OpenSLR-53 (Large Bengali ASR Training Data)** (Google / Kjartansson et al., **CC-BY-SA-4.0**) —
   https://www.openslr.org/53/ — clean Bangladeshi spoken Bengali transcripts blended offline with
   OpenSubtitles and Leipzig corpora by `scripts/build_bangla_context_lm.py` into the
-  `RBLM v3` `GboardRamblerBanglaLMData.java` (`32,768` lexicon-validated words, `160,000` context bigrams,
-  `64,000` distance-2 skip-bigrams, `104,003` trigrams, `1,663` compound merges, and `42`
-  BanglaBERT-calibrated zero-FP confusable edges; `~1.06 MB` gzip).
+  `RBLM v5` `GboardRamblerBanglaLMData.java` (`32,768` lexicon-validated words, `160,000` context bigrams,
+  `64,000` distance-2 skip-bigrams, `112,640` trigrams, `1,809` compound merges, and `116`
+  BanglaBERT-calibrated zero-FP confusable edges; `~1.07 MB` gzip).
 - **`csebuetnlp/banglabert_generator`** (CSE BUET NLP, **Apache License 2.0**) —
   https://huggingface.co/csebuetnlp/banglabert_generator — used **strictly offline during build-time MLM
-  calibration** (`scripts/build_bangla_context_lm.py`) to validate the `42` zero-FP confusable edges in
-  `RBLM v3` (`v37.2.0`). **Zero pretrained neural weights, tokenizers, or native binary blobs are shipped
+  calibration** (`scripts/build_bangla_context_lm.py`) to validate the `116` zero-FP confusable edges in
+  `RBLM v5` (`v39.0.0`–`v40.0.0`). **Zero pretrained neural weights, tokenizers, or native binary blobs are shipped
   in the APK or committed to this repository.**
 
 ## Licensing & Non-Affiliation

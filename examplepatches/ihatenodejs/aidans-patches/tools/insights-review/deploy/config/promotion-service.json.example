@@ -1,0 +1,46 @@
+{
+  "repository": "owner/name",
+  "appId": 123456,
+  "installationId": 654321,
+  "privateKeyPath": "/etc/insights-promotion/github-app-private-key.pem",
+  "webhookSecretEnv": "PROMOTION_WEBHOOK_SECRET",
+  "trustedBotUserId": 123456789,
+  "trustedCheckAppId": 987654321,
+  "sqlitePath": "/var/lib/insights-promotion/promotion.sqlite",
+  "holderId": "insights-promotion-webhook",
+  "leaseHolderId": "insights-promotion-gate",
+  "reportTtlMs": 86400000,
+  "port": 8787,
+  "candidateBranch": "dev",
+  "baseBranch": "main",
+  "channel": "stable",
+  "intendedUse": "real-approval",
+  "enrollmentPath": "/etc/insights-promotion/enrollment.json",
+  "buildEnrollmentPath": "/etc/insights-promotion/build-enrollment.json",
+  "buildArtifactDirectory": "/srv/insights-promotion/build-artifacts",
+  "deploymentMode": "single-instance",
+  "reviewProviderIdentityDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "derivation": {
+    "repositoryRoot": "/opt/aidans-patches-insights/current",
+    "datasetPath": "insights",
+    "metadataPath": "patches-list.json",
+    "bundlePath": "patches-bundle.mpp",
+    "targetBindingPath": "tools/insights-review/target-binding.json",
+    "bundleVersion": "REPLACE_WITH_CURRENT_BUNDLE_VERSION",
+    "promptPath": "tools/insights-review/prompts/reviewer.md",
+    "schemaPath": "insights/schema/contract.schema.json",
+    "modelConfigPath": "tools/insights-review/config/model.json",
+    "policyPath": "insights/policy/enforcement.json",
+    "sourceRequiredPaths": [
+      "patches/src/main/kotlin/app/aidan/patches/shared/CompositePatch.kt"
+    ],
+    "sourceSharedDirectories": [
+      "patches/src/main/kotlin/app/aidan/patches/shared"
+    ],
+    "validatorSourcePaths": [
+      "scripts/insights/promotion-inputs.ts",
+      "scripts/insights/fingerprints.ts",
+      "scripts/insights/validate-document.ts"
+    ]
+  }
+}

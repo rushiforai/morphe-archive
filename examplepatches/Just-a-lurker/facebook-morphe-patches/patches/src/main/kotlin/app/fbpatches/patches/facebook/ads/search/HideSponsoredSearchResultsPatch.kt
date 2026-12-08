@@ -101,7 +101,7 @@ private fun readsResultRole(method: Method): Boolean {
     if (method.name != "<init>") return false
     val body = method.body()
     return body.any { it.literal() == treeFieldKey("result_role") } &&
-        body.any { it.methodReference()?.name == "getCachedEnum" }
+        body.any { it.methodReference()?.name in setOf("getCachedEnum", "getCachedNullableEnum") }
 }
 
 @Suppress("unused")

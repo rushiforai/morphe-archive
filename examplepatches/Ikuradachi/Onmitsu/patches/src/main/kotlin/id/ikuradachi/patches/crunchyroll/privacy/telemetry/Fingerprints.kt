@@ -3,6 +3,7 @@ package id.ikuradachi.patches.crunchyroll.privacy.telemetry
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.opcode
@@ -131,12 +132,9 @@ object AppMeasurementContentProviderOnCreateFingerprint : Fingerprint(
  */
 object ScionZzdfInitFingerprint : Fingerprint(
     name = "<init>",
-    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.CONSTRUCTOR),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     parameters = listOf(
         "Landroid/content/Context;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
         "Landroid/os/Bundle;",
     ),
     returnType = "V",
@@ -170,7 +168,7 @@ object ScionZzdfEnqueueFingerprint : Fingerprint(
  */
 object ScionZzdfTaskRunFingerprint : Fingerprint(
     name = "run",
-    accessFlags = listOf(AccessFlags.PUBLIC),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = emptyList(),
     returnType = "V",
     filters = listOf(
@@ -257,5 +255,108 @@ object DatadogUploadSchedulerStartFingerprint : Fingerprint(
     custom = { method, _ ->
         method.name != "run"
     },
+)
+
+/**
+ * Matches Singular.init(Context, SingularConfig), which initializes Singular attribution directly
+ * (and is delegated to by Singular.init(Context, String, String)).
+ */
+object SingularInitFingerprint : Fingerprint(
+    definingClass = "Lcom/singular/sdk/Singular;",
+    name = "init",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Landroid/content/Context;", "Lcom/singular/sdk/SingularConfig;"),
+    returnType = "Z",
+)
+
+/**
+ * Matches Braze push-delivery flush alarm scheduler (obfuscated as bo/app/r2.a(J)V),
+ * which schedules com.braze.FLUSH_PUSH_DELIVERY via AlarmManager.
+ */
+object BrazeFlushPushAlarmSchedulerFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("J"),
+    returnType = "V",
+    filters = listOf(
+        string("com.braze.FLUSH_PUSH_DELIVERY"),
+        methodCall(definingClass = "Landroid/app/AlarmManager;", name = "set"),
+    ),
+)
+
+/**
+ * Matches CrashlyticsCore.doBackgroundInitializationAsync(SettingsProvider).
+ */
+object CrashlyticsDoBackgroundInitFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsCore;",
+    name = "doBackgroundInitializationAsync",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Lcom/google/firebase/crashlytics/internal/settings/SettingsProvider;"),
+    returnType = "Lcom/google/android/gms/tasks/Task;",
+)
+
+/**
+ * Matches CrashlyticsController.enableExceptionHandling(...), anchoring on the settingsProvider
+ * assignment so settingsProvider remains non-null while skipping session creation and handler install.
+ */
+object CrashlyticsEnableExceptionHandlingFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsController;",
+    name = "enableExceptionHandling",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/Thread\$UncaughtExceptionHandler;",
+        "Lcom/google/firebase/crashlytics/internal/settings/SettingsProvider;",
+    ),
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsController;",
+            name = "settingsProvider",
+        ),
+    ),
+)
+
+/**
+ * Matches DefaultHeartBeatController.registerHeartBeat(), which records daily Firebase SDK heartbeats.
+ */
+object FirebaseHeartBeatRegisterFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/heartbeatinfo/DefaultHeartBeatController;",
+    name = "registerHeartBeat",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = emptyList(),
+    returnType = "Lcom/google/android/gms/tasks/Task;",
+)
+
+/**
+ * Matches MuxDataSdk MuxStats initialization (obfuscated as g21/l.invoke),
+ * which creates a java.util.Timer polling playhead state every 100ms during playback.
+ */
+object MuxStats100msTimerFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("MuxStats"),
+        string("Exception caught preparing environment"),
+        newInstance("Ljava/util/Timer;"),
+        methodCall(
+            definingClass = "Ljava/util/Timer;",
+            name = "<init>",
+            parameters = emptyList(),
+            returnType = "V",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            type = "Ljava/util/Timer;",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        literal(0x64L),
+        methodCall(
+            definingClass = "Ljava/util/Timer;",
+            name = "scheduleAtFixedRate",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+    ),
 )
 

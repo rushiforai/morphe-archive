@@ -402,17 +402,78 @@ public final class MicroG {
     private static final String ACCOUNT_TYPE = "app.revanced";
     private static final String KEY_QUIET_MISSING = "microg_quiet_missing";
     private static final String KEY_QUIET_HIDDEN = "microg_quiet_hidden";
+    private static final String KEY_QUIET_750_BUG = "microg_quiet_750_oauth_bug";
 
-    enum NoticeKind { NONE, MISSING, NO_VISIBLE_ACCOUNT }
+    enum NoticeKind { NONE, MISSING, NO_VISIBLE_ACCOUNT, MICROG_RE_750_BUG }
+
+    /**
+     * Detects MicroG-RE builds containing the 7.5.0 OAuth regression (MorpheApp/MicroG-RE#397,
+     * commit 15900388 / PR #392): AuthRequest.app() overwrites any app sharing Google's legacy
+     * 38918a45... signing certificate (including Google Maps) to com.google.android.gms, breaking
+     * signed-in search, tiles, and place data until MicroG-RE ships a fix or the user installs 7.4.0.
+     */
+    static boolean isMicrog750OAuthBugVersion(String versionName) {
+        if (versionName == null) return false;
+        String v = versionName.trim();
+        return v.equals("7.5.0")
+                || v.startsWith("7.5.0-")
+                || v.equals("7.5.1-dev.1")
+                || v.startsWith("7.5.1-dev.1-");
+    }
+
+    static String installedMicrogVersion(Context c) {
+        if (c == null) return null;
+        try {
+            return c.getPackageManager().getPackageInfo(PACKAGE, 0).versionName;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
 
     /**
      * Pure classification of whether to show a microG guidance notice.
      * Negative [visibleAccountCount] means lookup failed/unavailable (fail quiet).
      */
     static NoticeKind classifyNotice(boolean microgInstalled, int visibleAccountCount) {
+        return classifyNotice(microgInstalled, visibleAccountCount, null);
+    }
+
+    static NoticeKind classifyNotice(boolean microgInstalled, int visibleAccountCount, String microgVersionName) {
         if (!microgInstalled) return NoticeKind.MISSING;
+        if (isMicrog750OAuthBugVersion(microgVersionName)) return NoticeKind.MICROG_RE_750_BUG;
         if (visibleAccountCount == 0) return NoticeKind.NO_VISIBLE_ACCOUNT;
         return NoticeKind.NONE;
+    }
+
+    static String microg750BugGuidance(boolean vi, String versionName) {
+        String ver = versionName != null && !versionName.isEmpty() ? versionName : "7.5.0";
+        return vi
+                ? "Phát hiện MicroG-RE " + ver + " đang dính lỗi OAuth phía MicroG-RE (MorpheApp/MicroG-RE#397): "
+                        + "MicroG-RE 7.5.0 ghi đè mã ứng dụng của Google Maps thành com.google.android.gms khi cấp token, "
+                        + "khiến Maps không tải được dữ liệu tìm kiếm / địa điểm khi đã đăng nhập.\n\n"
+                        + "Cách khắc phục ngay:\n"
+                        + "• Cài bản MicroG-RE 7.4.0 (hoặc bản vá 7.5.1+ khi MicroG-RE phát hành), HOẶC\n"
+                        + "• Vá Maps không bật 'Add microG-RE support' nếu bạn không cần đăng nhập tài khoản Google."
+                : "Detected MicroG-RE " + ver + ", which has an upstream OAuth regression (MorpheApp/MicroG-RE#397): "
+                        + "MicroG-RE 7.5.0 rewrites Google Maps' OAuth app identity to com.google.android.gms because "
+                        + "both share Google's legacy signing key, causing signed-in search and map data to fail.\n\n"
+                        + "Immediate fix:\n"
+                        + "• Install MicroG-RE 7.4.0 (or a fixed 7.5.1+ release once published), OR\n"
+                        + "• Patch Maps without 'Add microG-RE support' if you use Maps signed out.";
+    }
+
+    static String hiddenAccountGuidance(boolean vi) {
+        return vi
+                ? "MicroG-RE đã được cài đặt nhưng Maps không thấy tài khoản Google nào. "
+                        + "Nếu khi đăng nhập gặp lỗi 'Tài khoản này đã tồn tại trên thiết bị', hãy mở "
+                        + "MicroG-RE → Tài khoản → Quyền riêng tư → BẬT 'Cho phép ứng dụng tìm tài khoản' "
+                        + "(trên bản GmsCore cũ hơn: TẮT 'Ẩn tài khoản với ứng dụng'), "
+                        + "sau đó mở lại Maps."
+                : "MicroG-RE is installed, but Maps cannot see any Google account from it. "
+                        + "If sign-in fails with 'This account already exists on your device', open "
+                        + "MicroG-RE → Accounts → Privacy → turn ON 'Allow apps to find accounts' "
+                        + "(on older GmsCore builds: turn OFF 'Hide accounts from apps'), "
+                        + "then reopen Maps.";
     }
 
     /** Number of microG accounts visible to this app, or -1 if lookup failed. */
@@ -477,14 +538,17 @@ public final class MicroG {
                     try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
                     SharedPreferences prefs = appCtx.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE);
                     boolean hasMicroG = installed(appCtx);
+                    String microgVer = hasMicroG ? installedMicrogVersion(appCtx) : null;
                     int accountCount = hasMicroG ? visibleAccountCount(appCtx) : -1;
-                    NoticeKind kind = classifyNotice(hasMicroG, accountCount);
+                    NoticeKind kind = classifyNotice(hasMicroG, accountCount, microgVer);
                     if (kind == NoticeKind.NONE) {
                         asked = true;
                         unregisterQuietly();
                         return;
                     }
-                    final String key = (kind == NoticeKind.MISSING) ? KEY_QUIET_MISSING : KEY_QUIET_HIDDEN;
+                    final String key = (kind == NoticeKind.MISSING)
+                            ? KEY_QUIET_MISSING
+                            : (kind == NoticeKind.MICROG_RE_750_BUG ? KEY_QUIET_750_BUG : KEY_QUIET_HIDDEN);
                     if (prefs.getBoolean(key, false)) {
                         asked = true;
                         unregisterQuietly();
@@ -514,19 +578,28 @@ public final class MicroG {
                                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                                 } catch (Throwable ignored) {}
                             });
+                        } else if (kind == NoticeKind.MICROG_RE_750_BUG) {
+                            String title = MapsI18n.t(cur,
+                                    "MicroG-RE 7.5.0 gây lỗi tải dữ liệu Maps",
+                                    "MicroG-RE 7.5.0 breaks Maps data loading");
+                            String message = MapsI18n.t(cur,
+                                    microg750BugGuidance(true, microgVer),
+                                    microg750BugGuidance(false, microgVer));
+                            String actionLabel = MapsI18n.t(cur, "Mở trang MicroG-RE", "Open MicroG-RE Releases");
+                            show(cur, prefs, key, title, message, actionLabel, () -> {
+                                try {
+                                    cur.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD))
+                                            .addCategory(Intent.CATEGORY_BROWSABLE)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                                } catch (Throwable ignored) {}
+                            });
                         } else {
                             String title = MapsI18n.t(cur,
                                     "Tài khoản microG chưa hiển thị với Maps",
                                     "microG account not visible to Maps");
                             String message = MapsI18n.t(cur,
-                                    "MicroG-RE đã được cài đặt nhưng Maps không thấy tài khoản Google nào. "
-                                            + "Nếu khi đăng nhập gặp lỗi 'Tài khoản này đã tồn tại trên thiết bị', hãy mở "
-                                            + "MicroG-RE → Tài khoản Google → TẮT 'Ẩn tài khoản với ứng dụng' (hoặc cấp quyền tài khoản cho Maps), "
-                                            + "sau đó mở lại Maps.",
-                                    "MicroG-RE is installed, but Maps cannot see any Google account from it. "
-                                            + "If sign-in fails with 'This account already exists on your device', open "
-                                            + "MicroG-RE → Google Accounts → turn OFF 'Hide accounts from apps' (or grant account access to this app), "
-                                            + "then reopen Maps.");
+                                    hiddenAccountGuidance(true),
+                                    hiddenAccountGuidance(false));
                             String actionLabel = MapsI18n.t(cur, "Mở MicroG-RE", "Open MicroG-RE");
                             show(cur, prefs, key, title, message, actionLabel, () -> openMicroGApp(cur));
                         }

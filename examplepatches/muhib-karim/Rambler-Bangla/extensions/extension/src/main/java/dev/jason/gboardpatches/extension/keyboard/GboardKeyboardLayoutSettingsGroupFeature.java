@@ -10,6 +10,8 @@ import dev.jason.gboardpatches.extension.accessibilitylayout.GboardAccessibility
 import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettingsFeature;
 import dev.jason.gboardpatches.extension.accesspointsmenu.GboardAccessPointsMenuSettingsFeature;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
+import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
+import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -23,7 +25,7 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
     private final GboardFeatureGroup delegate;
 
     public GboardKeyboardLayoutSettingsGroupFeature(Context context) {
-        delegate = new GboardFeatureGroup(
+        delegate = GboardFeatureGroup.withSubSections(
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_layout_title),
                 GboardSettingsText.get(context,
@@ -36,15 +38,34 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
-                        new GboardAccessPointCountSettingsFeature(context),
-                        new GboardAccessPointsMenuSettingsFeature(context),
-                        new GboardCloseProactiveSuggestionsSettingsFeature(context),
-                        new GboardSymbolFooterOrderSettingsFeature(context),
-                        new GboardSplitKeyboardSettingsFeature(context),
-                        new GboardAccessibilityLayoutSettingsFeature(context),
-                        new GboardEnglishUppercaseToggleSettingsFeature(context),
-                        new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context),
-                        new GboardZhuyinBottomRowWeightSettingsFeature(context)));
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_toolbar_suggestions),
+                                Arrays.asList(
+                                        new GboardAccessPointCountSettingsFeature(context),
+                                        new GboardSecondToolbarSettingsFeature(context),
+                                        new GboardAccessPointsMenuSettingsFeature(context),
+                                        new GboardCloseProactiveSuggestionsSettingsFeature(context),
+                                        new GboardSymbolFooterOrderSettingsFeature(context))),
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_keyboard_layouts),
+                                Arrays.asList(
+                                        new GboardSplitKeyboardSettingsFeature(context),
+                                        new GboardAccessibilityLayoutSettingsFeature(context))),
+                        new GboardFeatureGroup.SubSection(
+                                GboardSettingsText.get(context,
+                                        R.string.gboard_patches_subgroup_keys_regional),
+                                Arrays.asList(
+                                        new GboardHideLongPressAccentsSettingsFeature(context),
+                                        new GboardEnglishUppercaseToggleSettingsFeature(context),
+                                        new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context),
+                                        new GboardZhuyinBottomRowWeightSettingsFeature(context)))));
+    }
+
+    @Override
+    public String getEntryBadge(Context context) {
+        return delegate.getEntryBadge(context);
     }
 
     @Override

@@ -448,4 +448,16 @@ public final class ZaxorSettings {
     public static void attachPerContactSounds(View root, View anchor) {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_PER_CONTACT_SOUNDS);
     }
+
+    public static void attachLocalMessageReminders(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_LOCAL_MESSAGE_REMINDERS);
+    }
+
+    public static void attachMediaInfo(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_MEDIA_INFO);
+    }
+
+    public static void attachChatFocusReader(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CHAT_FOCUS_READER);
+    }
 }

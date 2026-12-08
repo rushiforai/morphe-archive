@@ -994,6 +994,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_followed_reels_only", FALSE);
 
     /**
+     * Hide reels with few likes on the Reels tab ({@link app.morphe.extension.facebook.reels.ReelLikes},
+     * #693): a reel whose story says it has fewer likes than {@link #REEL_LIKE_FLOOR} comes off each
+     * batch as it arrives. A reel whose story carries no like count stays. Off by default.
+     */
+    public static final BooleanSetting HIDE_FEW_LIKE_REELS =
+            new BooleanSetting("hushfacebook_hide_few_like_reels", FALSE);
+
+    /**
+     * The fewest likes a reel keeps under Hide reels with few likes (#693), digits only, blank for
+     * {@link app.morphe.extension.facebook.reels.ReelLikes#DEFAULT_FLOOR}. Not a switch. Read as each
+     * batch of reels arrives.
+     */
+    public static final StringSetting REEL_LIKE_FLOOR =
+            new StringSetting("hushfacebook_reel_like_floor", "");
+
+    /**
      * Reels and the videos that open in the same viewer start in Facebook's own Clean mode, the
      * state its three-dot menu's Clean mode item puts one reel in, with the buttons down the side
      * hidden. Facebook's own pinch and menu still bring them back for that reel, and an ad reel's
@@ -1304,6 +1320,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_REEL_AI_LABEL =
             new BooleanSetting("hushfacebook_hide_reel_ai_label", FALSE);
+
+    /**
+     * The "Show your support" label, Facebook's Stars chip, isn't drawn under the caption of reels and
+     * Watch videos ({@link app.morphe.extension.facebook.reels.ReelDeclutter#filterChips} and
+     * {@link app.morphe.extension.facebook.reels.ReelDeclutter#filterAiLabel}, #689). Other chips stay.
+     * Off by default. A change shows from the next reel.
+     */
+    public static final BooleanSetting HIDE_REEL_SUPPORT_LABEL =
+            new BooleanSetting("hushfacebook_hide_reel_support_label", FALSE);
 
     /**
      * A reel caption's runs of hashtags aren't drawn: the ones ending it, on lines of their own or two
@@ -1887,6 +1912,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LIKE_ONLY =
             new BooleanSetting("hushfacebook_like_only", FALSE);
+
+    /**
+     * Comments are for reading (#694): one switch that does what Hide Like, Hide Reply and Hide
+     * dislike on comments, Hide the comment box and Hide reactions and Hide Reply on a held comment
+     * do, whichever of those is off ({@link app.morphe.extension.facebook.comments.CommentSheetOptions#hides}).
+     * Copy and Share on a held comment stay. Off by default. A change shows on the next comments drawn.
+     */
+    public static final BooleanSetting VIEW_ONLY_COMMENTS =
+            new BooleanSetting("hushfacebook_view_only_comments", FALSE);
 
     /**
      * A hold whose finger stopped the feed mid-scroll, or dragged it, opens no reactions: neither
@@ -4126,6 +4160,16 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_app_icon", app.morphe.extension.facebook.misc.AppIconChoice.AS_PATCHED);
 
     /**
+     * The recent apps screen shows the home screen icon on Facebook's card, in place of Facebook's
+     * gray logo ({@link app.morphe.extension.facebook.misc.AppIcon#taskIcon}, #697): the icon of the
+     * launcher entry that's on, so the one picked under App icon or the one Morphe drew. Off by
+     * default. Read each time Facebook makes its task's description, so a change shows from the next
+     * screen it opens.
+     */
+    public static final BooleanSetting APP_ICON_IN_RECENTS =
+            new BooleanSetting("hushfacebook_recent_apps_icon", FALSE);
+
+    /**
      * The strip some posts carry ("Are you interested in this post?", "Show less", who recently
      * commented, follow and chat suggestions) goes, and so does the room kept for it
      * ({@link app.morphe.extension.facebook.feed.PostPrompts}). A change shows on the posts drawn
@@ -4534,8 +4578,9 @@ public class Settings extends BaseSettings {
     /**
      * Posts in another language show without Facebook's See translation link under them, through the
      * same translation type ({@link app.morphe.extension.facebook.feed.AutoTranslation}, #638). With
-     * the switch above on too, they keep their own text and get no link. A change shows on the posts
-     * drawn after it.
+     * the switch above on too, they keep their own text and get no link. Comments lose the link too,
+     * unless {@link #TRANSLATE_EVERY_COMMENT} is on, which taps it as they load. A change shows on the
+     * posts and comments drawn after it.
      */
     public static final BooleanSetting HIDE_SEE_TRANSLATION =
             new BooleanSetting("hushfacebook_hide_see_translation", FALSE);

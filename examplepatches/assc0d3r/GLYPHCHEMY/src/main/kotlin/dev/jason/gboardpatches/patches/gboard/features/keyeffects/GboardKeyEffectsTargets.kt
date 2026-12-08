@@ -13,7 +13,7 @@ internal object GboardKeyEffectsTargets {
     )
 
     private fun method(name: String, parameters: List<String>) = GboardMethodTarget(
-        classType = "Lafae;",
+        classType = "Lpki;",
         name = name,
         parameterTypes = parameters,
         returnType = "V",

@@ -1,0 +1,36 @@
+{
+  "app": "Discord",
+  "brand": "Discord X0R",
+  "package": "com.discord",
+  "clone_package": "com.discord.x0r",
+  "target_version": "356.11 - Stable",
+  "target_version_code": 356011,
+  "target_xapk_sha256": "694c2b8a844aecab24344a15775a6f5405c5fecc3e21f255a413e862278c4876",
+  "patch_count": 48,
+  "feature_count": 47,
+  "default_enabled_count": 33,
+  "hbc_version": 98,
+  "hbc_function_count": 142021,
+  "status": "VERIFIED_DUAL_DEVICE_AUDITED",
+  "devices_verified": [
+    {
+      "serial": "127.0.0.1:16544",
+      "model": "ASUS_AI2205_A",
+      "sdk": 32,
+      "abi": "x86_64",
+      "non_root": true,
+      "configs": ["ConfigA_Default33", "ConfigC_All48_Clone"],
+      "hermes_js_bridge_verified": true,
+      "fatals": 0
+    },
+    {
+      "serial": "49d8c506",
+      "model": "22081212G",
+      "sdk": 35,
+      "abi": "arm64-v8a",
+      "configs": ["ConfigC_All48_Clone_ARM64"],
+      "hermes_js_bridge_verified": true,
+      "fatals": 0
+    }
+  ]
+}
